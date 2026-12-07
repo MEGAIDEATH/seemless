@@ -108,11 +108,11 @@ Emulator: Android 14 x86_64 (`sdk_gphone64_x86_64`, 4 GB), GitHub Actions runner
 
 | Measurement | Result |
 |---|---|
-| Cold start (`am start -W`, 3 runs) | 713–751 ms |
-| Memory after launch, idle | 106 MB PSS (Java heap 12 MB, native 16 MB) |
+| Cold start (`am start -W`, 3 runs per CI build, several builds) | 629–938 ms |
+| Memory after launch, idle | 106–108 MB PSS (Java heap ≈ 12 MB, native ≈ 16 MB) |
 | CPU while idle | 0 % |
-| Engine CPU during playback (FLAC, 6.75 s) | 1.7 % of one core, 0 underruns |
-| Whole app via media session (8 s playback) | 432 ms CPU (≈ 5 % of one core, includes UI) |
+| Engine CPU during playback (FLAC, ≈ 6.7 s) | 1.7–2.0 % of one core, 0 underruns |
+| Whole app via media session (8 s playback) | 432–563 ms CPU (5–7 % of one core, includes UI) |
 | Decode 60 s of audio | WAV 0.3–0.6 s · FLAC 0.8 s (24/96: 1.2 s) · MP3 1.3 s · AAC 2.0 s · Opus 2.0 s · Vorbis 2.3 s |
 | Loop analysis of a 60 s song | 1.4–2.6 s CPU (FLAC 1.4 s, MP3 1.7 s, AAC 2.5 s, Vorbis 2.6 s) |
 
