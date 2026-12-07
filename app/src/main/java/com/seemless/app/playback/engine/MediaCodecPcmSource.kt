@@ -8,9 +8,12 @@ import android.media.MediaFormat
 import android.net.Uri
 import android.util.Log
 import com.seemless.loopengine.Mp3FrameIndex
+import com.seemless.loopengine.OggPacketReader
+import com.seemless.loopengine.OggPageIndex
 import com.seemless.loopengine.PcmSource
 import com.seemless.loopengine.SeekableInput
 import java.io.IOException
+import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -36,6 +39,17 @@ class MediaCodecPcmSource(
     private var mp3: Mp3FrameIndex? = null
     private var mp3Input: SeekableInput? = null
     private var mp3Next = 0
+    // Vorbis: own Ogg packet feed numbered by granule positions (see OggPageIndex)
+    private var ogg: OggPageIndex? = null
+    private var oggInput: SeekableInput? = null
+    private var oggReader: OggPacketReader? = null
+    private var oggTrailer = 0
+    private var oggPacketId = 0L
+    private val oggAnchors = HashMap<Long, Long>()
+    private var oggNextLabel = UNANCHORED
+    private var oggFallbackStart = 0L
+    private val held = ArrayList<FloatArray>()
+    private val ready = ArrayDeque<Pair<Long, FloatArray>>()
     /** Added to decoder timestamps after a seek that did not start at the beginning of the file. */
     private var labelOffset = 0L
     /** Set by a seek that restarts at the file start: the first output buffer defines frame 0. */
@@ -86,6 +100,7 @@ class MediaCodecPcmSource(
                 val idx = runCatching { Mp3FrameIndex.build(inp) }.getOrNull()
                 if (idx != null) { mp3 = idx; mp3Input = inp } else inp.close()
             }
+            if (mime == MediaFormat.MIMETYPE_AUDIO_VORBIS) setUpOgg()
             val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else -1L
             format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
             codec = MediaCodec.createDecoderByType(mime)
@@ -116,7 +131,7 @@ class MediaCodecPcmSource(
                         }
                         sampleRateInternal = rate
                         consumeOutput(idx)
-                        primed = pendingFrames > 0 || outputEos
+                        primed = pendingFrames > 0 || ready.isNotEmpty() || outputEos
                     }
                 }
                 if (outputEos) primed = true
@@ -126,6 +141,7 @@ class MediaCodecPcmSource(
             sampleRate = rate
             channels = outChannels
             totalFrames = mp3?.totalSamples?.takeIf { mp3!!.sampleRate == rate }
+                ?: ogg?.totalSamples?.takeIf { it > 0 }
                 ?: if (durationUs > 0) (durationUs * rate / 1_000_000.0).roundToLong() else -1L
             // Decoders treat their first output after start() and after flush() differently
             // (priming/decoder-delay trimming). Starting every session from a flush makes linear
@@ -138,11 +154,48 @@ class MediaCodecPcmSource(
         }
     }
 
+    /**
+     * Uses Seemless's own Ogg packet feed when the stream can be indexed and its packets match what
+     * Android's extractor hands the decoder (the extractor may append a 4-byte page-sample count).
+     */
+    private fun setUpOgg() {
+        val inp = ContentInput.open(context, uri)
+        val idx = runCatching { OggPageIndex.build(inp) }.getOrNull()
+        val first = idx?.let { runCatching { it.reader(inp, 0).next() }.getOrNull() }
+        val probe = ByteBuffer.allocate(256 * 1024)
+        val extractorSize = extractor.readSampleData(probe, 0) // does not advance
+        val trailer = if (first != null) extractorSize - first.data.size else -1
+        if (idx != null && (trailer == 0 || trailer == 4)) {
+            ogg = idx; oggInput = inp; oggTrailer = trailer
+            Log.i(TAG, "ogg index: ${idx.pageCount} pages, ${idx.totalSamples} samples, trailer $trailer")
+        } else {
+            Log.i(TAG, "ogg index not used (extractor packet $extractorSize bytes, ours ${first?.data?.size})")
+            inp.close()
+        }
+    }
+
     private fun feedInput() {
         if (inputEos) return
         val idx = codec.dequeueInputBuffer(0)
         if (idx < 0) return
         val buf = codec.getInputBuffer(idx) ?: return
+        if (ogg != null) {
+            val pk = oggReader?.next()
+            if (pk == null) {
+                codec.queueInputBuffer(idx, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                inputEos = true
+                return
+            }
+            if (pk.data.size + oggTrailer > buf.capacity()) throw IOException("Ogg packet larger than decoder input buffer")
+            buf.clear()
+            buf.put(pk.data)
+            if (oggTrailer == 4) buf.order(ByteOrder.LITTLE_ENDIAN).putInt(-1) // page sample count unknown: no trimming
+            val id = oggPacketId++
+            if (pk.granule >= 0 && !pk.pageIsLast) oggAnchors[id] = pk.granule
+            // the timestamp carries the packet id, so output can be matched to its page
+            codec.queueInputBuffer(idx, 0, pk.data.size + oggTrailer, id * 1000L, 0)
+            return
+        }
         val index = mp3
         if (index != null) {
             if (mp3Next >= index.frameCount) {
@@ -195,6 +248,7 @@ class MediaCodecPcmSource(
         }
         val frames = samples / outChannels
         codec.releaseOutputBuffer(idx, false)
+        if (ogg != null) { consumeOgg(frames); return }
         val rawFrame = (info.presentationTimeUs * sampleRateInternal / 1_000_000.0).roundToLong()
         if (anchorToZero) {
             // Frames are numbered by count from the start of the file, whatever timestamp the
@@ -222,10 +276,57 @@ class MediaCodecPcmSource(
         if (pendingOffset >= pendingFrames) { pendingFrames = 0; pendingOffset = 0 }
     }
 
+    /**
+     * Vorbis output is counted from the first page end it passes (whose granule is exact); output
+     * before that anchor is held and numbered backwards from it.
+     */
+    private fun consumeOgg(frames: Int) {
+        pendingFrames = 0
+        pendingOffset = 0
+        if (frames > 0) {
+            val chunk = pending.copyOf(frames * outChannels)
+            if (oggNextLabel == UNANCHORED) {
+                held += chunk
+                val g = oggAnchors.remove((info.presentationTimeUs + 500) / 1000)
+                if (g != null) releaseHeld(g - held.sumOf { it.size / outChannels })
+            } else {
+                ready.addLast(oggNextLabel to chunk)
+                oggNextLabel += frames
+            }
+        }
+        if (outputEos && held.isNotEmpty()) releaseHeld(oggFallbackStart)
+    }
+
+    private fun releaseHeld(firstLabel: Long) {
+        var label = firstLabel
+        for (c in held) { ready.addLast(label to c); label += c.size / outChannels }
+        held.clear()
+        oggNextLabel = label
+    }
+
+    private fun deliverOgg(start: Long, data: FloatArray) {
+        val frames = data.size / outChannels
+        pending = data
+        var end = frames.toLong()
+        if (totalFrames > 0) end = minOf(end, totalFrames - start)
+        var skip = if (start < 0) -start else 0L
+        if (discardUntil >= 0) {
+            skip = maxOf(skip, discardUntil - start)
+            if (start + frames > discardUntil) discardUntil = -1L
+        }
+        pendingStartFrame = start
+        expectedNextFrame = start + frames
+        if (skip >= end) { pendingFrames = 0; pendingOffset = 0; return }
+        pendingFrames = end.toInt()
+        pendingOffset = skip.toInt()
+    }
+
     /** Decodes until data is pending; returns false at end of stream. */
     private fun fill(): Boolean {
         var guard = 0
         while (pendingOffset >= pendingFrames) {
+            val r = ready.removeFirstOrNull()
+            if (r != null) { deliverOgg(r.first, r.second); continue }
             if (outputEos) return false
             feedInput()
             val idx = codec.dequeueOutputBuffer(info, 10_000)
@@ -265,8 +366,16 @@ class MediaCodecPcmSource(
         val targetUs = target * 1_000_000L / sampleRate
         val preRollUs = 200_000L
         val index = mp3
+        val oi = ogg
         val fromStart: Boolean
-        if (index != null) {
+        if (oi != null) {
+            val page = oi.seekPage(target, OGG_SEEK_MARGIN)
+            fromStart = page < 0
+            oggReader = oi.reader(oggInput!!, if (fromStart) 0 else page)
+            oggFallbackStart = if (fromStart) 0L else oi.granule(page - 1)
+            oggAnchors.clear(); held.clear(); ready.clear()
+            oggNextLabel = UNANCHORED
+        } else if (index != null) {
             // exact: start ~10 frames early so the bit reservoir and decoder state are primed
             mp3Next = ((target / index.samplesPerFrame) - 10).coerceIn(0, index.frameCount.toLong()).toInt()
             fromStart = mp3Next == 0
@@ -279,7 +388,7 @@ class MediaCodecPcmSource(
         // start (priming/decoder delay). The per-file correction measured by SeekCalibration makes
         // both agree; seeks that restart from the beginning are the reference and need none.
         anchorToZero = fromStart
-        labelOffset = if (fromStart) 0L else correctionOverride ?: SeekCalibration.offsetFor(context, uri)
+        labelOffset = if (fromStart || oi != null) 0L else correctionOverride ?: SeekCalibration.offsetFor(context, uri)
         codec.flush()
         inputEos = false
         outputEos = false
@@ -292,7 +401,7 @@ class MediaCodecPcmSource(
     }
 
     /** Whether mid-file seeks need a measured correction (exact containers do not). */
-    val needsCalibration: Boolean get() = mime != MediaFormat.MIMETYPE_AUDIO_RAW && mime != MediaFormat.MIMETYPE_AUDIO_FLAC
+    val needsCalibration: Boolean get() = mime != MediaFormat.MIMETYPE_AUDIO_RAW && mime != MediaFormat.MIMETYPE_AUDIO_FLAC && ogg == null
 
     override val decodedFormat: String
         get() = "${if (floatOutput) "32-bit float" else "16-bit"} PCM from ${codec.name}"
@@ -307,10 +416,14 @@ class MediaCodecPcmSource(
 
     private companion object {
         const val TAG = "SeemlessPerf"
+        const val UNANCHORED = Long.MIN_VALUE
+        /** Decoding starts at a page ending at least this many samples before a seek target. */
+        const val OGG_SEEK_MARGIN = 16384L
     }
 
     override fun close() {
         runCatching { mp3Input?.close() }
+        runCatching { oggInput?.close() }
         runCatching { codec.stop() }
         runCatching { codec.release() }
         runCatching { extractor.release() }

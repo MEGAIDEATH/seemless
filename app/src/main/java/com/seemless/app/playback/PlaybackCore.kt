@@ -1,5 +1,7 @@
 package com.seemless.app.playback
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.content.Context
 import android.os.Bundle
 import androidx.annotation.OptIn
@@ -169,10 +171,13 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
         }
     }
 
+    /** Saves queue and position. Player state is read on the main thread; storage happens off it. */
     suspend fun saveNow() {
-        val entries = player.queueEntries
-        val snapshot = PlaybackSnapshot(player.currentIndexInQueue, player.currentPositionMsForSave(), player.repeatMode, player.shuffleModeEnabled)
-        val original = player.originalOrderUids ?: entries.map { it.uid }
+        val (entries, snapshot, original) = withContext(Dispatchers.Main.immediate) {
+            val e = player.queueEntries
+            Triple(e, PlaybackSnapshot(player.currentIndexInQueue, player.currentPositionMsForSave(), player.repeatMode, player.shuffleModeEnabled),
+                player.originalOrderUids ?: e.map { it.uid })
+        }
         val originalPos = original.withIndex().associate { it.value to it.index }
         c.db.queue().replace(entries.mapIndexed { i, e -> SavedQueueEntity(i, e.trackId, originalPos[e.uid] ?: i) }.filter { it.trackId > 0 })
         c.settings.savePlayback(snapshot)

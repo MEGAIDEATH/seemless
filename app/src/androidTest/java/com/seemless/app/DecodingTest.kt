@@ -86,7 +86,7 @@ class DecodingTest {
                     if (r > bestRho) { bestRho = r; bestLag = lag }
                 }
                 Fixtures.perf("seek accuracy $name: correlation $rho; best lag $bestLag frames (rho $bestRho)")
-                if (rho <= 0.98) failures += "$name rho=$rho lag=$bestLag"
+                if (rho <= 0.98 || abs(bestLag) > 1) failures += "$name rho=$rho lag=$bestLag"
             }
         }
         assertTrue("seek mismatch: $failures", failures.isEmpty())

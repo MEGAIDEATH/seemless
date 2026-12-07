@@ -423,3 +423,52 @@ class Mp3FrameIndexTest {
         assertEquals(null, Mp3FrameIndex.build(ByteArrayInput(ByteArray(5000) { (it * 7).toByte() })))
     }
 }
+
+class OggPageIndexTest {
+    private fun input(): SeekableInput {
+        val bytes = javaClass.getResourceAsStream("/vorbis6s.ogg")!!.readBytes()
+        return ByteArrayInput(bytes)
+    }
+
+    /** Reference packet end positions from ffprobe (pts + duration per packet). */
+    private fun ends(): List<Long> = javaClass.getResourceAsStream("/vorbis6s.packets.csv")!!.bufferedReader().readLines()
+        .filter { it.isNotBlank() }.map { l -> l.split(",").let { it[0].trim().toLong() + it[1].trim().toLong() } }
+
+    @Test
+    fun packetsAndGranulesMatchReference() {
+        val inp = input()
+        val idx = OggPageIndex.build(inp)!!
+        val ref = ends()
+        val r = idx.reader(inp, 0)
+        var n = 0
+        var anchors = 0
+        while (true) {
+            val p = r.next() ?: break
+            if (p.granule >= 0 && !p.pageIsLast) { assertEquals("packet $n", ref[n], p.granule); anchors++ }
+            n++
+        }
+        assertEquals(ref.size, n)
+        assertTrue(anchors > 3)
+        assertEquals(6L * 44100, idx.totalSamples)
+    }
+
+    @Test
+    fun readerFromSeekPageStartsAtPacketBoundary() {
+        val inp = input()
+        val idx = OggPageIndex.build(inp)!!
+        val ref = ends()
+        val target = 4L * 44100
+        val page = idx.seekPage(target, 16384)
+        assertTrue(page > idx.headerEndPage)
+        assertTrue(idx.granule(page - 1) <= target - 16384)
+        // the packets from this page must be a suffix of the full packet list
+        val all = ArrayList<Int>()
+        idx.reader(inp, 0).let { r -> while (true) all += (r.next() ?: break).data.size }
+        val tail = ArrayList<Int>()
+        idx.reader(inp, page).let { r -> while (true) tail += (r.next() ?: break).data.size }
+        assertEquals(all.takeLast(tail.size), tail)
+        assertTrue(tail.size < all.size)
+        assertEquals(-1, idx.seekPage(1000, 16384))
+        assertEquals(ref.size, all.size)
+    }
+}

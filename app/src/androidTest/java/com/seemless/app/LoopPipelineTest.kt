@@ -58,7 +58,7 @@ class LoopPipelineTest {
     @Test
     fun seamsAreContinuousThroughRealDecoders() {
         val failures = ArrayList<String>()
-        for (name in listOf("song.flac", "song.mp3", "song.m4a", "song.opus")) {
+        for (name in listOf("song.flac", "song.mp3", "song.m4a", "song.ogg", "song.opus")) {
             val factory = PcmSources.factory(ctx, Fixtures.uri(name))
             val best = LoopAnalyzer().analyze(factory).candidates.first()
             val src = factory.open()
