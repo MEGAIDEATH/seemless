@@ -83,7 +83,7 @@ fun LoopEditorScreen(vm: PlayerViewModel, onBack: () -> Unit) {
         if (wave == null || rate == null || totalFrames == null || analysis.waveformHopSeconds == null) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("The waveform is created when the track is analysed.", style = MaterialTheme.typography.bodyMedium)
-                if (loop.analyzing) LinearProgressIndicator(progress = { loop.progress }, modifier = Modifier.fillMaxWidth())
+                if (loop.analyzing) LinearProgressIndicator(progress = { loop.progress }, modifier = Modifier.fillMaxWidth(), drawStopIndicator = {})
                 else Button(onClick = vm::reanalyze) { Text("Analyse this track") }
             }
             return@Column

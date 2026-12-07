@@ -81,7 +81,7 @@ fun LoopSheet(vm: PlayerViewModel, track: TrackEntity?, onEdit: () -> Unit, onOp
         if (loop.analyzing) {
             Text("Analysing this track for loop points…", style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(6.dp))
-            LinearProgressIndicator(progress = { loop.progress }, modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(progress = { loop.progress }, modifier = Modifier.fillMaxWidth(), drawStopIndicator = {})
             Spacer(Modifier.height(12.dp))
         }
         loop.message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.secondaryText); Spacer(Modifier.height(12.dp)) }

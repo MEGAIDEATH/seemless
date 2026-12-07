@@ -73,9 +73,13 @@ ksp {
     arg("room.incremental", "true")
 }
 
-// The exported schema is a KSP side output; declare it so a build-cache hit restores it too.
+// The exported Room schema is an undeclared KSP side output: never take KSP from the build cache
+// (that would skip writing it), and make the test assets that bundle it wait for it.
 tasks.matching { it.name.startsWith("ksp") && it.name.endsWith("Kotlin") }.configureEach {
-    outputs.dir("$projectDir/schemas")
+    outputs.cacheIf { false }
+}
+tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach {
+    dependsOn("kspDebugKotlin")
 }
 
 dependencies {

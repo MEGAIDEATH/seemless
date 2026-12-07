@@ -274,7 +274,7 @@ private fun LibraryEmpty(c: AppContainer, state: LibraryScanState) {
         when (state) {
             is LibraryScanState.Scanning -> {
                 Text("Finding your music…", style = MaterialTheme.typography.titleLarge)
-                LinearProgressIndicator(progress = { if (state.found == 0) 0f else state.processed.toFloat() / state.found }, modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(progress = { if (state.found == 0) 0f else state.processed.toFloat() / state.found }, modifier = Modifier.fillMaxWidth(), drawStopIndicator = {})
                 Text("${state.processed} of ${state.found} files", color = colors.secondaryText)
             }
             LibraryScanState.NoPermission -> {

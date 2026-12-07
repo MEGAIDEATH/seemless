@@ -186,7 +186,7 @@ private fun LibrarySummary(s: ScanUiState) {
     GroupCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("$analysed of $total tracks analysed", style = MaterialTheme.typography.titleMedium)
-            LinearProgressIndicator(progress = { if (total == 0) 0f else analysed.toFloat() / total }, modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(progress = { if (total == 0) 0f else analysed.toFloat() / total }, modifier = Modifier.fillMaxWidth(), drawStopIndicator = {})
             Text(
                 "With loops: ${lib[AnalysisStatus.COMPLETED] ?: 0} · No suitable loop: ${lib[AnalysisStatus.NO_LOOP] ?: 0} · Failed: ${lib[AnalysisStatus.FAILED] ?: 0} · Not analysed: ${(lib[AnalysisStatus.NOT_ANALYZED] ?: 0) + (lib[AnalysisStatus.WAITING] ?: 0)} · Needs reanalysis: ${lib[AnalysisStatus.NEEDS_REANALYSIS] ?: 0}",
                 style = MaterialTheme.typography.bodySmall, color = colors.secondaryText,
@@ -211,7 +211,7 @@ private fun JobCard(s: ScanUiState, onPause: () -> Unit, onResume: () -> Unit, o
             }
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(job.scopeLabel + if (job.mode == ScanMode.REANALYZE_ALL.name) " (reanalysis)" else "", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
-            LinearProgressIndicator(progress = { k.progress }, modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(progress = { k.progress }, modifier = Modifier.fillMaxWidth(), drawStopIndicator = {})
             if (s.active) {
                 s.currentTitle?.let { Text("Analysing: $it", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 job.pauseReason?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.accentText) }

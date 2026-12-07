@@ -147,7 +147,7 @@ private fun LearningCard(text: String, progress: Float?) {
         Text(text, style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
         if (progress != null) {
             Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), drawStopIndicator = {})
         }
     }
 }
