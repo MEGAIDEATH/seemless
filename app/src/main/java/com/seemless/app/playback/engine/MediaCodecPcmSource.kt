@@ -7,7 +7,9 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.util.Log
+import com.seemless.loopengine.Mp3FrameIndex
 import com.seemless.loopengine.PcmSource
+import com.seemless.loopengine.SeekableInput
 import java.io.IOException
 import java.nio.ByteOrder
 import kotlin.math.abs
@@ -23,9 +25,19 @@ import kotlin.math.roundToLong
  * presentation timestamps, so linear playback and seek-based access agree on which frame is
  * which — essential for a loop seam to line up.
  */
-class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
+class MediaCodecPcmSource(
+    private val context: Context,
+    private val uri: Uri,
+    /** Post-seek label correction to use instead of [SeekCalibration] (calibration itself passes 0). */
+    private val correctionOverride: Long? = null,
+) : PcmSource {
 
     private val extractor = MediaExtractor()
+    private var mp3: Mp3FrameIndex? = null
+    private var mp3Input: SeekableInput? = null
+    private var mp3Next = 0
+    /** Added to decoder timestamps after a seek that did not start at the beginning of the file. */
+    private var labelOffset = 0L
     private lateinit var codec: MediaCodec
     private val info = MediaCodec.BufferInfo()
     private var inputEos = false
@@ -67,6 +79,11 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
             extractor.selectTrack(track)
             val format = extractor.getTrackFormat(track)
             mime = format.getString(MediaFormat.KEY_MIME)!!
+            if (mime == MediaFormat.MIMETYPE_AUDIO_MPEG) {
+                val inp = ContentInput.open(context, uri)
+                val idx = runCatching { Mp3FrameIndex.build(inp) }.getOrNull()
+                if (idx != null) { mp3 = idx; mp3Input = inp } else inp.close()
+            }
             val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else -1L
             format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
             codec = MediaCodec.createDecoderByType(mime)
@@ -106,7 +123,8 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
             Log.i(TAG, "decoder ${codec.name} for $mime: ${rate} Hz, $outChannels ch, ${if (floatOutput) "float" else "16-bit"} output")
             sampleRate = rate
             channels = outChannels
-            totalFrames = if (durationUs > 0) (durationUs * rate / 1_000_000.0).roundToLong() else -1L
+            totalFrames = mp3?.totalSamples?.takeIf { mp3!!.sampleRate == rate }
+                ?: if (durationUs > 0) (durationUs * rate / 1_000_000.0).roundToLong() else -1L
             // Decoders treat their first output after start() and after flush() differently
             // (priming/decoder-delay trimming). Starting every session from a flush makes linear
             // playback and seeks agree on frame numbering, which loop seams depend on.
@@ -123,6 +141,21 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
         val idx = codec.dequeueInputBuffer(0)
         if (idx < 0) return
         val buf = codec.getInputBuffer(idx) ?: return
+        val index = mp3
+        if (index != null) {
+            if (mp3Next >= index.frameCount) {
+                codec.queueInputBuffer(idx, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                inputEos = true
+            } else {
+                val bytes = mp3Input!!.readFully(index.offset(mp3Next), index.size(mp3Next))
+                buf.clear()
+                buf.put(bytes)
+                val pts = mp3Next.toLong() * index.samplesPerFrame * 1_000_000L / index.sampleRate
+                codec.queueInputBuffer(idx, 0, bytes.size, pts, 0)
+                mp3Next++
+            }
+            return
+        }
         val size = extractor.readSampleData(buf, 0)
         if (size < 0) {
             codec.queueInputBuffer(idx, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
@@ -160,7 +193,7 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
         }
         val frames = samples / outChannels
         codec.releaseOutputBuffer(idx, false)
-        val ptsFrame = (info.presentationTimeUs * sampleRateInternal / 1_000_000.0).roundToLong()
+        val ptsFrame = (info.presentationTimeUs * sampleRateInternal / 1_000_000.0).roundToLong() + labelOffset
         val start = if (discardUntil >= 0 || abs(ptsFrame - expectedNextFrame) > 2) ptsFrame else expectedNextFrame
         pendingFrames = frames
         pendingOffset = 0
@@ -216,7 +249,21 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
         val target = frame.coerceAtLeast(0)
         val targetUs = target * 1_000_000L / sampleRate
         val preRollUs = 200_000L
-        extractor.seekTo((targetUs - preRollUs).coerceAtLeast(0), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        val index = mp3
+        val fromStart: Boolean
+        if (index != null) {
+            // exact: start ~10 frames early so the bit reservoir and decoder state are primed
+            mp3Next = ((target / index.samplesPerFrame) - 10).coerceIn(0, index.frameCount.toLong()).toInt()
+            fromStart = mp3Next == 0
+        } else {
+            val seekUs = (targetUs - preRollUs).coerceAtLeast(0)
+            extractor.seekTo(seekUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            fromStart = seekUs == 0L || extractor.sampleTime <= 0
+        }
+        // Decoders label output after a mid-file seek differently from output after a seek to the
+        // start (priming/decoder delay). The per-file correction measured by SeekCalibration makes
+        // both agree; seeks that restart from the beginning are the reference and need none.
+        labelOffset = if (fromStart) 0L else correctionOverride ?: SeekCalibration.offsetFor(context, uri)
         codec.flush()
         inputEos = false
         outputEos = false
@@ -227,6 +274,9 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
         // decode up to the target now so the first read is immediate
         fill()
     }
+
+    /** Whether mid-file seeks need a measured correction (exact containers do not). */
+    val needsCalibration: Boolean get() = mime != MediaFormat.MIMETYPE_AUDIO_RAW && mime != MediaFormat.MIMETYPE_AUDIO_FLAC
 
     override val decodedFormat: String
         get() = "${if (floatOutput) "32-bit float" else "16-bit"} PCM from ${codec.name}"
@@ -244,6 +294,7 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
     }
 
     override fun close() {
+        runCatching { mp3Input?.close() }
         runCatching { codec.stop() }
         runCatching { codec.release() }
         runCatching { extractor.release() }

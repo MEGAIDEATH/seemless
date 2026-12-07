@@ -12,6 +12,8 @@ import com.seemless.app.data.db.SavedQueueEntity
 import com.seemless.app.data.db.TrackEntity
 import com.seemless.app.data.prefs.PlaybackSnapshot
 import com.seemless.app.loop.LoopCoordinator
+import com.seemless.app.playback.engine.PcmSources
+import com.seemless.app.playback.engine.SeekCalibration
 import com.seemless.app.playback.engine.SeemlessAudioEngine
 import com.seemless.core.shuffle.ShuffleEngine
 import com.seemless.core.shuffle.ShuffleItem
@@ -130,6 +132,11 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
     override fun onTrackStarted(token: Long, trackId: Long, durationMs: Long, playing: Boolean, previousEnd: EndReason) {
         c.listening.onTrackStarted(trackId, durationMs, playing, previousEnd)
         loops.onTrackStarted(token, trackId)
+        // Measure the decoder's seek offset in the background so loop transitions never wait for it.
+        scope.launch(c.analysisRunner.dispatcher) {
+            val uri = c.db.tracks().byId(trackId)?.uri?.toUri() ?: return@launch
+            if (!SeekCalibration.isKnown(uri) && PcmSources.pathFor(app, uri) == PcmSources.Path.MEDIA_CODEC) SeekCalibration.offsetFor(app, uri)
+        }
         scheduleSave()
     }
 

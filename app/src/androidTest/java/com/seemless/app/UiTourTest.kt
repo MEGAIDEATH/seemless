@@ -96,10 +96,10 @@ class UiTourTest {
         shot("06-mini-player")
 
         compose.onAllNodes(hasContentDescription("Open player", substring = true)).onFirst().performClick()
-        waitFor("Seamless", substring = true)
+        compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription("Loop options")).fetchSemanticsNodes().isNotEmpty() }
         shot("07-now-playing")
 
-        compose.onAllNodes(hasContentDescription("Seamless loop", substring = true)).onFirst().performTouchInput { longClick() }
+        compose.onAllNodes(hasContentDescription("Loop options")).onFirst().performClick()
         waitFor("Seamless Loop")
         if (compose.onAllNodes(hasText("Find loops")).fetchSemanticsNodes().isNotEmpty()) click("Find loops")
         compose.waitUntil(60_000) { compose.onAllNodes(hasText("Recommended loops")).fetchSemanticsNodes().isNotEmpty() }

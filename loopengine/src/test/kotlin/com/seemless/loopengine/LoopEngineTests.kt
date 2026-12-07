@@ -391,3 +391,35 @@ class LoopAnalyzerTest {
         assertTrue(SeamSignature.decode(SeamSignature.encode(sigA)).contentEquals(sigA))
     }
 }
+
+class Mp3FrameIndexTest {
+    private fun frame(padding: Boolean): ByteArray {
+        val h = if (padding) 0xFFFB9200.toInt() else 0xFFFB9000.toInt() // MPEG-1 L3, 128 kbps, 44.1 kHz, stereo
+        val len = 417 + if (padding) 1 else 0
+        val b = ByteArray(len)
+        b[0] = (h ushr 24).toByte(); b[1] = (h ushr 16).toByte(); b[2] = (h ushr 8).toByte(); b[3] = h.toByte()
+        return b
+    }
+
+    @Test
+    fun indexesFramesAfterId3AndIgnoresTrailingTag() {
+        val id3 = byteArrayOf('I'.code.toByte(), 'D'.code.toByte(), '3'.code.toByte(), 4, 0, 0, 0, 0, 1, 0) + ByteArray(128)
+        val frames = (0 until 50).map { frame(it % 3 == 0) }
+        val tail = "TAG".toByteArray() + ByteArray(125)
+        val data = id3 + frames.fold(ByteArray(0)) { a, b -> a + b } + tail
+        val idx = Mp3FrameIndex.build(ByteArrayInput(data))!!
+        assertEquals(50, idx.frameCount)
+        assertEquals(44100, idx.sampleRate)
+        assertEquals(2, idx.channels)
+        assertEquals(1152, idx.samplesPerFrame)
+        assertEquals(138L, idx.offset(0))
+        assertEquals(418, idx.size(0))
+        assertEquals(138L + 418, idx.offset(1))
+        assertEquals(50L * 1152, idx.totalSamples)
+    }
+
+    @Test
+    fun rejectsNonMp3() {
+        assertEquals(null, Mp3FrameIndex.build(ByteArrayInput(ByteArray(5000) { (it * 7).toByte() })))
+    }
+}
