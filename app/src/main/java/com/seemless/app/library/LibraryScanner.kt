@@ -1,5 +1,12 @@
 package com.seemless.app.library
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineScope
+import android.os.Looper
+import android.os.Handler
+import android.database.ContentObserver
 import androidx.core.net.toUri
 import android.Manifest
 import android.content.ContentUris
@@ -77,9 +84,37 @@ class LibraryScanner(
         return ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
     }
 
+    @Volatile private var rescanRequested = false
+    private var observer: ContentObserver? = null
+    private var pendingRescan: Job? = null
+
+    /**
+     * Rescans (incrementally) when MediaStore's audio collection changes — music copied to the
+     * device, downloaded or deleted while Seemless is running. Changes are batched for 2 s.
+     */
+    fun watchMediaStore(scope: CoroutineScope) {
+        if (observer != null) return
+        val o = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                pendingRescan?.cancel()
+                pendingRescan = scope.launch {
+                    delay(2_000)
+                    if (hasAudioPermission() && settings.current().useMediaStore) scan()
+                }
+            }
+        }
+        context.contentResolver.registerContentObserver(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, o)
+        observer = o
+    }
+
     suspend fun scan(): LibraryScanState = withContext(Dispatchers.IO) {
-        if (mutex.isLocked) return@withContext _state.value
-        mutex.withLock {
+        if (mutex.isLocked) {
+            // a scan is running; run once more afterwards so nothing that changed meanwhile is missed
+            rescanRequested = true
+            return@withContext _state.value
+        }
+        val result = mutex.withLock {
+            rescanRequested = false
             try {
                 doScan().also { _state.value = it }
             } catch (e: SecurityException) {
@@ -88,6 +123,7 @@ class LibraryScanner(
                 LibraryScanState.Error(e.message ?: e.javaClass.simpleName).also { _state.value = it }
             }
         }
+        if (rescanRequested) scan() else result
     }
 
     private suspend fun doScan(): LibraryScanState {

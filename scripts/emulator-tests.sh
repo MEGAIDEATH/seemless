@@ -10,7 +10,13 @@ adb shell mkdir -p /sdcard/Music/SeemlessFixtures
 for f in song.flac song.mp3 song.ogg song.m4a song_24_96.flac song.opus; do adb push app/src/androidTest/fixtures/$f /sdcard/Music/SeemlessFixtures/$f; done
 adb push app/src/androidTest/fixtures/song.lrc /sdcard/Music/SeemlessFixtures/song.lrc
 adb shell content call --uri content://media --method scan_volume --arg external_primary || true
-sleep 5
+# wait until MediaStore has indexed the fixtures (the UI tour expects them in the library)
+for i in $(seq 1 30); do
+  n=$(adb shell content query --uri content://media/external/audio/media --projection _display_name 2>/dev/null | grep -c "SeemlessFixtures\|song\." || true)
+  [ "${n:-0}" -ge 6 ] && break
+  sleep 2
+done
+echo "MediaStore audio rows visible: ${n:-0}"
 
 ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest > ci-out/logs/connected-tests.log 2>&1
 echo $? > ci-out/logs/connected-tests.exit

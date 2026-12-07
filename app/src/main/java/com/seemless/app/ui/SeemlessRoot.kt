@@ -124,7 +124,10 @@ private fun AppShell(c: AppContainer, settings: AppSettings, destination: Mutabl
     val onboarded by c.settings.onboarded.collectAsState(initial = true)
 
     LaunchedEffect(Unit) { c.playback.failures.collect { snackbar.showSnackbar(it) } }
-    LaunchedEffect(Unit) { if (c.library.hasAudioPermission() || settings.libraryFolders.isNotEmpty()) c.library.scan() }
+    LaunchedEffect(Unit) {
+        c.library.watchMediaStore(c.appScope)
+        if (c.library.hasAudioPermission() || settings.libraryFolders.isNotEmpty()) c.library.scan()
+    }
     LaunchedEffect(destination.value) {
         when (destination.value) {
             "now_playing" -> nowPlaying = true
