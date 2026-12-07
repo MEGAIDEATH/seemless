@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.seemless.app.playback.engine.PcmSources
 import com.seemless.app.playback.engine.SeemlessAudioEngine
+import com.seemless.loopengine.Crossfade
 import com.seemless.loopengine.LoopAnalysisOutcome
 import com.seemless.loopengine.LoopAnalyzer
 import com.seemless.loopengine.LoopRegion
@@ -78,14 +79,29 @@ class LoopPipelineTest {
             val mono = out.toMono(2)
             val win = sr / 20
             var worst = 0.0
+            val detail = StringBuilder()
             for (cycle in 0 until 2) {
                 val seam = (b + cycle * (b - a)).toInt()
                 for (w in -3..2) {
                     val o = seam + w * win
                     val srcPos = if (w < 0) b.toInt() + w * win else a.toInt() + w * win
-                    worst = max(worst, abs(rmsDb(mono, o, win) - rmsDb(orig, srcPos, win)))
+                    val d = abs(rmsDb(mono, o, win) - rmsDb(orig, srcPos, win))
+                    detail.append(" c$cycle/w$w=${"%.2f".format(d)}")
+                    worst = max(worst, d)
                 }
+                // Where does the audio after the seam really come from?
+                val n = 4096
+                val seg = mono.copyOfRange(seam + 2 * win, seam + 2 * win + n)
+                var bestLag = 0; var bestRho = -2.0
+                for (lag in -3000..3000) {
+                    val p0 = a.toInt() + 2 * win + lag
+                    if (p0 < 0 || p0 + n > orig.size) continue
+                    val rho = Crossfade.correlation(seg, orig, 0, p0, n)
+                    if (rho > bestRho) { bestRho = rho; bestLag = lag }
+                }
+                detail.append(" c$cycle-lag=$bestLag(${"%.3f".format(bestRho)})")
             }
+            Fixtures.perf("seam windows $name a=$a b=$b xf=$xf:$detail")
             var maxStepMusic = 0f
             for (i in 1 until orig.size) maxStepMusic = max(maxStepMusic, abs(orig[i] - orig[i - 1]))
             var maxStepSeam = 0f

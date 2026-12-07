@@ -123,7 +123,7 @@ class UiTourTest {
         runBlocking { c.settings.update { it.copy(themeMode = ThemeMode.DARK) } }
         shot("11-now-playing-dark")
         compose.onAllNodes(hasContentDescription("Track info")).onFirst().performClick()
-        waitFor("Source file")
+        waitFor("Sample rate")
         shot("12-track-info-dark")
         pressBack()
         compose.onAllNodes(hasContentDescription("Close Now Playing")).onFirst().performClick()
