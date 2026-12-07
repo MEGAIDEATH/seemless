@@ -57,6 +57,7 @@ class DecodingTest {
     @Test
     fun seekingIsSampleAccurateAcrossDecoders() {
         // Reading a region after a seek must equal the same region reached by linear decoding.
+        val failures = ArrayList<String>()
         for (name in listOf("song.flac", "song.mp3", "song.ogg", "song.m4a", "song.opus", "song.aiff")) {
             PcmSources.open(ctx, Fixtures.uri(name)).use { src ->
                 val target = src.sampleRate * 20L + 12345
@@ -74,10 +75,21 @@ class DecodingTest {
                 var corr = 0.0; var ea = 0.0; var eb = 0.0
                 for (i in linear.indices) { corr += linear[i] * seeked[i]; ea += linear[i] * linear[i]; eb += seeked[i] * seeked[i] }
                 val rho = corr / Math.sqrt(ea * eb + 1e-12)
-                Fixtures.perf("seek accuracy $name: correlation $rho")
-                assertTrue("$name seek mismatch (rho=$rho)", rho > 0.98)
+                // diagnostics: which frame offset would have matched best
+                var bestLag = 0; var bestRho = -2.0
+                val wide = run { src.seekTo(target - 3000); FloatArray((2048 + 6000) * src.channels).also { src.read(it, 2048 + 6000) } }
+                for (lag in -3000..3000 step 1) {
+                    var c2 = 0.0; var e2 = 0.0
+                    for (i in 0 until 512) { val a = linear[i * 2]; val b = wide[(3000 + lag + i) * 2]; c2 += a * b; e2 += b * b }
+                    var e1 = 0.0; for (i in 0 until 512) e1 += linear[i * 2] * linear[i * 2]
+                    val r = c2 / Math.sqrt(e1 * e2 + 1e-12)
+                    if (r > bestRho) { bestRho = r; bestLag = lag }
+                }
+                Fixtures.perf("seek accuracy $name: correlation $rho; best lag $bestLag frames (rho $bestRho)")
+                if (rho <= 0.98) failures += "$name rho=$rho lag=$bestLag"
             }
         }
+        assertTrue("seek mismatch: $failures", failures.isEmpty())
     }
 
     @Test

@@ -10,7 +10,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.printToLog
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -72,7 +72,7 @@ class UiTourTest {
             tour()
         } catch (t: Throwable) {
             runCatching { shot("zz-failure") }
-            runCatching { compose.onRoot().printToLog("SeemlessPerf") }
+            runCatching { android.util.Log.i("SeemlessPerf", "UI tree at failure:\n" + compose.onRoot(useUnmergedTree = true).printToString(maxDepth = 30)) }
             throw t
         }
     }

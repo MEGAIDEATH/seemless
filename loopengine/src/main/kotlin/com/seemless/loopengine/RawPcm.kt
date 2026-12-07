@@ -226,6 +226,8 @@ class RawPcmSource(private val input: SeekableInput, val format: RawPcmFormat) :
     override var position: Long = 0
         private set
     private var buf = ByteArray(0)
+    override val decodedFormat: String
+        get() = "${format.bitsPerSample}-bit ${if (format.sampleFormat.name.startsWith("FLOAT")) "float " else ""}PCM, read directly by Seemless"
 
     override fun seekTo(frame: Long) {
         position = frame.coerceIn(0, totalFrames)

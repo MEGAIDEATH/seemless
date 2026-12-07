@@ -56,6 +56,7 @@ class LoopPipelineTest {
     /** Renders several loop cycles through the decoders and checks the seams against the music. */
     @Test
     fun seamsAreContinuousThroughRealDecoders() {
+        val failures = ArrayList<String>()
         for (name in listOf("song.flac", "song.mp3", "song.m4a", "song.opus")) {
             val factory = PcmSources.factory(ctx, Fixtures.uri(name))
             val best = LoopAnalyzer().analyze(factory).candidates.first()
@@ -91,9 +92,10 @@ class LoopPipelineTest {
             val seam0 = b.toInt()
             for (i in seam0 - xf until seam0 + xf) maxStepSeam = max(maxStepSeam, abs(mono[i] - mono[i - 1]))
             Fixtures.perf("seam $name: worst 50ms-window level deviation ${"%.2f".format(worst)} dB, seam step $maxStepSeam vs music $maxStepMusic, rho ${"%.3f".format(best.seamCorrelation)}")
-            assertTrue("$name level deviation $worst dB", worst < 2.5)
-            assertTrue("$name click at seam", maxStepSeam <= maxStepMusic * 1.1f)
+            if (worst >= 2.5) failures += "$name level deviation $worst dB"
+            if (maxStepSeam > maxStepMusic * 1.1f) failures += "$name click at seam"
         }
+        assertTrue(failures.joinToString(), failures.isEmpty())
     }
 
     /** End-to-end: the actual engine with AudioTrack output loops past the file end without stopping. */

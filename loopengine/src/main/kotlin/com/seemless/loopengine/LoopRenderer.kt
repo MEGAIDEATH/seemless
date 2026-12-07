@@ -35,6 +35,7 @@ class LoopRenderer(private val factory: PcmSourceFactory) : Closeable {
     val sampleRate: Int = primary.sampleRate
     val channels: Int = primary.channels
     val totalFrames: Long = primary.totalFrames
+    val decodedFormat: String get() = primary.decodedFormat
 
     var region: LoopRegion? = null
         private set

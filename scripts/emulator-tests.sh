@@ -17,6 +17,14 @@ echo $? > ci-out/logs/connected-tests.exit
 cp -r app/build/outputs/androidTest-results ci-out/androidTest-results 2>/dev/null || true
 cp -r app/build/reports/androidTests ci-out/androidTest-report 2>/dev/null || true
 adb logcat -d -s SeemlessPerf:I > ci-out/logs/perf-from-tests.log || true
+
+# The Gradle task uninstalls the app afterwards, deleting screenshots; run the UI tour again
+# directly so its screenshots can be pulled.
+adb install -r -g app/build/outputs/apk/debug/app-debug.apk
+adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb logcat -c
+adb shell am instrument -w -r -e class com.seemless.app.UiTourTest $PKG.test/androidx.test.runner.AndroidJUnitRunner > ci-out/logs/ui-tour.log 2>&1
+adb logcat -d -s SeemlessPerf:I > ci-out/logs/ui-tour-logcat.log || true
 adb pull /sdcard/Android/data/$PKG/files/shots ci-out/shots/ || true
 
 # Smoke test of the real APK: fresh install, cold start time, memory, crash buffer.

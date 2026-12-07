@@ -28,6 +28,9 @@ interface PcmSource : Closeable {
      * Returns the number of frames read, or 0 at end of stream.
      */
     fun read(dst: FloatArray, maxFrames: Int): Int
+
+    /** Human-readable description of how the audio is decoded (shown in track info). */
+    val decodedFormat: String get() = ""
 }
 
 /** Opens independent instances of the same audio (the loop renderer needs two at once). */

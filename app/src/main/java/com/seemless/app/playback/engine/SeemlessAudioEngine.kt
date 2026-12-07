@@ -20,6 +20,8 @@ import kotlin.math.max
 
 /** What actually reaches Android's audio system, as opposed to what the source file contains. */
 data class OutputInfo(
+    /** How the source is decoded before output (decoder and sample format). */
+    val decoded: String,
     val sampleRate: Int,
     val channels: Int,
     val sourceChannels: Int,
@@ -388,6 +390,7 @@ class SeemlessAudioEngine(context: Context) {
         val device: AudioDeviceInfo? = t.routedDevice
         val mixer = audioManager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()
         outputInfo = OutputInfo(
+            decoded = renderer?.decodedFormat.orEmpty(),
             sampleRate = t.sampleRate,
             channels = t.channelCount,
             sourceChannels = sourceChannels,

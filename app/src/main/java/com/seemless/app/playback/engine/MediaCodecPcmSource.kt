@@ -104,6 +104,10 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
             }
             if (!primed) throw IOException("Decoder produced no output")
             Log.i(TAG, "decoder ${codec.name} for $mime: ${rate} Hz, $outChannels ch, ${if (floatOutput) "float" else "16-bit"} output")
+            // Decoders treat their first output after start() and after flush() differently
+            // (priming/decoder-delay trimming). Starting every session from a flush makes linear
+            // playback and seeks agree on frame numbering, which loop seams depend on.
+            seekTo(0)
             sampleRate = rate
             channels = outChannels
             totalFrames = if (durationUs > 0) (durationUs * rate / 1_000_000.0).roundToLong() else -1L
@@ -223,6 +227,9 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
         // decode up to the target now so the first read is immediate
         fill()
     }
+
+    override val decodedFormat: String
+        get() = "${if (floatOutput) "32-bit float" else "16-bit"} PCM from ${codec.name}"
 
     private fun plausibleFloat(a: FloatArray, n: Int): Boolean {
         for (i in 0 until n) {
