@@ -100,7 +100,7 @@ fun TrackInfoScreen(trackId: Long, onBack: () -> Unit) {
                 InfoRow("Device rates", o.deviceSampleRates.takeIf { it.isNotEmpty() }?.joinToString(", ") { "${it / 1000.0} k" } ?: "Any / not reported"); Separator(startPadding = 16.dp)
                 InfoRow("Buffer", "${o.bufferMs} ms · underruns ${o.underruns}")
                 Text(
-                    "Android can resample and mix audio before it reaches the speaker or headphones, so Seemless cannot verify bit-perfect output. Seemless outputs at the file's own sample rate in 32-bit float; "Decoded as" shows the precision the decoder on this device delivers.",
+                    "Android can resample and mix audio before it reaches the speaker or headphones, so Seemless cannot verify bit-perfect output. Seemless outputs at the file's own sample rate in 32-bit float; “Decoded as” shows the precision the decoder on this device delivers.",
                     style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(16.dp),
                 )
             }
