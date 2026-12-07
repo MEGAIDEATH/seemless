@@ -1,0 +1,351 @@
+package com.seemless.app.ui.settings
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.seemless.app.BuildConfig
+import com.seemless.app.data.prefs.AppSettings
+import com.seemless.app.data.prefs.CrossfadeMode
+import com.seemless.app.data.prefs.ThemeMode
+import com.seemless.app.library.LibraryScanState
+import com.seemless.app.ui.components.GroupCard
+import com.seemless.app.ui.components.LocalContainer
+import com.seemless.app.ui.components.Separator
+import com.seemless.app.ui.theme.AccentPresets
+import com.seemless.app.ui.theme.Contrast
+import com.seemless.app.ui.theme.LocalSeemlessColors
+import com.seemless.core.scan.ScanPerformanceMode
+import com.seemless.core.shuffle.ShuffleMode
+import kotlinx.coroutines.launch
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(onBack: () -> Unit) {
+    val c = LocalContainer.current
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val s by c.settings.settings.collectAsState(initial = AppSettings())
+    val libState by c.library.state.collectAsState()
+    val colors = LocalSeemlessColors.current
+    var customColor by remember { mutableStateOf(false) }
+    var onlineConsent by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
+    fun update(f: (AppSettings) -> AppSettings) { scope.launch { c.settings.update(f) } }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+        if (uri != null) {
+            ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            scope.launch { c.settings.update { it.copy(libraryFolders = it.libraryFolders + uri.toString()) }; c.library.scan() }
+        }
+    }
+    BackHandler(onBack = onBack)
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+            Text("Settings", style = MaterialTheme.typography.headlineSmall)
+        }
+
+        Section("Appearance")
+        GroupCard {
+            Column(Modifier.padding(16.dp)) {
+                Text("Theme", style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(8.dp))
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    ThemeMode.entries.forEachIndexed { i, m ->
+                        SegmentedButton(selected = s.themeMode == m, onClick = { update { it.copy(themeMode = m) } }, shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size)) {
+                            Text(m.name.lowercase().replaceFirstChar { it.uppercase() })
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text("Accent colour", style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AccentPresets.forEach { argb -> Swatch(Color(argb), s.accentColor == argb) { update { it.copy(accentColor = argb) } } }
+                    Box(
+                        Modifier.size(36.dp).clip(CircleShape).border(1.dp, colors.separator, CircleShape).clickable { customColor = true }
+                            .semantics { contentDescription = "Custom colour" },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Filled.Add, null) }
+                }
+            }
+            Separator(startPadding = 16.dp)
+            ToggleRow("Colours from album art", "Tint the Now Playing screen with the artwork's colours", s.artworkColors) { v -> update { it.copy(artworkColors = v) } }
+        }
+
+        Section("Library")
+        GroupCard {
+            ToggleRow("All music on this device", "Uses Android's media index (needs the music permission)", s.useMediaStore) { v -> update { it.copy(useMediaStore = v) } }
+            Separator(startPadding = 16.dp)
+            Column(Modifier.padding(16.dp)) {
+                Text("Music folders", style = MaterialTheme.typography.bodyLarge)
+                Text("Add folders to include music outside Android's media index and to read .lrc/.txt lyrics files.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+                s.libraryFolders.forEach { f ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(Uri.parse(f).lastPathSegment?.substringAfter(':')?.ifEmpty { "Storage root" } ?: f, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        IconButton(onClick = {
+                            runCatching { ctx.contentResolver.releasePersistableUriPermission(Uri.parse(f), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                            update { it.copy(libraryFolders = it.libraryFolders - f) }
+                        }) { Icon(Icons.Filled.Close, "Remove folder") }
+                    }
+                }
+                TextButton(onClick = { pickFolder.launch(null) }) { Text("Add folder…") }
+            }
+            Separator(startPadding = 16.dp)
+            Row(Modifier.fillMaxWidth().clickable { scope.launch { c.library.scan() } }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Rescan library", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        when (val st = libState) {
+                            is LibraryScanState.Scanning -> "Scanning… ${st.processed} of ${st.found}"
+                            is LibraryScanState.Done -> "${st.total} songs · ${st.added} new · ${st.updated} updated · ${st.removed} missing · ${st.reconnected} moved" + if (st.unplayable > 0) " · ${st.unplayable} not playable" else ""
+                            LibraryScanState.NoPermission -> "No access to music yet"
+                            is LibraryScanState.Error -> "Last scan failed: ${st.message}"
+                            LibraryScanState.Idle -> "Finds new, changed, moved and deleted files"
+                        },
+                        style = MaterialTheme.typography.bodySmall, color = colors.secondaryText,
+                    )
+                }
+            }
+        }
+
+        Section("Seamless loops")
+        GroupCard {
+            ToggleRow("Play the intro first", "Let the song develop once before it starts looping", s.playIntroOnce) { v -> update { it.copy(playIntroOnce = v) } }
+            Separator(startPadding = 16.dp)
+            ToggleRow("Use the best detected loop", "When you haven't chosen a loop, use the top recommendation", s.useDetectedLoopByDefault) { v -> update { it.copy(useDetectedLoopByDefault = v) } }
+            Separator(startPadding = 16.dp)
+            ToggleRow("Analyse when needed", "Find loops for a song the first time you turn looping on for it", s.analyzeOnDemand) { v -> update { it.copy(analyzeOnDemand = v) } }
+            Separator(startPadding = 16.dp)
+            ChoiceRow("Transition crossfade", CrossfadeMode.entries, s.crossfadeMode, { it.label }) { v -> update { it.copy(crossfadeMode = v) } }
+        }
+
+        Section("Loop library scanning")
+        GroupCard {
+            ChoiceRow("Scanning speed", ScanPerformanceMode.entries, s.scan.mode, {
+                when (it) { ScanPerformanceMode.BALANCED -> "Balanced"; ScanPerformanceMode.BATTERY_SAVER -> "Battery-conscious"; ScanPerformanceMode.FAST_WHEN_CHARGING -> "Faster while charging" }
+            }) { v -> update { it.copy(scan = it.scan.copy(mode = v)) } }
+            Separator(startPadding = 16.dp)
+            ToggleRow("Only while charging", "Large scans wait until the phone is plugged in", s.scan.onlyWhileCharging) { v -> update { it.copy(scan = it.scan.copy(onlyWhileCharging = v)) } }
+            Separator(startPadding = 16.dp)
+            ToggleRow("Pause analysis during playback", "Otherwise analysis continues slowly in the background while music plays", s.scan.pauseDuringPlayback) { v -> update { it.copy(scan = it.scan.copy(pauseDuringPlayback = v)) } }
+            Separator(startPadding = 16.dp)
+            ToggleRow("Allow background analysis", "Continue scanning when Seemless is not on screen", s.scan.allowBackground) { v -> update { it.copy(scan = it.scan.copy(allowBackground = v)) } }
+            Text("Scanning always stops when Battery Saver is on or the battery is below 15% and not charging.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(16.dp))
+        }
+
+        Section("Shuffle")
+        GroupCard {
+            ChoiceRow("Shuffle type", ShuffleMode.entries, s.shuffle.mode, { if (it == ShuffleMode.STANDARD) "Standard random" else "Smart" }) { v -> update { it.copy(shuffle = it.shuffle.copy(mode = v)) } }
+            if (s.shuffle.mode == ShuffleMode.SMART) {
+                Separator(startPadding = 16.dp)
+                ToggleRow("Move most skipped tracks toward the end", "Often-skipped songs tend to play later — never excluded", s.shuffle.skipAware) { v -> update { it.copy(shuffle = it.shuffle.copy(skipAware = v)) } }
+                if (s.shuffle.skipAware) SliderRow("Skip bias strength", s.shuffle.skipBiasStrength) { v -> update { it.copy(shuffle = it.shuffle.copy(skipBiasStrength = v)) } }
+                Separator(startPadding = 16.dp)
+                SliderRow("Artist and album variety", s.shuffle.diversityStrength) { v -> update { it.copy(shuffle = it.shuffle.copy(diversityStrength = v)) } }
+                Separator(startPadding = 16.dp)
+                ToggleRow("Play recently heard songs later", "Songs played in the last 24 hours get lower priority", s.shuffle.deprioritizeRecent) { v -> update { it.copy(shuffle = it.shuffle.copy(deprioritizeRecent = v)) } }
+            }
+        }
+
+        Section("Listening history")
+        GroupCard {
+            ToggleRow("Learn my listening habits", "Stored only on this device; used for time-of-day picks", s.historyEnabled) { v -> update { it.copy(historyEnabled = v) } }
+            Separator(startPadding = 16.dp)
+            TextButton(onClick = { confirmClear = true }, modifier = Modifier.padding(start = 8.dp)) { Text("Clear listening history") }
+            TextButton(onClick = { scope.launch { c.listening.resetSkips(null) } }, modifier = Modifier.padding(start = 8.dp)) { Text("Reset all skip counts") }
+        }
+
+        Section("Artwork")
+        GroupCard {
+            ToggleRow("Find missing artwork online", "Searches MusicBrainz / Cover Art Archive by album and artist name", s.onlineArtwork) { v ->
+                if (v) onlineConsent = true else update { it.copy(onlineArtwork = false) }
+            }
+            Separator(startPadding = 16.dp)
+            TextButton(onClick = { scope.launch { c.artwork.clearOnlineCache() } }, modifier = Modifier.padding(start = 8.dp)) { Text("Remove downloaded artwork") }
+        }
+
+        Section("Playback")
+        GroupCard {
+            ToggleRow("Restore queue on launch", "Continue where you left off", s.restoreQueue) { v -> update { it.copy(restoreQueue = v) } }
+            Separator(startPadding = 16.dp)
+            ToggleRow("Show audio quality", "Format, bit depth and sample rate under the song title", s.showQualityBadge) { v -> update { it.copy(showQualityBadge = v) } }
+        }
+
+        Section("About")
+        GroupCard {
+            Column(Modifier.padding(16.dp)) {
+                Text("Seemless ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyLarge)
+                Text("Your music, loops and listening history stay on this device. Nothing is uploaded. The only network access is the optional artwork lookup above.",
+                    style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+            }
+        }
+        Spacer(Modifier.height(140.dp))
+    }
+
+    if (customColor) ColorPickerDialog(Color(s.accentColor), onDismiss = { customColor = false }) { col ->
+        customColor = false
+        update { it.copy(accentColor = col.toArgb()) }
+    }
+    if (onlineConsent) AlertDialog(
+        onDismissRequest = { onlineConsent = false },
+        title = { Text("Find artwork online?") },
+        text = {
+            Text("When a song has no embedded artwork and you open it, Seemless sends its album and artist names to MusicBrainz and downloads the matching cover from the Cover Art Archive. Audio files and listening history are never sent. Each album is looked up once; results are cached on this device.")
+        },
+        confirmButton = { TextButton(onClick = { onlineConsent = false; update { it.copy(onlineArtwork = true) } }) { Text("Allow") } },
+        dismissButton = { TextButton(onClick = { onlineConsent = false }) { Text("Not now") } },
+    )
+    if (confirmClear) AlertDialog(
+        onDismissRequest = { confirmClear = false },
+        title = { Text("Clear listening history?") },
+        text = { Text("Time-of-day recommendations start learning from scratch. Skip counts are kept unless you reset them separately.") },
+        confirmButton = { TextButton(onClick = { confirmClear = false; scope.launch { c.listening.clearHistory() } }) { Text("Clear") } },
+        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun Section(title: String) {
+    Text(title.uppercase(), style = MaterialTheme.typography.labelMedium, color = LocalSeemlessColors.current.secondaryText, modifier = Modifier.padding(start = 32.dp, top = 20.dp, bottom = 4.dp))
+}
+
+@Composable
+private fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = LocalSeemlessColors.current.secondaryText)
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun <T> ChoiceRow(title: String, options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().clickable { open = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(label(selected), style = MaterialTheme.typography.bodyLarge, color = LocalSeemlessColors.current.secondaryText)
+    }
+    if (open) AlertDialog(
+        onDismissRequest = { open = false }, title = { Text(title) },
+        text = {
+            Column {
+                options.forEach { o ->
+                    Row(Modifier.fillMaxWidth().clickable { onSelect(o); open = false }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label(o), Modifier.weight(1f))
+                        if (o == selected) Icon(Icons.Filled.Check, "Selected", tint = LocalSeemlessColors.current.accentText)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } },
+    )
+}
+
+@Composable
+private fun SliderRow(title: String, value: Float, onChange: (Float) -> Unit) {
+    var v by remember(value) { mutableFloatStateOf(value) }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row { Text(title, Modifier.weight(1f)); Text("${(v * 100).toInt()}%", color = LocalSeemlessColors.current.secondaryText) }
+        Slider(value = v, onValueChange = { v = it }, onValueChangeFinished = { onChange(v) })
+    }
+}
+
+@Composable
+private fun Swatch(color: Color, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(36.dp).clip(CircleShape).background(color).clickable(onClick = onClick)
+            .border(if (selected) 3.dp else 0.dp, if (selected) MaterialTheme.colorScheme.onBackground else Color.Transparent, CircleShape)
+            .semantics { contentDescription = if (selected) "Selected accent colour" else "Accent colour" },
+        contentAlignment = Alignment.Center,
+    ) { if (selected) Icon(Icons.Filled.Check, null, tint = Contrast.onColor(color), modifier = Modifier.size(18.dp)) }
+}
+
+@Composable
+private fun ColorPickerDialog(initial: Color, onDismiss: () -> Unit, onPick: (Color) -> Unit) {
+    val hsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(initial.toArgb(), it) } }
+    var h by remember { mutableFloatStateOf(hsv[0]) }
+    var sat by remember { mutableFloatStateOf(hsv[1]) }
+    var v by remember { mutableFloatStateOf(hsv[2]) }
+    val color = Color(android.graphics.Color.HSVToColor(floatArrayOf(h, sat, v)))
+    val bgLight = Contrast.ratio(color, Color.White)
+    val bgDark = Contrast.ratio(color, Color.Black)
+    AlertDialog(
+        onDismissRequest = onDismiss, title = { Text("Custom colour") },
+        text = {
+            Column {
+                Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(12.dp)).background(color), contentAlignment = Alignment.Center) {
+                    Text("Aa  Seemless", color = Contrast.onColor(color))
+                }
+                Text("Hue"); Slider(h, { h = it }, valueRange = 0f..360f)
+                Text("Saturation"); Slider(sat, { sat = it })
+                Text("Brightness"); Slider(v, { v = it })
+                Text(
+                    "Contrast: ${"%.1f".format(bgLight)}:1 on light, ${"%.1f".format(bgDark)}:1 on dark. Seemless adjusts text that uses the accent automatically so it stays readable.",
+                    style = MaterialTheme.typography.bodySmall, color = LocalSeemlessColors.current.secondaryText,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onPick(color) }) { Text("Use colour") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}

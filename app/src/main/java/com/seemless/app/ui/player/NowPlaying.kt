@@ -1,0 +1,288 @@
+package com.seemless.app.ui.player
+
+import android.graphics.BitmapFactory
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.AllInclusive
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Lyrics
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
+import androidx.palette.graphics.Palette
+import com.seemless.app.data.db.TrackEntity
+import com.seemless.app.ui.components.Artwork
+import com.seemless.app.ui.components.LocalContainer
+import com.seemless.app.ui.components.LocalTrackActions
+import com.seemless.app.ui.components.formatDuration
+import com.seemless.app.ui.loop.LoopSheet
+import com.seemless.app.ui.theme.Contrast
+import com.seemless.app.ui.theme.LocalSeemlessColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+/** Background colours derived from the album art, darkened until white text is clearly readable. */
+@Composable
+fun rememberArtworkPalette(track: TrackEntity?, enabled: Boolean): Pair<Color, Color>? {
+    val c = LocalContainer.current
+    val pair by produceState<Pair<Color, Color>?>(null, track?.albumKey, enabled) {
+        if (!enabled || track == null) { value = null; return@produceState }
+        value = withContext(Dispatchers.IO) {
+            val file = c.artwork.fileFor(track) ?: return@withContext null
+            val bmp = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = 8 }) ?: return@withContext null
+            val p = Palette.from(bmp).maximumColorCount(12).generate()
+            bmp.recycle()
+            val sw = p.darkVibrantSwatch ?: p.dominantSwatch ?: p.darkMutedSwatch ?: return@withContext null
+            val base = Color(sw.rgb)
+            var top = base
+            while (Contrast.ratio(Color.White, top) < 4.5) top = Contrast.lerp(top, Color.Black, 0.12f)
+            top to Contrast.lerp(top, Color.Black, 0.55f)
+        }
+    }
+    return pair
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NowPlayingScreen(vm: PlayerViewModel, onCollapse: () -> Unit, onEditLoop: () -> Unit, onOpenScan: () -> Unit) {
+    val c = LocalContainer.current
+    val s by vm.state.collectAsStateWithLifecycle()
+    val loop by vm.loop.collectAsStateWithLifecycle()
+    val track by vm.currentTrack.collectAsStateWithLifecycle()
+    val settings by c.settings.settings.collectAsStateWithLifecycle(initialValue = null)
+    val colors = LocalSeemlessColors.current
+    val palette = rememberArtworkPalette(track, settings?.artworkColors == true)
+    var showLyrics by remember { mutableStateOf(false) }
+    var showQueue by remember { mutableStateOf(false) }
+    var showLoop by remember { mutableStateOf(false) }
+    val actions = LocalTrackActions.current
+
+    BackHandler { if (showLyrics) showLyrics = false else onCollapse() }
+
+    val onDark = palette != null || colors.isDark
+    val fg = if (onDark) Color.White else Color.Black
+    val fg2 = fg.copy(alpha = 0.62f)
+    val bg = palette?.let { Brush.verticalGradient(listOf(it.first, it.second)) }
+        ?: Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background))
+
+    // position sampling only while this screen is shown and audio plays
+    var position by remember { mutableLongStateOf(vm.position()) }
+    LaunchedEffect(s.isPlaying, s.trackId) {
+        position = vm.position()
+        while (s.isPlaying) { delay(250); position = vm.position() }
+    }
+
+    var dragY by remember { mutableFloatStateOf(0f) }
+    Box(
+        Modifier.fillMaxSize().background(bg)
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(onDragEnd = { if (dragY > 220f) onCollapse(); dragY = 0f }) { _, d -> dragY = (dragY + d).coerceAtLeast(0f) }
+            },
+    ) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onCollapse) { Icon(Icons.Filled.KeyboardArrowDown, "Close Now Playing", tint = fg) }
+                Spacer(Modifier.weight(1f))
+                Box(Modifier.size(width = 36.dp, height = 5.dp).clip(CircleShape).background(fg.copy(alpha = 0.3f)))
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { track?.let(actions.showInfo) }) { Icon(Icons.Filled.MoreHoriz, "Track info", tint = fg) }
+            }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                if (showLyrics && track != null) {
+                    LyricsPanel(track!!, position, fg, fg2, onSeek = { vm.seekTo(it); position = it })
+                } else {
+                    val scale by animateFloatAsState(if (s.isPlaying) 1f else 0.86f, spring(dampingRatio = 0.7f, stiffness = 300f), label = "art")
+                    val side = minOf(maxWidth, maxHeight)
+                    Artwork(
+                        track, Modifier.size(side).aspectRatio(1f).scale(scale).shadow(if (s.isPlaying) 24.dp else 10.dp, RoundedCornerShape(12.dp)),
+                        size = side, corner = 12.dp, allowOnline = true,
+                    )
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(s.title, style = MaterialTheme.typography.titleLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(listOfNotNull(s.artist.ifBlank { null }, s.album).joinToString(" — "), style = MaterialTheme.typography.bodyLarge, color = fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            if (settings?.showQualityBadge == true) track?.let { t ->
+                Text(qualityLabel(t), style = MaterialTheme.typography.labelSmall, color = fg2, modifier = Modifier.padding(top = 4.dp).clickable { actions.showInfo(t) })
+            }
+            Spacer(Modifier.height(12.dp))
+            ProgressBar(position, s.durationMs, loop.loop?.takeIf { loop.enabled }?.let { it.startMs to it.endMs }, fg, fg2) { vm.seekTo(it); position = it }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = vm::previous, modifier = Modifier.size(64.dp)) { Icon(Icons.Filled.FastRewind, "Previous", tint = fg, modifier = Modifier.size(40.dp)) }
+                IconButton(onClick = vm::playPause, modifier = Modifier.size(80.dp)) {
+                    Icon(if (s.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (s.playWhenReady) "Pause" else "Play", tint = fg, modifier = Modifier.size(64.dp))
+                }
+                IconButton(onClick = vm::next, modifier = Modifier.size(64.dp)) { Icon(Icons.Filled.FastForward, "Next", tint = fg, modifier = Modifier.size(40.dp)) }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                ToggleIcon(Icons.Filled.Shuffle, if (s.shuffle) "Shuffle on" else "Shuffle off", s.shuffle, fg, fg2, vm::toggleShuffle)
+                ToggleIcon(if (s.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+                    when (s.repeatMode) { Player.REPEAT_MODE_ALL -> "Repeat all"; Player.REPEAT_MODE_ONE -> "Repeat one"; else -> "Repeat off" },
+                    s.repeatMode != Player.REPEAT_MODE_OFF, fg, fg2, vm::cycleRepeat)
+                LoopChip(loop, fg, fg2, onToggle = { vm.setSeamless(!loop.enabled) }, onOpen = { showLoop = true })
+                ToggleIcon(Icons.Filled.Lyrics, if (showLyrics) "Hide lyrics" else "Show lyrics", showLyrics, fg, fg2) { showLyrics = !showLyrics }
+                ToggleIcon(Icons.AutoMirrored.Filled.QueueMusic, "Queue", false, fg, fg2) { showQueue = true }
+            }
+        }
+    }
+
+    if (showQueue) {
+        ModalBottomSheet(onDismissRequest = { showQueue = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            QueueSheet(vm)
+        }
+    }
+    if (showLoop) {
+        ModalBottomSheet(onDismissRequest = { vm.stopPreview(); showLoop = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            LoopSheet(vm, track, onEdit = { showLoop = false; vm.stopPreview(); onEditLoop() }, onOpenScan = { showLoop = false; onOpenScan() })
+        }
+    }
+}
+
+fun qualityLabel(t: TrackEntity): String = buildList {
+    t.codec?.let { add(it) }
+    t.bitDepth?.let { add("$it-bit") }
+    t.sampleRate?.let { add(if (it % 1000 == 0) "${it / 1000} kHz" else "%.1f kHz".format(it / 1000.0)) }
+    if (t.bitDepth == null) t.bitrate?.let { if (it > 0) add("${it / 1000} kbps") }
+}.joinToString(" · ")
+
+@Composable
+private fun ToggleIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean, fg: Color, fg2: Color, onClick: () -> Unit) {
+    Box(
+        Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(if (active) fg.copy(alpha = 0.16f) else Color.Transparent)
+            .clickable(onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = if (active) fg else fg2, modifier = Modifier.size(24.dp)) }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun LoopChip(loop: com.seemless.app.loop.LoopPlaybackState, fg: Color, fg2: Color, onToggle: () -> Unit, onOpen: () -> Unit) {
+    val accent = LocalSeemlessColors.current.accent
+    val active = loop.enabled && loop.loop != null
+    val label = when {
+        loop.analyzing -> "Finding loop…"
+        active -> "Loop ${formatDuration(loop.loop!!.durationMs)}" + if (loop.loop.saved) " · Saved" else ""
+        loop.enabled -> "Seamless on"
+        else -> "Seamless"
+    }
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = if (active) accent else fg.copy(alpha = if (loop.enabled) 0.22f else 0.10f),
+        modifier = Modifier.height(36.dp).semantics { contentDescription = "Seamless loop: $label. Tap to toggle, long press for options." }
+            .combinedClickable(onClick = onToggle, onLongClick = onOpen),
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.AllInclusive, null, tint = if (active) Contrast.onColor(accent) else fg, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, color = if (active) Contrast.onColor(accent) else fg, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Spacer(Modifier.width(4.dp))
+            Text("›", color = if (active) Contrast.onColor(accent) else fg2, modifier = Modifier.clickable(onClick = onOpen).padding(start = 2.dp, end = 2.dp))
+        }
+    }
+}
+
+@Composable
+private fun ProgressBar(position: Long, duration: Long, loop: Pair<Long, Long>?, fg: Color, fg2: Color, onSeek: (Long) -> Unit) {
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val frac = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+    val accent = LocalSeemlessColors.current.accent
+    Column {
+        Box {
+            Slider(
+                value = dragging ?: frac,
+                onValueChange = { dragging = it },
+                onValueChangeFinished = { dragging?.let { onSeek((it * duration).toLong()) }; dragging = null },
+                colors = SliderDefaults.colors(thumbColor = fg, activeTrackColor = fg, inactiveTrackColor = fg.copy(alpha = 0.25f)),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Playback position" },
+            )
+            if (loop != null && duration > 0) {
+                Canvas(Modifier.matchParentSize().padding(horizontal = 10.dp)) {
+                    val y = size.height / 2
+                    val a = size.width * (loop.first.toFloat() / duration)
+                    val b = size.width * (loop.second.toFloat() / duration)
+                    drawLine(accent, Offset(a, y - 12), Offset(a, y + 12), strokeWidth = 4f)
+                    drawLine(accent, Offset(b, y - 12), Offset(b, y + 12), strokeWidth = 4f)
+                    drawLine(accent.copy(alpha = 0.55f), Offset(a, y + 14), Offset(b, y + 14), strokeWidth = 5f)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            val shown = dragging?.let { (it * duration).toLong() } ?: position
+            Text(formatDuration(shown), style = MaterialTheme.typography.labelMedium, color = fg2)
+            Spacer(Modifier.weight(1f))
+            Text("-" + formatDuration((duration - shown).coerceAtLeast(0)), style = MaterialTheme.typography.labelMedium, color = fg2)
+        }
+    }
+}

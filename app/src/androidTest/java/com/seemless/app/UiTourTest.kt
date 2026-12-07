@@ -1,0 +1,121 @@
+package com.seemless.app
+
+import android.Manifest
+import android.graphics.Bitmap
+import android.os.SystemClock
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
+import com.seemless.app.data.prefs.ThemeMode
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * Walks through the main screens with a real MediaStore library (fixtures pushed to shared storage
+ * by the CI script), asserting each screen renders and saving screenshots for visual QA.
+ */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class UiTourTest {
+    private val compose = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(GrantPermissionRule.grant(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)).around(compose)
+
+    private val ctx = Fixtures.targetContext
+    private val c get() = (ctx.applicationContext as SeemlessApp).container
+
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun prepare() {
+            val c = (Fixtures.targetContext.applicationContext as SeemlessApp).container
+            runBlocking {
+                c.settings.setOnboarded()
+                c.settings.update { it.copy(themeMode = ThemeMode.LIGHT, seamlessEnabled = false) }
+            }
+        }
+    }
+
+    private fun shot(name: String) {
+        compose.waitForIdle()
+        SystemClock.sleep(600)
+        val bmp: Bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
+        val dir = File(ctx.getExternalFilesDir(null), "shots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun waitFor(text: String, timeout: Long = 20_000, substring: Boolean = false) =
+        compose.waitUntil(timeout) { compose.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun click(text: String) = compose.onAllNodes(hasText(text)).onFirst().performClick()
+
+    @Test
+    fun tourOfMainScreens() {
+        waitFor("Listen Now")
+        // the library scan of the pushed fixtures finishes in the background
+        compose.waitUntil(30_000) { runBlocking { c.db.tracks().allAvailable().isNotEmpty() } }
+        waitFor("Scan Library for Loops")
+        shot("01-listen-now")
+
+        click("Library"); waitFor("Songs"); shot("02-library-songs")
+        click("Albums"); shot("03-library-albums")
+        click("Loops"); waitFor("Scan entire library"); shot("04-loops")
+        click("Search"); shot("05-search")
+
+        val tracks = runBlocking { c.db.tracks().allAvailable().sortedBy { it.title } }
+        val flac = tracks.indexOfFirst { it.title == "Fixture Song" }.coerceAtLeast(0)
+        compose.runOnUiThread { c.playback.play(tracks, flac) }
+        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Open player", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        shot("06-mini-player")
+
+        compose.onAllNodes(hasContentDescription("Open player", substring = true)).onFirst().performClick()
+        waitFor("Seamless", substring = true)
+        shot("07-now-playing")
+
+        compose.onAllNodes(hasContentDescription("Seamless loop", substring = true)).onFirst().performTouchInput { longClick() }
+        waitFor("Seamless Loop")
+        if (compose.onAllNodes(hasText("Find loops")).fetchSemanticsNodes().isNotEmpty()) click("Find loops")
+        compose.waitUntil(60_000) { compose.onAllNodes(hasText("Recommended loops")).fetchSemanticsNodes().isNotEmpty() }
+        shot("08-loop-sheet")
+        click("Use this loop")
+        compose.waitUntil(15_000) { compose.onAllNodes(hasText("In use")).fetchSemanticsNodes().isNotEmpty() }
+        shot("09-loop-selected")
+        assertTrue("selection must be saved", runBlocking { c.db.loops().selection(tracks[flac].id) != null })
+        compose.activity.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+
+        compose.onAllNodes(hasContentDescription("Show lyrics")).onFirst().performClick()
+        shot("10-lyrics")
+        compose.onAllNodes(hasContentDescription("Hide lyrics")).onFirst().performClick()
+
+        runBlocking { c.settings.update { it.copy(themeMode = ThemeMode.DARK) } }
+        shot("11-now-playing-dark")
+        compose.onAllNodes(hasContentDescription("Track info")).onFirst().performClick()
+        waitFor("Source file")
+        shot("12-track-info-dark")
+        compose.activity.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onAllNodes(hasContentDescription("Close Now Playing")).onFirst().performClick()
+        click("Listen Now")
+        compose.onAllNodes(hasContentDescription("Settings")).onFirst().performClick()
+        waitFor("Appearance", substring = true)
+        shot("13-settings-dark")
+        runBlocking { c.settings.update { it.copy(themeMode = ThemeMode.LIGHT, accentColor = 0xFF0A84FF.toInt()) } }
+        shot("14-settings-blue-accent")
+        runBlocking { c.settings.update { it.copy(accentColor = 0xFFFA2D48.toInt()) } }
+        compose.runOnUiThread { c.playback.player.pause() }
+    }
+}

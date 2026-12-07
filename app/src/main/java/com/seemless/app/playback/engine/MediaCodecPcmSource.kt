@@ -1,0 +1,223 @@
+package com.seemless.app.playback.engine
+
+import android.content.Context
+import android.media.AudioFormat
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.net.Uri
+import android.os.Build
+import com.seemless.loopengine.PcmSource
+import java.io.IOException
+import java.nio.ByteOrder
+import kotlin.math.abs
+import kotlin.math.roundToLong
+
+/**
+ * Decodes a compressed track (MP3, AAC/M4A, FLAC, Vorbis, Opus, ALAC where supported, ...) to
+ * interleaved float PCM with sample-accurate seeking.
+ *
+ * Seeking: the extractor is positioned ~200 ms before the target (on the previous sync sample)
+ * so that codecs with pre-roll (Opus, Vorbis, AAC) have converged; decoded output before the
+ * target frame is discarded using presentation timestamps. Positions are always derived from
+ * presentation timestamps, so linear playback and seek-based access agree on which frame is
+ * which — essential for a loop seam to line up.
+ */
+class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
+
+    private val extractor = MediaExtractor()
+    private lateinit var codec: MediaCodec
+    private val info = MediaCodec.BufferInfo()
+    private var inputEos = false
+    private var outputEos = false
+
+    override var sampleRate: Int = 0
+        private set
+    override var channels: Int = 0
+        private set
+    override var totalFrames: Long = -1
+        private set
+    var mime: String = ""
+        private set
+    private var floatOutput = false
+    private var outChannels: Int = 2
+
+    // decoded-but-unread PCM
+    private var pending = FloatArray(0)
+    private var pendingFrames = 0
+    private var pendingOffset = 0
+    private var pendingStartFrame = 0L
+    private var expectedNextFrame = 0L
+    private var discardUntil = -1L
+
+    // sample rate is needed by consumeOutput before the val is assigned during priming
+    private var sampleRateInternal = 44100
+
+    override val position: Long get() = if (pendingOffset < pendingFrames) pendingStartFrame + pendingOffset else expectedNextFrame
+
+    init {
+        try {
+            extractor.setDataSource(context, uri, null)
+            var track = -1
+            for (i in 0 until extractor.trackCount) {
+                val m = extractor.getTrackFormat(i).getString(MediaFormat.KEY_MIME) ?: continue
+                if (m.startsWith("audio/")) { track = i; break }
+            }
+            if (track < 0) throw IOException("No audio track found")
+            extractor.selectTrack(track)
+            val format = extractor.getTrackFormat(track)
+            mime = format.getString(MediaFormat.KEY_MIME)!!
+            val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else -1L
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
+            }
+            codec = MediaCodec.createDecoderByType(mime)
+            codec.configure(format, null, null, 0)
+            codec.start()
+            // Prime: decode until the real output format (rate/channels after SBR/PS etc.) is known.
+            var rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            outChannels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            var primed = false
+            var guard = 0
+            while (!primed && guard++ < 2000) {
+                feedInput()
+                val idx = codec.dequeueOutputBuffer(info, 10_000)
+                when {
+                    idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                        val of = codec.outputFormat
+                        rate = of.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                        outChannels = of.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                        floatOutput = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && of.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
+                            of.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
+                    }
+                    idx >= 0 -> {
+                        if (!floatOutput && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                            val of = codec.getOutputFormat(idx)
+                            floatOutput = of.containsKey(MediaFormat.KEY_PCM_ENCODING) && of.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
+                            rate = of.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                            outChannels = of.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                        }
+                        sampleRateInternal = rate
+                        consumeOutput(idx)
+                        primed = pendingFrames > 0 || outputEos
+                    }
+                }
+                if (outputEos) primed = true
+            }
+            if (!primed) throw IOException("Decoder produced no output")
+            sampleRate = rate
+            channels = outChannels
+            totalFrames = if (durationUs > 0) (durationUs * rate / 1_000_000.0).roundToLong() else -1L
+        } catch (e: Exception) {
+            if (::codec.isInitialized) runCatching { codec.release() }
+            runCatching { extractor.release() }
+            throw if (e is IOException) e else IOException("Cannot decode audio: ${e.message}", e)
+        }
+    }
+
+    private fun feedInput() {
+        if (inputEos) return
+        val idx = codec.dequeueInputBuffer(0)
+        if (idx < 0) return
+        val buf = codec.getInputBuffer(idx) ?: return
+        val size = extractor.readSampleData(buf, 0)
+        if (size < 0) {
+            codec.queueInputBuffer(idx, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+            inputEos = true
+        } else {
+            codec.queueInputBuffer(idx, 0, size, extractor.sampleTime, 0)
+            extractor.advance()
+        }
+    }
+
+    private fun consumeOutput(idx: Int) {
+        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputEos = true
+        val size = info.size
+        if (size <= 0) { codec.releaseOutputBuffer(idx, false); return }
+        val buf = codec.getOutputBuffer(idx)!!
+        buf.position(info.offset)
+        buf.limit(info.offset + size)
+        buf.order(ByteOrder.nativeOrder())
+        val samples = if (floatOutput) size / 4 else size / 2
+        val frames = samples / outChannels
+        if (pending.size < samples) pending = FloatArray(samples)
+        if (floatOutput) buf.asFloatBuffer().get(pending, 0, samples)
+        else {
+            val sb = buf.asShortBuffer()
+            for (i in 0 until samples) pending[i] = sb.get(i) / 32768f
+        }
+        codec.releaseOutputBuffer(idx, false)
+        val ptsFrame = (info.presentationTimeUs * sampleRateInternal / 1_000_000.0).roundToLong()
+        val start = if (discardUntil >= 0 || abs(ptsFrame - expectedNextFrame) > 2) ptsFrame else expectedNextFrame
+        pendingFrames = frames
+        pendingOffset = 0
+        if (discardUntil >= 0) {
+            val skip = (discardUntil - start).coerceIn(0, frames.toLong()).toInt()
+            pendingOffset = skip
+            if (start + frames > discardUntil) discardUntil = -1L
+        }
+        pendingStartFrame = start
+        expectedNextFrame = start + frames
+        if (pendingOffset >= pendingFrames) { pendingFrames = 0; pendingOffset = 0 }
+    }
+
+    /** Decodes until data is pending; returns false at end of stream. */
+    private fun fill(): Boolean {
+        var guard = 0
+        while (pendingOffset >= pendingFrames) {
+            if (outputEos) return false
+            feedInput()
+            val idx = codec.dequeueOutputBuffer(info, 10_000)
+            if (idx >= 0) consumeOutput(idx)
+            else if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                val of = codec.outputFormat
+                outChannels = of.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && of.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                    floatOutput = of.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
+                }
+            } else if (++guard > 500) throw IOException("Decoder stalled")
+        }
+        return true
+    }
+
+    override fun read(dst: FloatArray, maxFrames: Int): Int {
+        var produced = 0
+        while (produced < maxFrames) {
+            if (!fill()) break
+            val n = minOf(maxFrames - produced, pendingFrames - pendingOffset)
+            if (outChannels == channels) {
+                System.arraycopy(pending, pendingOffset * channels, dst, produced * channels, n * channels)
+            } else {
+                // channel layout changed mid-stream (rare): map to the advertised count
+                for (f in 0 until n) for (c in 0 until channels) {
+                    dst[(produced + f) * channels + c] = pending[(pendingOffset + f) * outChannels + minOf(c, outChannels - 1)]
+                }
+            }
+            pendingOffset += n
+            produced += n
+        }
+        return produced
+    }
+
+    override fun seekTo(frame: Long) {
+        val target = frame.coerceAtLeast(0)
+        val targetUs = target * 1_000_000L / sampleRate
+        val preRollUs = 200_000L
+        extractor.seekTo((targetUs - preRollUs).coerceAtLeast(0), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        codec.flush()
+        inputEos = false
+        outputEos = false
+        pendingFrames = 0
+        pendingOffset = 0
+        discardUntil = target
+        expectedNextFrame = target
+        // decode up to the target now so the first read is immediate
+        fill()
+    }
+
+    override fun close() {
+        runCatching { codec.stop() }
+        runCatching { codec.release() }
+        runCatching { extractor.release() }
+    }
+}

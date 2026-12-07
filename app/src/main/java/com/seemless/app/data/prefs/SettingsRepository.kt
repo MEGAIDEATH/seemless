@@ -1,0 +1,170 @@
+package com.seemless.app.data.prefs
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.seemless.core.scan.ScanPerformanceMode
+import com.seemless.core.scan.ScanPreferences
+import com.seemless.core.shuffle.ShuffleMode
+import com.seemless.core.shuffle.ShuffleSettings
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+enum class CrossfadeMode(val label: String, val fixedMs: Int?) {
+    AUTO("Automatic (recommended)", null),
+    SHORT("Short (40 ms)", 40),
+    MEDIUM("Medium (120 ms)", 120),
+    LONG("Long (300 ms)", 300),
+}
+
+data class AppSettings(
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** ARGB accent colour. */
+    val accentColor: Int = DEFAULT_ACCENT,
+    val artworkColors: Boolean = true,
+    val onlineArtwork: Boolean = false,
+    val shuffle: ShuffleSettings = ShuffleSettings(),
+    val historyEnabled: Boolean = true,
+    val seamlessEnabled: Boolean = false,
+    val playIntroOnce: Boolean = true,
+    val useDetectedLoopByDefault: Boolean = true,
+    val crossfadeMode: CrossfadeMode = CrossfadeMode.AUTO,
+    val analyzeOnDemand: Boolean = true,
+    val scan: ScanPreferences = ScanPreferences(),
+    val libraryFolders: Set<String> = emptySet(),
+    val useMediaStore: Boolean = true,
+    val restoreQueue: Boolean = true,
+    val showQualityBadge: Boolean = true,
+) {
+    companion object {
+        const val DEFAULT_ACCENT = 0xFFFA2D48.toInt()
+    }
+}
+
+data class PlaybackSnapshot(val index: Int, val positionMs: Long, val repeatMode: Int, val shuffle: Boolean)
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "seemless_settings")
+
+class SettingsRepository(private val context: Context) {
+    private object K {
+        val theme = stringPreferencesKey("theme")
+        val accent = intPreferencesKey("accent")
+        val artworkColors = booleanPreferencesKey("artwork_colors")
+        val onlineArtwork = booleanPreferencesKey("online_artwork")
+        val shuffleMode = stringPreferencesKey("shuffle_mode")
+        val skipAware = booleanPreferencesKey("skip_aware")
+        val skipStrength = floatPreferencesKey("skip_strength")
+        val diversity = floatPreferencesKey("diversity")
+        val deprioritizeRecent = booleanPreferencesKey("deprioritize_recent")
+        val history = booleanPreferencesKey("history")
+        val seamless = booleanPreferencesKey("seamless")
+        val playIntro = booleanPreferencesKey("play_intro")
+        val useDetected = booleanPreferencesKey("use_detected")
+        val crossfade = stringPreferencesKey("crossfade")
+        val analyzeOnDemand = booleanPreferencesKey("analyze_on_demand")
+        val scanMode = stringPreferencesKey("scan_mode")
+        val scanCharging = booleanPreferencesKey("scan_charging")
+        val scanPausePlayback = booleanPreferencesKey("scan_pause_playback")
+        val scanBackground = booleanPreferencesKey("scan_background")
+        val folders = stringSetPreferencesKey("folders")
+        val useMediaStore = booleanPreferencesKey("use_mediastore")
+        val restoreQueue = booleanPreferencesKey("restore_queue")
+        val qualityBadge = booleanPreferencesKey("quality_badge")
+        val lastIndex = intPreferencesKey("last_index")
+        val lastPosition = longPreferencesKey("last_position")
+        val repeatMode = intPreferencesKey("repeat_mode")
+        val shuffleOn = booleanPreferencesKey("shuffle_on")
+        val onboarded = booleanPreferencesKey("onboarded")
+    }
+
+    val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
+        AppSettings(
+            themeMode = p[K.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+            accentColor = p[K.accent] ?: AppSettings.DEFAULT_ACCENT,
+            artworkColors = p[K.artworkColors] ?: true,
+            onlineArtwork = p[K.onlineArtwork] ?: false,
+            shuffle = ShuffleSettings(
+                mode = p[K.shuffleMode]?.let { runCatching { ShuffleMode.valueOf(it) }.getOrNull() } ?: ShuffleMode.SMART,
+                skipAware = p[K.skipAware] ?: true,
+                skipBiasStrength = p[K.skipStrength] ?: 0.5f,
+                diversityStrength = p[K.diversity] ?: 0.5f,
+                deprioritizeRecent = p[K.deprioritizeRecent] ?: true,
+            ),
+            historyEnabled = p[K.history] ?: true,
+            seamlessEnabled = p[K.seamless] ?: false,
+            playIntroOnce = p[K.playIntro] ?: true,
+            useDetectedLoopByDefault = p[K.useDetected] ?: true,
+            crossfadeMode = p[K.crossfade]?.let { runCatching { CrossfadeMode.valueOf(it) }.getOrNull() } ?: CrossfadeMode.AUTO,
+            analyzeOnDemand = p[K.analyzeOnDemand] ?: true,
+            scan = ScanPreferences(
+                mode = p[K.scanMode]?.let { runCatching { ScanPerformanceMode.valueOf(it) }.getOrNull() } ?: ScanPerformanceMode.BALANCED,
+                onlyWhileCharging = p[K.scanCharging] ?: false,
+                pauseDuringPlayback = p[K.scanPausePlayback] ?: false,
+                allowBackground = p[K.scanBackground] ?: true,
+            ),
+            libraryFolders = p[K.folders] ?: emptySet(),
+            useMediaStore = p[K.useMediaStore] ?: true,
+            restoreQueue = p[K.restoreQueue] ?: true,
+            showQualityBadge = p[K.qualityBadge] ?: true,
+        )
+    }
+
+    suspend fun current(): AppSettings = settings.first()
+
+    val onboarded: Flow<Boolean> = context.dataStore.data.map { it[K.onboarded] ?: false }
+
+    suspend fun setOnboarded() = context.dataStore.edit { it[K.onboarded] = true }
+
+    suspend fun update(transform: (AppSettings) -> AppSettings) {
+        val old = current()
+        val n = transform(old)
+        context.dataStore.edit { p ->
+            p[K.theme] = n.themeMode.name
+            p[K.accent] = n.accentColor
+            p[K.artworkColors] = n.artworkColors
+            p[K.onlineArtwork] = n.onlineArtwork
+            p[K.shuffleMode] = n.shuffle.mode.name
+            p[K.skipAware] = n.shuffle.skipAware
+            p[K.skipStrength] = n.shuffle.skipBiasStrength
+            p[K.diversity] = n.shuffle.diversityStrength
+            p[K.deprioritizeRecent] = n.shuffle.deprioritizeRecent
+            p[K.history] = n.historyEnabled
+            p[K.seamless] = n.seamlessEnabled
+            p[K.playIntro] = n.playIntroOnce
+            p[K.useDetected] = n.useDetectedLoopByDefault
+            p[K.crossfade] = n.crossfadeMode.name
+            p[K.analyzeOnDemand] = n.analyzeOnDemand
+            p[K.scanMode] = n.scan.mode.name
+            p[K.scanCharging] = n.scan.onlyWhileCharging
+            p[K.scanPausePlayback] = n.scan.pauseDuringPlayback
+            p[K.scanBackground] = n.scan.allowBackground
+            p[K.folders] = n.libraryFolders
+            p[K.useMediaStore] = n.useMediaStore
+            p[K.restoreQueue] = n.restoreQueue
+            p[K.qualityBadge] = n.showQualityBadge
+        }
+    }
+
+    suspend fun savePlayback(s: PlaybackSnapshot) = context.dataStore.edit { p ->
+        p[K.lastIndex] = s.index
+        p[K.lastPosition] = s.positionMs
+        p[K.repeatMode] = s.repeatMode
+        p[K.shuffleOn] = s.shuffle
+    }
+
+    suspend fun playback(): PlaybackSnapshot {
+        val p = context.dataStore.data.first()
+        return PlaybackSnapshot(p[K.lastIndex] ?: 0, p[K.lastPosition] ?: 0, p[K.repeatMode] ?: 0, p[K.shuffleOn] ?: false)
+    }
+}

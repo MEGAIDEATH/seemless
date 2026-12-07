@@ -1,0 +1,443 @@
+package com.seemless.app.playback.engine
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.os.Process
+import android.os.SystemClock
+import android.util.Log
+import com.seemless.loopengine.LoopRegion
+import com.seemless.loopengine.LoopRenderer
+import com.seemless.loopengine.PcmSourceFactory
+import java.util.concurrent.LinkedBlockingQueue
+import kotlin.math.max
+
+/** What actually reaches Android's audio system, as opposed to what the source file contains. */
+data class OutputInfo(
+    val sampleRate: Int,
+    val channels: Int,
+    val sourceChannels: Int,
+    val encoding: String,
+    val bufferMs: Int,
+    /** Native mixer rate reported by the platform (null if unknown). */
+    val mixerSampleRate: Int?,
+    val deviceName: String?,
+    val deviceType: String?,
+    val deviceSampleRates: List<Int>,
+    val underruns: Int,
+)
+
+/**
+ * Seemless's audio engine: one dedicated render thread pulls PCM from a [LoopRenderer] and writes
+ * it to a single streaming [AudioTrack] (float PCM at the source sample rate, power-saving
+ * performance mode). The render thread blocks on the AudioTrack while playing and on its command
+ * queue while paused, so it consumes no CPU when idle and never polls.
+ *
+ * All public methods are thread-safe and asynchronous; listener callbacks arrive on the main thread.
+ */
+class SeemlessAudioEngine(context: Context) {
+
+    interface Listener {
+        fun onPlayingChanged(playing: Boolean)
+        fun onEnded(token: Long)
+        fun onError(token: Long, error: Throwable)
+        fun onLoopTransition(token: Long) {}
+    }
+
+    private sealed interface Cmd {
+        data class Load(val token: Long, val factory: PcmSourceFactory, val startMs: Long, val play: Boolean) : Cmd
+        data object Play : Cmd
+        data object Pause : Cmd
+        data class Seek(val token: Long, val ms: Long) : Cmd
+        data class SetLoop(val token: Long, val region: ((Int) -> LoopRegion)?, val enabled: Boolean, val jumpToStart: Boolean, val seekToMs: Long?) : Cmd
+        data class Volume(val v: Float) : Cmd
+        data object Stop : Cmd
+        data object Release : Cmd
+    }
+
+    private val app = context.applicationContext
+    private val main = Handler(Looper.getMainLooper())
+    private val commands = LinkedBlockingQueue<Cmd>()
+    private val audioManager = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val wakeLock = (app.getSystemService(Context.POWER_SERVICE) as PowerManager)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Seemless:playback").apply { setReferenceCounted(false) }
+    private var wakeLockAt = 0L
+
+    @Volatile var listener: Listener? = null
+
+    // ---- state visible to other threads ----
+    @Volatile var token: Long = 0; private set
+    @Volatile var isPlaying: Boolean = false; private set
+    @Volatile var isLoaded: Boolean = false; private set
+    @Volatile var ended: Boolean = false; private set
+    @Volatile var outputInfo: OutputInfo? = null; private set
+    @Volatile var loopActive: Boolean = false; private set
+    @Volatile private var lastKnownPositionMs = 0L
+
+    // ---- render-thread state ----
+    private var renderer: LoopRenderer? = null
+    private var track: AudioTrack? = null
+    private var trackRate = 0
+    private var trackChannels = 0
+    private var sourceChannels = 0
+    private var wantPlay = false
+    private var volume = 1f
+    private var buf = FloatArray(0)
+    private var outBuf = FloatArray(0)
+    private var released = false
+    private var transitionsSeen = 0
+
+    // ---- output-frame → source-frame mapping (guarded by [lock]) ----
+    private val lock = Any()
+    private val anchors = ArrayDeque<LoopRenderer.Jump>()
+    private var outputAtFlush = 0L
+    private var sampleRate = 44100
+    private var totalFrames = -1L
+
+    private val thread = Thread({ runLoop() }, "SeemlessAudio").apply { start() }
+
+    // ------------------------------------------------------------------ API
+
+    fun load(token: Long, factory: PcmSourceFactory, startMs: Long, play: Boolean) {
+        this.token = token
+        isLoaded = false
+        ended = false
+        commands.clear()
+        commands.put(Cmd.Load(token, factory, startMs, play))
+    }
+
+    fun play() = commands.put(Cmd.Play)
+    fun pause() = commands.put(Cmd.Pause)
+    fun seekTo(token: Long, ms: Long) {
+        lastKnownPositionMs = ms
+        commands.put(Cmd.Seek(token, ms))
+    }
+
+    /**
+     * Applies a loop to the track identified by [token]; ignored if another track is loaded.
+     * [region] receives the decoder's sample rate and returns the region in that rate's frames.
+     */
+    fun setLoop(token: Long, region: ((Int) -> LoopRegion)?, enabled: Boolean, jumpToStart: Boolean = false, seekToMs: Long? = null) =
+        commands.put(Cmd.SetLoop(token, region, enabled, jumpToStart, seekToMs))
+
+    fun setVolume(v: Float) = commands.put(Cmd.Volume(v))
+    fun stop() { commands.clear(); commands.put(Cmd.Stop) }
+    fun release() { commands.clear(); commands.put(Cmd.Release) }
+
+    /** Current playback position of the audible output, in source milliseconds. */
+    fun positionMs(): Long {
+        synchronized(lock) {
+            val t = track ?: return lastKnownPositionMs
+            if (!isLoaded) return lastKnownPositionMs
+            val head = runCatching { t.playbackHeadPosition.toLong() and 0xffffffffL }.getOrElse { return lastKnownPositionMs }
+            val played = outputAtFlush + head
+            var anchor: LoopRenderer.Jump? = null
+            for (a in anchors) if (a.outputFrame <= played) anchor = a else break
+            val a = anchor ?: return lastKnownPositionMs
+            var src = a.sourceFrame + (played - a.outputFrame)
+            if (totalFrames > 0) src = src.coerceIn(0, totalFrames)
+            val ms = src * 1000 / sampleRate
+            lastKnownPositionMs = ms
+            return ms
+        }
+    }
+
+    // ------------------------------------------------------------------ render thread
+
+    private fun runLoop() {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
+        while (!released) {
+            val rendering = renderer != null && wantPlay && !ended && isLoaded
+            val cmd = if (rendering) commands.poll() else runCatching { commands.take() }.getOrNull()
+            if (cmd != null) {
+                try { handle(cmd) } catch (t: Throwable) { fail(t) }
+                continue
+            }
+            if (!rendering) continue
+            try { renderChunk() } catch (t: Throwable) { fail(t) }
+        }
+    }
+
+    private fun fail(t: Throwable) {
+        Log.e(TAG, "Playback error", t)
+        val tok = token
+        closeRenderer()
+        isLoaded = false
+        setPlaying(false)
+        wantPlay = false
+        main.post { listener?.onError(tok, t) }
+    }
+
+    private fun handle(cmd: Cmd) {
+        when (cmd) {
+            is Cmd.Load -> {
+                closeRenderer()
+                ended = false
+                val r = LoopRenderer(cmd.factory)
+                renderer = r
+                transitionsSeen = 0
+                sourceChannels = r.channels
+                ensureTrack(r.sampleRate, if (r.channels > 2) 2 else r.channels)
+                track?.let { it.pause(); it.flush() }
+                val startFrame = cmd.startMs * r.sampleRate / 1000
+                synchronized(lock) {
+                    sampleRate = r.sampleRate
+                    totalFrames = r.totalFrames
+                    anchors.clear()
+                    outputAtFlush = r.renderedFrames
+                    if (startFrame > 0) r.seekTo(startFrame)
+                    anchors.addAll(r.drainJumps())
+                    if (anchors.isEmpty()) anchors.addLast(LoopRenderer.Jump(0, 0))
+                }
+                lastKnownPositionMs = cmd.startMs
+                isLoaded = true
+                loopActive = false
+                wantPlay = cmd.play
+                if (wantPlay) startTrack()
+            }
+            Cmd.Play -> {
+                if (!isLoaded || ended) return
+                wantPlay = true
+                startTrack()
+            }
+            Cmd.Pause -> {
+                wantPlay = false
+                track?.pause()
+                setPlaying(false)
+            }
+            is Cmd.Seek -> if (cmd.token == token && isLoaded) seekInternal(cmd.ms * sampleRate / 1000)
+            is Cmd.SetLoop -> {
+                val r = renderer ?: return
+                if (cmd.token != token) return
+                val region = cmd.region?.invoke(r.sampleRate)
+                r.setLoop(region, cmd.enabled)
+                loopActive = r.loopEnabled
+                when {
+                    cmd.seekToMs != null -> seekInternal(cmd.seekToMs * sampleRate / 1000)
+                    cmd.jumpToStart && region != null && r.loopEnabled && r.sourcePosition < region.startFrame -> seekInternal(region.startFrame)
+                }
+                if (ended && r.loopEnabled) ended = false
+            }
+            is Cmd.Volume -> { volume = cmd.v; track?.setVolume(cmd.v) }
+            Cmd.Stop -> {
+                wantPlay = false
+                closeRenderer()
+                isLoaded = false
+                track?.let { it.pause(); it.flush() }
+                setPlaying(false)
+            }
+            Cmd.Release -> {
+                closeRenderer()
+                track?.release()
+                track = null
+                setPlaying(false)
+                released = true
+            }
+        }
+    }
+
+    private fun seekInternal(frame: Long) {
+        val r = renderer ?: return
+        val t = track ?: return
+        t.pause()
+        t.flush()
+        synchronized(lock) {
+            r.seekTo(frame)
+            outputAtFlush = r.renderedFrames
+            anchors.clear()
+            anchors.addAll(r.drainJumps())
+        }
+        ended = false
+        if (wantPlay) startTrack()
+    }
+
+    private fun startTrack() {
+        val t = track ?: return
+        if (t.playState != AudioTrack.PLAYSTATE_PLAYING) t.play()
+        setPlaying(true)
+    }
+
+    private fun renderChunk() {
+        val r = renderer ?: return
+        val t = track ?: return
+        if (t.playState != AudioTrack.PLAYSTATE_PLAYING) startTrack()
+        val frames = CHUNK_FRAMES
+        if (buf.size < frames * r.channels) buf = FloatArray(frames * r.channels)
+        val n = r.render(buf, frames)
+        val jumps = r.drainJumps()
+        if (jumps.isNotEmpty()) synchronized(lock) {
+            anchors.addAll(jumps)
+            while (anchors.size > 32) anchors.removeFirst()
+        }
+        if (r.transitionsCompleted > transitionsSeen) {
+            transitionsSeen = r.transitionsCompleted
+            val tok = token
+            main.post { listener?.onLoopTransition(tok) }
+        }
+        if (n > 0) write(t, n, r.channels)
+        refreshWakeLock()
+        if (n < frames) drainAndEnd(t)
+    }
+
+    private fun write(t: AudioTrack, frames: Int, ch: Int) {
+        val data: FloatArray
+        val count: Int
+        if (ch <= 2) { data = buf; count = frames * ch }
+        else {
+            if (outBuf.size < frames * 2) outBuf = FloatArray(frames * 2)
+            downmix(buf, ch, outBuf, frames)
+            data = outBuf; count = frames * 2
+        }
+        if (trackIsFloat) {
+            var off = 0
+            while (off < count) {
+                val w = t.write(data, off, count - off, AudioTrack.WRITE_BLOCKING)
+                if (w < 0) throw IllegalStateException("AudioTrack write failed: $w")
+                if (w == 0 && t.playState != AudioTrack.PLAYSTATE_PLAYING) break
+                off += w
+            }
+        } else {
+            if (shortBuf.size < count) shortBuf = ShortArray(count)
+            for (i in 0 until count) shortBuf[i] = (data[i].coerceIn(-1f, 1f) * 32767f).toInt().toShort()
+            var off = 0
+            while (off < count) {
+                val w = t.write(shortBuf, off, count - off)
+                if (w < 0) throw IllegalStateException("AudioTrack write failed: $w")
+                if (w == 0 && t.playState != AudioTrack.PLAYSTATE_PLAYING) break
+                off += w
+            }
+        }
+    }
+
+    private var trackIsFloat = true
+    private var shortBuf = ShortArray(0)
+
+    /** 5.1 → stereo (ITU-style coefficients); other layouts average even/odd channels. */
+    private fun downmix(src: FloatArray, ch: Int, dst: FloatArray, frames: Int) {
+        for (f in 0 until frames) {
+            val b = f * ch
+            if (ch == 6) {
+                val c = src[b + 2] * 0.707f
+                dst[f * 2] = (src[b] + c + src[b + 4] * 0.707f) / 2.414f
+                dst[f * 2 + 1] = (src[b + 1] + c + src[b + 5] * 0.707f) / 2.414f
+            } else {
+                var l = 0f; var rr = 0f; var nl = 0; var nr = 0
+                for (c in 0 until ch) if (c % 2 == 0) { l += src[b + c]; nl++ } else { rr += src[b + c]; nr++ }
+                dst[f * 2] = l / max(1, nl); dst[f * 2 + 1] = rr / max(1, nr)
+            }
+        }
+    }
+
+    /** End of the track: let the AudioTrack play out what was written, staying responsive to commands. */
+    private fun drainAndEnd(t: AudioTrack) {
+        t.stop() // plays remaining data, then stops
+        val deadline = SystemClock.elapsedRealtime() + 3000
+        while (t.playState == AudioTrack.PLAYSTATE_PLAYING && SystemClock.elapsedRealtime() < deadline) {
+            val cmd = commands.poll(20, java.util.concurrent.TimeUnit.MILLISECONDS)
+            if (cmd != null) {
+                // a command (seek, load, pause, loop enable) interrupts the ending
+                handle(cmd)
+                return
+            }
+        }
+        ended = true
+        setPlaying(false)
+        val tok = token
+        main.post { listener?.onEnded(tok) }
+    }
+
+    private fun ensureTrack(rate: Int, channels: Int) {
+        if (track != null && trackRate == rate && trackChannels == channels) return
+        track?.release()
+        track = null
+        val mask = if (channels == 1) AudioFormat.CHANNEL_OUT_MONO else AudioFormat.CHANNEL_OUT_STEREO
+        val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+        var created: AudioTrack? = null
+        for (enc in intArrayOf(AudioFormat.ENCODING_PCM_FLOAT, AudioFormat.ENCODING_PCM_16BIT)) {
+            val minBuf = AudioTrack.getMinBufferSize(rate, mask, enc)
+            if (minBuf <= 0) continue
+            val bytesPerFrame = channels * (if (enc == AudioFormat.ENCODING_PCM_FLOAT) 4 else 2)
+            val size = max(minBuf * 2, rate * bytesPerFrame * BUFFER_MS / 1000)
+            created = runCatching {
+                AudioTrack.Builder()
+                    .setAudioAttributes(attrs)
+                    .setAudioFormat(AudioFormat.Builder().setEncoding(enc).setSampleRate(rate).setChannelMask(mask).build())
+                    .setBufferSizeInBytes(size)
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_POWER_SAVING)
+                    .build()
+            }.getOrNull()?.takeIf { it.state == AudioTrack.STATE_INITIALIZED }
+            if (created != null) { trackIsFloat = enc == AudioFormat.ENCODING_PCM_FLOAT; break }
+        }
+        val t = created ?: throw IllegalStateException("This device cannot output $rate Hz audio")
+        t.setVolume(volume)
+        track = t
+        trackRate = rate
+        trackChannels = channels
+        updateOutputInfo()
+    }
+
+    private fun updateOutputInfo() {
+        val t = track ?: return
+        val device: AudioDeviceInfo? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) t.routedDevice else null
+        val mixer = audioManager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()
+        outputInfo = OutputInfo(
+            sampleRate = t.sampleRate,
+            channels = t.channelCount,
+            sourceChannels = sourceChannels,
+            encoding = if (trackIsFloat) "32-bit float PCM" else "16-bit PCM",
+            bufferMs = (t.bufferSizeInFrames * 1000L / max(1, t.sampleRate)).toInt(),
+            mixerSampleRate = mixer,
+            deviceName = device?.productName?.toString(),
+            deviceType = device?.let { deviceTypeName(it.type) },
+            deviceSampleRates = device?.sampleRates?.toList() ?: emptyList(),
+            underruns = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) t.underrunCount else 0,
+        )
+    }
+
+    /** Refreshes output details (route and underrun count); safe to call from any thread. */
+    fun refreshOutputInfo(): OutputInfo? { runCatching { updateOutputInfo() }; return outputInfo }
+
+    private fun deviceTypeName(type: Int) = when (type) {
+        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Phone speaker"
+        AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Wired headphones"
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "Bluetooth (A2DP)"
+        AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> "USB audio"
+        AudioDeviceInfo.TYPE_HDMI -> "HDMI"
+        else -> "Other ($type)"
+    }
+
+    private fun closeRenderer() {
+        renderer?.close()
+        renderer = null
+        loopActive = false
+    }
+
+    private fun setPlaying(p: Boolean) {
+        if (p) refreshWakeLock() else if (wakeLock.isHeld) wakeLock.release()
+        if (isPlaying == p) return
+        isPlaying = p
+        main.post { listener?.onPlayingChanged(p) }
+    }
+
+    private fun refreshWakeLock() {
+        val now = SystemClock.elapsedRealtime()
+        if (!wakeLock.isHeld || now - wakeLockAt > 5 * 60_000) {
+            wakeLock.acquire(10 * 60_000L)
+            wakeLockAt = now
+        }
+    }
+
+    companion object {
+        private const val TAG = "SeemlessAudio"
+        const val CHUNK_FRAMES = 2048
+        const val BUFFER_MS = 350
+    }
+}
