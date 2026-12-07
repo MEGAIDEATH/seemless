@@ -64,6 +64,12 @@ class UiTourTest {
     private fun waitFor(text: String, timeout: Long = 20_000, substring: Boolean = false) =
         compose.waitUntil(timeout) { compose.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty() }
 
+    /** A real Back key, delivered to the focused window (e.g. a bottom sheet). */
+    private fun pressBack() {
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        compose.waitForIdle()
+    }
+
     private fun click(text: String) = compose.onAllNodes(hasText(text)).onFirst().performClick()
 
     @Test
@@ -108,7 +114,7 @@ class UiTourTest {
         compose.waitUntil(15_000) { compose.onAllNodes(hasText("In use")).fetchSemanticsNodes().isNotEmpty() }
         shot("09-loop-selected")
         assertTrue("selection must be saved", runBlocking { c.db.loops().selection(tracks[flac].id) != null })
-        compose.activity.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        pressBack()
 
         compose.onAllNodes(hasContentDescription("Show lyrics")).onFirst().performClick()
         shot("10-lyrics")
@@ -119,7 +125,7 @@ class UiTourTest {
         compose.onAllNodes(hasContentDescription("Track info")).onFirst().performClick()
         waitFor("Source file")
         shot("12-track-info-dark")
-        compose.activity.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        pressBack()
         compose.onAllNodes(hasContentDescription("Close Now Playing")).onFirst().performClick()
         click("Home")
         compose.onAllNodes(hasContentDescription("Settings")).onFirst().performClick()

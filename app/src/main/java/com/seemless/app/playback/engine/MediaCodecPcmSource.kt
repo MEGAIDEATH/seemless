@@ -38,6 +38,8 @@ class MediaCodecPcmSource(
     private var mp3Next = 0
     /** Added to decoder timestamps after a seek that did not start at the beginning of the file. */
     private var labelOffset = 0L
+    /** Set by a seek that restarts at the file start: the first output buffer defines frame 0. */
+    private var anchorToZero = false
     private lateinit var codec: MediaCodec
     private val info = MediaCodec.BufferInfo()
     private var inputEos = false
@@ -193,7 +195,14 @@ class MediaCodecPcmSource(
         }
         val frames = samples / outChannels
         codec.releaseOutputBuffer(idx, false)
-        val ptsFrame = (info.presentationTimeUs * sampleRateInternal / 1_000_000.0).roundToLong() + labelOffset
+        val rawFrame = (info.presentationTimeUs * sampleRateInternal / 1_000_000.0).roundToLong()
+        if (anchorToZero) {
+            // Frames are numbered by count from the start of the file, whatever timestamp the
+            // decoder gives its first output (MP3 and AAC decoders start well above zero).
+            labelOffset = -rawFrame
+            anchorToZero = false
+        }
+        val ptsFrame = rawFrame + labelOffset
         val start = if (discardUntil >= 0 || abs(ptsFrame - expectedNextFrame) > 2) ptsFrame else expectedNextFrame
         pendingFrames = frames
         pendingOffset = 0
@@ -263,6 +272,7 @@ class MediaCodecPcmSource(
         // Decoders label output after a mid-file seek differently from output after a seek to the
         // start (priming/decoder delay). The per-file correction measured by SeekCalibration makes
         // both agree; seeks that restart from the beginning are the reference and need none.
+        anchorToZero = fromStart
         labelOffset = if (fromStart) 0L else correctionOverride ?: SeekCalibration.offsetFor(context, uri)
         codec.flush()
         inputEos = false
