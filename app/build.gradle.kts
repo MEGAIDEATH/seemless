@@ -73,6 +73,11 @@ ksp {
     arg("room.incremental", "true")
 }
 
+// The exported schema is a KSP side output; declare it so a build-cache hit restores it too.
+tasks.matching { it.name.startsWith("ksp") && it.name.endsWith("Kotlin") }.configureEach {
+    outputs.dir("$projectDir/schemas")
+}
+
 dependencies {
     implementation(project(":core"))
 

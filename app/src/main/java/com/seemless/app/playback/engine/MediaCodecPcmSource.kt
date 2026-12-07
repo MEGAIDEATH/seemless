@@ -203,7 +203,13 @@ class MediaCodecPcmSource(
             anchorToZero = false
         }
         val ptsFrame = rawFrame + labelOffset
-        val start = if (discardUntil >= 0 || abs(ptsFrame - expectedNextFrame) > 2) ptsFrame else expectedNextFrame
+        // MP3 is fed frame by frame from our own index, so output is numbered by counting samples from
+        // the frame where feeding began; the decoder's timestamps are not needed (nor reliable) there.
+        val start = when {
+            mp3 != null -> expectedNextFrame
+            discardUntil >= 0 || abs(ptsFrame - expectedNextFrame) > 2 -> ptsFrame
+            else -> expectedNextFrame
+        }
         pendingFrames = frames
         pendingOffset = 0
         if (discardUntil >= 0) {
@@ -280,7 +286,7 @@ class MediaCodecPcmSource(
         pendingFrames = 0
         pendingOffset = 0
         discardUntil = target
-        expectedNextFrame = target
+        expectedNextFrame = if (index != null) mp3Next.toLong() * index.samplesPerFrame + labelOffset else target
         // decode up to the target now so the first read is immediate
         fill()
     }
