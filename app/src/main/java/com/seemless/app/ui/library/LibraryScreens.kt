@@ -152,11 +152,11 @@ private fun SongsList() {
 fun PlayShuffleButtons(onPlay: () -> Unit, onShuffle: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalSeemlessColors.current
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(onClick = onPlay, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = colors.accentText)) {
-            Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("Play", fontWeight = FontWeight.SemiBold)
+        Button(onClick = onPlay, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = colors.accentText)) {
+            Icon(Icons.Filled.PlayArrow, null, Modifier.size(20.dp)); Spacer(Modifier.width(4.dp)); Text("Play", fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
         }
-        Button(onClick = onShuffle, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = colors.accentText)) {
-            Icon(Icons.Filled.Shuffle, null); Spacer(Modifier.width(6.dp)); Text("Shuffle", fontWeight = FontWeight.SemiBold)
+        Button(onClick = onShuffle, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = colors.accentText)) {
+            Icon(Icons.Filled.Shuffle, null, Modifier.size(20.dp)); Spacer(Modifier.width(4.dp)); Text("Shuffle", fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
         }
     }
 }

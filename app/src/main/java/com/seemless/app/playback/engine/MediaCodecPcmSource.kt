@@ -104,13 +104,13 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
             }
             if (!primed) throw IOException("Decoder produced no output")
             Log.i(TAG, "decoder ${codec.name} for $mime: ${rate} Hz, $outChannels ch, ${if (floatOutput) "float" else "16-bit"} output")
+            sampleRate = rate
+            channels = outChannels
+            totalFrames = if (durationUs > 0) (durationUs * rate / 1_000_000.0).roundToLong() else -1L
             // Decoders treat their first output after start() and after flush() differently
             // (priming/decoder-delay trimming). Starting every session from a flush makes linear
             // playback and seeks agree on frame numbering, which loop seams depend on.
             seekTo(0)
-            sampleRate = rate
-            channels = outChannels
-            totalFrames = if (durationUs > 0) (durationUs * rate / 1_000_000.0).roundToLong() else -1L
         } catch (e: Exception) {
             if (::codec.isInitialized) runCatching { codec.release() }
             runCatching { extractor.release() }

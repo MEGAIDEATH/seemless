@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +57,7 @@ import java.text.DateFormat
 import java.util.Date
 
 /** Loop controls for the current track: on/off, active loop, top-3 candidates with preview, actions. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LoopSheet(vm: PlayerViewModel, track: TrackEntity?, onEdit: () -> Unit, onOpenScan: () -> Unit) {
     val c = LocalContainer.current
@@ -138,7 +141,7 @@ fun LoopSheet(vm: PlayerViewModel, track: TrackEntity?, onEdit: () -> Unit, onOp
         }
 
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onEdit, enabled = track != null) {
                 Icon(Icons.Filled.Edit, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Edit manually")
             }
@@ -164,6 +167,7 @@ private fun Card(content: @Composable () -> Unit) {
     ) { content() }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CandidateCard(c: LoopCandidateEntity, chosen: Boolean, previewing: Boolean, onPreview: () -> Unit, onUse: () -> Unit) {
     val colors = LocalSeemlessColors.current
@@ -181,7 +185,7 @@ private fun CandidateCard(c: LoopCandidateEntity, chosen: Boolean, previewing: B
         }
         Text("Length ${formatDuration(c.durationMs)}  ·  Compatibility ${(c.score * 100).toInt()}%  ·  ${c.crossfadeMs} ms blend", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
         Text(c.explanation, style = MaterialTheme.typography.bodySmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
             OutlinedButton(onClick = onPreview) {
                 Icon(if (previewing) Icons.Filled.Stop else Icons.Filled.PlayArrow, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp)); Text(if (previewing) "Stop preview" else "Preview seam")

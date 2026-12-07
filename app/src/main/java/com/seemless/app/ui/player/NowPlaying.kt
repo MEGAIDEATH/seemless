@@ -8,6 +8,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,8 +46,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -66,6 +66,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -171,6 +172,7 @@ fun NowPlayingScreen(vm: PlayerViewModel, onCollapse: () -> Unit, onEditLoop: ()
                     Text(s.title, style = MaterialTheme.typography.titleLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(s.artist.ifBlank { null }, s.album).joinToString(" — "), style = MaterialTheme.typography.bodyLarge, color = fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                IconButton(onClick = { showLoop = true }) { Icon(Icons.Filled.AllInclusive, "Loop options", tint = fg) }
             }
             if (settings?.showQualityBadge == true) track?.let { t ->
                 Text(qualityLabel(t), style = MaterialTheme.typography.labelSmall, color = fg2, modifier = Modifier.padding(top = 4.dp).clickable { actions.showInfo(t) })
@@ -186,7 +188,7 @@ fun NowPlayingScreen(vm: PlayerViewModel, onCollapse: () -> Unit, onEditLoop: ()
                 IconButton(onClick = vm::next, modifier = Modifier.size(64.dp)) { Icon(Icons.Filled.FastForward, "Next", tint = fg, modifier = Modifier.size(40.dp)) }
             }
             Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 ToggleIcon(Icons.Filled.Shuffle, if (s.shuffle) "Shuffle on" else "Shuffle off", s.shuffle, fg, fg2, vm::toggleShuffle)
                 ToggleIcon(if (s.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
                     when (s.repeatMode) { Player.REPEAT_MODE_ALL -> "Repeat all"; Player.REPEAT_MODE_ONE -> "Repeat one"; else -> "Repeat off" },
@@ -220,7 +222,7 @@ fun qualityLabel(t: TrackEntity): String = buildList {
 @Composable
 private fun ToggleIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean, fg: Color, fg2: Color, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(if (active) fg.copy(alpha = 0.16f) else Color.Transparent)
+        Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(if (active) fg.copy(alpha = 0.16f) else Color.Transparent)
             .clickable(onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { Icon(icon, null, tint = if (active) fg else fg2, modifier = Modifier.size(24.dp)) }
@@ -233,50 +235,57 @@ private fun LoopChip(loop: com.seemless.app.loop.LoopPlaybackState, fg: Color, f
     val active = loop.enabled && loop.loop != null
     val label = when {
         loop.analyzing -> "Finding loop…"
-        active -> "Loop ${formatDuration(loop.loop!!.durationMs)}" + if (loop.loop.saved) " · Saved" else ""
-        loop.enabled -> "Seamless on"
-        else -> "Seamless"
+        active -> formatDuration(loop.loop!!.durationMs) + if (loop.loop.saved) " ✓" else ""
+        loop.enabled -> "On"
+        else -> "Loop"
     }
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = if (active) accent else fg.copy(alpha = if (loop.enabled) 0.22f else 0.10f),
-        modifier = Modifier.height(36.dp).semantics { contentDescription = "Seamless loop: $label. Tap to toggle, long press for options." }
+        modifier = Modifier.height(36.dp).semantics { contentDescription = "Seamless loop: $label. Tap to toggle, long press for loop options." }
             .combinedClickable(onClick = onToggle, onLongClick = onOpen),
     ) {
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.AllInclusive, null, tint = if (active) Contrast.onColor(accent) else fg, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge, color = if (active) Contrast.onColor(accent) else fg, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Spacer(Modifier.width(4.dp))
-            Text("›", color = if (active) Contrast.onColor(accent) else fg2, modifier = Modifier.clickable(onClick = onOpen).padding(start = 2.dp, end = 2.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, color = if (active) Contrast.onColor(accent) else fg, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
         }
     }
 }
 
+/** Thin Apple-style scrubber: tap or drag anywhere; thickens while dragging; shows loop A/B. */
 @Composable
 private fun ProgressBar(position: Long, duration: Long, loop: Pair<Long, Long>?, fg: Color, fg2: Color, onSeek: (Long) -> Unit) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val frac = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
     val accent = LocalSeemlessColors.current.accent
+    val thickness by animateFloatAsState(if (dragging != null) 10f else 5f, label = "scrub")
     Column {
-        Box {
-            Slider(
-                value = dragging ?: frac,
-                onValueChange = { dragging = it },
-                onValueChangeFinished = { dragging?.let { onSeek((it * duration).toLong()) }; dragging = null },
-                colors = SliderDefaults.colors(thumbColor = fg, activeTrackColor = fg, inactiveTrackColor = fg.copy(alpha = 0.25f)),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Playback position" },
-            )
-            if (loop != null && duration > 0) {
-                Canvas(Modifier.matchParentSize().padding(horizontal = 10.dp)) {
-                    val y = size.height / 2
-                    val a = size.width * (loop.first.toFloat() / duration)
-                    val b = size.width * (loop.second.toFloat() / duration)
-                    drawLine(accent, Offset(a, y - 12), Offset(a, y + 12), strokeWidth = 4f)
-                    drawLine(accent, Offset(b, y - 12), Offset(b, y + 12), strokeWidth = 4f)
-                    drawLine(accent.copy(alpha = 0.55f), Offset(a, y + 14), Offset(b, y + 14), strokeWidth = 5f)
+        Canvas(
+            Modifier.fillMaxWidth().height(36.dp)
+                .semantics { contentDescription = "Playback position ${formatDuration(position)} of ${formatDuration(duration)}" }
+                .pointerInput(duration) {
+                    detectTapGestures { o -> if (duration > 0) onSeek(((o.x / size.width).coerceIn(0f, 1f) * duration).toLong()) }
                 }
+                .pointerInput(duration) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { o -> dragging = (o.x / size.width).coerceIn(0f, 1f) },
+                        onDragEnd = { dragging?.let { if (duration > 0) onSeek((it * duration).toLong()) }; dragging = null },
+                        onDragCancel = { dragging = null },
+                    ) { change, _ -> dragging = (change.position.x / size.width).coerceIn(0f, 1f) }
+                },
+        ) {
+            val y = size.height / 2
+            val p = (dragging ?: frac) * size.width
+            drawLine(fg.copy(alpha = 0.22f), Offset(0f, y), Offset(size.width, y), strokeWidth = thickness, cap = StrokeCap.Round)
+            if (loop != null && duration > 0) {
+                val a = size.width * (loop.first.toFloat() / duration)
+                val b = size.width * (loop.second.toFloat() / duration)
+                drawLine(accent.copy(alpha = 0.45f), Offset(a, y), Offset(b, y), strokeWidth = thickness, cap = StrokeCap.Butt)
+                drawLine(accent, Offset(a, y - 11), Offset(a, y + 11), strokeWidth = 4f, cap = StrokeCap.Round)
+                drawLine(accent, Offset(b, y - 11), Offset(b, y + 11), strokeWidth = 4f, cap = StrokeCap.Round)
             }
+            drawLine(fg, Offset(0f, y), Offset(p, y), strokeWidth = thickness, cap = StrokeCap.Round)
         }
         Row(Modifier.fillMaxWidth()) {
             val shown = dragging?.let { (it * duration).toLong() } ?: position

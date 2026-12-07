@@ -41,7 +41,8 @@ object Contrast {
     }
 
     /** Text/icon colour readable on [background]. */
-    fun onColor(background: Color): Color = if (ratio(Color.White, background) >= ratio(Color.Black, background)) Color.White else Color.Black
+    fun onColor(background: Color): Color =
+        if (ratio(Color.White, background) >= 3.0 || ratio(Color.White, background) >= ratio(Color.Black, background)) Color.White else Color.Black
 
     /** Moves [c] towards white or black until it reaches [target] contrast against [bg]. */
     fun ensure(c: Color, bg: Color, target: Double = 3.0): Color {
