@@ -2,7 +2,9 @@ package com.seemless.app.playback
 
 import android.content.Context
 import android.os.Bundle
+import androidx.annotation.OptIn
 import androidx.core.net.toUri
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import com.seemless.app.AppContainer
@@ -60,6 +62,7 @@ object MediaItems {
  * Owns the engine, the player and the loop coordinator for the lifetime of the process. The
  * playback service wraps the same player in a media session; the UI drives it directly.
  */
+@OptIn(UnstableApi::class)
 class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEvents {
     private val app = context.applicationContext
     val scope = MainScope()

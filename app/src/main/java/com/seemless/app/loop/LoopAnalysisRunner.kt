@@ -1,5 +1,6 @@
 package com.seemless.app.loop
 
+import androidx.core.net.toUri
 import android.content.Context
 import android.net.Uri
 import android.os.Process
@@ -60,7 +61,7 @@ class LoopAnalysisRunner(
         val ctx = currentCoroutineContext()
         val cancel = CancellationSignal { !ctx.isActive }
         try {
-            val uri = Uri.parse(track.uri)
+            val uri = track.uri.toUri()
             val hash = runCatching { ContentInput.open(context, uri).use { FileIdentity.quickHash(it) } }.getOrNull()
             val result = LoopAnalyzer().analyze(PcmSources.factory(context, uri), cancel) { onProgress(it) }
             loops.storeAnalysis(track, result, hash)

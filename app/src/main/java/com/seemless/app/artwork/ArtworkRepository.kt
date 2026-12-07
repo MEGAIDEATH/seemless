@@ -1,5 +1,7 @@
 package com.seemless.app.artwork
 
+import androidx.core.net.toUri
+import androidx.core.graphics.scale
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
@@ -47,7 +49,7 @@ class ArtworkRepository(
     private val onlineMutex = Mutex()
     private var lastOnlineRequest = 0L
 
-    fun providerUri(trackId: Long): Uri = Uri.parse("content://${context.packageName}.artwork/track/$trackId")
+    fun providerUri(trackId: Long): Uri = "content://${context.packageName}.artwork/track/$trackId".toUri()
 
     fun invalidate(albumKey: String) = memo.remove(albumKey)
 
@@ -73,14 +75,14 @@ class ArtworkRepository(
     }
 
     private fun extractEmbedded(track: TrackEntity, out: File): Boolean {
-        val pic = ContentInput.open(context, Uri.parse(track.uri)).use { TagReader.read(it, includePicture = true).picture } ?: return false
+        val pic = ContentInput.open(context, track.uri.toUri()).use { TagReader.read(it, includePicture = true).picture } ?: return false
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(pic.data, 0, pic.data.size, bounds)
         if (bounds.outWidth <= 0) return false
         var sample = 1
         while (bounds.outWidth / (sample * 2) >= MAX_PX && bounds.outHeight / (sample * 2) >= MAX_PX) sample *= 2
         val bmp = BitmapFactory.decodeByteArray(pic.data, 0, pic.data.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return false
-        val scaled = if (bmp.width > MAX_PX) Bitmap.createScaledBitmap(bmp, MAX_PX, (bmp.height * MAX_PX.toFloat() / bmp.width).toInt().coerceAtLeast(1), true) else bmp
+        val scaled = if (bmp.width > MAX_PX) bmp.scale(MAX_PX, (bmp.height * MAX_PX.toFloat() / bmp.width).toInt().coerceAtLeast(1)) else bmp
         val tmp = File(out.path + ".tmp")
         tmp.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, 90, it) }
         if (scaled !== bmp) scaled.recycle()
@@ -92,7 +94,7 @@ class ArtworkRepository(
     suspend fun setManual(track: TrackEntity, image: Uri): Boolean = withContext(Dispatchers.IO) {
         val bytes = context.contentResolver.openInputStream(image)?.use { it.readBytes() } ?: return@withContext false
         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withContext false
-        val scaled = if (bmp.width > MAX_PX) Bitmap.createScaledBitmap(bmp, MAX_PX, (bmp.height * MAX_PX.toFloat() / bmp.width).toInt().coerceAtLeast(1), true) else bmp
+        val scaled = if (bmp.width > MAX_PX) bmp.scale(MAX_PX, (bmp.height * MAX_PX.toFloat() / bmp.width).toInt().coerceAtLeast(1)) else bmp
         val file = File(manualDir, hash(track.albumKey) + "-" + System.currentTimeMillis() + ".jpg")
         file.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, 90, it) }
         db.artwork().get(track.albumKey)?.filePath?.let { old -> if (old.startsWith(manualDir.path)) File(old).delete() }

@@ -6,7 +6,7 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
-import android.os.Build
+import android.util.Log
 import com.seemless.loopengine.PcmSource
 import java.io.IOException
 import java.nio.ByteOrder
@@ -68,9 +68,7 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
             val format = extractor.getTrackFormat(track)
             mime = format.getString(MediaFormat.KEY_MIME)!!
             val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else -1L
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
-            }
+            format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
             codec = MediaCodec.createDecoderByType(mime)
             codec.configure(format, null, null, 0)
             codec.start()
@@ -87,11 +85,11 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
                         val of = codec.outputFormat
                         rate = of.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                         outChannels = of.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-                        floatOutput = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && of.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
+                        floatOutput = of.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
                             of.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
                     }
                     idx >= 0 -> {
-                        if (!floatOutput && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        if (!floatOutput) {
                             val of = codec.getOutputFormat(idx)
                             floatOutput = of.containsKey(MediaFormat.KEY_PCM_ENCODING) && of.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
                             rate = of.getInteger(MediaFormat.KEY_SAMPLE_RATE)
@@ -105,6 +103,7 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
                 if (outputEos) primed = true
             }
             if (!primed) throw IOException("Decoder produced no output")
+            Log.i(TAG, "decoder ${codec.name} for $mime: ${rate} Hz, $outChannels ch, ${if (floatOutput) "float" else "16-bit"} output")
             sampleRate = rate
             channels = outChannels
             totalFrames = if (durationUs > 0) (durationUs * rate / 1_000_000.0).roundToLong() else -1L
@@ -138,14 +137,24 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
         buf.position(info.offset)
         buf.limit(info.offset + size)
         buf.order(ByteOrder.nativeOrder())
-        val samples = if (floatOutput) size / 4 else size / 2
-        val frames = samples / outChannels
-        if (pending.size < samples) pending = FloatArray(samples)
-        if (floatOutput) buf.asFloatBuffer().get(pending, 0, samples)
-        else {
+        var samples = if (floatOutput) size / 4 else size / 2
+        if (pending.size < size / 2) pending = FloatArray(size / 2)
+        if (floatOutput) {
+            buf.asFloatBuffer().get(pending, 0, samples)
+            // Some decoders report float output but deliver 16-bit PCM. Real float PCM stays near
+            // [-1, 1]; 16-bit data read as float produces NaN/huge values, so fall back for good.
+            if (!plausibleFloat(pending, samples)) {
+                Log.w(TAG, "$mime decoder reported float PCM but delivered 16-bit; switching")
+                floatOutput = false
+                samples = size / 2
+                buf.position(info.offset)
+            }
+        }
+        if (!floatOutput) {
             val sb = buf.asShortBuffer()
             for (i in 0 until samples) pending[i] = sb.get(i) / 32768f
         }
+        val frames = samples / outChannels
         codec.releaseOutputBuffer(idx, false)
         val ptsFrame = (info.presentationTimeUs * sampleRateInternal / 1_000_000.0).roundToLong()
         val start = if (discardUntil >= 0 || abs(ptsFrame - expectedNextFrame) > 2) ptsFrame else expectedNextFrame
@@ -172,7 +181,7 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
             else if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                 val of = codec.outputFormat
                 outChannels = of.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && of.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                if (of.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
                     floatOutput = of.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
                 }
             } else if (++guard > 500) throw IOException("Decoder stalled")
@@ -213,6 +222,18 @@ class MediaCodecPcmSource(context: Context, uri: Uri) : PcmSource {
         expectedNextFrame = target
         // decode up to the target now so the first read is immediate
         fill()
+    }
+
+    private fun plausibleFloat(a: FloatArray, n: Int): Boolean {
+        for (i in 0 until n) {
+            val v = a[i]
+            if (v.isNaN() || v > 4f || v < -4f) return false
+        }
+        return true
+    }
+
+    private companion object {
+        const val TAG = "SeemlessPerf"
     }
 
     override fun close() {

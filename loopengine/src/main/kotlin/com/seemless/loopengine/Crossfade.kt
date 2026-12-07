@@ -55,7 +55,8 @@ object Crossfade {
             num += x * y; da += x * x; db += y * y
         }
         val den = sqrt(da * db)
-        return if (den < 1e-12) 0.0 else num / den
+        val r = if (den < 1e-12) 0.0 else num / den
+        return if (r.isNaN()) 0.0 else r
     }
 
     /** Recommended fade length: short for well-correlated seams, longer to smear textures. */

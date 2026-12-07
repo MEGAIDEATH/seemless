@@ -1,5 +1,6 @@
 package com.seemless.app.lyrics
 
+import androidx.core.net.toUri
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -48,7 +49,7 @@ class LyricsRepository(
     suspend fun load(track: TrackEntity): LyricsResult = withContext(Dispatchers.IO) {
         val found = LinkedHashMap<LyricsSourceType, LyricsDocument>()
         runCatching {
-            ContentInput.open(context, Uri.parse(track.uri)).use { TagReader.read(it).lyrics }
+            ContentInput.open(context, track.uri.toUri()).use { TagReader.read(it).lyrics }
         }.getOrDefault(emptyList()).forEach { doc -> found.putIfAbsent(doc.source, doc) }
 
         var hint = false
@@ -87,7 +88,7 @@ class LyricsRepository(
             val treeDocId = runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull() ?: continue
             val parentDocId = when {
                 track.source == "SAF" && track.uri.startsWith(tree.toString()) ->
-                    runCatching { DocumentsContract.getDocumentId(Uri.parse(track.uri)) }.getOrNull()?.substringBeforeLast('/')
+                    runCatching { DocumentsContract.getDocumentId(track.uri.toUri()) }.getOrNull()?.substringBeforeLast('/')
                 else -> mediaStoreFolderDocId(treeDocId, track.folder)
             } ?: continue
             searched = true
@@ -134,11 +135,11 @@ class LyricsRepository(
 
         /** UTF-8/UTF-16 with BOM, strict UTF-8, then Windows-1256 (Arabic) and Windows-1252 fallbacks. */
         fun decode(bytes: ByteArray): String {
-            if (bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()) return String(bytes, Charsets.UTF_16LE).removePrefix("﻿")
-            if (bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte()) return String(bytes, Charsets.UTF_16BE).removePrefix("﻿")
+            if (bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()) return String(bytes, Charsets.UTF_16LE).removePrefix("\uFEFF")
+            if (bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte()) return String(bytes, Charsets.UTF_16BE).removePrefix("\uFEFF")
             try {
                 return Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
-                    .decode(ByteBuffer.wrap(bytes)).toString().removePrefix("﻿")
+                    .decode(ByteBuffer.wrap(bytes)).toString().removePrefix("\uFEFF")
             } catch (_: CharacterCodingException) { }
             val highBytes = bytes.count { it.toInt() and 0x80 != 0 }
             val cs = if (highBytes > bytes.size / 10 && Charset.isSupported("windows-1256")) Charset.forName("windows-1256") else Charset.forName("windows-1252")

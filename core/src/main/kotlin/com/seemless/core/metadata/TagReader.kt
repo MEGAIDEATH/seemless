@@ -227,7 +227,7 @@ object Id3v2 {
     internal fun decodeText(b: ByteArray, enc: Int): String {
         val cs: Charset = SyltDecoder.charsetOf(enc, b, 0)
         var s = String(b, cs)
-        s = s.removePrefix("﻿")
+        s = s.removePrefix("\uFEFF")
         return s.trimEnd('\u0000')
     }
 

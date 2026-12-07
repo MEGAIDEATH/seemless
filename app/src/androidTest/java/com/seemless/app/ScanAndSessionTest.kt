@@ -30,7 +30,7 @@ class ScanWorkerTest {
     private val c get() = (ctx.applicationContext as SeemlessApp).container
 
     private fun runWorker(): ListenableWorker.Result = runBlocking {
-        TestListenableWorkerBuilder<LoopScanWorker>(ctx).build().doWork()
+        TestListenableWorkerBuilder<LoopScanWorker>(ctx.applicationContext).build().doWork()
     }
 
     private suspend fun status(id: Long) = AnalysisStatus.valueOf(c.db.loops().analysis(id)!!.status)

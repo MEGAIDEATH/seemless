@@ -1,5 +1,6 @@
 package com.seemless.app.ui.settings
 
+import androidx.core.net.toUri
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -138,9 +139,9 @@ fun SettingsScreen(onBack: () -> Unit) {
                 Text("Add folders to include music outside Android's media index and to read .lrc/.txt lyrics files.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
                 s.libraryFolders.forEach { f ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(Uri.parse(f).lastPathSegment?.substringAfter(':')?.ifEmpty { "Storage root" } ?: f, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(f.toUri().lastPathSegment?.substringAfter(':')?.ifEmpty { "Storage root" } ?: f, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         IconButton(onClick = {
-                            runCatching { ctx.contentResolver.releasePersistableUriPermission(Uri.parse(f), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                            runCatching { ctx.contentResolver.releasePersistableUriPermission(f.toUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                             update { it.copy(libraryFolders = it.libraryFolders - f) }
                         }) { Icon(Icons.Filled.Close, "Remove folder") }
                     }

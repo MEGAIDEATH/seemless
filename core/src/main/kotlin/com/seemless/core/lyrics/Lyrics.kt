@@ -52,7 +52,7 @@ object LrcParser {
     fun looksLikeLrc(text: String): Boolean = timeTag.containsMatchIn(text)
 
     fun parse(text: String, source: LyricsSourceType = LyricsSourceType.EXTERNAL_LRC): LyricsDocument {
-        val clean = text.removePrefix("﻿")
+        val clean = text.removePrefix("\uFEFF")
         val meta = LinkedHashMap<String, String>()
         val timed = ArrayList<LyricLine>()
         var offset = 0L
@@ -103,7 +103,7 @@ object LrcParser {
     }
 
     fun parsePlain(text: String, source: LyricsSourceType): LyricsDocument {
-        val lines = text.removePrefix("﻿").lines().map { it.trimEnd('\r') }
+        val lines = text.removePrefix("\uFEFF").lines().map { it.trimEnd('\r') }
         // collapse runs of blank lines but keep stanza breaks
         val out = ArrayList<LyricLine>()
         var blank = 0
@@ -138,7 +138,7 @@ object SyltDecoder {
             val t = ((body[p].toLong() and 0xff) shl 24) or ((body[p + 1].toLong() and 0xff) shl 16) or
                 ((body[p + 2].toLong() and 0xff) shl 8) or (body[p + 3].toLong() and 0xff)
             p += 4
-            lines += LyricLine(t, text.removePrefix("﻿").trim('\n', '\r'))
+            lines += LyricLine(t, text.removePrefix("\uFEFF").trim('\n', '\r'))
         }
         if (lines.isEmpty()) return null
         return LyricsDocument(lines.sortedBy { it.timeMs }, synced = true, source = LyricsSourceType.EMBEDDED_SYNCED)

@@ -37,6 +37,7 @@ data class PlayerSnapshot(
  * UI-side view of the player. Updates are event-driven (Player.Listener); only the position is
  * sampled, and only while a screen that shows it is visible and music is playing.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PlayerViewModel(private val c: AppContainer) : ViewModel() {
     private val player = c.playback.player
     private val _state = MutableStateFlow(PlayerSnapshot())

@@ -9,6 +9,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -66,7 +68,17 @@ class UiTourTest {
 
     @Test
     fun tourOfMainScreens() {
-        waitFor("Listen Now")
+        try {
+            tour()
+        } catch (t: Throwable) {
+            runCatching { shot("zz-failure") }
+            runCatching { compose.onRoot().printToLog("SeemlessPerf") }
+            throw t
+        }
+    }
+
+    private fun tour() {
+        waitFor("Listen Now", 30_000)
         // the library scan of the pushed fixtures finishes in the background
         compose.waitUntil(30_000) { runBlocking { c.db.tracks().allAvailable().isNotEmpty() } }
         waitFor("Scan Library for Loops")
@@ -109,7 +121,7 @@ class UiTourTest {
         shot("12-track-info-dark")
         compose.activity.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onAllNodes(hasContentDescription("Close Now Playing")).onFirst().performClick()
-        click("Listen Now")
+        click("Home")
         compose.onAllNodes(hasContentDescription("Settings")).onFirst().performClick()
         waitFor("Appearance", substring = true)
         shot("13-settings-dark")

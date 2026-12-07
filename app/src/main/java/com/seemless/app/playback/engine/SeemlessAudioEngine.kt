@@ -6,7 +6,6 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -386,7 +385,7 @@ class SeemlessAudioEngine(context: Context) {
 
     private fun updateOutputInfo() {
         val t = track ?: return
-        val device: AudioDeviceInfo? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) t.routedDevice else null
+        val device: AudioDeviceInfo? = t.routedDevice
         val mixer = audioManager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()
         outputInfo = OutputInfo(
             sampleRate = t.sampleRate,
@@ -398,7 +397,7 @@ class SeemlessAudioEngine(context: Context) {
             deviceName = device?.productName?.toString(),
             deviceType = device?.let { deviceTypeName(it.type) },
             deviceSampleRates = device?.sampleRates?.toList() ?: emptyList(),
-            underruns = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) t.underrunCount else 0,
+            underruns = t.underrunCount,
         )
     }
 

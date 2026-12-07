@@ -256,7 +256,7 @@ class ListeningPatternTest {
 class LyricsTest {
     @Test
     fun parsesLrcWithMultipleTagsOffsetAndMetadata() {
-        val lrc = "﻿[ti:Song]\r\n[ar:Someone]\r\n[offset:500]\r\n[00:12.00][01:02.5]Chorus line\r\n[00:05.123]First <00:05.50>word\r\n[00:20]Third\r\nnot a lyric"
+        val lrc = "\uFEFF[ti:Song]\r\n[ar:Someone]\r\n[offset:500]\r\n[00:12.00][01:02.5]Chorus line\r\n[00:05.123]First <00:05.50>word\r\n[00:20]Third\r\nnot a lyric"
         val doc = LrcParser.parse(lrc)
         assertTrue(doc.synced)
         assertEquals("Song", doc.metadata["ti"])

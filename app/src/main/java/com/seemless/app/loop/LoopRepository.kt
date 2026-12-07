@@ -1,5 +1,6 @@
 package com.seemless.app.loop
 
+import androidx.core.net.toUri
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -144,7 +145,7 @@ class LoopRepository(
     private fun deepVerify(track: TrackEntity, sel: LoopSelectionEntity): Boolean {
         val sigA = sel.signatureA?.let { SeamSignature.decode(it) } ?: return false
         val sigB = sel.signatureB?.let { SeamSignature.decode(it) } ?: return false
-        PcmSources.open(context, Uri.parse(track.uri)).use { src ->
+        PcmSources.open(context, track.uri.toUri()).use { src ->
             val rateScale = src.sampleRate.toDouble() / sel.sampleRate
             val a = SeamSignature.compute(src, (sel.startFrame * rateScale).toLong())
             val b = SeamSignature.compute(src, (sel.endFrame * rateScale).toLong())
@@ -167,14 +168,14 @@ class LoopRepository(
         require(endFrame > startFrame) { "B must be after A" }
         // measure the seam so the crossfade adapts to this particular choice
         val rho = runCatching {
-            PcmSources.open(context, Uri.parse(track.uri)).use { src ->
+            PcmSources.open(context, track.uri.toUri()).use { src ->
                 val win = (src.sampleRate * 0.04).toInt()
                 val scale = src.sampleRate.toDouble() / sampleRate
                 val b = src.readRegionMono((endFrame * scale).toLong() - win / 2, win)
                 val a = src.readRegionMono((startFrame * scale).toLong() - win / 2, win)
                 Crossfade.correlation(a, b)
             }
-        }.getOrDefault(0.0)
+        }.getOrDefault(0.0).let { if (it.isNaN()) 0.0 else it }
         val xf = Crossfade.recommendedMs(rho, (endFrame - startFrame) * 1000 / sampleRate)
         save(track, LoopSelectionType.MANUAL, null, startFrame, endFrame, sampleRate, xf, rho, null)
     }
@@ -183,7 +184,7 @@ class LoopRepository(
         track: TrackEntity, type: LoopSelectionType, rank: Int?, start: Long, end: Long, rate: Int, xfMs: Int, rho: Double, algo: Int?,
     ): ResolvedLoop {
         val (sigA, sigB, durationMs) = runCatching {
-            PcmSources.open(context, Uri.parse(track.uri)).use { src ->
+            PcmSources.open(context, track.uri.toUri()).use { src ->
                 val scale = src.sampleRate.toDouble() / rate
                 Triple(
                     SeamSignature.encode(SeamSignature.compute(src, (start * scale).toLong())),
@@ -254,7 +255,7 @@ class LoopRepository(
     }
 
     private fun quickHash(uri: String): String? =
-        runCatching { ContentInput.open(context, Uri.parse(uri)).use { FileIdentity.quickHash(it) } }
+        runCatching { ContentInput.open(context, uri.toUri()).use { FileIdentity.quickHash(it) } }
             .onFailure { Log.w("LoopRepository", "hash failed for $uri: ${it.message}") }.getOrNull()
 }
 

@@ -13,6 +13,7 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaConstants
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionError
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
@@ -101,7 +102,7 @@ private class LibraryCallback(private val c: AppContainer, private val scope: Co
     override fun onGetItem(session: MediaLibraryService.MediaLibrarySession, browser: MediaSession.ControllerInfo, mediaId: String): ListenableFuture<LibraryResult<MediaItem>> = future {
         val id = trackIdOf(mediaId)
         val t = id?.let { c.db.tracks().byId(it) }
-        if (t != null) LibraryResult.ofItem(c.playback.item(t), null) else LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+        if (t != null) LibraryResult.ofItem(c.playback.item(t), null) else LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
     }
 
     override fun onGetChildren(

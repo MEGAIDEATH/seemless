@@ -1,5 +1,6 @@
 package com.seemless.app.library
 
+import androidx.core.net.toUri
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
@@ -98,7 +99,7 @@ class LibraryScanner(
 
         val found = LinkedHashMap<String, DiscoveredFile>()
         if (useMs) queryMediaStore().forEach { found[it.uri] = it }
-        for (t in trees) walkTree(Uri.parse(t)).forEach { found.putIfAbsent(it.uri, it) }
+        for (t in trees) walkTree(t.toUri()).forEach { found.putIfAbsent(it.uri, it) }
 
         val existing = db.tracks().allIncludingMissing()
         val byUri = existing.associateBy { it.uri }
@@ -125,7 +126,7 @@ class LibraryScanner(
                 if (!old.playable) unplayable++
                 continue
             }
-            val meta = extractor.extract(Uri.parse(f.uri), f.msDurationMs)
+            val meta = extractor.extract(f.uri.toUri(), f.msDurationMs)
             if (!meta.playable) unplayable++
             if (meta.durationMs in 1 until MIN_DURATION_MS) continue
             if (old != null) {
@@ -164,7 +165,7 @@ class LibraryScanner(
     }
 
     private fun quickHash(uri: String): String? =
-        runCatching { ContentInput.open(context, Uri.parse(uri)).use { FileIdentity.quickHash(it) } }.getOrNull()
+        runCatching { ContentInput.open(context, uri.toUri()).use { FileIdentity.quickHash(it) } }.getOrNull()
 
     /** Reliable identification of a moved/renamed file among tracks that disappeared. */
     private fun findMoved(f: DiscoveredFile, meta: ExtractedMetadata, vanished: List<TrackEntity>): TrackEntity? {

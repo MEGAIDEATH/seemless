@@ -94,7 +94,7 @@ private const val EMPTY = "~empty~"
 private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 private val tabs = listOf(
-    Tab("home", "Listen Now", Icons.Filled.PlayCircle),
+    Tab("home", "Home", Icons.Filled.PlayCircle),
     Tab("library", "Library", Icons.Filled.LibraryMusic),
     Tab("playlists", "Playlists", Icons.AutoMirrored.Filled.PlaylistPlay),
     Tab("loops", "Loops", Icons.Filled.AllInclusive),
@@ -158,7 +158,7 @@ private fun AppShell(c: AppContainer, settings: AppSettings, destination: Mutabl
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbar) },
                 bottomBar = {
-                    Column {
+                    if (onboarded) Column {
                         MiniPlayer(vm, onExpand = { nowPlaying = true })
                         BottomBar(nav)
                     }
