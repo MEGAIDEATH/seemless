@@ -129,7 +129,7 @@ class UiTourTest {
         compose.onAllNodes(hasContentDescription("Close Now Playing")).onFirst().performClick()
         click("Home")
         compose.onAllNodes(hasContentDescription("Settings")).onFirst().performClick()
-        waitFor("Appearance", substring = true)
+        waitFor("Theme")
         shot("13-settings-dark")
         runBlocking { c.settings.update { it.copy(themeMode = ThemeMode.LIGHT, accentColor = 0xFF0A84FF.toInt()) } }
         shot("14-settings-blue-accent")
