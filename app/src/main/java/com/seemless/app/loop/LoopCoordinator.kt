@@ -6,8 +6,7 @@ import com.seemless.app.data.prefs.AppSettings
 import com.seemless.app.data.prefs.SettingsRepository
 import com.seemless.app.playback.engine.SeemlessAudioEngine
 import com.seemless.core.scan.AnalysisStatus
-import com.seemless.loopengine.SongTransition
-import com.seemless.loopengine.TransitionOutcome
+import com.seemless.loopengine.LoopRegion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,31 +17,21 @@ import kotlinx.coroutines.launch
 
 data class LoopPlaybackState(
     val trackId: Long? = null,
-    /** Seamless repeat switched on by the user (persisted). */
+    /** Seamless mode switched on by the user (persisted). */
     val enabled: Boolean = false,
-    /** How the current song repeats: its transition, or plain repeat (transition null). */
-    val resolved: ResolvedTransition? = null,
+    /** The loop that applies to the current track, if any. */
+    val loop: ResolvedLoop? = null,
     val analyzing: Boolean = false,
     val progress: Float = 0f,
-    /** Candidate rank, or -1 for the editor's transition, being auditioned. */
+    /** Candidate rank or -1 (manual region) being auditioned. */
     val previewing: Int? = null,
     val message: String? = null,
-    /** Number of end → beginning transitions heard since the song started. */
     val transitions: Int = 0,
-) {
-    /** The end → beginning transition currently applied, if any. */
-    val transition: SongTransition? get() = resolved?.transition
-}
+)
 
 /**
- * Connects the current song, its saved or recommended transition and the audio engine. Every
- * change the user makes is saved first and then applied, so what plays is always what the
- * database says.
- *
- * With seamless repeat on, the song always plays through completely; near its end the engine
- * blends the ending into the introduction and carries on through the whole song again. Without a
- * usable transition (none found, a lower-confidence one not chosen, or plain repeat chosen) it
- * repeats the ordinary way.
+ * Connects the current track, the saved/recommended loop and the audio engine. Every loop change
+ * the user makes is saved first and then applied, so what plays is always what the database says.
  */
 class LoopCoordinator(
     private val db: SeemlessDatabase,
@@ -66,15 +55,16 @@ class LoopCoordinator(
     init {
         scope.launch {
             settings.settings.collect { s ->
-                val changed = s.seamlessEnabled != prefs.seamlessEnabled || s.useDetectedLoopByDefault != prefs.useDetectedLoopByDefault
+                val changed = s.seamlessEnabled != prefs.seamlessEnabled || s.crossfadeMode != prefs.crossfadeMode ||
+                    s.useDetectedLoopByDefault != prefs.useDetectedLoopByDefault
                 prefs = s
                 _state.update { it.copy(enabled = s.seamlessEnabled) }
-                if (changed) refresh()
+                if (changed) refresh(jumpToStart = false)
             }
         }
     }
 
-    /** Called by the player whenever a new song is loaded (it always loads from its beginning). */
+    /** Called by the player whenever a new track is loaded. */
     fun onTrackStarted(token: Long, trackId: Long) {
         this.token = token
         resolveJob?.cancel()
@@ -84,7 +74,7 @@ class LoopCoordinator(
             val t = db.tracks().byId(trackId) ?: return@launch
             if (this@LoopCoordinator.token != token) return@launch
             track = t
-            resolveAndApply()
+            resolveAndApply(jumpToStart = !prefs.playIntroOnce && currentPositionMs() < 1500)
         }
     }
 
@@ -92,26 +82,24 @@ class LoopCoordinator(
 
     fun setEnabled(enabled: Boolean) {
         scope.launch { settings.update { it.copy(seamlessEnabled = enabled) } }
-        // the settings collector re-applies; analyse on demand here
-        if (enabled) scope.launch { ensureAnalysed() }
+        // the settings collector re-applies; do the on-demand analysis here
+        if (enabled) scope.launch { ensureAnalysedThenApply() }
     }
 
-    private suspend fun ensureAnalysed() {
+    private suspend fun ensureAnalysedThenApply() {
         val t = track ?: return
-        if (_state.value.resolved?.saved == true || _state.value.transition != null) return
-        val st = repo.state(t.id)
-        when (st.status) {
-            AnalysisStatus.NO_LOOP -> _state.update { it.copy(message = st.analysis?.message ?: "No usable transition was found for this song; it repeats normally.") }
-            AnalysisStatus.COMPLETED -> if (st.outcome == TransitionOutcome.BEST_AVAILABLE) {
-                _state.update { it.copy(message = st.analysis?.message) }
-            }
+        if (_state.value.loop != null) return
+        val st = repo.state(t.id).status
+        when (st) {
+            AnalysisStatus.NO_LOOP -> _state.update { it.copy(message = "No seamless loop was found in this track. You can create one manually.") }
+            AnalysisStatus.COMPLETED -> Unit
             AnalysisStatus.ANALYZING, AnalysisStatus.WAITING -> if (analysisJob?.isActive != true && prefs.analyzeOnDemand) analyzeCurrent()
             else -> if (prefs.analyzeOnDemand) analyzeCurrent()
-            else _state.update { it.copy(message = "This song has not been analysed yet.") }
+            else _state.update { it.copy(message = "This track has not been analysed yet.") }
         }
     }
 
-    /** Runs (or re-runs) the transition analysis for the current song. Saved choices stay in charge. */
+    /** Runs (or re-runs) loop detection for the current track. Manual loops stay in charge. */
     fun analyzeCurrent() {
         val t = track ?: return
         val tok = token
@@ -124,15 +112,14 @@ class LoopCoordinator(
                 it.copy(
                     analyzing = false,
                     message = when (outcome) {
-                        is AnalysisOutcome.NoLoop -> outcome.message ?: "No usable transition was found for this song."
-                        is AnalysisOutcome.Found -> if (outcome.seamless) null else outcome.message
+                        is AnalysisOutcome.NoLoop -> outcome.message ?: "No seamless loop was found in this track."
                         is AnalysisOutcome.Failed -> outcome.message
                         else -> null
                     },
                 )
             }
             track = db.tracks().byId(t.id) ?: t
-            resolveAndApply()
+            resolveAndApply(jumpToStart = false)
         }
     }
 
@@ -141,62 +128,49 @@ class LoopCoordinator(
         scope.launch {
             repo.selectCandidate(t, rank)
             if (!prefs.seamlessEnabled) settings.update { it.copy(seamlessEnabled = true) }
-            _state.update { it.copy(previewing = null, message = null) }
-            resolveAndApply()
+            _state.update { it.copy(previewing = null) }
+            resolveAndApply(jumpToStart = false)
         }
     }
 
-    /** Saves a transition made in the editor (validated as an end → beginning join). */
-    fun saveManual(transition: SongTransition, sampleRate: Int, onSaved: () -> Unit = {}, onError: (String) -> Unit = {}) {
+    fun saveManual(startFrame: Long, endFrame: Long, sampleRate: Int, onSaved: () -> Unit = {}) {
         val t = track ?: return
         scope.launch {
-            try {
-                repo.saveManual(t, transition, sampleRate)
-            } catch (e: IllegalArgumentException) {
-                onError(e.message ?: "This transition cannot be saved.")
-                return@launch
-            }
+            repo.saveManual(t, startFrame, endFrame, sampleRate)
             if (!prefs.seamlessEnabled) settings.update { it.copy(seamlessEnabled = true) }
-            _state.update { it.copy(previewing = null, message = null) }
-            resolveAndApply()
+            _state.update { it.copy(previewing = null) }
+            resolveAndApply(jumpToStart = false)
             onSaved()
         }
     }
 
-    /** The user prefers ordinary repeat for this song. */
-    fun choosePlainRepeat() {
-        val t = track ?: return
-        scope.launch {
-            repo.choosePlainRepeat(t)
-            _state.update { it.copy(previewing = null, message = null) }
-            resolveAndApply()
-        }
-    }
-
-    /** Drops the user's choice so the automatic recommendation applies again. */
+    /** Drops the user's selection so the automatic recommendation applies again. */
     fun revertToAutomatic() {
         val t = track ?: return
         scope.launch {
             repo.clearSelection(t.id)
-            resolveAndApply()
+            resolveAndApply(jumpToStart = false)
         }
     }
 
-    /** Auditions a recommendation: jumps to 6 s before it begins, so the end flows into the beginning. */
+    /** Auditions a candidate: loops it and jumps to 4 s before its end so the seam is heard. */
     fun previewCandidate(rank: Int) {
         val t = track ?: return
         scope.launch {
             val c = repo.state(t.id).candidates.firstOrNull { it.rank == rank } ?: return@launch
-            preview(c.toTransition(), c.sampleRate, rank)
+            preview(c.startFrame, c.endFrame, c.sampleRate, c.crossfadeMs, c.correlation, rank)
         }
     }
 
-    /** Auditions the editor's transition. */
-    fun previewTransition(transition: SongTransition, sampleRate: Int) = preview(transition, sampleRate, -1)
+    fun previewRegion(startFrame: Long, endFrame: Long, sampleRate: Int) =
+        preview(startFrame, endFrame, sampleRate, 60, 0.5, -1)
 
-    private fun preview(t: SongTransition, rate: Int, id: Int) {
-        val seekMs = maxOf(0L, t.outStartFrame * 1000 / rate - PREVIEW_LEAD_MS)
-        engine.setTransition(token, { r -> t.rescaled(rate, r) }, repeat = true, seekToMs = seekMs)
+    private fun preview(start: Long, end: Long, rate: Int, xfMs: Int, rho: Double, id: Int) {
+        val endMs = end * 1000 / rate
+        val startMs = start * 1000 / rate
+        val seekMs = maxOf(startMs, endMs - 4000)
+        val override = prefs.crossfadeMode.fixedMs
+        engine.setLoop(token, { r -> LoopRegion(start * r / rate, end * r / rate, (override ?: xfMs) * r / 1000, rho) }, true, seekToMs = seekMs)
         _state.update { it.copy(previewing = id) }
         play()
     }
@@ -204,30 +178,26 @@ class LoopCoordinator(
     fun stopPreview() {
         if (_state.value.previewing == null) return
         _state.update { it.copy(previewing = null) }
-        apply(_state.value.resolved)
+        apply(_state.value.loop)
     }
 
-    private fun refresh() {
+    private fun refresh(jumpToStart: Boolean) {
         if (track == null) return
-        scope.launch { resolveAndApply() }
+        scope.launch { resolveAndApply(jumpToStart) }
     }
 
-    private suspend fun resolveAndApply() {
+    private suspend fun resolveAndApply(jumpToStart: Boolean) {
         val t = track ?: return
         val tok = token
-        val resolved = repo.resolveForPlayback(t)
+        val loop = repo.resolveForPlayback(t)
         if (tok != token) return
-        _state.update { it.copy(resolved = resolved, enabled = prefs.seamlessEnabled) }
-        if (_state.value.previewing == null) apply(resolved)
-        if (prefs.seamlessEnabled && resolved == null && analysisJob?.isActive != true) ensureAnalysed()
+        _state.update { it.copy(loop = loop, enabled = prefs.seamlessEnabled) }
+        if (_state.value.previewing == null) apply(loop, jumpToStart)
+        if (prefs.seamlessEnabled && loop == null && analysisJob?.isActive != true) ensureAnalysedThenApply()
     }
 
-    private fun apply(resolved: ResolvedTransition?) {
-        engine.setTransition(token, resolved?.let { r -> { rate: Int -> r.forRate(rate) } }, repeat = prefs.seamlessEnabled)
-    }
-
-    companion object {
-        /** A preview starts this long before the transition, so the ending is heard flowing into the beginning. */
-        const val PREVIEW_LEAD_MS = 6000L
+    private fun apply(loop: ResolvedLoop?, jumpToStart: Boolean = false) {
+        val override = prefs.crossfadeMode.fixedMs
+        engine.setLoop(token, loop?.let { l -> { rate: Int -> l.toRegion(rate, override) } }, prefs.seamlessEnabled && loop != null, jumpToStart && prefs.seamlessEnabled)
     }
 }

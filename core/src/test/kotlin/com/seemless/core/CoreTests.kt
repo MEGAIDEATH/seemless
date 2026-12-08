@@ -31,7 +31,7 @@ import com.seemless.core.stats.ListeningPatternAnalyzer
 import com.seemless.core.stats.PatternResult
 import com.seemless.core.stats.PlaybackSessionTracker
 import com.seemless.loopengine.ByteArrayInput
-import com.seemless.loopengine.TRANSITION_ALGORITHM_VERSION
+import com.seemless.loopengine.LOOP_ALGORITHM_VERSION
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -572,7 +572,7 @@ class IdentityTest {
 class ScanPolicyTest {
     @Test
     fun defaultScanSkipsValidAnalysis() {
-        val v = TRANSITION_ALGORITHM_VERSION
+        val v = LOOP_ALGORITHM_VERSION
         val states = listOf(
             TrackAnalysisState(1, AnalysisStatus.COMPLETED, v),
             TrackAnalysisState(2, AnalysisStatus.NO_LOOP, v),
@@ -582,13 +582,9 @@ class ScanPolicyTest {
             TrackAnalysisState(6, AnalysisStatus.COMPLETED, v - 1),
             TrackAnalysisState(7, AnalysisStatus.NEEDS_REANALYSIS, v),
             TrackAnalysisState(3, AnalysisStatus.NOT_ANALYZED, null),
-            // a saved (manual or chosen) transition is not re-analysed by a default scan…
-            TrackAnalysisState(8, AnalysisStatus.NEEDS_REANALYSIS, v - 1, hasSavedTransition = true),
-            // …unless its file changed
-            TrackAnalysisState(9, AnalysisStatus.COMPLETED, v, fileChanged = true, hasSavedTransition = true),
         )
-        assertEquals(listOf(3L, 4L, 5L, 6L, 7L, 9L), ScanPlanner.plan(states, ScanMode.MISSING_ONLY))
-        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L), ScanPlanner.plan(states, ScanMode.REANALYZE_ALL))
+        assertEquals(listOf(3L, 4L, 5L, 6L, 7L), ScanPlanner.plan(states, ScanMode.MISSING_ONLY))
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L, 7L), ScanPlanner.plan(states, ScanMode.REANALYZE_ALL))
     }
 
     @Test

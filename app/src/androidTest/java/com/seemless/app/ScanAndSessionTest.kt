@@ -12,9 +12,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.ListenableWorker
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.seemless.app.playback.PlaybackService
-import com.seemless.app.data.db.LoopAnalysisEntity
 import com.seemless.app.scan.LoopScanWorker
-import com.seemless.loopengine.SongTransition
 import com.seemless.app.scan.ScanScope
 import com.seemless.core.scan.AnalysisStatus
 import com.seemless.core.scan.ScanMode
@@ -25,7 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.TimeUnit
 
-/** Library-wide transition scanning with the real worker, database and decoders. */
+/** Library-wide loop scanning with the real worker, database and decoders. */
 @RunWith(AndroidJUnit4::class)
 class ScanWorkerTest {
     private val ctx = Fixtures.targetContext
@@ -40,8 +38,8 @@ class ScanWorkerTest {
     @Test
     fun scansSelectedTracksSkipsValidAnalysisAndClassifiesOutcomes() = runBlocking {
         c.scanManager.cancel()
-        val good = c.db.tracks().insert(Fixtures.trackWithPlainUri("t_pop_fade_out.mp3").copy(uri = Fixtures.uri("t_pop_fade_out.mp3").toString() + "?a=" + System.nanoTime()))
-        val noLoop = c.db.tracks().insert(Fixtures.trackWithPlainUri("short.flac").copy(uri = Fixtures.uri("short.flac").toString() + "?n=" + System.nanoTime()))
+        val good = c.db.tracks().insert(Fixtures.trackWithPlainUri("song.mp3").copy(uri = Fixtures.uri("song.mp3").toString() + "?a=" + System.nanoTime()))
+        val noLoop = c.db.tracks().insert(Fixtures.track("nonrepeating.flac"))
         val broken = c.db.tracks().insert(Fixtures.track("corrupt.mp3"))
         val ids = listOf(good, noLoop, broken)
         val queued = c.scanManager.start(ScanScope.Tracks(ids), ScanMode.MISSING_ONLY, schedule = false)
@@ -52,15 +50,6 @@ class ScanWorkerTest {
         Fixtures.perf("scan of 3 tracks (one corrupt): ${SystemClock.elapsedRealtime() - t0} ms")
         assertEquals(AnalysisStatus.COMPLETED, status(good))
         assertEquals(AnalysisStatus.NO_LOOP, status(noLoop))
-        // the scan found end → beginning transitions, not sections inside the song
-        val info = Fixtures.info("t_pop_fade_out")
-        val cands = c.db.loops().candidates(good)
-        assertTrue(cands.isNotEmpty())
-        for (cand in cands) {
-            assertTrue("starts in the ending", cand.outStartMs / 1000.0 > info.seconds / 2)
-            assertTrue("enters the introduction", cand.inStartMs / 1000.0 < info.introStart + 4.1)
-        }
-        assertEquals(LoopAnalysisEntity.KIND_FULL_SONG, c.db.loops().analysis(good)!!.kind)
         assertEquals(AnalysisStatus.FAILED, status(broken))
         val analysedAt = c.db.loops().analysis(good)!!.analyzedAt
         // A default scan of the same tracks only re-queues the failed one.
@@ -73,23 +62,9 @@ class ScanWorkerTest {
     }
 
     @Test
-    fun savedTransitionsAreNotReanalysedByADefaultScan() = runBlocking {
-        c.scanManager.cancel()
-        val id = c.db.tracks().insert(Fixtures.trackWithPlainUri("t_pop_fade_out.flac").copy(uri = Fixtures.uri("t_pop_fade_out.flac").toString() + "?s=" + System.nanoTime(), durationMs = 60_000))
-        val t = c.db.tracks().byId(id)!!
-        c.loops.saveManual(t, SongTransition(55L * 44100, 4410, 2 * 44100), 44100)
-        c.loops.setStatus(id, AnalysisStatus.NEEDS_REANALYSIS)
-        assertEquals("a valid saved transition is skipped", 0, c.scanManager.start(ScanScope.Tracks(listOf(id)), ScanMode.MISSING_ONLY, schedule = false))
-        assertEquals("unless reanalysis is asked for", 1, c.scanManager.start(ScanScope.Tracks(listOf(id)), ScanMode.REANALYZE_ALL, schedule = false))
-        runWorker()
-        assertEquals("and even then the manual transition stays", "MANUAL", c.db.loops().selection(id)!!.selectionType)
-        c.scanManager.cancel()
-    }
-
-    @Test
     fun pauseResumeCancelAndRecoveryAfterInterruption() = runBlocking {
         c.scanManager.cancel()
-        val ids = (1..4).map { c.db.tracks().insert(Fixtures.track("t_pop_fade_out.ogg", "Q$it")) }
+        val ids = (1..4).map { c.db.tracks().insert(Fixtures.track("song.ogg", "Q$it")) }
         c.scanManager.start(ScanScope.Tracks(ids), ScanMode.MISSING_ONLY, schedule = false)
         val job = c.db.scans().activeJob()!!
         // Simulate a process death in the middle: one item finished, one left RUNNING/ANALYZING.
@@ -132,7 +107,7 @@ class MediaSessionTest {
             val root = onMain { browser.getLibraryRoot(null) }.get(10, TimeUnit.SECONDS)
             val rootId = root.value!!.mediaId
             val sections = onMain { browser.getChildren(rootId, 0, 50, null) }.get(10, TimeUnit.SECONDS).value!!
-            assertEquals(listOf("Songs", "Albums", "Artists", "Playlists", "Seamless repeats"), sections.map { it.mediaMetadata.title.toString() })
+            assertEquals(listOf("Songs", "Albums", "Artists", "Playlists", "Saved loops"), sections.map { it.mediaMetadata.title.toString() })
             assertTrue(sections.all { it.mediaMetadata.isBrowsable == true })
             val songs = onMain { browser.getChildren("songs", 0, 500, null) }.get(10, TimeUnit.SECONDS).value!!
             val item = songs.first { it.mediaId.startsWith("t:$id:") }

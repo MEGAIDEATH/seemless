@@ -5,7 +5,6 @@ import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import android.os.Build
 import android.net.Uri
 import android.util.Log
 import com.seemless.loopengine.Mp3FrameIndex
@@ -56,9 +55,6 @@ class MediaCodecPcmSource(
     /** Set by a seek that restarts at the file start: the first output buffer defines frame 0. */
     private var anchorToZero = false
     private lateinit var codec: MediaCodec
-    /** The configuration, kept so a decoder whose state survives flush() can be reset fully. */
-    private lateinit var codecFormat: MediaFormat
-    private var resetOnSeek = false
     private val info = MediaCodec.BufferInfo()
     private var inputEos = false
     private var outputEos = false
@@ -108,21 +104,6 @@ class MediaCodecPcmSource(
             val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else -1L
             format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
             codec = MediaCodec.createDecoderByType(mime)
-            if (mime == MediaFormat.MIMETYPE_AUDIO_AAC) {
-                // Android's AAC decoder applies loudness normalisation, DRC and a PCM limiter by
-                // default. They change the music and keep state across flush(), so two decodes of
-                // the same audio would differ. Seemless plays the file as encoded.
-                if (Build.VERSION.SDK_INT >= 28) {
-                    format.setInteger(MediaFormat.KEY_AAC_DRC_EFFECT_TYPE, -1)
-                }
-                format.setInteger(MediaFormat.KEY_AAC_DRC_TARGET_REFERENCE_LEVEL, -1)
-                format.setInteger(MediaFormat.KEY_AAC_DRC_ATTENUATION_FACTOR, 0)
-                format.setInteger(MediaFormat.KEY_AAC_DRC_BOOST_FACTOR, 0)
-                format.setInteger(MediaFormat.KEY_AAC_DRC_HEAVY_COMPRESSION, 0)
-                format.setInteger("aac-pcm-limiter-enable", 0)
-                resetOnSeek = true
-            }
-            codecFormat = format
             codec.configure(format, null, null, 0)
             codec.start()
             // Prime: decode until the real output format (rate/channels after SBR/PS etc.) is known.
@@ -408,14 +389,7 @@ class MediaCodecPcmSource(
         // both agree; seeks that restart from the beginning are the reference and need none.
         anchorToZero = fromStart
         labelOffset = if (fromStart || oi != null) 0L else correctionOverride ?: SeekCalibration.offsetFor(context, uri)
-        if (resetOnSeek) {
-            // a full reset gives every decode the same starting state
-            codec.stop()
-            codec.configure(codecFormat, null, null, 0)
-            codec.start()
-        } else {
-            codec.flush()
-        }
+        codec.flush()
         inputEos = false
         outputEos = false
         pendingFrames = 0

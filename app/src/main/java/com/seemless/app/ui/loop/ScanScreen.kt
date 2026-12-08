@@ -67,7 +67,7 @@ import kotlinx.coroutines.launch
 
 private enum class Picker { NONE, FOLDER, ALBUM, TRACKS, REANALYZE_ALL, REANALYZE_TRACKS }
 
-/** "Scan Library for Transitions": start scans by scope, watch progress, pause/resume/cancel, browse statuses. */
+/** "Scan Library for Loops": start scans by scope, watch progress, pause/resume/cancel, browse statuses. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ScanScreen() {
@@ -83,20 +83,20 @@ fun ScanScreen() {
     fun start(s: ScanScope, mode: ScanMode) {
         scope.launch {
             val n = c.scanManager.start(s, mode)
-            info = if (n == 0) "Everything in ${s.label.lowercase()} already has a valid transition analysis or a saved transition." else null
+            info = if (n == 0) "Everything in ${s.label.lowercase()} already has valid loop analysis." else null
         }
     }
 
     LazyColumn(Modifier.fillMaxSize()) {
-        item { LargeTitle("Seamless") }
+        item { LargeTitle("Loops") }
         item {
             Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.AllInclusive, null, tint = colors.accentText)
                 Spacer(Modifier.width(8.dp))
-                Text("Scan Library for Transitions", style = MaterialTheme.typography.headlineSmall)
+                Text("Scan Library for Loops", style = MaterialTheme.typography.headlineSmall)
             }
             Text(
-                "Find how the end of each song flows back into its beginning in advance, so seamless repeat is ready the moment a song plays. Songs that already have a valid analysis or a saved transition are skipped.",
+                "Find loop points for your music in advance, so seamless looping is ready the moment a song plays. Tracks that already have valid analysis are skipped.",
                 style = MaterialTheme.typography.bodyMedium, color = colors.secondaryText, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
             )
         }
@@ -154,7 +154,7 @@ fun ScanScreen() {
         Picker.REANALYZE_ALL -> AlertDialog(
             onDismissRequest = { picker = Picker.NONE },
             title = { Text("Reanalyse entire library?") },
-            text = { Text("Every song is analysed again. This can take a long time and uses battery. Transitions you chose or made are kept.") },
+            text = { Text("Every track is analysed again. This can take a long time and uses battery. Loops you selected or created are kept.") },
             confirmButton = { TextButton(onClick = { picker = Picker.NONE; start(ScanScope.Library, ScanMode.REANALYZE_ALL) }) { Text("Reanalyse") } },
             dismissButton = { TextButton(onClick = { picker = Picker.NONE }) { Text("Cancel") } },
         )
@@ -188,7 +188,7 @@ private fun LibrarySummary(s: ScanUiState) {
             Text("$analysed of $total tracks analysed", style = MaterialTheme.typography.titleMedium)
             LinearProgressIndicator(progress = { if (total == 0) 0f else analysed.toFloat() / total }, modifier = Modifier.fillMaxWidth(), drawStopIndicator = {})
             Text(
-                "With transitions: ${lib[AnalysisStatus.COMPLETED] ?: 0} · No usable transition: ${lib[AnalysisStatus.NO_LOOP] ?: 0} · Failed: ${lib[AnalysisStatus.FAILED] ?: 0} · Not analysed: ${(lib[AnalysisStatus.NOT_ANALYZED] ?: 0) + (lib[AnalysisStatus.WAITING] ?: 0)} · Needs reanalysis: ${lib[AnalysisStatus.NEEDS_REANALYSIS] ?: 0}",
+                "With loops: ${lib[AnalysisStatus.COMPLETED] ?: 0} · No suitable loop: ${lib[AnalysisStatus.NO_LOOP] ?: 0} · Failed: ${lib[AnalysisStatus.FAILED] ?: 0} · Not analysed: ${(lib[AnalysisStatus.NOT_ANALYZED] ?: 0) + (lib[AnalysisStatus.WAITING] ?: 0)} · Needs reanalysis: ${lib[AnalysisStatus.NEEDS_REANALYSIS] ?: 0}",
                 style = MaterialTheme.typography.bodySmall, color = colors.secondaryText,
             )
         }
@@ -218,7 +218,7 @@ private fun JobCard(s: ScanUiState, onPause: () -> Unit, onResume: () -> Unit, o
                 s.etaMs?.let { Text("Estimated time left: ${formatEta(it)}", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText) }
             }
             Text(
-                "Total ${k.total} · Done ${k.done} · Waiting ${k.waiting} · Analysing ${k.analyzing}\nTransitions found ${k.completed} · No usable transition ${k.noLoop} · Failed ${k.failed}",
+                "Total ${k.total} · Done ${k.done} · Waiting ${k.waiting} · Analysing ${k.analyzing}\nLoops found ${k.completed} · No suitable loop ${k.noLoop} · Failed ${k.failed}",
                 style = MaterialTheme.typography.bodySmall, color = colors.secondaryText,
             )
             if (s.active) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

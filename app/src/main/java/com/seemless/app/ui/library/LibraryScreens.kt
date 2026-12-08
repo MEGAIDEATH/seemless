@@ -236,7 +236,7 @@ fun CollectionScreen(dest: LibraryDest, onBack: () -> Unit, onOpenScan: () -> Un
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Find transitions for these songs") }, leadingIcon = { Icon(Icons.Filled.AllInclusive, null) }, onClick = {
+                        DropdownMenuItem(text = { Text("Find loops in these tracks") }, leadingIcon = { Icon(Icons.Filled.AllInclusive, null) }, onClick = {
                             menu = false
                             scope.launch {
                                 val s = when (dest) {

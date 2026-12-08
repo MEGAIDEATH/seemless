@@ -38,16 +38,6 @@ object Fixtures {
 
     fun perf(msg: String) = Log.i("SeemlessPerf", msg)
 
-    /** Ground truth written by FixtureGenerator for a transition test song (seconds). */
-    data class SongInfo(val introStart: Double, val endingStart: Double, val contentEnd: Double, val chorusStarts: List<Double>, val seconds: Double)
-
-    fun info(song: String): SongInfo {
-        val m = InstrumentationRegistry.getInstrumentation().context.assets.open("$song.txt").bufferedReader().readLines()
-            .filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
-        return SongInfo(m["introStart"]!!.toDouble(), m["endingStart"]!!.toDouble(), m["contentEnd"]!!.toDouble(),
-            m["chorusStarts"]!!.split(',').filter { it.isNotBlank() }.map { it.toDouble() }, m["seconds"]!!.toDouble())
-    }
-
     /** Fixture song structure (see FixtureGenerator): 6 s intro, 3 × 16 s phrases at 120 BPM, 6 s outro. */
     const val INTRO_MS = 6_000L
     const val PHRASE_MS = 16_000L

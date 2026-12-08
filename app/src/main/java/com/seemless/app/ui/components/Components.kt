@@ -205,7 +205,7 @@ fun TrackRow(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (hasLoop) {
-                    Icon(Icons.Filled.AllInclusive, "Saved seamless transition", tint = colors.accentText, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Filled.AllInclusive, "Saved loop", tint = colors.accentText, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                 }
                 Text(

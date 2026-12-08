@@ -112,29 +112,19 @@ fun TrackInfoScreen(trackId: Long, onBack: () -> Unit) {
             InfoRow("Last played", t.lastPlayedAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) } ?: "—")
             TextButton(onClick = { scope.launch { c.listening.resetSkips(t.id) } }, enabled = t.skipCount > 0, modifier = Modifier.padding(start = 8.dp)) { Text("Reset skip count") }
         }
-        Header("Seamless repeat")
+        Header("Seamless loop")
         GroupCard {
             val st = loop?.status ?: AnalysisStatus.NOT_ANALYZED
             InfoRow("Analysis", st.label); Separator(startPadding = 16.dp)
             loop?.analysis?.let { a ->
                 a.analyzedAt?.let { InfoRow("Analysed", DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))); Separator(startPadding = 16.dp) }
-                a.introTempoBpm?.let { InfoRow("Tempo at the start", "%.1f BPM".format(it)); Separator(startPadding = 16.dp) }
-                a.tempoBpm?.let { InfoRow("Tempo at the end", "%.1f BPM".format(it)); Separator(startPadding = 16.dp) }
-                if (a.introKey != null || a.endingKey != null) { InfoRow("Key (start / end)", "${a.introKey ?: "unclear"} / ${a.endingKey ?: "unclear"}"); Separator(startPadding = 16.dp) }
-                if (a.isFullSong && a.sampleRate != null) {
-                    a.introStartFrame?.let { InfoRow("First sound", formatPrecise(it * 1000 / a.sampleRate)); Separator(startPadding = 16.dp) }
-                    a.contentEndFrame?.let { InfoRow("Last sound", formatPrecise(it * 1000 / a.sampleRate)); Separator(startPadding = 16.dp) }
-                    a.fadeOutStartFrame?.let { InfoRow("Fade-out from", formatPrecise(it * 1000 / a.sampleRate)); Separator(startPadding = 16.dp) }
-                }
+                a.tempoBpm?.let { InfoRow("Tempo", "%.1f BPM".format(it)); Separator(startPadding = 16.dp) }
                 a.analysisMillis?.let { InfoRow("Analysis time", "${it} ms"); Separator(startPadding = 16.dp) }
                 a.message?.let { InfoRow("Note", it); Separator(startPadding = 16.dp) }
             }
-            InfoRow("Transitions found", "${loop?.candidates?.size ?: 0}"); Separator(startPadding = 16.dp)
+            InfoRow("Recommendations", "${loop?.candidates?.size ?: 0}"); Separator(startPadding = 16.dp)
             val sel = loop?.selection
-            InfoRow("Saved transition", sel?.let {
-                if (it.selectionType == "PLAIN_REPEAT") "Plain repeat (your choice)"
-                else "end ${formatPrecise(it.outStartMs)} → intro ${formatPrecise(it.inStartMs)}, ${it.crossfadeMs} ms (${if (it.selectionType == "MANUAL") "made by hand" else "chosen"}${if (!it.valid) ", invalid" else ""})"
-            } ?: "None")
+            InfoRow("Saved loop", sel?.let { "${formatPrecise(it.startMs)} → ${formatPrecise(it.endMs)} (${if (it.selectionType == "MANUAL") "manual" else "chosen"}${if (!it.valid) ", invalid" else ""})" } ?: "None")
             Row {
                 TextButton(onClick = { scope.launch { c.scanManager.start(ScanScope.Tracks(listOf(t.id)), ScanMode.REANALYZE_ALL) } }, modifier = Modifier.padding(start = 8.dp)) {
                     Text(if (st == AnalysisStatus.NOT_ANALYZED) "Analyse" else "Reanalyse")
