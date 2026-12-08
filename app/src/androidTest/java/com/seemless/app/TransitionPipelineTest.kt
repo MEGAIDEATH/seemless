@@ -126,9 +126,26 @@ class TransitionPipelineTest {
                 out
             }
             var first = -1
+            var last = -1
             var worst = 0f
-            for (k in a.indices) { val d = abs(a[k] - b[k]); if (d > 1e-4f && first < 0) first = k; worst = max(worst, d) }
-            Fixtures.perf("repeatability $name: worst $worst, first difference at sample $first of ${a.size}")
+            for (k in a.indices) { val d = abs(a[k] - b[k]); if (d > 1e-4f) { if (first < 0) first = k; last = k }; worst = max(worst, d) }
+            Fixtures.perf("repeatability $name: worst $worst, differences between samples $first and $last of ${a.size}")
+            if (worst > 1e-4f && name.startsWith("t_pop_fade_out")) {
+                // which decode matches the original? compare both with the WAV master around the difference
+                val wav = PcmSources.factory(ctx, Fixtures.uri("t_pop_fade_out.wav")).open().use { it.readRegion(0, 44100 * 2) }.toMono(2)
+                val ma = a.toMono(2); val mb = b.toMono(2)
+                val from = (first / 2 - 2048).coerceAtLeast(0); val n = 8192
+                fun fit(x: FloatArray): String {
+                    var bestLag = 0; var bestRho = -2.0
+                    for (lag in -3000..3000) {
+                        if (from + lag < 0 || from + lag + n > x.size) continue
+                        val r = Crossfade.correlation(wav, x, from, from + lag, n)
+                        if (r > bestRho) { bestRho = r; bestLag = lag }
+                    }
+                    return "lag $bestLag rho ${"%.4f".format(bestRho)}"
+                }
+                Fixtures.perf("repeatability $name vs WAV master at frame $from: two-seek decode ${fit(ma)}, one-seek decode ${fit(mb)}")
+            }
             if (worst > 1e-4f) failures += "$name: two decodes differ by $worst from sample $first"
         }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())

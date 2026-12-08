@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,7 +67,7 @@ import kotlin.math.abs
  * held to the song's two ends ([TransitionRules]) so a transition can never become a loop of a
  * section in the middle.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun LoopEditorScreen(vm: PlayerViewModel, onBack: () -> Unit) {
     val c = LocalContainer.current
@@ -157,7 +158,7 @@ fun LoopEditorScreen(vm: PlayerViewModel, onBack: () -> Unit) {
         )
         Spacer(Modifier.height(8.dp))
         val steps = listOf(-1000L, -100L, -10L, 10L, 100L, 1000L)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.Center) {
             steps.forEach { d ->
                 TextButton(onClick = { if (focusOut) setOut(outMs + d) else setIn(inMs + d) }) {
                     Text((if (d > 0) "+" else "−") + if (abs(d) >= 1000) "${abs(d) / 1000}s" else "${abs(d)}ms")

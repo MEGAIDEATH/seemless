@@ -86,6 +86,7 @@ class UiTourTest {
     }
 
     private fun tour() {
+        runBlocking { c.scanManager.cancel() } // nothing left over from other tests
         waitFor("Listen Now", 30_000)
         // the library scan of the pushed fixtures finishes in the background; if the emulator's
         // media index is not ready, add the fixtures directly (the tour is about the screens)
@@ -104,7 +105,7 @@ class UiTourTest {
         val tabs = compose.onAllNodes(hasText("Seamless") and hasClickAction())
         val lowest = tabs.fetchSemanticsNodes().withIndex().maxByOrNull { it.value.boundsInRoot.top }!!.index
         tabs[lowest].performClick()
-        waitFor("Scan entire library"); shot("04-seamless-scan")
+        waitFor("Scan Library for Transitions"); shot("04-seamless-scan")
         click("Search"); shot("05-search")
 
         val tracks = runBlocking { c.db.tracks().allAvailable().sortedBy { it.title } }
