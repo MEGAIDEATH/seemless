@@ -164,11 +164,12 @@ An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to fin
 - The app icon still waits for the image you choose.
 - All measurements below come from an emulator in CI; there are no real-device battery measurements yet.
 
-## Test results (CI, commit on `main`)
+## Test results (CI, 1.1.0, commit edcca81)
 
-- JVM: 72 tests — loop engine 30 (analysis on synthetic music at several tempos, renderer seams, crossfade, WAV/AIFF parsing, MP3 frame index, Ogg page index), core logic 40 (shuffle, listening patterns, skip tracking, lyrics, tag reading, identity, scan policy), app unit 2.
+- JVM: 113 tests, all passing — loop engine 46 (analysis on synthetic and real recordings, renderer seams, crossfade, WAV/AIFF parsing, MP3 frame index, Ogg page index, loudness meter and normalisation, equalizer, visualizer bands), core logic 65 (shuffle, listening patterns, the 20-second skip rule, lyrics, tag reading, identity, scan policy, loop export/import, recaps, achievements, smart playlists, duplicates, listening calendar, scrobbling), app unit 2.
 - Android lint: no errors.
-- Instrumented, API 34 emulator, on real encoded files (FLAC 16/24-bit, WAV 16/24/float, AIFF, MP3, AAC, Vorbis, Opus, plus corrupt and truncated files): 22 tests — decoding of every format, sample-accurate seeking on every decoder (best lag 0 samples), loop detection on encoded audio, seam continuity through real decoders for FLAC, MP3, AAC, Vorbis and Opus (worst 50 ms level deviation ≤ 0.03 dB, no click), engine looping through `AudioTrack`, no loop for non-repeating audio, persistence (manual never overwritten, priority, move reconnect, modified-file invalidation, missing files, skip counts, playlists, schema), scan worker (outcomes, pause/resume/cancel, recovery after interruption), media session and Android Auto browse tree, and a UI tour with screenshots.
+- Instrumented, API 34 emulator, on real encoded files: 40 tests, all passing — decoding of every format including ALAC, sample-accurate seeking, loop detection and seam continuity through real decoders, engine looping through `AudioTrack`, Next while looping (the song finishes, then the queue moves on), unloopable songs with repeat-one, gapless playback (two files join with every sample in place), visualizer, normalisation target and per-song correction, export/import, loopable-only shuffle, recaps, calendar and recap card, achievements, scrobbling against a local server, Android Auto browsing, artwork per song, launch page and navigation resets, database migrations from 1.0.0 and 2.0.0, scan worker, and a UI tour with screenshots.
+- Desktop self-test on Windows, Linux (installed app and AppImage) and Flatpak: every check passes in both phases (before and after a restart), including gapless sample-exact joins, the equalizer, Next while looping, normalisation and loop export/import.
 
 ## Performance (measured)
 
