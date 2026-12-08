@@ -73,6 +73,8 @@ object LoopValidity {
 /** Saved-loop priority as specified: manual > user-selected automatic > default automatic > none. */
 enum class LoopSelectionType(val priority: Int) {
     MANUAL(3),
+    /** The user chose ordinary repeat (no blend) for this track. Treated like a manual choice. */
+    PLAIN_REPEAT(3),
     AUTO_SELECTED(2),
     AUTO_DEFAULT(1);
 

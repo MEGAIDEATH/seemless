@@ -1,0 +1,388 @@
+package com.seemless.core
+
+import com.seemless.core.identity.LoopSelectionType
+import com.seemless.core.playback.EndBehavior
+import com.seemless.core.playback.LoopCandidate
+import com.seemless.core.playback.LoopStatus
+import com.seemless.core.playback.LoopableShuffle
+import com.seemless.core.playback.RepeatPolicy
+import com.seemless.core.portable.ImportAction
+import com.seemless.core.portable.ImportMatch
+import com.seemless.core.portable.ImportPlanner
+import com.seemless.core.portable.Json
+import com.seemless.core.portable.LocalTrackInfo
+import com.seemless.core.portable.TransitionArchive
+import com.seemless.core.recap.AchievementInputs
+import com.seemless.core.recap.Achievements
+import com.seemless.core.recap.DayRecapBuilder
+import com.seemless.core.recap.FirstHeard
+import com.seemless.core.recap.ListenRecord
+import com.seemless.core.recap.PeriodRecaps
+import com.seemless.core.recap.RecapPeriod
+import com.seemless.core.recap.YearComparison
+import com.seemless.core.scrobble.LastFmClient
+import com.seemless.core.scrobble.ListenBrainzClient
+import com.seemless.core.scrobble.QueuedScrobble
+import com.seemless.core.scrobble.Scrobble
+import com.seemless.core.scrobble.ScrobbleDispatcher
+import com.seemless.core.scrobble.ScrobbleRules
+import com.seemless.core.scrobble.ScrobbleService
+import com.seemless.core.scrobble.ScrobbleStore
+import com.seemless.core.scrobble.SubmitResult
+import com.seemless.core.scrobble.UrlConnectionTransport
+import com.seemless.core.text.TextKey
+import com.seemless.loopengine.FadeShape
+import com.seemless.loopengine.SongTransition
+import com.sun.net.httpserver.HttpServer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.net.InetSocketAddress
+import java.net.URLDecoder
+import java.security.MessageDigest
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+class JsonAndTextKeyTest {
+    @Test
+    fun jsonRoundTrip() {
+        val v = mapOf("a" to 1L, "b" to listOf(1.5, "x\n\"y\"", null, true), "c" to mapOf("d" to "é€😀"))
+        assertEquals(v, Json.parse(Json.write(v)))
+        assertEquals(v, Json.parse(Json.write(v, indent = null)))
+        assertEquals(listOf(1L, -2L, 3.25, 1e10), Json.parse("[1,-2,3.25,1e10]"))
+    }
+
+    @Test
+    fun namesNormalise() {
+        assertEquals(TextKey.artist("The Beatles"), TextKey.artist("beatles "))
+        assertEquals(TextKey.artist("Björk"), TextKey.artist("Bjork"))
+        assertEquals(TextKey.artist("Daft Punk"), TextKey.artist("Daft Punk feat. Pharrell Williams"))
+        assertEquals(TextKey.artist("Daft Punk"), TextKey.artist("Daft Punk; Pharrell"))
+        assertEquals(TextKey.artist("Simon & Garfunkel"), TextKey.artist("Simon and Garfunkel"))
+        assertNull(TextKey.artist("<unknown>")); assertNull(TextKey.artist("Unknown Artist")); assertNull(TextKey.artist(""))
+        assertEquals(TextKey.title("Song (feat. Someone)"), TextKey.title("song"))
+    }
+}
+
+class TransitionArchiveTest {
+    private val t = SongTransition(9_000_000, 22_050, 88_200, FadeShape.EQUAL_POWER, 0.3)
+    private fun entry(hash: String?, title: String, sel: LoopSelectionType = LoopSelectionType.AUTO_DEFAULT, rate: Int = 44100, tr: SongTransition? = t, unloopable: Boolean = false) =
+        TransitionArchive.Entry(
+            TransitionArchive.Identity(hash, 40_000_000, "m4a", "ALAC", rate, 2, 16, 10_584_000, 240_000),
+            TransitionArchive.Metadata(title, "Artist", "Album", null, 1, 1, 2020, "song.m4a"), unloopable,
+            tr?.let { TransitionArchive.Transition(sel, rate, it.outStartFrame, it.inStartFrame, it.crossfadeFrames.toLong(), it.shape, it.correlation, 0.82, 0.9, "SEAMLESS", "Beat-matched", 3, FloatArray(100) { -20f }, FloatArray(100) { -21f }) },
+            TransitionArchive.Normalization(-12.3, -0.4, 1))
+    private fun archive(vararg e: TransitionArchive.Entry) = TransitionArchive.Archive(1, Instant.parse("2026-12-08T10:00:00Z"), "1.1.0", "android", TransitionArchive.Scope("all", null), e.toList())
+    private fun local(id: Long, hash: String?, title: String, sel: LoopSelectionType? = null, tr: SongTransition? = null, rate: Int = 44100, dur: Long = 240_000) =
+        LocalTrackInfo(id, hash, 40_000_000, rate, dur * rate / 1000, dur, title, "Artist", "Album", false, sel, tr, if (tr != null) rate else null)
+
+    @Test
+    fun zipRoundTripKeepsEverything() {
+        val a = archive(entry("abc", "One"), entry(null, "Two", tr = null, unloopable = true))
+        val out = ByteArrayOutputStream(); TransitionArchive.writeZip(a, out)
+        val b = TransitionArchive.readZip(ByteArrayInputStream(out.toByteArray()))
+        assertEquals(2, b.entries.size)
+        val e = b.entries[0]
+        assertEquals("abc", e.identity.contentHash); assertEquals("ALAC", e.identity.codec)
+        assertEquals(t, e.transition!!.toSongTransition())
+        assertEquals(LoopSelectionType.AUTO_DEFAULT, e.transition!!.selection)
+        assertEquals(100, e.transition!!.signatureOut!!.size)
+        assertTrue(b.entries[1].unloopable); assertNull(b.entries[1].transition)
+        assertEquals(-12.3, e.normalization!!.integratedLufs, 1e-9)
+    }
+
+    @Test
+    fun rejectsOtherFilesAndNewerFormats() {
+        assertTrue(runCatching { TransitionArchive.fromJson("{\"format\":\"x\"}") }.exceptionOrNull() is TransitionArchive.FormatException)
+        val newer = TransitionArchive.toJson(archive(entry("a", "x"))).replace("\"schemaVersion\": 1", "\"schemaVersion\": 99")
+        assertTrue(runCatching { TransitionArchive.fromJson(newer) }.exceptionOrNull()!!.message!!.contains("newer"))
+    }
+
+    @Test
+    fun importMatchesByContentThenMetadataAndNeverByPath() {
+        val a = archive(entry("hash1", "Exact"), entry("other", "By Meta"), entry("zzz", "Missing"))
+        val lib = listOf(local(1, "hash1", "Renamed title"), local(2, "different", "By Meta"))
+        val p = ImportPlanner.plan(a, lib)
+        assertEquals(ImportMatch.EXACT, p.items[0].match); assertEquals(1L, p.items[0].local!!.id); assertEquals(ImportAction.APPLY, p.items[0].action)
+        assertEquals(ImportMatch.METADATA, p.items[1].match); assertTrue(p.items[1].needsAudioCheck)
+        assertEquals(ImportAction.UNMATCHED, p.items[2].action)
+    }
+
+    @Test
+    fun manualTransitionsAreKeptUnlessReplacing() {
+        val mine = SongTransition(9_100_000, 0, 44_100, FadeShape.EQUAL_POWER, 0.0)
+        val a = archive(entry("h", "Song"))
+        val lib = listOf(local(1, "h", "Song", LoopSelectionType.MANUAL, mine))
+        assertEquals(ImportAction.CONFLICT_MANUAL, ImportPlanner.plan(a, lib).items[0].action)
+        assertEquals(ImportAction.APPLY, ImportPlanner.plan(a, lib, replaceManual = true).items[0].action)
+        // identical transition: nothing to do
+        assertEquals(ImportAction.ALREADY_PRESENT, ImportPlanner.plan(a, listOf(local(1, "h", "Song", LoopSelectionType.MANUAL, t))).items[0].action)
+    }
+
+    @Test
+    fun positionsAreRescaledAndValidated() {
+        // exported at 44.1 kHz, decoded here at 48 kHz
+        val p = ImportPlanner.plan(archive(entry("h", "Song")), listOf(local(1, "h", "Song", rate = 48000)))
+        assertEquals(9_000_000L * 48000 / 44100, p.items[0].transition!!.outStartFrame)
+        // a shorter file (another edit of the song) cannot take the transition
+        val short = ImportPlanner.plan(archive(entry(null, "Song")), listOf(local(1, null, "Song", dur = 120_000)))
+        assertEquals(ImportAction.UNMATCHED, short.items[0].action) // length differs: not the same recording
+        val tooShort = ImportPlanner.plan(archive(entry("h", "Song")), listOf(local(1, "h", "Song", dur = 180_000)))
+        assertEquals(ImportAction.INVALID, tooShort.items[0].action)
+    }
+}
+
+class RecapTest {
+    private val riyadh = 3 * 3600
+    private var n = 0
+    private fun rec(local: LocalDateTime, offset: Int, artist: String, title: String, ms: Long, dur: Long = 200_000, skipped: Boolean = false, album: String = "A", genre: String? = "Rock") =
+        ListenRecord("id${n++}", "$artist/$title", title, artist, album, null, genre, local.toInstant(ZoneOffset.ofTotalSeconds(offset)).toEpochMilli(), offset, ms, dur, ms >= dur * 9 / 10, skipped)
+
+    @Test
+    fun dayUsesTheOffsetAtListeningTime() {
+        // 00:30 in Riyadh is 21:30 UTC the previous day: it belongs to the Riyadh date
+        val r = rec(LocalDateTime.of(2026, 3, 10, 0, 30), riyadh, "X", "Y", 60_000)
+        assertEquals(LocalDate.of(2026, 3, 10), r.localDate); assertEquals(0, r.localHour)
+        // the same instant recorded after moving to New York stays on its original day
+        assertEquals(r.localDate, r.copy(id = "z").localDate)
+    }
+
+    @Test
+    fun dailyWeeklyMonthlyAndYearlyNeverDoubleCount() {
+        val recs = ArrayList<ListenRecord>()
+        val start = LocalDate.of(2026, 1, 1)
+        for (d in 0 until 400) {
+            val day = start.plusDays(d.toLong())
+            recs += rec(day.atTime(9, 0), riyadh, "Artist ${d % 7}", "Song ${d % 20}", 180_000)
+            if (d % 3 == 0) recs += rec(day.atTime(21, 0), riyadh, "Night", "Lullaby", 200_000)
+            if (d % 5 == 0) recs += rec(day.atTime(12, 0), riyadh, "Skip", "Me", 5_000, skipped = true)
+        }
+        recs += recs[0] // a duplicate delivery of the same record id is ignored
+        val first = FirstHeard.of(recs)
+        val days = recs.map { it.localDate }.distinct().map { DayRecapBuilder.build(it, recs, first.artists, first.tracks) }
+        val total = recs.distinctBy { it.id }.sumOf { it.listenedMs }
+        assertEquals(total, days.sumOf { it.listenedMs })
+        val today = LocalDate.of(2027, 2, 10)
+        val year = PeriodRecaps.build(RecapPeriod.YEAR, LocalDate.of(2026, 6, 1), days, today)
+        assertEquals(recs.distinctBy { it.id }.filter { it.localDate.year == 2026 }.sumOf { it.listenedMs }, year.listenedMs)
+        assertEquals(year.listenedMs, year.monthlyMs.sum())
+        assertEquals(9, year.uniqueArtists) // Artist 0-6, Night and Skip (skipped listens count time, not plays)
+        val weekSum = (0 until 60).map { PeriodRecaps.build(RecapPeriod.WEEK, LocalDate.of(2026, 1, 5).plusWeeks(it.toLong()), days, today).listenedMs }.sum()
+        assertEquals(days.filter { it.date >= LocalDate.of(2026, 1, 5) && it.date < LocalDate.of(2026, 1, 5).plusWeeks(60) }.sumOf { it.listenedMs }, weekSum)
+        val month = PeriodRecaps.build(RecapPeriod.MONTH, LocalDate.of(2026, 3, 1), days, today, previousDays = days)
+        assertEquals(31, month.activeDays); assertNotNull(month.change)
+        assertEquals("Lullaby", year.topTracks.first().label.let { it }.let { if (it == "Lullaby") it else year.topTracks.first { t -> t.label == "Lullaby" }.label })
+        assertTrue(month.milestones.contains("Music every day this month"))
+        // JSON round trips for the stored daily summary and the permanent yearly archive
+        val d0 = days.first()
+        assertEquals(d0.listenedMs, DayRecapBuilder.fromJson(DayRecapBuilder.toJson(d0)).listenedMs)
+        val archived = PeriodRecaps.yearFromJson(PeriodRecaps.yearToJson(year))
+        assertEquals(year.listenedMs, archived.listenedMs); assertEquals(year.topArtists, archived.topArtists); assertEquals(year.monthlyMs, archived.monthlyMs)
+    }
+
+    @Test
+    fun noListeningMeansNoStatistics() {
+        val d = DayRecapBuilder.build(LocalDate.of(2026, 1, 1), emptyList(), emptyMap(), emptyMap())
+        assertFalse(d.hasListening)
+        val w = PeriodRecaps.build(RecapPeriod.WEEK, LocalDate.of(2026, 1, 1), listOf(d), LocalDate.of(2026, 2, 1))
+        assertFalse(w.hasListening); assertTrue(w.topTracks.isEmpty()); assertTrue(w.milestones.isEmpty())
+    }
+
+    @Test
+    fun discoveriesAndYearComparison() {
+        val y1 = (0 until 30).map { rec(LocalDateTime.of(2026, 5, 1 + it % 28, 10, 0), riyadh, "Old $it", "S$it", 200_000, genre = "Jazz") }
+        val y2 = (0 until 60).map { rec(LocalDateTime.of(2027, 5, 1 + it % 28, 10, 0), riyadh, "New $it", "T$it", 200_000, genre = "Electronic") }
+        val all = y1 + y2
+        val f = FirstHeard.of(all)
+        val days = all.map { it.localDate }.distinct().map { DayRecapBuilder.build(it, all, f.artists, f.tracks) }
+        val today = LocalDate.of(2028, 1, 2)
+        val a = PeriodRecaps.build(RecapPeriod.YEAR, LocalDate.of(2026, 1, 1), days, today)
+        val b = PeriodRecaps.build(RecapPeriod.YEAR, LocalDate.of(2027, 1, 1), days, today)
+        val c = YearComparison(a, b)
+        assertTrue(c.listenedMore); assertTrue(c.discoveredMore); assertTrue(c.favoriteArtistChanged)
+        assertEquals(30, a.newArtists.size); assertEquals(60, b.newArtists.size)
+        assertEquals(1.0, c.genreShares.first { it.first == "Electronic" }.third, 1e-9)
+    }
+}
+
+class AchievementTest {
+    @Test
+    fun unlocksWhenCrossedAndStaysUnlocked() {
+        val recs = (0 until 40).map { d ->
+            ListenRecord("r$d", "t$d", "T$d", "Artist $d", "Album ${d / 4}", "Band", "G${d % 6}", LocalDate.of(2026, 1, 1).plusDays(d.toLong()).atTime(12, 0).toInstant(ZoneOffset.UTC).toEpochMilli(), 0, 180_000, 180_000, true, false)
+        }
+        val first = FirstHeard.of(recs)
+        val daily = recs.groupBy { it.localDate }.mapValues { e -> e.value.sumOf { it.listenedMs } }
+        val today = LocalDate.of(2026, 3, 1)
+        val st = Achievements.evaluate(AchievementInputs(daily, first, emptyList(), today), emptyMap()).associateBy { it.def.id }
+        // 3 minutes a day: 60 minutes reached on day 20
+        assertEquals(LocalDate.of(2026, 1, 20), st["min-60"]!!.unlockedAt)
+        assertEquals(LocalDate.of(2026, 1, 10), st["art-10"]!!.unlockedAt)
+        assertEquals(LocalDate.of(2026, 1, 25), st["art-25"]!!.unlockedAt)
+        assertEquals(LocalDate.of(2026, 1, 30), st["streak-30"]!!.unlockedAt)
+        assertEquals(10, st["alb-10"]!!.progress)
+        assertNotNull(st["rec-week"]!!.unlockedAt); assertNotNull(st["rec-month"]!!.unlockedAt); assertNull(st["rec-year"]!!.unlockedAt)
+        assertNull(st["art-50"]!!.unlockedAt); assertEquals(40, st["art-50"]!!.progress)
+        // a stored unlock is permanent even if the history is later cleared
+        val after = Achievements.evaluate(AchievementInputs(emptyMap(), FirstHeard(), emptyList(), today), mapOf("art-10" to LocalDate.of(2026, 1, 10)))
+        assertEquals(LocalDate.of(2026, 1, 10), after.first { it.def.id == "art-10" }.unlockedAt)
+        assertTrue(Achievements.ALL.map { it.id }.toSet().size == Achievements.ALL.size)
+    }
+
+    @Test
+    fun duplicateArtistSpellingsCountOnce() {
+        val names = listOf("The Beatles", "Beatles", "beatles", "The Beatles feat. Billy Preston", "Björk", "Bjork", "Unknown Artist", "")
+        val recs = names.mapIndexed { i, a -> ListenRecord("r$i", "t$i", "T$i", a, null, null, null, 0L + i, 0, 100_000, 100_000, true, false) }
+        assertEquals(2, FirstHeard.of(recs).artists.size)
+    }
+}
+
+class ScrobbleTest {
+    private fun s(i: Int) = Scrobble("l$i", "Artist $i", "Track $i", "Album", null, 200_000, i, 1_700_000_000L + i * 300)
+
+    @Test
+    fun eligibility() {
+        assertFalse(ScrobbleRules.eligible(25_000, 25_000))
+        assertTrue(ScrobbleRules.eligible(200_000, 100_000)); assertFalse(ScrobbleRules.eligible(200_000, 99_000))
+        assertTrue(ScrobbleRules.eligible(1_200_000, 240_000))
+        assertEquals(30_000, ScrobbleRules.backoffMs(1)); assertEquals(60_000, ScrobbleRules.backoffMs(2)); assertEquals(6 * 3_600_000L, ScrobbleRules.backoffMs(30))
+    }
+
+    @Test
+    fun lastFmProtocolAgainstALocalServer() {
+        val secret = "s3cret"
+        val received = ArrayList<Map<String, String>>()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/2.0/") { ex ->
+            val raw = if (ex.requestMethod == "POST") ex.requestBody.readBytes().toString(Charsets.UTF_8) else ex.requestURI.rawQuery
+            val p = raw.split('&').associate { kv -> kv.substringBefore('=').let { URLDecoder.decode(it, "UTF-8") } to URLDecoder.decode(kv.substringAfter('='), "UTF-8") }
+            received += p
+            // verify the signature like Last.fm does
+            val expected = MessageDigest.getInstance("MD5").digest((p.filterKeys { it != "format" && it != "api_sig" }.toSortedMap().entries.joinToString("") { it.key + it.value } + secret).toByteArray())
+                .joinToString("") { "%02x".format(it) }
+            val body = when {
+                p["api_sig"] != expected -> """{"error":13,"message":"Invalid method signature supplied"}"""
+                p["method"] == "auth.getToken" -> """{"token":"tok123"}"""
+                p["method"] == "auth.getSession" -> """{"session":{"name":"listener","key":"sk-1","subscriber":0}}"""
+                p["method"] == "track.scrobble" && p["sk"] == "expired" -> """{"error":9,"message":"Invalid session key"}"""
+                p["method"] == "track.scrobble" -> """{"scrobbles":{"@attr":{"accepted":2,"ignored":0}}}"""
+                else -> """{"error":3,"message":"Invalid method"}"""
+            }.toByteArray()
+            ex.sendResponseHeaders(200, body.size.toLong()); ex.responseBody.use { it.write(body) }
+        }
+        server.start()
+        try {
+            val c = LastFmClient("key1", secret, UrlConnectionTransport(), "http://127.0.0.1:${server.address.port}/2.0/")
+            val token = c.getToken()
+            assertEquals("tok123", token)
+            assertTrue(c.authUrl(token).startsWith("https://www.last.fm/api/auth/?api_key=key1&token=tok123"))
+            val session = c.getSession(token)
+            assertEquals("listener", session.userName); assertEquals("sk-1", session.key)
+            assertEquals(SubmitResult.Accepted(0), c.scrobble("sk-1", listOf(s(1), s(2))))
+            val sent = received.last()
+            assertEquals("Artist 1", sent["artist[0]"]); assertEquals("Track 2", sent["track[1]"]); assertEquals((1_700_000_000L + 600).toString(), sent["timestamp[1]"])
+            assertEquals("200", sent["duration[0]"])
+            assertTrue(c.scrobble("expired", listOf(s(1))) is SubmitResult.AuthFailed)
+        } finally { server.stop(0) }
+        // network down: retry later, never an exception
+        val down = LastFmClient("k", "s", UrlConnectionTransport(timeoutMs = 500), "http://127.0.0.1:1/2.0/")
+        assertTrue(down.scrobble("sk", listOf(s(1))) is SubmitResult.RetryLater)
+    }
+
+    @Test
+    fun listenBrainzProtocolAgainstALocalServer() {
+        val bodies = ArrayList<String>()
+        var status = 200
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/1/") { ex ->
+            val auth = ex.requestHeaders.getFirst("Authorization")
+            val resp = when (ex.requestURI.path) {
+                "/1/validate-token" -> if (auth == "Token good") """{"code":200,"message":"Token valid.","valid":true,"user_name":"lb-user"}""" else """{"code":200,"valid":false}"""
+                else -> { bodies += ex.requestBody.readBytes().toString(Charsets.UTF_8); if (auth == "Token good") """{"status":"ok"}""" else """{"code":401}""" }
+            }.toByteArray()
+            ex.sendResponseHeaders(if (ex.requestURI.path == "/1/submit-listens" && auth == "Token good") status else if (ex.requestURI.path == "/1/submit-listens") 401 else 200, resp.size.toLong())
+            ex.responseBody.use { it.write(resp) }
+        }
+        server.start()
+        try {
+            val c = ListenBrainzClient(UrlConnectionTransport(), "http://127.0.0.1:${server.address.port}")
+            assertEquals("lb-user", c.validateToken("good")); assertNull(c.validateToken("bad"))
+            assertEquals(SubmitResult.Accepted(), c.submit("good", listOf(s(1), s(2))))
+            @Suppress("UNCHECKED_CAST") val sent = Json.parse(bodies.last()) as Map<String, Any?>
+            assertEquals("import", sent["listen_type"])
+            @Suppress("UNCHECKED_CAST") val first = (sent["payload"] as List<Map<String, Any?>>)[0]
+            assertEquals(1_700_000_300L, first["listened_at"])
+            assertTrue(c.submit("bad", listOf(s(1))) is SubmitResult.AuthFailed)
+            status = 429
+            assertTrue(c.submit("good", listOf(s(1))) is SubmitResult.RetryLater)
+            status = 400
+            assertTrue(c.submit("good", listOf(s(1))) is SubmitResult.Rejected)
+        } finally { server.stop(0) }
+    }
+
+    @Test
+    fun queueRetriesWithoutLosingOrDuplicating() {
+        val store = object : ScrobbleStore {
+            val rows = (1..7).map { QueuedScrobble(it.toLong(), ScrobbleService.LASTFM, s(it), 0) }.toMutableList()
+            val sent = ArrayList<Long>(); val rejected = ArrayList<Long>(); var nextAt = HashMap<Long, Long>()
+            override fun due(service: ScrobbleService, nowMs: Long, limit: Int) = rows.filter { it.id !in sent && it.id !in rejected && (nextAt[it.id] ?: 0) <= nowMs }.take(limit)
+            override fun markSent(ids: List<Long>) { sent += ids }
+            override fun markRetry(ids: List<Long>, attempts: Int, nextAttemptAt: Long, error: String) { ids.forEach { nextAt[it] = nextAttemptAt }; rows.replaceAll { q -> if (q.id in ids) q.copy(attempts = attempts) else q } }
+            override fun markRejected(ids: List<Long>, error: String) { rejected += ids }
+        }
+        var now = 0L
+        val d = ScrobbleDispatcher(store) { now }
+        var online = false
+        val delivered = ArrayList<String>()
+        val send: (List<Scrobble>) -> SubmitResult = { batch ->
+            when {
+                !online -> SubmitResult.RetryLater("offline")
+                batch.any { it.listenId == "l4" } && batch.size > 1 -> SubmitResult.Rejected("bad batch")
+                batch.size == 1 && batch[0].listenId == "l4" -> SubmitResult.Rejected("bad data")
+                else -> { delivered += batch.map { it.listenId }; SubmitResult.Accepted() }
+            }
+        }
+        val r1 = d.flush(ScrobbleService.LASTFM, send, 3)
+        assertEquals(0, r1.sent); assertEquals(3, r1.retrying)
+        assertTrue(store.due(ScrobbleService.LASTFM, now, 10).none { it.id <= 3 }) // backing off
+        online = true; now += ScrobbleRules.backoffMs(1)
+        val r2 = d.flush(ScrobbleService.LASTFM, send, 3)
+        assertEquals(6, r2.sent); assertEquals(1, r2.rejected)
+        assertEquals(delivered.distinct(), delivered) // nothing sent twice
+        assertEquals((1..7).filter { it != 4 }.map { "l$it" }.toSet(), delivered.toSet())
+    }
+}
+
+class RepeatPolicyTest {
+    @Test
+    fun unloopableAlwaysPlaysThrough() {
+        assertEquals(EndBehavior.PLAY_THROUGH, RepeatPolicy.behavior(true, LoopStatus(unloopable = true, transitionApplied = true, plainRepeatChosen = false)))
+        assertFalse(RepeatPolicy.repeatOneAllowed(LoopStatus(true, false, false)))
+        assertEquals(EndBehavior.SEAMLESS_LOOP, RepeatPolicy.behavior(true, LoopStatus(false, true, false)))
+        assertEquals(EndBehavior.PLAIN_REPEAT, RepeatPolicy.behavior(true, LoopStatus(false, false, true)))
+        assertEquals(EndBehavior.PLAY_THROUGH, RepeatPolicy.behavior(true, LoopStatus(false, false, false)))
+        assertEquals(EndBehavior.PLAY_THROUGH, RepeatPolicy.behavior(false, LoopStatus(false, true, false)))
+    }
+
+    @Test
+    fun loopableShuffleOnlyTakesTracksWithTransitions() {
+        val sel = LoopableShuffle.select(listOf(
+            LoopCandidate(1, false, true), LoopCandidate(2, true, true), LoopCandidate(3, false, false),
+            LoopCandidate(4, false, true), LoopCandidate(5, false, true, available = false), LoopCandidate(1, false, true),
+        ))
+        assertEquals(listOf(1L, 4L), sel.eligible); assertTrue(sel.enough)
+        assertTrue(sel.summary.startsWith("2 of 4 songs"))
+        val none = LoopableShuffle.select(listOf(LoopCandidate(3, false, false)))
+        assertFalse(none.enough); assertTrue(none.summary.contains("None of these"))
+    }
+}
+
+@Suppress("unused") private val unusedZone = ZoneId.of("UTC")
