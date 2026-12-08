@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.seemless.app.ArtworkTest" tests="40" failures="0" errors="0" skipped="0" time="259.698" timestamp="2026-12-08T22:13:54" hostname="localhost">
+  <properties>
+    <property name="device" value="emulator-5554 - 14" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="songsOfOneAlbumKeepTheirOwnCovers" classname="com.seemless.app.ArtworkTest" time="0.017" />
+  <testcase name="seekingIsSampleAccurateAcrossDecoders" classname="com.seemless.app.DecodingTest" time="3.455" />
+  <testcase name="decodesEveryFormat" classname="com.seemless.app.DecodingTest" time="8.252" />
+  <testcase name="embeddedLyricsFromFlac" classname="com.seemless.app.DecodingTest" time="0.004" />
+  <testcase name="corruptFilesFailGracefully" classname="com.seemless.app.DecodingTest" time="0.077" />
+  <testcase name="metadataAndTechnicalInfo" classname="com.seemless.app.DecodingTest" time="0.052" />
+  <testcase name="alacPlaysThroughTheProductionDecoderBitExactly" classname="com.seemless.app.FeaturesTest" time="2.91" />
+  <testcase name="androidAutoBrowsesTheLibraryAndPlaysInTheBackground" classname="com.seemless.app.FeaturesTest" time="3.414" />
+  <testcase name="normalisationGainIsStoredAndUsedForPlayback" classname="com.seemless.app.FeaturesTest" time="1.982" />
+  <testcase name="nextWhileLoopingLetsTheSongFinishThenMovesOn" classname="com.seemless.app.FeaturesTest" time="7.475" />
+  <testcase name="scrobblesAreQueuedOfflineAndSentOnceToBothServices" classname="com.seemless.app.FeaturesTest" time="0.228" />
+  <testcase name="exportAndImportMoveLoopsAndFlagsToAnotherLibrary" classname="com.seemless.app.FeaturesTest" time="0.228" />
+  <testcase name="alacSongGetsTheSameLoopAndLoudnessAsItsFlac" classname="com.seemless.app.FeaturesTest" time="6.448" />
+  <testcase name="gaplessPlaybackJoinsTwoTracksSampleExactly" classname="com.seemless.app.FeaturesTest" time="8.552" />
+  <testcase name="loopableShuffleOnlyUsesSongsWithValidLoops" classname="com.seemless.app.FeaturesTest" time="1.285" />
+  <testcase name="recapsAchievementsAndYearlyArchives" classname="com.seemless.app.FeaturesTest" time="17.279" />
+  <testcase name="unloopableTrackPlaysToItsEndAndTheQueueMovesOnEvenWithRepeatOne" classname="com.seemless.app.FeaturesTest" time="9.776" />
+  <testcase name="normalisationTargetAndManualCorrectionPersist" classname="com.seemless.app.FeaturesTest" time="1.859" />
+  <testcase name="normalisationBringsQuietAndLoudVersionsToTheSameLoudness" classname="com.seemless.app.FeaturesTest" time="2.533" />
+  <testcase name="detectsPhraseLoopsInEncodedAudio" classname="com.seemless.app.LoopPipelineTest" time="18.359" />
+  <testcase name="engineLoopsThroughAudioTrackAndNeverEnds" classname="com.seemless.app.LoopPipelineTest" time="58.715" />
+  <testcase name="seamsAreContinuousThroughRealDecoders" classname="com.seemless.app.LoopPipelineTest" time="43.089" />
+  <testcase name="nonRepeatingAudioHasNoLoop" classname="com.seemless.app.LoopPipelineTest" time="0.852" />
+  <testcase name="browseTreeAndPlaybackThroughSession" classname="com.seemless.app.MediaSessionTest" time="8.226" />
+  <testcase name="launchPageSettingsAndSearchState" classname="com.seemless.app.NavigationTest" time="6.365" />
+  <testcase name="currentSchemaOpensFromVersionOne" classname="com.seemless.app.PersistenceTest" time="0.205" />
+  <testcase name="unloopableFlagPersistsAcrossRestart" classname="com.seemless.app.PersistenceTest" time="0.028" />
+  <testcase name="skipCountsPersistAndReset" classname="com.seemless.app.PersistenceTest" time="0.023" />
+  <testcase name="modifiedFileInvalidatesLoopInsteadOfApplyingOldTimestamps" classname="com.seemless.app.PersistenceTest" time="0.354" />
+  <testcase name="movedFileReconnectsSavedLoop" classname="com.seemless.app.PersistenceTest" time="0.126" />
+  <testcase name="migrationFromOneZeroKeepsLoopsAndHistory" classname="com.seemless.app.PersistenceTest" time="0.079" />
+  <testcase name="missingFilesAreMarkedNotDeleted" classname="com.seemless.app.PersistenceTest" time="0.0" />
+  <testcase name="manualLoopIsSavedRestoredAndNeverOverwrittenByAnalysis" classname="com.seemless.app.PersistenceTest" time="3.286" />
+  <testcase name="priorityChosenCandidateThenDefaultThenNone" classname="com.seemless.app.PersistenceTest" time="3.262" />
+  <testcase name="migrationFromTwoZeroKeepsSectionLoopsAndDropsFullSongData" classname="com.seemless.app.PersistenceTest" time="0.08" />
+  <testcase name="playlistsCreateEditReorder" classname="com.seemless.app.PersistenceTest" time="0.001" />
+  <testcase name="touchedButIdenticalFileKeepsLoop" classname="com.seemless.app.PersistenceTest" time="0.103" />
+  <testcase name="scansSelectedTracksSkipsValidAnalysisAndClassifiesOutcomes" classname="com.seemless.app.ScanWorkerTest" time="5.391" />
+  <testcase name="pauseResumeCancelAndRecoveryAfterInterruption" classname="com.seemless.app.ScanWorkerTest" time="18.18" />
+  <testcase name="tourOfMainScreens" classname="com.seemless.app.UiTourTest" time="16.025" />
+</testsuite>

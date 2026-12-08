@@ -1,0 +1,171 @@
+12-08 22:10:45.981  6666  6691 I TestRunner: started: normalisationTargetAndManualCorrectionPersist(com.seemless.app.FeaturesTest)
+12-08 22:10:45.984   478  6967 D SimpleC2Component: Using output block pool with poolID 84 => got 84 - 0
+12-08 22:10:45.988  6666  6782 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-08 22:10:45.989  6666  6782 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
+12-08 22:10:45.989  6666  6691 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 22:10:45.990  6666  6968 D CCodec  : allocate(c2.android.raw.decoder)
+12-08 22:10:45.991  6666  6968 I CCodec  : setting up 'default' as default (vendor) store
+12-08 22:10:45.991  6666  6968 I CCodec  : Created component [c2.android.raw.decoder]
+12-08 22:10:45.991  6666  6968 D CCodecConfig: read media type: audio/raw
+12-08 22:10:45.992  6666  6966 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:10:45.992  6666  6966 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:10:45.992  6666  6966 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:10:45.992  6666  6968 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-08 22:10:45.993  6666  6968 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-08 22:10:45.993  6666  6968 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-08 22:10:45.993  6666  6968 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-08 22:10:45.993  6666  6968 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-08 22:10:45.993  6666  6968 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-08 22:10:45.993  6666  6968 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-08 22:10:45.994  6666  6968 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:10:45.994  6666  6968 D CCodecConfig: c2 config diff is Dict {
+12-08 22:10:45.994  6666  6968 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-08 22:10:45.994  6666  6968 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-08 22:10:45.994  6666  6968 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-08 22:10:45.994  6666  6968 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-08 22:10:45.994  6666  6968 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-08 22:10:45.994  6666  6968 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-08 22:10:45.994  6666  6968 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-08 22:10:45.994  6666  6968 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-08 22:10:45.994  6666  6968 D CCodecConfig: }
+12-08 22:10:45.995  6666  6968 D MediaCodec: flushMediametrics
+12-08 22:10:45.995  6666  6968 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-08 22:10:45.995  6666  6968 D CCodecConfig: no c2 equivalents for track-id
+12-08 22:10:45.995  6666  6968 D CCodecConfig: no c2 equivalents for durationUs
+12-08 22:10:45.995  6666  6968 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-08 22:10:45.995  6666  6968 D CCodecConfig: no c2 equivalents for flags
+12-08 22:10:45.996  6666  6968 D CCodecConfig: config failed => CORRUPTED
+12-08 22:10:45.996  6666  6968 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
+12-08 22:10:45.997  6666  6968 W Codec2Client: query -- param skipped: index = 1107298332.
+12-08 22:10:45.997  6666  6968 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-08 22:10:45.997  6666  6968 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-08 22:10:45.997  6666  6968 D CCodec  : encoding statistics level = 0
+12-08 22:10:45.997  6666  6968 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-08 22:10:45.997  6666  6968 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 22:10:45.997  6666  6968 D CCodec  :   int32_t bitrate = 64000
+12-08 22:10:45.997  6666  6968 D CCodec  :   int32_t channel-count = 2
+12-08 22:10:45.997  6666  6968 D CCodec  :   int32_t max-input-size = 65536
+12-08 22:10:45.997  6666  6968 D CCodec  :   string mime = "audio/raw"
+12-08 22:10:45.997  6666  6968 D CCodec  :   int32_t pcm-encoding = 4
+12-08 22:10:45.997  6666  6968 D CCodec  :   int32_t sample-rate = 44100
+12-08 22:10:45.997  6666  6968 D CCodec  : }
+12-08 22:10:45.997  6666  6968 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-08 22:10:45.997  6666  6968 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 22:10:45.997  6666  6968 D CCodec  :   int32_t channel-count = 2
+12-08 22:10:45.997  6666  6968 D CCodec  :   string mime = "audio/raw"
+12-08 22:10:45.997  6666  6968 D CCodec  :   int32_t pcm-encoding = 4
+12-08 22:10:45.997  6666  6968 D CCodec  :   int32_t sample-rate = 44100
+12-08 22:10:45.997  6666  6968 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-08 22:10:45.997  6666  6968 D CCodec  : }
+12-08 22:10:45.997  6666  6968 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:10:45.997  6666  6968 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:10:45.997  6666  6968 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:10:45.998  6666  6968 D CCodecBufferChannel: [c2.android.raw.decoder#514] Created input block pool with allocatorID 16 => poolID 76 - OK (0)
+12-08 22:10:45.998  6666  6968 I CCodecBufferChannel: [c2.android.raw.decoder#514] Created output block pool with allocatorID 16 => poolID 85 - OK
+12-08 22:10:45.998  6666  6968 D CCodecBufferChannel: [c2.android.raw.decoder#514] Configured output block pool ids 85 => OK
+12-08 22:10:45.999   478  6969 D SimpleC2Component: Using output block pool with poolID 85 => got 85 - 0
+12-08 22:10:46.000  6666  6966 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:10:46.001  6666  6966 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:10:46.001  6666  6966 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:10:46.002  6666  6691 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-08 22:10:46.002  6666  6691 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
+12-08 22:10:46.003  6666  6968 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:10:46.004  6666  6968 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:10:46.004  6666  6968 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:10:46.009   835   918 D EGL_emulation: app_time_stats: avg=4784.22ms min=201.99ms max=9366.45ms count=2
+12-08 22:10:46.009  6666  6968 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:10:46.010  6666  6968 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:10:46.010  6666  6968 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:10:46.023  6666  6783 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 22:10:46.023  6666  6970 D CCodec  : allocate(c2.android.raw.decoder)
+12-08 22:10:46.025  6666  6970 I CCodec  : setting up 'default' as default (vendor) store
+12-08 22:10:46.026  6666  6970 I CCodec  : Created component [c2.android.raw.decoder]
+12-08 22:10:46.027  6666  6970 D CCodecConfig: read media type: audio/raw
+12-08 22:10:46.030  6666  6970 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-08 22:10:46.030  6666  6970 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-08 22:10:46.030  6666  6970 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-08 22:10:46.030  6666  6970 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-08 22:10:46.030  6666  6970 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-08 22:10:46.030  6666  6970 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-08 22:10:46.031  6666  6970 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-08 22:10:46.031  6666  6970 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:10:46.031  6666  6970 D CCodecConfig: c2 config diff is Dict {
+12-08 22:10:46.031  6666  6970 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-08 22:10:46.031  6666  6970 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-08 22:10:46.031  6666  6970 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-08 22:10:46.031  6666  6970 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-08 22:10:46.031  6666  6970 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-08 22:10:46.031  6666  6970 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-08 22:10:46.031  6666  6970 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-08 22:10:46.031  6666  6970 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-08 22:10:46.031  6666  6970 D CCodecConfig: }
+12-08 22:10:46.032  6666  6970 D MediaCodec: flushMediametrics
+12-08 22:10:46.032  6666  6970 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-08 22:10:46.032  6666  6970 D CCodecConfig: no c2 equivalents for track-id
+12-08 22:10:46.032  6666  6970 D CCodecConfig: no c2 equivalents for durationUs
+12-08 22:10:46.032  6666  6970 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-08 22:10:46.032  6666  6970 D CCodecConfig: no c2 equivalents for flags
+12-08 22:10:46.033  6666  6970 D CCodecConfig: config failed => CORRUPTED
+12-08 22:10:46.033  6666  6970 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
+12-08 22:10:46.033  6666  6970 W Codec2Client: query -- param skipped: index = 1107298332.
+12-08 22:10:46.033  6666  6970 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-08 22:10:46.033  6666  6970 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-08 22:10:46.033  6666  6970 D CCodec  : encoding statistics level = 0
+12-08 22:10:46.033  6666  6970 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-08 22:10:46.033  6666  6970 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 22:10:46.033  6666  6970 D CCodec  :   int32_t bitrate = 64000
+12-08 22:10:46.033  6666  6970 D CCodec  :   int32_t channel-count = 2
+12-08 22:10:46.033  6666  6970 D CCodec  :   int32_t max-input-size = 65536
+12-08 22:10:46.033  6666  6970 D CCodec  :   string mime = "audio/raw"
+12-08 22:10:46.033  6666  6970 D CCodec  :   int32_t pcm-encoding = 4
+12-08 22:10:46.033  6666  6970 D CCodec  :   int32_t sample-rate = 44100
+12-08 22:10:46.033  6666  6970 D CCodec  : }
+12-08 22:10:46.033  6666  6970 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-08 22:10:46.033  6666  6970 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 22:10:46.033  6666  6970 D CCodec  :   int32_t channel-count = 2
+12-08 22:10:46.033  6666  6970 D CCodec  :   string mime = "audio/raw"
+12-08 22:10:46.033  6666  6970 D CCodec  :   int32_t pcm-encoding = 4
+12-08 22:10:46.033  6666  6970 D CCodec  :   int32_t sample-rate = 44100
+12-08 22:10:46.033  6666  6970 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-08 22:10:46.033  6666  6970 D CCodec  : }
+12-08 22:10:46.033  6666  6970 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:10:46.034  6666  6970 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:10:46.034  6666  6970 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:10:46.034  6666  6970 D CCodecBufferChannel: [c2.android.raw.decoder#757] Created input block pool with allocatorID 16 => poolID 77 - OK (0)
+12-08 22:10:46.034  6666  6970 I CCodecBufferChannel: [c2.android.raw.decoder#757] Created output block pool with allocatorID 16 => poolID 86 - OK
+12-08 22:10:46.034  6666  6970 D CCodecBufferChannel: [c2.android.raw.decoder#757] Configured output block pool ids 86 => OK
+12-08 22:10:46.035   478  6971 D SimpleC2Component: Using output block pool with poolID 86 => got 86 - 0
+12-08 22:10:46.044  6666  6783 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-08 22:10:46.045  6666  6783 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
+12-08 22:10:46.050  6666  6970 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:10:46.050  6666  6970 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:10:46.050  6666  6970 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:10:46.083  6666  6970 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:10:46.083  6666  6970 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:10:46.083  6666  6970 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:10:46.114  6666  6963 D CCodecBufferChannel: [c2.android.raw.decoder#822] MediaCodec discarded an unknown buffer
+12-08 22:10:46.114  6666  6963 D CCodecBufferChannel: [c2.android.raw.decoder#822] MediaCodec discarded an unknown buffer
+12-08 22:10:46.114  6666  6963 D CCodecBufferChannel: [c2.android.raw.decoder#822] MediaCodec discarded an unknown buffer
+12-08 22:10:46.115  6666  6963 D CCodecBufferChannel: [c2.android.raw.decoder#822] MediaCodec discarded an unknown buffer
+12-08 22:10:46.118  6666  6963 D BufferPoolAccessor2.0: bufferpool2 0x744be7ce9438 : 0(0 size) total buffers - 0(0 size) used buffers - 9/14 (recycle/alloc) - 3/8 (fetch/transfer)
+12-08 22:10:46.119   478  1309 D BufferPoolAccessor2.0: bufferpool2 0x7db869f21158 : 0(0 size) total buffers - 0(0 size) used buffers - 0/0 (recycle/alloc) - 0/0 (fetch/transfer)
+12-08 22:10:46.119   478  1309 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f21158 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
+12-08 22:10:46.119  6666  6963 D MediaCodec: flushMediametrics
+12-08 22:10:46.119  6666  6963 D MediaCodec: flushMediametrics
+12-08 22:10:46.119  6666  6963 W MediaCodec: no metrics handle found
+12-08 22:10:46.120   478  1309 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-08 22:10:46.120  6666  6972 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-08 22:10:46.201   478   833 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
+12-08 22:10:46.250   395   499 D audioserver: FGS Logger Transaction failed
+12-08 22:10:46.251   395   499 D audioserver: -129
+12-08 22:10:47.314  6666  6968 D CCodecBufferChannel: [c2.android.raw.decoder#514] MediaCodec discarded an unknown buffer
+12-08 22:10:47.314  6666  6968 D CCodecBufferChannel: [c2.android.raw.decoder#514] MediaCodec discarded an unknown buffer
+12-08 22:10:47.314  6666  6968 D CCodecBufferChannel: [c2.android.raw.decoder#514] MediaCodec discarded an unknown buffer
+12-08 22:10:47.315  6666  6691 I SeemlessPerf: loudness Quiet: -28.1 LUFS, -11.8 dBTP in 1332 ms
+12-08 22:10:47.316  6666  6968 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-08 22:10:47.316   478  6953 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-08 22:10:47.317  6666  6968 D MediaCodec: flushMediametrics
+12-08 22:10:47.317   478  6953 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f20cb8 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
+12-08 22:10:47.317  6666  6968 D MediaCodec: flushMediametrics
+12-08 22:10:47.317  6666  6968 W MediaCodec: no metrics handle found
+12-08 22:10:47.834  6666  6691 I TestRunner: finished: normalisationTargetAndManualCorrectionPersist(com.seemless.app.FeaturesTest)
