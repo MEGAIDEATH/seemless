@@ -123,12 +123,12 @@ private fun ScanCard(onOpenScan: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.AllInclusive, null, tint = onAccent, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(10.dp))
-            Text("Scan Library for Loops", style = MaterialTheme.typography.titleLarge, color = onAccent)
+            Text("Scan Library for Transitions", style = MaterialTheme.typography.titleLarge, color = onAccent)
         }
         Spacer(Modifier.height(6.dp))
         Text(
             if (total > 0 && done == total) "Your whole library is analysed. New music is picked up by the next scan."
-            else "$done of $total songs analysed. Find seamless loops for the rest in advance.",
+            else "$done of $total songs analysed. Find seamless transitions for the rest in advance.",
             style = MaterialTheme.typography.bodyMedium, color = onAccent.copy(alpha = 0.9f),
         )
         if (total > 0) {

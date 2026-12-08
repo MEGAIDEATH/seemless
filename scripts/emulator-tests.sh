@@ -7,7 +7,7 @@ adb wait-for-device
 adb shell settings put global window_animation_scale 0
 # Real files in shared storage so the app's MediaStore scan sees them (used by the UI tour test).
 adb shell mkdir -p /sdcard/Music/SeemlessFixtures
-for f in song.flac song.mp3 song.ogg song.m4a song_24_96.flac song.opus; do adb push app/src/androidTest/fixtures/$f /sdcard/Music/SeemlessFixtures/$f; done
+for f in song.flac song.mp3 song.ogg song.m4a song_24_96.flac song.opus t_pop_fade_out.flac; do adb push app/src/androidTest/fixtures/$f /sdcard/Music/SeemlessFixtures/$f; done
 adb push app/src/androidTest/fixtures/song.lrc /sdcard/Music/SeemlessFixtures/song.lrc
 adb shell content call --uri content://media --method scan_volume --arg external_primary || true
 # wait until MediaStore has indexed the fixtures (the UI tour expects them in the library)
@@ -32,6 +32,18 @@ adb logcat -c
 adb shell am instrument -w -r -e class com.seemless.app.UiTourTest $PKG.test/androidx.test.runner.AndroidJUnitRunner > ci-out/logs/ui-tour.log 2>&1
 adb logcat -d -s SeemlessPerf:I > ci-out/logs/ui-tour-logcat.log || true
 adb pull /sdcard/Android/data/$PKG/files/shots ci-out/shots/ || true
+
+# Render the full-song transitions through the real decoders again and keep them for listening
+# (the Gradle run above uninstalled the app and with it its files).
+adb shell am instrument -w -r -e class com.seemless.app.TransitionPipelineTest#joinsThroughRealDecodersAreContinuousAndTheSongPlaysOn \
+  $PKG.test/androidx.test.runner.AndroidJUnitRunner > ci-out/logs/transition-clips.log 2>&1
+mkdir -p ci-out/transitions
+adb pull /sdcard/Android/data/$PKG/files/transitions ci-out/transitions-wav/ || true
+for w in $(find ci-out/transitions-wav -name '*.wav'); do
+  ffmpeg -hide_banner -loglevel error -y -i "$w" -c:a libmp3lame -b:a 192k "ci-out/transitions/$(basename "${w%.wav}").mp3"
+done
+cp ci-out/transitions-wav/*/*.txt ci-out/transitions/ 2>/dev/null || cp ci-out/transitions-wav/*.txt ci-out/transitions/ 2>/dev/null || true
+rm -rf ci-out/transitions-wav
 
 # Smoke test of the real APK: fresh install, cold start time, memory, crash buffer.
 adb uninstall $PKG || true

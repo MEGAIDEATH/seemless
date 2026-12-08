@@ -62,7 +62,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.seemless.app.BuildConfig
 import com.seemless.app.data.prefs.AppSettings
-import com.seemless.app.data.prefs.CrossfadeMode
 import com.seemless.app.data.prefs.ThemeMode
 import com.seemless.app.library.LibraryScanState
 import com.seemless.app.ui.components.GroupCard
@@ -166,18 +165,14 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
 
-        Section("Seamless loops")
+        Section("Seamless repeat")
         GroupCard {
-            ToggleRow("Play the intro first", "Let the song develop once before it starts looping", s.playIntroOnce) { v -> update { it.copy(playIntroOnce = v) } }
+            ToggleRow("Use the best transition", "When you haven't chosen one, join the end to the beginning with the top seamless recommendation", s.useDetectedLoopByDefault) { v -> update { it.copy(useDetectedLoopByDefault = v) } }
             Separator(startPadding = 16.dp)
-            ToggleRow("Use the best detected loop", "When you haven't chosen a loop, use the top recommendation", s.useDetectedLoopByDefault) { v -> update { it.copy(useDetectedLoopByDefault = v) } }
-            Separator(startPadding = 16.dp)
-            ToggleRow("Analyse when needed", "Find loops for a song the first time you turn looping on for it", s.analyzeOnDemand) { v -> update { it.copy(analyzeOnDemand = v) } }
-            Separator(startPadding = 16.dp)
-            ChoiceRow("Transition crossfade", CrossfadeMode.entries, s.crossfadeMode, { it.label }) { v -> update { it.copy(crossfadeMode = v) } }
+            ToggleRow("Analyse when needed", "Find transitions for a song the first time you turn seamless repeat on for it", s.analyzeOnDemand) { v -> update { it.copy(analyzeOnDemand = v) } }
         }
 
-        Section("Loop library scanning")
+        Section("Library transition scanning")
         GroupCard {
             ChoiceRow("Scanning speed", ScanPerformanceMode.entries, s.scan.mode, {
                 when (it) { ScanPerformanceMode.BALANCED -> "Balanced"; ScanPerformanceMode.BATTERY_SAVER -> "Battery-conscious"; ScanPerformanceMode.FAST_WHEN_CHARGING -> "Faster while charging" }
@@ -233,7 +228,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         GroupCard {
             Column(Modifier.padding(16.dp)) {
                 Text("Seemless ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyLarge)
-                Text("Your music, loops and listening history stay on this device. Nothing is uploaded. The only network access is the optional artwork lookup above.",
+                Text("Your music, transitions and listening history stay on this device. Nothing is uploaded. The only network access is the optional artwork lookup above.",
                     style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
             }
         }

@@ -1,6 +1,6 @@
 package com.seemless.core.scan
 
-import com.seemless.loopengine.LOOP_ALGORITHM_VERSION
+import com.seemless.loopengine.TRANSITION_ALGORITHM_VERSION
 
 /** Per-track loop analysis status, persisted for every track. */
 enum class AnalysisStatus(val label: String) {
@@ -8,7 +8,7 @@ enum class AnalysisStatus(val label: String) {
     WAITING("Waiting"),
     ANALYZING("Analyzing"),
     COMPLETED("Completed"),
-    NO_LOOP("No suitable loop found"),
+    NO_LOOP("No usable transition"),
     FAILED("Failed"),
     NEEDS_REANALYSIS("Needs reanalysis");
 
@@ -22,6 +22,8 @@ data class TrackAnalysisState(
     val algorithmVersion: Int?,
     /** True when the file identity no longer matches the analysed file. */
     val fileChanged: Boolean = false,
+    /** A transition the user chose or made is saved and valid: nothing to analyse. */
+    val hasSavedTransition: Boolean = false,
 )
 
 enum class ScanMode {
@@ -36,11 +38,12 @@ object ScanPlanner {
     fun needsAnalysis(s: TrackAnalysisState, mode: ScanMode): Boolean {
         if (mode == ScanMode.REANALYZE_ALL) return true
         if (s.fileChanged) return true
+        if (s.hasSavedTransition) return false
         if (s.status == AnalysisStatus.NEEDS_REANALYSIS || s.status == AnalysisStatus.NOT_ANALYZED) return true
         if (s.status == AnalysisStatus.FAILED) return true
         if (s.status == AnalysisStatus.WAITING || s.status == AnalysisStatus.ANALYZING) return true
         // settled analysis from an older algorithm is outdated
-        return s.status.isSettled && (s.algorithmVersion ?: 0) < LOOP_ALGORITHM_VERSION
+        return s.status.isSettled && (s.algorithmVersion ?: 0) < TRANSITION_ALGORITHM_VERSION
     }
 
     fun plan(states: List<TrackAnalysisState>, mode: ScanMode): List<Long> =

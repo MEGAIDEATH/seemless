@@ -25,6 +25,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
@@ -47,15 +48,24 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.seemless.app.loop.toTransition
 import com.seemless.app.ui.components.LocalContainer
 import com.seemless.app.ui.components.formatDuration
 import com.seemless.app.ui.components.formatPrecise
 import com.seemless.app.ui.player.PlayerViewModel
 import com.seemless.app.ui.theme.LocalSeemlessColors
+import com.seemless.loopengine.FadeShape
+import com.seemless.loopengine.SongTransition
+import com.seemless.loopengine.TransitionRules
 import kotlinx.coroutines.flow.flowOf
 import kotlin.math.abs
 
-/** Manual A/B loop editor with waveform overview, zoomed precision view and fine adjustment. */
+/**
+ * Full-song transition editor. The song always plays from its start to the ENDING point; there
+ * the ending blends into the INTRODUCTION point and the whole song plays again. Both points are
+ * held to the song's two ends ([TransitionRules]) so a transition can never become a loop of a
+ * section in the middle.
+ */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun LoopEditorScreen(vm: PlayerViewModel, onBack: () -> Unit) {
@@ -71,7 +81,7 @@ fun LoopEditorScreen(vm: PlayerViewModel, onBack: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(4.dp)) {
             IconButton(onClick = { vm.stopPreview(); onBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
             Column {
-                Text("Edit Loop", style = MaterialTheme.typography.titleLarge)
+                Text("Edit Transition", style = MaterialTheme.typography.titleLarge)
                 Text(t?.title ?: "", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
             }
         }
@@ -80,98 +90,137 @@ fun LoopEditorScreen(vm: PlayerViewModel, onBack: () -> Unit) {
         val rate = analysis?.sampleRate
         val totalFrames = analysis?.totalFrames
         if (t == null) { Text("Nothing is playing.", Modifier.padding(20.dp)); return@Column }
-        if (wave == null || rate == null || totalFrames == null || analysis.waveformHopSeconds == null) {
+        if (wave == null || rate == null || totalFrames == null || analysis.waveformHopSeconds == null || !analysis.isFullSong) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("The waveform is created when the track is analysed.", style = MaterialTheme.typography.bodyMedium)
+                Text("The waveform is created when the song is analysed.", style = MaterialTheme.typography.bodyMedium)
                 if (loop.analyzing) LinearProgressIndicator(progress = { loop.progress }, modifier = Modifier.fillMaxWidth(), drawStopIndicator = {})
-                else Button(onClick = vm::reanalyze) { Text("Analyse this track") }
+                else Button(onClick = vm::reanalyze) { Text("Analyse this song") }
             }
             return@Column
         }
         val totalMs = totalFrames * 1000 / rate
         val hopMs = analysis.waveformHopSeconds * 1000
-        val initial = loop.loop?.let { it.startMs to it.endMs } ?: ui?.candidates?.firstOrNull()?.let { it.startMs to it.endMs } ?: (totalMs / 4 to totalMs * 3 / 4)
-        var aMs by remember(t.id, initial.first) { mutableLongStateOf(initial.first) }
-        var bMs by remember(t.id, initial.second) { mutableLongStateOf(initial.second) }
-        var focusB by remember { mutableStateOf(true) }
-        fun setA(v: Long) { aMs = v.coerceIn(0, bMs - MIN_LOOP_MS) }
-        fun setB(v: Long) { bMs = v.coerceIn(aMs + MIN_LOOP_MS, totalMs) }
-        LaunchedEffect(aMs, bMs) { if (loop.previewing == -1) vm.stopPreview() }
+        val bounds = remember(totalFrames, rate) { TransitionRules.bounds(totalFrames, rate) }
+        val start: SongTransition = remember(t.id, ui?.candidates?.size, loop.resolved) {
+            loop.resolved?.transition?.rescaled(loop.resolved!!.sampleRate, rate)
+                ?: ui?.candidates?.firstOrNull()?.toTransition()
+                ?: SongTransition(
+                    outStartFrame = (analysis.contentEndFrame ?: totalFrames) - rate * 2L,
+                    inStartFrame = analysis.introStartFrame ?: 0, crossfadeFrames = rate * 2,
+                )
+        }
+        var outMs by remember(t.id, start) { mutableLongStateOf(start.outStartFrame * 1000 / rate) }
+        var inMs by remember(t.id, start) { mutableLongStateOf(start.inStartFrame * 1000 / rate) }
+        var xfIndex by remember(t.id, start) { mutableStateOf(CROSSFADES_MS.indices.minByOrNull { abs(CROSSFADES_MS[it] - start.crossfadeFrames * 1000L / rate) } ?: 5) }
+        var shape by remember(t.id, start) { mutableStateOf(start.shape) }
+        var focusOut by remember { mutableStateOf(true) }
+        var error by remember { mutableStateOf<String?>(null) }
+        val xfMs = CROSSFADES_MS[xfIndex]
+        fun current(): SongTransition {
+            // clamp before constructing: a transition always ends after it begins
+            val out = (outMs * rate / 1000).coerceIn(bounds.minOut, bounds.maxOut).coerceAtLeast(2)
+            val inn = (inMs * rate / 1000).coerceIn(bounds.minIn, bounds.maxIn).coerceAtMost(out - 2)
+            val xf = (xfMs * rate / 1000).coerceIn(bounds.minCrossfade.toLong(), bounds.maxCrossfade.toLong()).coerceAtMost(out - inn - 1).toInt()
+            return SongTransition(out, inn, xf, shape)
+        }
+        fun setOut(v: Long) { outMs = v.coerceIn(bounds.minOut * 1000 / rate, bounds.maxOut * 1000 / rate); error = null }
+        fun setIn(v: Long) { inMs = v.coerceIn(bounds.minIn * 1000 / rate, bounds.maxIn * 1000 / rate); error = null }
+        LaunchedEffect(outMs, inMs, xfIndex, shape) { if (loop.previewing == -1) vm.stopPreview() }
 
-        Text("Drag the A and B markers, or tap a marker below to fine-tune it.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(horizontal = 20.dp))
+        Text("The song plays from its start to the ending point. There the ending blends into the introduction and the whole song plays again.",
+            style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(horizontal = 20.dp))
         Spacer(Modifier.height(8.dp))
-        // overview
-        Waveform(wave, 0, totalMs, hopMs, aMs, bMs, colors.accent, if (colors.isDark) Color(0xFF8E8E93) else Color(0xFF636366),
-            Modifier.fillMaxWidth().height(110.dp).padding(horizontal = 16.dp).semantics { contentDescription = "Waveform of the whole track with loop markers" },
-            onDragMarker = { isB, ms -> if (isB) { focusB = true; setB(ms) } else { focusB = false; setA(ms) } },
+        val bar = if (colors.isDark) Color(0xFF8E8E93) else Color(0xFF636366)
+        // the whole song, with the two overlapping regions
+        Waveform(wave, 0, totalMs, hopMs, inMs, outMs, xfMs, colors.accent, bar,
+            Modifier.fillMaxWidth().height(110.dp).padding(horizontal = 16.dp).semantics { contentDescription = "Waveform of the whole song with the ending and introduction regions" },
+            onDragMarker = { isOut, ms -> if (isOut) { focusOut = true; setOut(ms) } else { focusOut = false; setIn(ms) } },
         )
-        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Text("Introduction", style = MaterialTheme.typography.labelSmall, color = colors.secondaryText)
+            Spacer(Modifier.weight(1f))
+            Text("Ending", style = MaterialTheme.typography.labelSmall, color = colors.secondaryText)
+        }
+        Spacer(Modifier.height(12.dp))
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            SegmentedButton(selected = !focusB, onClick = { focusB = false }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("A  ${formatPrecise(aMs)}") }
-            SegmentedButton(selected = focusB, onClick = { focusB = true }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("B  ${formatPrecise(bMs)}") }
+            SegmentedButton(selected = focusOut, onClick = { focusOut = true }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("Ending  ${formatPrecise(outMs)}") }
+            SegmentedButton(selected = !focusOut, onClick = { focusOut = false }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("Intro  ${formatPrecise(inMs)}") }
         }
         Spacer(Modifier.height(8.dp))
-        // zoomed view around the focused marker (±3 s)
-        val center = if (focusB) bMs else aMs
+        // zoomed view of the focused region: its overlap and 3 s around it
+        val center = if (focusOut) outMs else inMs
         val from = (center - 3000).coerceAtLeast(0)
-        val to = (center + 3000).coerceAtMost(totalMs)
-        Waveform(wave, from, to, hopMs, aMs, bMs, colors.accent, if (colors.isDark) Color(0xFF8E8E93) else Color(0xFF636366),
-            Modifier.fillMaxWidth().height(90.dp).padding(horizontal = 16.dp).semantics { contentDescription = "Zoomed waveform around marker ${if (focusB) "B" else "A"}" },
-            onDragMarker = { isB, ms -> if (isB) setB(ms) else setA(ms) },
+        val to = (center + xfMs + 3000).coerceAtMost(totalMs)
+        Waveform(wave, from, to, hopMs, inMs, outMs, xfMs, colors.accent, bar,
+            Modifier.fillMaxWidth().height(90.dp).padding(horizontal = 16.dp).semantics { contentDescription = "Zoomed waveform around the ${if (focusOut) "ending" else "introduction"} point" },
+            onDragMarker = { isOut, ms -> if (isOut) setOut(ms) else setIn(ms) },
         )
         Spacer(Modifier.height(8.dp))
         val steps = listOf(-1000L, -100L, -10L, 10L, 100L, 1000L)
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             steps.forEach { d ->
-                TextButton(onClick = { if (focusB) setB(bMs + d) else setA(aMs + d) }) {
+                TextButton(onClick = { if (focusOut) setOut(outMs + d) else setIn(inMs + d) }) {
                     Text((if (d > 0) "+" else "−") + if (abs(d) >= 1000) "${abs(d) / 1000}s" else "${abs(d)}ms")
                 }
             }
         }
-        Text("Loop length ${formatDuration(bMs - aMs)} (${formatPrecise(bMs - aMs)})", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 20.dp))
-        Spacer(Modifier.height(16.dp))
-        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = {
-                if (loop.previewing == -1) vm.stopPreview()
-                else c.playback.loops.previewRegion(aMs * rate / 1000, bMs * rate / 1000, rate)
-            }) { Text(if (loop.previewing == -1) "Stop preview" else "Preview seam") }
-            Button(
-                onClick = { c.playback.loops.saveManual(aMs * rate / 1000, bMs * rate / 1000, rate) { onBack() } },
-                colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
-            ) { Text("Save loop") }
-        }
-        if (!ui?.candidates.isNullOrEmpty() || ui?.selection != null) {
-            TextButton(onClick = { vm.revertToAutomatic(); onBack() }, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Use the recommended loop instead") }
+        Text("Crossfade ${if (xfMs < 1000) "$xfMs ms" else "%.1f s".format(xfMs / 1000.0)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 20.dp))
+        Slider(
+            value = xfIndex.toFloat(), onValueChange = { xfIndex = it.toInt().coerceIn(CROSSFADES_MS.indices) },
+            valueRange = 0f..(CROSSFADES_MS.size - 1).toFloat(), steps = CROSSFADES_MS.size - 2,
+            modifier = Modifier.padding(horizontal = 16.dp).semantics { contentDescription = "Crossfade length" },
+        )
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            SegmentedButton(selected = shape == FadeShape.EQUAL_POWER, onClick = { shape = FadeShape.EQUAL_POWER }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("Both blend") }
+            SegmentedButton(selected = shape == FadeShape.INTRO_AT_FULL, onClick = { shape = FadeShape.INTRO_AT_FULL }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("Intro at full level") }
         }
         Text(
-            "Preview jumps to 4 seconds before B so you can hear the transition back to A. A short crossfade tuned to the audio at the seam is applied automatically.",
+            "Each repetition plays ${formatDuration(outMs - inMs)} of the ${formatDuration(totalMs)} song" +
+                (if (inMs > 0) "; it re-enters ${formatPrecise(inMs)} into the introduction." else "."),
+            style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        )
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp)) }
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = {
+                if (loop.previewing == -1) vm.stopPreview() else c.playback.loops.previewTransition(current(), rate)
+            }) { Text(if (loop.previewing == -1) "Stop preview" else "Preview transition") }
+            Button(
+                onClick = { c.playback.loops.saveManual(current(), rate, onSaved = { onBack() }, onError = { error = it }) },
+                colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
+            ) { Text("Save transition") }
+        }
+        if (!ui?.candidates.isNullOrEmpty() || ui?.selection != null) {
+            TextButton(onClick = { vm.revertToAutomatic(); onBack() }, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Use the recommended transition instead") }
+        }
+        Text(
+            "Preview starts 6 seconds before the ending point so you hear the end flowing into the beginning.",
             style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(20.dp),
         )
     }
 }
 
-private const val MIN_LOOP_MS = 1000L
+private val CROSSFADES_MS = longArrayOf(20, 50, 100, 250, 500, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 10000, 12000, 15000)
 
 @Composable
 private fun Waveform(
-    wave: ByteArray, fromMs: Long, toMs: Long, hopMs: Double, aMs: Long, bMs: Long, accent: Color, bar: Color,
-    modifier: Modifier, onDragMarker: (isB: Boolean, ms: Long) -> Unit,
+    wave: ByteArray, fromMs: Long, toMs: Long, hopMs: Double, inMs: Long, outMs: Long, xfMs: Long, accent: Color, bar: Color,
+    modifier: Modifier, onDragMarker: (isOut: Boolean, ms: Long) -> Unit,
 ) {
     var dragging by remember { mutableStateOf<Boolean?>(null) }
     val span = (toMs - fromMs).coerceAtLeast(1)
     Canvas(
         modifier
-            .pointerInput(fromMs, toMs, aMs, bMs) {
+            .pointerInput(fromMs, toMs, inMs, outMs) {
                 detectTapGestures { o ->
                     val ms = fromMs + (o.x / size.width * span).toLong()
-                    onDragMarker(abs(ms - bMs) < abs(ms - aMs), ms)
+                    onDragMarker(abs(ms - outMs) < abs(ms - inMs), ms)
                 }
             }
             .pointerInput(fromMs, toMs) {
                 detectDragGestures(
                     onDragStart = { o ->
                         val ms = fromMs + (o.x / size.width * span).toLong()
-                        dragging = abs(ms - bMs) < abs(ms - aMs)
+                        dragging = abs(ms - outMs) < abs(ms - inMs)
                     },
                     onDragEnd = { dragging = null },
                     onDragCancel = { dragging = null },
@@ -194,16 +243,24 @@ private fun Waveform(
             while (idx < end && idx < wave.size) { pk = maxOf(pk, wave[idx].toInt() and 0xff); idx++ }
             val amp = (pk / 255f) * (h / 2 - 2)
             val x = i * w / bars
-            val inside = ms0 in aMs..bMs
-            drawRect(if (inside) accent.copy(alpha = 0.85f) else bar.copy(alpha = 0.6f), Offset(x, mid - amp), Size((w / bars - 1f).coerceAtLeast(1f), amp * 2 + 1))
+            // the two regions that sound together during the transition are highlighted;
+            // what is skipped on repetitions (before the intro point, after the ending's overlap) is dimmed
+            val overlap = ms0 in inMs..(inMs + xfMs) || ms0 in outMs..(outMs + xfMs)
+            val skipped = ms0 < inMs || ms0 > outMs + xfMs
+            val color = when {
+                overlap -> accent.copy(alpha = 0.9f)
+                skipped -> bar.copy(alpha = 0.25f)
+                else -> bar.copy(alpha = 0.6f)
+            }
+            drawRect(color, Offset(x, mid - amp), Size((w / bars - 1f).coerceAtLeast(1f), amp * 2 + 1))
         }
-        fun marker(ms: Long, label: Color) {
+        fun marker(ms: Long) {
             if (ms < fromMs || ms > toMs) return
             val x = (ms - fromMs).toFloat() / span * w
-            drawLine(label, Offset(x, 0f), Offset(x, h), strokeWidth = 4f)
-            drawCircle(label, 9f, Offset(x, 9f))
+            drawLine(accent, Offset(x, 0f), Offset(x, h), strokeWidth = 4f)
+            drawCircle(accent, 9f, Offset(x, 9f))
         }
-        marker(aMs, accent)
-        marker(bMs, accent)
+        marker(inMs)
+        marker(outMs)
     }
 }

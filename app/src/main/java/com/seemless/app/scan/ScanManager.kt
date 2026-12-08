@@ -111,7 +111,10 @@ class ScanManager(
         val plan = ScanPlanner.plan(
             tracks.map { t ->
                 val s = states[t.id]
-                TrackAnalysisState(t.id, s?.status?.let { runCatching { AnalysisStatus.valueOf(it) }.getOrNull() } ?: AnalysisStatus.NOT_ANALYZED, s?.algorithmVersion)
+                TrackAnalysisState(
+                    t.id, s?.status?.let { runCatching { AnalysisStatus.valueOf(it) }.getOrNull() } ?: AnalysisStatus.NOT_ANALYZED,
+                    s?.algorithmVersion, hasSavedTransition = s?.hasSavedTransition == true,
+                )
             },
             mode,
         )

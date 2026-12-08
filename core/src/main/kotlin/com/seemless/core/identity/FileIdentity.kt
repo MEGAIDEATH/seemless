@@ -71,8 +71,12 @@ object LoopValidity {
 }
 
 /** Saved-loop priority as specified: manual > user-selected automatic > default automatic > none. */
+/** How the transition for a track was chosen. */
 enum class LoopSelectionType(val priority: Int) {
+    /** Created in the transition editor. */
     MANUAL(3),
+    /** The user chose ordinary repeat for this track instead of a transition. */
+    PLAIN_REPEAT(3),
     AUTO_SELECTED(2),
     AUTO_DEFAULT(1);
 

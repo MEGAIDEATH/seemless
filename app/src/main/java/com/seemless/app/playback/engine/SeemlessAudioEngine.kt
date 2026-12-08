@@ -12,8 +12,8 @@ import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
-import com.seemless.loopengine.LoopRegion
-import com.seemless.loopengine.LoopRenderer
+import com.seemless.loopengine.SongRenderer
+import com.seemless.loopengine.SongTransition
 import com.seemless.loopengine.PcmSourceFactory
 import java.util.concurrent.LinkedBlockingQueue
 import kotlin.math.max
@@ -36,7 +36,8 @@ data class OutputInfo(
 )
 
 /**
- * Seemless's audio engine: one dedicated render thread pulls PCM from a [LoopRenderer] and writes
+ * Seemless's audio engine: one dedicated render thread pulls PCM from a [SongRenderer] (the whole
+ * song, joined end → beginning when seamless repeat is on) and writes
  * it to a single streaming [AudioTrack] (float PCM at the source sample rate, power-saving
  * performance mode). The render thread blocks on the AudioTrack while playing and on its command
  * queue while paused, so it consumes no CPU when idle and never polls.
@@ -57,7 +58,7 @@ class SeemlessAudioEngine(context: Context) {
         data object Play : Cmd
         data object Pause : Cmd
         data class Seek(val token: Long, val ms: Long) : Cmd
-        data class SetLoop(val token: Long, val region: ((Int) -> LoopRegion)?, val enabled: Boolean, val jumpToStart: Boolean, val seekToMs: Long?) : Cmd
+        data class SetTransition(val token: Long, val transition: ((Int) -> SongTransition?)?, val repeat: Boolean, val seekToMs: Long?) : Cmd
         data class Volume(val v: Float) : Cmd
         data object Stop : Cmd
         data object Release : Cmd
@@ -83,7 +84,7 @@ class SeemlessAudioEngine(context: Context) {
     @Volatile private var lastKnownPositionMs = 0L
 
     // ---- render-thread state ----
-    private var renderer: LoopRenderer? = null
+    private var renderer: SongRenderer? = null
     private var track: AudioTrack? = null
     private var trackRate = 0
     private var trackChannels = 0
@@ -97,7 +98,7 @@ class SeemlessAudioEngine(context: Context) {
 
     // ---- output-frame → source-frame mapping (guarded by [lock]) ----
     private val lock = Any()
-    private val anchors = ArrayDeque<LoopRenderer.Jump>()
+    private val anchors = ArrayDeque<SongRenderer.Jump>()
     private var outputAtFlush = 0L
     private var sampleRate = 44100
     private var totalFrames = -1L
@@ -122,11 +123,12 @@ class SeemlessAudioEngine(context: Context) {
     }
 
     /**
-     * Applies a loop to the track identified by [token]; ignored if another track is loaded.
-     * [region] receives the decoder's sample rate and returns the region in that rate's frames.
+     * Sets how the track identified by [token] repeats; ignored if another track is loaded.
+     * [transition] receives the decoder's sample rate and returns the end → beginning transition in
+     * that rate's frames (null: ordinary repeat). [repeat] false plays the song once to its end.
      */
-    fun setLoop(token: Long, region: ((Int) -> LoopRegion)?, enabled: Boolean, jumpToStart: Boolean = false, seekToMs: Long? = null) =
-        commands.put(Cmd.SetLoop(token, region, enabled, jumpToStart, seekToMs))
+    fun setTransition(token: Long, transition: ((Int) -> SongTransition?)?, repeat: Boolean, seekToMs: Long? = null) =
+        commands.put(Cmd.SetTransition(token, transition, repeat, seekToMs))
 
     fun setVolume(v: Float) = commands.put(Cmd.Volume(v))
     fun stop() { commands.clear(); commands.put(Cmd.Stop) }
@@ -139,7 +141,7 @@ class SeemlessAudioEngine(context: Context) {
             if (!isLoaded) return lastKnownPositionMs
             val head = runCatching { t.playbackHeadPosition.toLong() and 0xffffffffL }.getOrElse { return lastKnownPositionMs }
             val played = outputAtFlush + head
-            var anchor: LoopRenderer.Jump? = null
+            var anchor: SongRenderer.Jump? = null
             for (a in anchors) if (a.outputFrame <= played) anchor = a else break
             val a = anchor ?: return lastKnownPositionMs
             var src = a.sourceFrame + (played - a.outputFrame)
@@ -181,7 +183,7 @@ class SeemlessAudioEngine(context: Context) {
             is Cmd.Load -> {
                 closeRenderer()
                 ended = false
-                val r = LoopRenderer(cmd.factory)
+                val r = SongRenderer(cmd.factory)
                 renderer = r
                 transitionsSeen = 0
                 sourceChannels = r.channels
@@ -195,7 +197,7 @@ class SeemlessAudioEngine(context: Context) {
                     outputAtFlush = r.renderedFrames
                     if (startFrame > 0) r.seekTo(startFrame)
                     anchors.addAll(r.drainJumps())
-                    if (anchors.isEmpty()) anchors.addLast(LoopRenderer.Jump(0, 0))
+                    if (anchors.isEmpty()) anchors.addLast(SongRenderer.Jump(0, 0))
                 }
                 lastKnownPositionMs = cmd.startMs
                 isLoaded = true
@@ -214,17 +216,14 @@ class SeemlessAudioEngine(context: Context) {
                 setPlaying(false)
             }
             is Cmd.Seek -> if (cmd.token == token && isLoaded) seekInternal(cmd.ms * sampleRate / 1000)
-            is Cmd.SetLoop -> {
+            is Cmd.SetTransition -> {
                 val r = renderer ?: return
                 if (cmd.token != token) return
-                val region = cmd.region?.invoke(r.sampleRate)
-                r.setLoop(region, cmd.enabled)
-                loopActive = r.loopEnabled
-                when {
-                    cmd.seekToMs != null -> seekInternal(cmd.seekToMs * sampleRate / 1000)
-                    cmd.jumpToStart && region != null && r.loopEnabled && r.sourcePosition < region.startFrame -> seekInternal(region.startFrame)
-                }
-                if (ended && r.loopEnabled) ended = false
+                val t = cmd.transition?.invoke(r.sampleRate)
+                r.setTransition(t, cmd.repeat)
+                loopActive = r.repeatEnabled && r.transition != null
+                if (cmd.seekToMs != null) seekInternal(cmd.seekToMs * sampleRate / 1000)
+                if (ended && r.repeatEnabled) ended = false
             }
             is Cmd.Volume -> { volume = cmd.v; track?.setVolume(cmd.v) }
             Cmd.Stop -> {
