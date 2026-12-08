@@ -12,8 +12,8 @@ import com.seemless.core.identity.FileIdentity
 import com.seemless.core.scan.AnalysisStatus
 import com.seemless.loopengine.AnalysisCancelledException
 import com.seemless.loopengine.CancellationSignal
-import com.seemless.loopengine.LoopAnalysisOutcome
-import com.seemless.loopengine.LoopAnalyzer
+import com.seemless.loopengine.TransitionAnalyzer
+import com.seemless.loopengine.TransitionOutcome
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
@@ -23,14 +23,15 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 sealed interface AnalysisOutcome {
-    data class Found(val candidates: Int, val millis: Long) : AnalysisOutcome
+    /** [seamless] is false when only lower-confidence transitions were found. */
+    data class Found(val candidates: Int, val millis: Long, val seamless: Boolean, val message: String?) : AnalysisOutcome
     data class NoLoop(val message: String?) : AnalysisOutcome
     data class Failed(val message: String) : AnalysisOutcome
     data object Cancelled : AnalysisOutcome
 }
 
 /**
- * Runs the loop detector for one track and stores the result. Analysis runs on a small dedicated
+ * Runs the full-song transition analysis for one track and stores the result. Analysis runs on a small dedicated
  * pool of background-priority threads (never the main thread, never the audio thread), so the
  * scheduler favours UI and playback.
  */
@@ -38,6 +39,7 @@ class LoopAnalysisRunner(
     private val context: Context,
     private val db: SeemlessDatabase,
     private val loops: LoopRepository,
+    private val loudness: com.seemless.app.loudness.LoudnessRepository,
 ) {
     val dispatcher: CoroutineDispatcher = Executors.newFixedThreadPool(2) { r ->
         Thread({
@@ -63,10 +65,17 @@ class LoopAnalysisRunner(
         try {
             val uri = track.uri.toUri()
             val hash = runCatching { ContentInput.open(context, uri).use { FileIdentity.quickHash(it) } }.getOrNull()
-            val result = LoopAnalyzer().analyze(PcmSources.factory(context, uri), cancel) { onProgress(it) }
+            val result = TransitionAnalyzer().analyze(PcmSources.factory(context, uri), cancel) { onProgress(it) }
             loops.storeAnalysis(track, result, hash)
-            if (result.outcome == LoopAnalysisOutcome.FOUND) AnalysisOutcome.Found(result.candidates.size, result.analysisMillis)
-            else AnalysisOutcome.NoLoop(result.message)
+            // loudness was measured in the same decoding pass: normalisation needs no second decode
+            result.loudness?.let { loudness.store(track, it) }
+            Log.i("SeemlessPerf", "analysis ${track.uri.substringAfterLast('/')}: ${result.outcome} " +
+                result.candidates.joinToString { "out=${it.outStartMs}ms in=${it.inStartMs}ms xf=${it.crossfadeMs}ms q=${"%.2f".format(it.quality)}" } +
+                " in ${result.analysisMillis} ms")
+            when (result.outcome) {
+                TransitionOutcome.NONE -> AnalysisOutcome.NoLoop(result.message)
+                else -> AnalysisOutcome.Found(result.candidates.size, result.analysisMillis, result.outcome == TransitionOutcome.SEAMLESS, result.message)
+            }
         } catch (e: AnalysisCancelledException) {
             loops.setStatus(trackId, AnalysisStatus.WAITING)
             AnalysisOutcome.Cancelled

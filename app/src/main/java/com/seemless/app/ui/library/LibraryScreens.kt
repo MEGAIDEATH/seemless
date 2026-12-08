@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -75,7 +76,7 @@ import com.seemless.core.scan.ScanMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
-enum class LibraryTab(val label: String) { SONGS("Songs"), ALBUMS("Albums"), ARTISTS("Artists"), GENRES("Genres"), FOLDERS("Folders") }
+enum class LibraryTab(val label: String) { SONGS("Songs"), ALBUMS("Albums"), ARTISTS("Artists"), PLAYLISTS("Playlists"), GENRES("Genres"), FOLDERS("Folders") }
 
 enum class SongSort(val label: String) { TITLE("Title"), ARTIST("Artist"), ALBUM("Album"), ADDED("Recently added"), DURATION("Duration"), SKIPS("Most skipped") }
 
@@ -87,12 +88,15 @@ sealed interface LibraryDest {
 }
 
 @Composable
-fun LibraryScreen(onOpen: (LibraryDest) -> Unit, onSettings: () -> Unit, empty: @Composable () -> Unit) {
+fun LibraryScreen(onOpen: (LibraryDest) -> Unit, onSettings: () -> Unit, empty: @Composable () -> Unit, onOpenPlaylist: (Long) -> Unit = {}, onSearch: () -> Unit = {}) {
     val c = LocalContainer.current
     var tab by rememberSaveable { mutableStateOf(LibraryTab.SONGS) }
     val count by remember { c.db.tracks().observeCount() }.collectAsState(initial = -1)
     Column(Modifier.fillMaxSize()) {
-        LargeTitle("Library") { IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Settings") } }
+        LargeTitle("Library") {
+            IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, "Search") }
+            IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Settings") }
+        }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LibraryTab.entries.forEach { t -> FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(t.label) }) }
         }
@@ -101,6 +105,7 @@ fun LibraryScreen(onOpen: (LibraryDest) -> Unit, onSettings: () -> Unit, empty: 
             LibraryTab.SONGS -> SongsList()
             LibraryTab.ALBUMS -> AlbumsGrid(onOpen)
             LibraryTab.ARTISTS -> SimpleList(remember { c.db.tracks().observeArtists() }, { it.artist }, { "${it.albumCount} albums · ${it.trackCount} songs" }, { it.firstTrackId }) { onOpen(LibraryDest.Artist(it.artist)) }
+            LibraryTab.PLAYLISTS -> com.seemless.app.ui.playlists.PlaylistsScreen(onOpen = onOpenPlaylist)
             LibraryTab.GENRES -> SimpleList(remember { c.db.tracks().observeGenres() }, { it.genre }, { "${it.trackCount} songs" }, { it.firstTrackId }) { onOpen(LibraryDest.Genre(it.genre)) }
             LibraryTab.FOLDERS -> SimpleList(remember { c.db.tracks().observeFolders() }, { it.folder.trimEnd('/').ifEmpty { "(root)" } }, { "${it.trackCount} songs" }, { null }) { onOpen(LibraryDest.Folder(it.folder)) }
         }
@@ -137,6 +142,7 @@ private fun SongsList() {
                     }
                 }
             }
+            LoopableShuffleButton(all, Modifier.padding(horizontal = 16.dp))
         }
         itemsIndexed(sorted, key = { _, t -> t.id }) { i, t ->
             val trailing: (@Composable () -> Unit)? = if (sort == SongSort.SKIPS && t.skipCount > 0) {
@@ -145,6 +151,26 @@ private fun SongsList() {
             TrackRow(t, onClick = { actions.play(sorted, i) }, hasLoop = t.id in loopSet, trailing = trailing)
             Separator()
         }
+    }
+}
+
+/** "Loopable tracks only" shuffle for a list of songs, with the number of eligible songs. */
+@Composable
+fun LoopableShuffleButton(tracks: List<com.seemless.app.data.db.TrackEntity>, modifier: Modifier = Modifier) {
+    val c = LocalContainer.current
+    val colors = LocalSeemlessColors.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var message by remember { mutableStateOf<String?>(null) }
+    val selection by androidx.compose.runtime.produceState<com.seemless.core.playback.LoopableSelection?>(null, tracks) { value = c.playback.loopableSelection(tracks) }
+    Column(modifier) {
+        androidx.compose.material3.OutlinedButton(
+            onClick = { scope.launch { val s = c.playback.playLoopable(tracks); message = if (s.enough) null else s.summary } },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Filled.Shuffle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+            Text("Shuffle loopable" + (selection?.let { " (${it.eligible.size})" } ?: ""))
+        }
+        (message ?: selection?.takeIf { it.total > 0 }?.summary)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.secondaryText) }
     }
 }
 
@@ -236,7 +262,7 @@ fun CollectionScreen(dest: LibraryDest, onBack: () -> Unit, onOpenScan: () -> Un
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Find loops in these tracks") }, leadingIcon = { Icon(Icons.Filled.AllInclusive, null) }, onClick = {
+                        DropdownMenuItem(text = { Text("Find transitions for these songs") }, leadingIcon = { Icon(Icons.Filled.AllInclusive, null) }, onClick = {
                             menu = false
                             scope.launch {
                                 val s = when (dest) {
@@ -277,6 +303,16 @@ fun CollectionScreen(dest: LibraryDest, onBack: () -> Unit, onOpenScan: () -> Un
                 Text("${tracks.size} songs, ${formatDuration(tracks.sumOf { it.durationMs })}", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
                 Spacer(Modifier.height(12.dp))
                 PlayShuffleButtons(onPlay = { actions.play(tracks, 0) }, onShuffle = { c.playback.play(tracks, -1, shuffle = true) }, Modifier.fillMaxWidth())
+                LoopableShuffleButton(tracks, Modifier.padding(top = 8.dp))
+                if (dest is LibraryDest.Album && tracks.isNotEmpty()) {
+                    com.seemless.app.ui.portable.ExportTransitionsButton(
+                        com.seemless.app.portable.ExportScope.Album(tracks.first().albumKey, title), "Export this album's transitions",
+                    )
+                } else if (tracks.isNotEmpty()) {
+                    com.seemless.app.ui.portable.ExportTransitionsButton(
+                        com.seemless.app.portable.ExportScope.Tracks(tracks.map { it.id }, title), "Export these songs' transitions",
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
             }
         }

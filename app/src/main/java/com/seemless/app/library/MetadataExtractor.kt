@@ -8,6 +8,7 @@ import android.net.Uri
 import com.seemless.app.playback.engine.ContentInput
 import com.seemless.core.metadata.TagData
 import com.seemless.core.metadata.TagReader
+import com.seemless.loopengine.AlacPcmSource
 import com.seemless.loopengine.RawPcmParser
 
 /** Everything Seemless learns about a file during a library scan (no audio decoding involved). */
@@ -42,6 +43,17 @@ class MetadataExtractor(private val context: Context) {
                 raw.sampleRate, raw.bitsPerSample, raw.channels, raw.sampleRate * raw.channels * raw.bitsPerSample,
                 playable = true, unsupportedReason = null,
             )
+        }
+        // Apple Lossless in MP4/M4A: decoded by Seemless itself, so it plays on every device
+        val alac = runCatching { AlacPcmSource.openIfAlac(ContentInput.open(context, uri)) }.getOrNull()
+        if (alac != null) {
+            alac.use { a ->
+                val bits = a.decodedFormat.substringAfter("Apple Lossless ").substringBefore("-bit").toIntOrNull()
+                return ExtractedMetadata(
+                    tags, a.totalFrames * 1000 / a.sampleRate, "ALAC", a.sampleRate, bits ?: tech?.bitsPerSample, a.channels,
+                    null, playable = true, unsupportedReason = null,
+                )
+            }
         }
         val ex = MediaExtractor()
         try {

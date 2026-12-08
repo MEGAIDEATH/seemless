@@ -57,7 +57,7 @@ fun HomeScreen(onOpenScan: () -> Unit, onSettings: () -> Unit, empty: @Composabl
     val count by remember { c.db.tracks().observeCount() }.collectAsState(initial = -1)
     val recentAdded by remember { c.db.tracks().observeRecentlyAdded(20) }.collectAsState(initial = emptyList())
     val recentPlayed by remember { c.db.tracks().observeRecentlyPlayed(20) }.collectAsState(initial = emptyList())
-    val historyCount by remember { c.db.stats().observeCount() }.collectAsState(initial = 0)
+    val historyCount by remember { c.db.listens().observeCount() }.collectAsState(initial = 0)
     val patterns by produceState<Pair<PatternResult, Map<Long, TrackEntity>>?>(null, historyCount / 5) {
         val p = c.listening.patterns()
         val ids = (p as? PatternResult.Ready)?.sections?.flatMap { it.trackIds }?.distinct().orEmpty()
@@ -123,12 +123,12 @@ private fun ScanCard(onOpenScan: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.AllInclusive, null, tint = onAccent, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(10.dp))
-            Text("Scan Library for Loops", style = MaterialTheme.typography.titleLarge, color = onAccent)
+            Text("Scan Library for Transitions", style = MaterialTheme.typography.titleLarge, color = onAccent)
         }
         Spacer(Modifier.height(6.dp))
         Text(
             if (total > 0 && done == total) "Your whole library is analysed. New music is picked up by the next scan."
-            else "$done of $total songs analysed. Find seamless loops for the rest in advance.",
+            else "$done of $total songs analysed. Find seamless transitions for the rest in advance.",
             style = MaterialTheme.typography.bodyMedium, color = onAccent.copy(alpha = 0.9f),
         )
         if (total > 0) {

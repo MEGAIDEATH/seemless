@@ -13,6 +13,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,7 +63,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.seemless.app.BuildConfig
 import com.seemless.app.data.prefs.AppSettings
-import com.seemless.app.data.prefs.CrossfadeMode
 import com.seemless.app.data.prefs.ThemeMode
 import com.seemless.app.library.LibraryScanState
 import com.seemless.app.ui.components.GroupCard
@@ -87,6 +87,21 @@ fun SettingsScreen(onBack: () -> Unit) {
     var customColor by remember { mutableStateOf(false) }
     var onlineConsent by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    var clearArchives by remember { mutableStateOf(false) }
+    var portMessage by remember { mutableStateOf<String?>(null) }
+    var importArchive by remember { mutableStateOf<com.seemless.core.portable.TransitionArchive.Archive?>(null) }
+    val exportAll = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
+        if (uri != null) scope.launch {
+            portMessage = runCatching { c.portability.export(com.seemless.app.portable.ExportScope.All, uri) }
+                .fold({ "Exported $it songs." }, { "Export failed: ${it.message}" })
+        }
+    }
+    val importPick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) scope.launch {
+            runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.portability.read(uri) } }
+                .onSuccess { importArchive = it }.onFailure { portMessage = it.message ?: "This file could not be read." }
+        }
+    }
     fun update(f: (AppSettings) -> AppSettings) { scope.launch { c.settings.update(f) } }
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
         if (uri != null) {
@@ -166,18 +181,14 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
 
-        Section("Seamless loops")
+        Section("Seamless repeat")
         GroupCard {
-            ToggleRow("Play the intro first", "Let the song develop once before it starts looping", s.playIntroOnce) { v -> update { it.copy(playIntroOnce = v) } }
+            ToggleRow("Use the best transition", "When you haven't chosen one, join the end to the beginning with the top seamless recommendation", s.useDetectedLoopByDefault) { v -> update { it.copy(useDetectedLoopByDefault = v) } }
             Separator(startPadding = 16.dp)
-            ToggleRow("Use the best detected loop", "When you haven't chosen a loop, use the top recommendation", s.useDetectedLoopByDefault) { v -> update { it.copy(useDetectedLoopByDefault = v) } }
-            Separator(startPadding = 16.dp)
-            ToggleRow("Analyse when needed", "Find loops for a song the first time you turn looping on for it", s.analyzeOnDemand) { v -> update { it.copy(analyzeOnDemand = v) } }
-            Separator(startPadding = 16.dp)
-            ChoiceRow("Transition crossfade", CrossfadeMode.entries, s.crossfadeMode, { it.label }) { v -> update { it.copy(crossfadeMode = v) } }
+            ToggleRow("Analyse when needed", "Find transitions for a song the first time you turn seamless repeat on for it", s.analyzeOnDemand) { v -> update { it.copy(analyzeOnDemand = v) } }
         }
 
-        Section("Loop library scanning")
+        Section("Library transition scanning")
         GroupCard {
             ChoiceRow("Scanning speed", ScanPerformanceMode.entries, s.scan.mode, {
                 when (it) { ScanPerformanceMode.BALANCED -> "Balanced"; ScanPerformanceMode.BATTERY_SAVER -> "Battery-conscious"; ScanPerformanceMode.FAST_WHEN_CHARGING -> "Faster while charging" }
@@ -227,13 +238,27 @@ fun SettingsScreen(onBack: () -> Unit) {
             ToggleRow("Restore queue on launch", "Continue where you left off", s.restoreQueue) { v -> update { it.copy(restoreQueue = v) } }
             Separator(startPadding = 16.dp)
             ToggleRow("Show audio quality", "Format, bit depth and sample rate under the song title", s.showQualityBadge) { v -> update { it.copy(showQualityBadge = v) } }
+            Separator(startPadding = 16.dp)
+            ToggleRow("Volume normalization", "Plays every song at a similar loudness (EBU R128, no compression; files are never changed)", s.normalizationEnabled) { v ->
+                update { it.copy(normalizationEnabled = v) }
+            }
         }
+
+        Section("Transitions")
+        GroupCard {
+            TextButton(onClick = { exportAll.launch("Seemless transitions ${java.time.LocalDate.now()}.zip") }, modifier = Modifier.padding(start = 8.dp)) { Text("Export all transitions") }
+            TextButton(onClick = { importPick.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }, modifier = Modifier.padding(start = 8.dp)) { Text("Import transitions") }
+            portMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+        }
+
+        Section("Scrobbling")
+        ScrobbleSettings(s, update = { f -> update(f) })
 
         Section("About")
         GroupCard {
             Column(Modifier.padding(16.dp)) {
                 Text("Seemless ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyLarge)
-                Text("Your music, loops and listening history stay on this device. Nothing is uploaded. The only network access is the optional artwork lookup above.",
+                Text("Your music, transitions and listening history stay on this device. Nothing is uploaded. Network access happens only for the optional artwork lookup and for the scrobbling services you connect above.",
                     style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
             }
         }
@@ -256,10 +281,20 @@ fun SettingsScreen(onBack: () -> Unit) {
     if (confirmClear) AlertDialog(
         onDismissRequest = { confirmClear = false },
         title = { Text("Clear listening history?") },
-        text = { Text("Time-of-day recommendations start learning from scratch. Skip counts are kept unless you reset them separately.") },
-        confirmButton = { TextButton(onClick = { confirmClear = false; scope.launch { c.listening.clearHistory() } }) { Text("Clear") } },
+        text = {
+            Column {
+                Text("Every recorded listen is deleted. Daily, weekly and monthly recaps are calculated from them and disappear too; time-of-day picks start learning again. Skip counts are kept unless you reset them separately.")
+                Text("Archived yearly recaps and unlocked achievements are kept unless you also delete them:", modifier = Modifier.padding(top = 8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = clearArchives, onCheckedChange = { clearArchives = it })
+                    Text("Also delete yearly recaps and achievements")
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { confirmClear = false; val all = clearArchives; scope.launch { c.listening.clearHistory(alsoArchives = all) } }) { Text("Clear") } },
         dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
     )
+    importArchive?.let { a -> ImportDialog(a, onDone = { msg -> importArchive = null; portMessage = msg }) }
 }
 
 @Composable
@@ -348,5 +383,104 @@ private fun ColorPickerDialog(initial: Color, onDismiss: () -> Unit, onPick: (Co
         },
         confirmButton = { TextButton(onClick = { onPick(color) }) { Text("Use colour") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+
+@Composable
+private fun ScrobbleSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
+    val c = LocalContainer.current
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val colors = LocalSeemlessColors.current
+    val acc by c.scrobbles.accounts.collectAsState()
+    var lbToken by remember { mutableStateOf("") }
+    var apiKey by remember { mutableStateOf("") }
+    var apiSecret by remember { mutableStateOf("") }
+    val lfPending by remember { c.db.scrobbles().observePending("LASTFM") }.collectAsState(initial = 0)
+    val lbPending by remember { c.db.scrobbles().observePending("LISTENBRAINZ") }.collectAsState(initial = 0)
+    GroupCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Last.fm", style = MaterialTheme.typography.titleSmall)
+            when {
+                acc.lastFmUser != null -> {
+                    ToggleRow("Scrobble to Last.fm as ${acc.lastFmUser}", if (lfPending > 0) "$lfPending waiting to be sent" else null, s.lastFmEnabled) { v -> update { it.copy(lastFmEnabled = v) } }
+                    TextButton(onClick = { scope.launch { c.scrobbles.disconnect(com.seemless.core.scrobble.ScrobbleService.LASTFM) } }) { Text("Disconnect and remove the session") }
+                }
+                !acc.lastFmAvailable -> {
+                    Text("This build has no Last.fm API key. Create one at last.fm/api/account/create and enter it here (stored encrypted on this device).", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+                    androidx.compose.material3.OutlinedTextField(apiKey, { apiKey = it }, label = { Text("API key") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    androidx.compose.material3.OutlinedTextField(apiSecret, { apiSecret = it }, label = { Text("Shared secret") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    TextButton(onClick = { c.scrobbles.setLastFmApiKey(apiKey, apiSecret) }, enabled = apiKey.isNotBlank() && apiSecret.isNotBlank()) { Text("Save key") }
+                }
+                acc.lastFmPendingAuth -> {
+                    Text("Approve Seemless on the Last.fm page, then come back.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+                    TextButton(onClick = { scope.launch { c.scrobbles.completeLastFmAuth() } }) { Text("I have approved it — finish connecting") }
+                }
+                else -> TextButton(onClick = {
+                    scope.launch {
+                        c.scrobbles.startLastFmAuth().onSuccess { url -> ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                    }
+                }) { Text("Connect Last.fm") }
+            }
+            Separator(startPadding = 0.dp)
+            Text("ListenBrainz", style = MaterialTheme.typography.titleSmall)
+            if (acc.listenBrainzUser != null) {
+                ToggleRow("Submit listens as ${acc.listenBrainzUser}", if (lbPending > 0) "$lbPending waiting to be sent" else null, s.listenBrainzEnabled) { v -> update { it.copy(listenBrainzEnabled = v) } }
+                TextButton(onClick = { scope.launch { c.scrobbles.disconnect(com.seemless.core.scrobble.ScrobbleService.LISTENBRAINZ) } }) { Text("Disconnect and remove the token") }
+            } else {
+                androidx.compose.material3.OutlinedTextField(lbToken, { lbToken = it }, label = { Text("User token (listenbrainz.org/settings)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = { scope.launch { c.scrobbles.connectListenBrainz(lbToken).onSuccess { lbToken = "" } } }, enabled = lbToken.isNotBlank()) { Text("Connect ListenBrainz") }
+            }
+            acc.lastError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            Text("Off until you connect a service. Only songs longer than 30 s that you heard for half their length (or 4 minutes) are sent: title, artist, album and the time. Listens made offline are sent later. Music files and lyrics are never sent.",
+                style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+        }
+    }
+}
+
+/** Shows what an import will do before anything is changed. */
+@Composable
+private fun ImportDialog(archive: com.seemless.core.portable.TransitionArchive.Archive, onDone: (String) -> Unit) {
+    val c = LocalContainer.current
+    val scope = rememberCoroutineScope()
+    val colors = LocalSeemlessColors.current
+    var replaceManual by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val plan by androidx.compose.runtime.produceState<com.seemless.core.portable.ImportPlan?>(null, replaceManual) { value = c.portability.plan(archive, replaceManual) }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDone("Import cancelled.") },
+        title = { Text("Import transitions") },
+        text = {
+            val p = plan
+            if (p == null) Text("Matching ${archive.entries.size} songs with your library…")
+            else Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                Text("From Seemless ${archive.appVersion} on ${archive.platform}, ${archive.entries.size} songs.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+                Text("Will import: ${p.count(com.seemless.core.portable.ImportAction.APPLY)}")
+                Text("Already saved: ${p.count(com.seemless.core.portable.ImportAction.ALREADY_PRESENT)}")
+                Text("Kept (your manual transition): ${p.count(com.seemless.core.portable.ImportAction.CONFLICT_MANUAL)}")
+                Text("Not in this library: ${p.count(com.seemless.core.portable.ImportAction.UNMATCHED)}")
+                Text("Not valid for the file here: ${p.count(com.seemless.core.portable.ImportAction.INVALID)}")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = replaceManual, onCheckedChange = { replaceManual = it })
+                    Text("Replace my manual transitions", style = MaterialTheme.typography.bodySmall)
+                }
+                p.items.forEach { i ->
+                    Text("${i.entry.metadata.title} — ${i.entry.metadata.artist ?: "?"}: ${i.action.name.lowercase().replace('_', ' ')} (${i.note})",
+                        style = MaterialTheme.typography.bodySmall, color = if (i.action == com.seemless.core.portable.ImportAction.APPLY) MaterialTheme.colorScheme.onSurface else colors.secondaryText)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = plan != null && !busy, onClick = {
+                busy = true
+                scope.launch {
+                    val r = c.portability.apply(plan!!)
+                    onDone("Imported ${r.applied} transitions" + (if (r.unloopableChanged > 0) ", ${r.unloopableChanged} unloopable flags" else "") +
+                        (if (r.failedAudioCheck > 0) "; ${r.failedAudioCheck} skipped because the audio did not match" else "") + ".")
+                }
+            }) { Text("Import") }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = { onDone("Import cancelled.") }) { Text("Cancel") } },
     )
 }

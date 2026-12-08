@@ -73,7 +73,11 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
     val engine = SeemlessAudioEngine(app)
     private val shuffleEngine = ShuffleEngine()
 
-    val player: SeemlessPlayer = SeemlessPlayer(app, engine, scope) { ids, first -> shuffledOrder(ids, first) }
+    val player: SeemlessPlayer = SeemlessPlayer(
+        app, engine, scope, { ids, first -> shuffledOrder(ids, first) },
+        gainFor = { id -> c.loudness.gainFor(id) },
+        repeatOneAllowed = { loops.repeatOneAllowed() },
+    )
 
     val loops = LoopCoordinator(
         c.db, c.settings, c.loops, c.analysisRunner, engine, scope,
@@ -90,6 +94,12 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
 
     init {
         player.events = this
+        c.loudness.onGainChanged = { id ->
+            scope.launch {
+                val current = player.currentTrackId ?: return@launch
+                if (id == null || id == current) engine.setGain(player.currentToken, c.loudness.gainFor(current))
+            }
+        }
     }
 
     suspend fun shuffledOrder(ids: List<Long>, first: Long?): List<Long> {
@@ -118,6 +128,28 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
 
     fun item(t: TrackEntity) = MediaItems.track(t, c.artwork.providerUri(t.id))
 
+    /** Which of [tracks] can repeat seamlessly (never unanalysed, unloopable or changed files). */
+    suspend fun loopableSelection(tracks: List<TrackEntity>): com.seemless.core.playback.LoopableSelection {
+        val ok = c.db.loops().loopableTrackIds(com.seemless.loopengine.TRANSITION_ALGORITHM_VERSION, c.settings.current().useDetectedLoopByDefault).toHashSet()
+        return com.seemless.core.playback.LoopableShuffle.select(tracks.map {
+            com.seemless.core.playback.LoopCandidate(it.id, it.unloopable, it.id in ok, it.available && it.playable)
+        })
+    }
+
+    /**
+     * "Loopable tracks only" shuffle: a shuffled queue of the songs in [tracks] that repeat
+     * seamlessly, with seamless repeat switched on. Returns the selection so the caller can explain
+     * when there are not enough songs (nothing is played then).
+     */
+    suspend fun playLoopable(tracks: List<TrackEntity>): com.seemless.core.playback.LoopableSelection {
+        val sel = loopableSelection(tracks)
+        if (!sel.enough) return sel
+        val ids = sel.eligible.toHashSet()
+        if (!c.settings.current().seamlessEnabled) c.settings.update { it.copy(seamlessEnabled = true) }
+        play(tracks.filter { it.id in ids }, -1, shuffle = true)
+        return sel
+    }
+
     fun playNext(t: TrackEntity) {
         val at = if (player.mediaItemCount == 0) 0 else player.currentMediaItemIndex + 1
         player.addMediaItem(at, item(t))
@@ -132,8 +164,13 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
     // ------------------------------------------------------------ PlaybackEvents
 
     override fun onTrackStarted(token: Long, trackId: Long, durationMs: Long, playing: Boolean, previousEnd: EndReason) {
-        c.listening.onTrackStarted(trackId, durationMs, playing, previousEnd)
+        c.listening.onTrackStarted(trackId, previousEnd) { engine.isPlaying || player.playWhenReady }
         loops.onTrackStarted(token, trackId)
+        // an unmeasured track is measured in the background; its gain then glides in (no jump)
+        if (!c.loudness.isMeasured(trackId)) scope.launch(c.analysisRunner.dispatcher) {
+            val t = c.db.tracks().byId(trackId) ?: return@launch
+            c.loudness.measureIfNeeded(t)
+        }
         // Measure the decoder's seek offset in the background so loop transitions never wait for it.
         scope.launch(c.analysisRunner.dispatcher) {
             val uri = c.db.tracks().byId(trackId)?.uri?.toUri() ?: return@launch
@@ -158,7 +195,10 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
         _failures.tryEmit("Skipped a track: $message")
     }
 
-    override fun onLoopTransition() = loops.onLoopTransition()
+    override fun onLoopTransition() {
+        loops.onLoopTransition()
+        c.listening.onLoopPass()
+    }
 
     // ------------------------------------------------------------ queue persistence
 

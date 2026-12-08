@@ -16,6 +16,22 @@ q -i song.wav -c:a pcm_s16be song.aiff
 q -i song.wav -c:a pcm_s24le song_24.wav
 q -i song.wav -c:a pcm_f32le song_f32.wav
 q -i nonrepeating.wav -c:a flac nonrepeating.flac
+q -i short.wav -c:a flac short.flac
+# full-song transition songs: one song in every format, and every structure in some format
+P=t_pop_fade_out
+q -i $P.wav -c:a flac $P.flac
+q -i $P.wav -c:a libmp3lame -b:a 192k $P.mp3
+q -i $P.wav -c:a aac -b:a 192k $P.m4a
+q -i $P.wav -c:a libvorbis -q:a 5 $P.ogg
+q -i $P.wav -c:a libopus -b:a 128k $P.opus
+q -i t_ballad_final_chord.wav -c:a libmp3lame -b:a 192k t_ballad_final_chord.mp3
+q -i t_drum_bookends.wav -c:a aac -b:a 192k t_drum_bookends.m4a
+q -i t_melodic_ending.wav -c:a libvorbis -q:a 5 t_melodic_ending.ogg
+q -i t_silent_edges_hard_stop.wav -c:a libopus -b:a 128k t_silent_edges_hard_stop.opus
+q -i t_tempo_key_clash.wav -c:a flac t_tempo_key_clash.flac
+q -i t_spoken_ending.wav -c:a libmp3lame -b:a 192k t_spoken_ending.mp3
+# keep only WAVs that are tested as WAV
+for w in t_ballad_final_chord t_drum_bookends t_melodic_ending t_silent_edges_hard_stop t_tempo_key_clash t_spoken_ending short; do rm -f $w.wav; done
 head -c 300000 /dev/urandom > corrupt.mp3
 head -c 120000 song.flac > truncated.flac
 rm -f nonrepeating.wav

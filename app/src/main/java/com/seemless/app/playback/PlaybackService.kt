@@ -123,7 +123,7 @@ private class LibraryCallback(private val c: AppContainer, private val scope: Co
                 MediaItems.folder(ALBUMS, "Albums", type = MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS, extras = gridExtras),
                 MediaItems.folder(ARTISTS, "Artists", type = MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS),
                 MediaItems.folder(PLAYLISTS, "Playlists", type = MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS),
-                MediaItems.folder(LOOPS, "Saved loops", type = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
+                MediaItems.folder(LOOPS, "Seamless repeats", type = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
             )
             parentId == SONGS -> tracks.allAvailable().sortedBy { it.title.lowercase() }.take(MAX_ITEMS).map { trackItem(it, SONGS) }
             parentId == ALBUMS -> albumsList()
@@ -150,7 +150,7 @@ private class LibraryCallback(private val c: AppContainer, private val scope: Co
 
     private suspend fun savedLoopTracks(): List<TrackEntity> {
         val all = c.db.tracks().allAvailable()
-        val withLoops = all.filter { c.db.loops().selection(it.id)?.valid == true }
+        val withLoops = all.filter { c.db.loops().selection(it.id)?.let { s -> s.valid && s.selectionType != "PLAIN_REPEAT" } == true }
         return withLoops.sortedBy { it.title.lowercase() }.take(MAX_ITEMS)
     }
 

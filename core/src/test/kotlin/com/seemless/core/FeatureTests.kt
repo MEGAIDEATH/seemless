@@ -386,3 +386,29 @@ class RepeatPolicyTest {
 }
 
 @Suppress("unused") private val unusedZone = ZoneId.of("UTC")
+
+class ListenTrackerTest {
+    @Test
+    fun timeOnlyCountsWhilePlayingAndEachLoopPassIsAListen() {
+        var now = 1_000_000L
+        val t = com.seemless.core.recap.ListenTracker({ now }, { ZoneId.of("Asia/Riyadh") })
+        val song = com.seemless.core.recap.TrackSnapshot(7, "k", "Song", "Artist", "Album", null, "Pop", 1, 200_000)
+        assertNull(t.start(song, playing = true, previousEnd = com.seemless.core.stats.EndReason.STOPPED))
+        now += 60_000; t.onPlayingChanged(false)
+        now += 3_600_000 // paused for an hour
+        t.onPlayingChanged(true); now += 140_000
+        val (pass0, p0) = t.onLoopPass()!!
+        assertEquals(200_000, pass0.listenedMs); assertTrue(pass0.completed); assertEquals(0, p0); assertEquals(3 * 3600, pass0.utcOffsetSeconds)
+        now += 50_000
+        val cp = t.checkpoint()!!
+        val (rec, p1) = com.seemless.core.recap.ListenTracker.recover(cp)!!
+        assertEquals(50_000, rec.listenedMs); assertEquals(1, p1); assertFalse(rec.completed)
+        now += 2_000
+        val (skip, _) = t.start(song.copy(trackId = 8, trackKey = "k2"), true, com.seemless.core.stats.EndReason.USER_NEXT)!!
+        assertEquals(52_000, skip.listenedMs); assertFalse(skip.skipped) // 52 s is a meaningful listen, not a skip
+        now += 5_000
+        val (short, _) = t.close(com.seemless.core.stats.EndReason.USER_NEXT)!!
+        assertTrue(short.skipped)
+        assertNull(t.close(com.seemless.core.stats.EndReason.STOPPED))
+    }
+}

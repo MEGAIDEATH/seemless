@@ -22,7 +22,7 @@ data class ArtistRow(val artist: String, val trackCount: Int, val albumCount: In
 data class GenreRow(val genre: String, val trackCount: Int, val firstTrackId: Long)
 data class FolderRow(val folder: String, val trackCount: Int)
 data class StatusCount(val status: String, val count: Int)
-data class AnalysisStateRow(val trackId: Long, val status: String, val algorithmVersion: Int?)
+data class AnalysisStateRow(val trackId: Long, val status: String, val algorithmVersion: Int?, val hasSavedTransition: Boolean)
 
 data class TrackWithStatus(
     val id: Long,
@@ -36,6 +36,15 @@ data class TrackWithStatus(
 
 @Dao
 interface TrackDao {
+    @Query("UPDATE tracks SET unloopable = :unloopable WHERE id = :id")
+    suspend fun setUnloopable(id: Long, unloopable: Boolean)
+
+    @Query("SELECT id FROM tracks WHERE unloopable = 1")
+    fun observeUnloopable(): Flow<List<Long>>
+
+    @Query("SELECT * FROM tracks WHERE id = :id")
+    fun observeById(id: Long): Flow<TrackEntity?>
+
     @Query("SELECT * FROM tracks WHERE available = 1 ORDER BY title COLLATE NOCASE")
     fun observeAll(): Flow<List<TrackEntity>>
 
@@ -145,85 +154,116 @@ interface TrackDao {
 
 @Dao
 interface LoopDao {
-    @Query("SELECT * FROM loop_analysis WHERE trackId = :trackId")
+    @Query("SELECT * FROM transition_analysis WHERE trackId = :trackId")
     suspend fun analysis(trackId: Long): LoopAnalysisEntity?
 
-    @Query("SELECT * FROM loop_analysis WHERE trackId = :trackId")
+    @Query("SELECT * FROM transition_analysis WHERE trackId = :trackId")
     fun observeAnalysis(trackId: Long): Flow<LoopAnalysisEntity?>
 
     @Upsert
     suspend fun upsertAnalysis(a: LoopAnalysisEntity)
 
-    @Query("UPDATE loop_analysis SET status = :status, message = :message, updatedAt = :now WHERE trackId = :trackId")
+    @Query("UPDATE transition_analysis SET status = :status, message = :message, updatedAt = :now WHERE trackId = :trackId")
     suspend fun setStatus(trackId: Long, status: String, message: String?, now: Long = System.currentTimeMillis())
 
-    @Query("INSERT OR IGNORE INTO loop_analysis (trackId, status, truncated, updatedAt) VALUES (:trackId, 'NOT_ANALYZED', 0, :now)")
+    @Query("INSERT OR IGNORE INTO transition_analysis (trackId, status, truncated, updatedAt) VALUES (:trackId, 'NOT_ANALYZED', 0, :now)")
     suspend fun ensureRow(trackId: Long, now: Long = System.currentTimeMillis())
 
-    @Query("SELECT * FROM loop_candidates WHERE trackId = :trackId ORDER BY rank")
-    suspend fun candidates(trackId: Long): List<LoopCandidateEntity>
+    // ---- full-song transitions
 
-    @Query("SELECT * FROM loop_candidates WHERE trackId = :trackId ORDER BY rank")
-    fun observeCandidates(trackId: Long): Flow<List<LoopCandidateEntity>>
+    @Query("SELECT * FROM transition_candidates WHERE trackId = :trackId ORDER BY rank")
+    suspend fun candidates(trackId: Long): List<TransitionCandidateEntity>
 
-    @Query("DELETE FROM loop_candidates WHERE trackId = :trackId")
+    @Query("SELECT * FROM transition_candidates WHERE trackId = :trackId ORDER BY rank")
+    fun observeCandidates(trackId: Long): Flow<List<TransitionCandidateEntity>>
+
+    @Query("DELETE FROM transition_candidates WHERE trackId = :trackId")
     suspend fun deleteCandidates(trackId: Long)
 
     @Insert
-    suspend fun insertCandidates(c: List<LoopCandidateEntity>)
+    suspend fun insertCandidates(c: List<TransitionCandidateEntity>)
 
     @Transaction
-    suspend fun replaceAnalysis(a: LoopAnalysisEntity, c: List<LoopCandidateEntity>) {
+    suspend fun replaceAnalysis(a: LoopAnalysisEntity, c: List<TransitionCandidateEntity>) {
         upsertAnalysis(a)
         deleteCandidates(a.trackId)
         if (c.isNotEmpty()) insertCandidates(c)
     }
 
-    @Query("SELECT * FROM loop_selections WHERE trackId = :trackId")
-    suspend fun selection(trackId: Long): LoopSelectionEntity?
+    @Query("SELECT * FROM transition_selections WHERE trackId = :trackId")
+    suspend fun selection(trackId: Long): TransitionSelectionEntity?
 
-    @Query("SELECT * FROM loop_selections WHERE trackId = :trackId")
-    fun observeSelection(trackId: Long): Flow<LoopSelectionEntity?>
+    @Query("SELECT * FROM transition_selections WHERE trackId = :trackId")
+    fun observeSelection(trackId: Long): Flow<TransitionSelectionEntity?>
 
     @Upsert
-    suspend fun upsertSelection(s: LoopSelectionEntity)
+    suspend fun upsertSelection(s: TransitionSelectionEntity)
 
-    @Query("DELETE FROM loop_selections WHERE trackId = :trackId")
+    @Query("DELETE FROM transition_selections WHERE trackId = :trackId")
     suspend fun deleteSelection(trackId: Long)
 
-    @Query("UPDATE loop_selections SET valid = :valid WHERE trackId = :trackId")
+    @Query("UPDATE transition_selections SET valid = :valid WHERE trackId = :trackId")
     suspend fun setSelectionValid(trackId: Long, valid: Boolean)
 
-    @Query("SELECT status, COUNT(*) AS count FROM loop_analysis la JOIN tracks t ON t.id = la.trackId WHERE t.available = 1 GROUP BY status")
+    // ---- legacy section loops from Seemless 1.0 (kept, never played)
+
+
+
+
+    @Query("SELECT status, COUNT(*) AS count FROM transition_analysis la JOIN tracks t ON t.id = la.trackId WHERE t.available = 1 GROUP BY status")
     fun observeLibraryStatusCounts(): Flow<List<StatusCount>>
 
     @Query(
         """SELECT t.id AS id, t.title AS title, t.artist AS artist, t.album AS album, t.durationMs AS durationMs,
            la.status AS status, la.message AS message
-           FROM tracks t LEFT JOIN loop_analysis la ON la.trackId = t.id
+           FROM tracks t LEFT JOIN transition_analysis la ON la.trackId = t.id
            WHERE t.available = 1 AND (:status IS NULL OR COALESCE(la.status, 'NOT_ANALYZED') = :status)
            ORDER BY t.title COLLATE NOCASE LIMIT :limit""",
     )
     fun observeTracksWithStatus(status: String?, limit: Int): Flow<List<TrackWithStatus>>
 
-    @Query("SELECT trackId FROM loop_selections WHERE valid = 1")
+    @Query("SELECT trackId FROM transition_selections WHERE valid = 1 AND selectionType != 'PLAIN_REPEAT'")
     fun observeTracksWithSavedLoops(): Flow<List<Long>>
 
     /** Tracks left in ANALYZING by a process that died; reset so they are picked up again. */
-    @Query("UPDATE loop_analysis SET status = 'WAITING' WHERE status = 'ANALYZING'")
+    /**
+     * Tracks that can genuinely repeat seamlessly now: a valid saved transition (not plain repeat) or
+     * an automatic seamless result from the current algorithm, both for the unchanged file.
+     */
+    @Query(
+        "SELECT t.id FROM tracks t " +
+            "LEFT JOIN transition_selections s ON s.trackId = t.id AND s.valid = 1 AND s.selectionType != 'PLAIN_REPEAT' AND s.fileSize = t.sizeBytes AND s.fileModified = t.dateModified " +
+            "LEFT JOIN transition_analysis a ON a.trackId = t.id AND :includeAuto = 1 AND a.status = 'COMPLETED' AND a.outcome = 'SEAMLESS' AND a.algorithmVersion >= :version " +
+            "AND a.fileSize = t.sizeBytes AND a.fileModified = t.dateModified " +
+            "WHERE t.available = 1 AND t.playable = 1 AND (s.trackId IS NOT NULL OR a.trackId IS NOT NULL)",
+    )
+    suspend fun loopableTrackIds(version: Int, includeAuto: Boolean): List<Long>
+
+    /** When each track first got a seamless repeat (automatic seamless result or a saved choice). */
+    @Query(
+        "SELECT trackId, MIN(at) AS at FROM (SELECT trackId, analyzedAt AS at FROM transition_analysis WHERE outcome = 'SEAMLESS' AND analyzedAt IS NOT NULL " +
+            "UNION ALL SELECT trackId, createdAt AS at FROM transition_selections WHERE valid = 1 AND selectionType != 'PLAIN_REPEAT') GROUP BY trackId",
+    )
+    suspend fun seamlessSavedDates(): List<TrackTime>
+
+    @Query("UPDATE transition_analysis SET status = 'WAITING' WHERE status = 'ANALYZING'")
     suspend fun resetInterrupted(): Int
 
     /** After a cancelled scan: queued-but-unprocessed tracks return to an honest status. */
     @Query(
-        """UPDATE loop_analysis SET status = CASE WHEN analyzedAt IS NULL THEN 'NOT_ANALYZED' ELSE 'NEEDS_REANALYSIS' END
+        """UPDATE transition_analysis SET status = CASE WHEN analyzedAt IS NULL THEN 'NOT_ANALYZED' ELSE 'NEEDS_REANALYSIS' END
            WHERE status IN ('WAITING', 'ANALYZING') AND trackId IN (:ids)""",
     )
     suspend fun revertWaiting(ids: List<Long>)
 
-    @Query("UPDATE loop_analysis SET status = 'WAITING', updatedAt = :now WHERE trackId IN (:ids) AND status IN ('NOT_ANALYZED', 'NEEDS_REANALYSIS', 'FAILED')")
+    @Query("UPDATE transition_analysis SET status = 'WAITING', updatedAt = :now WHERE trackId IN (:ids) AND status IN ('NOT_ANALYZED', 'NEEDS_REANALYSIS', 'FAILED')")
     suspend fun markWaiting(ids: List<Long>, now: Long = System.currentTimeMillis())
 
-    @Query("SELECT trackId, status, algorithmVersion FROM loop_analysis WHERE trackId IN (:ids)")
+    @Query(
+        """SELECT la.trackId AS trackId, la.status AS status, la.algorithmVersion AS algorithmVersion,
+           EXISTS(SELECT 1 FROM transition_selections ts WHERE ts.trackId = la.trackId AND ts.valid = 1) AS hasSavedTransition
+           FROM transition_analysis la WHERE la.trackId IN (:ids)""",
+    )
     suspend fun statesFor(ids: List<Long>): List<AnalysisStateRow>
 }
 
@@ -262,7 +302,7 @@ interface ScanDao {
     /** Outcome of finished items of a job (COMPLETED / NO_LOOP / FAILED ...). */
     @Query(
         """SELECT COALESCE(la.status, 'NOT_ANALYZED') AS status, COUNT(*) AS count FROM scan_queue q
-           LEFT JOIN loop_analysis la ON la.trackId = q.trackId WHERE q.jobId = :jobId AND q.state = 'DONE'
+           LEFT JOIN transition_analysis la ON la.trackId = q.trackId WHERE q.jobId = :jobId AND q.state = 'DONE'
            GROUP BY COALESCE(la.status, 'NOT_ANALYZED')""",
     )
     fun observeJobOutcomeCounts(jobId: Long): Flow<List<StatusCount>>
@@ -359,21 +399,6 @@ interface PlaylistDao {
 }
 
 @Dao
-interface StatsDao {
-    @Insert
-    suspend fun insert(e: ListeningEventEntity)
-
-    @Query("SELECT * FROM listening_events WHERE startedAt >= :since ORDER BY startedAt")
-    suspend fun since(since: Long): List<ListeningEventEntity>
-
-    @Query("SELECT COUNT(*) FROM listening_events")
-    fun observeCount(): Flow<Int>
-
-    @Query("DELETE FROM listening_events")
-    suspend fun clear()
-}
-
-@Dao
 interface QueueDao {
     @Query("SELECT * FROM saved_queue ORDER BY position")
     suspend fun load(): List<SavedQueueEntity>
@@ -408,3 +433,5 @@ interface ArtworkDao {
     @Query("SELECT * FROM artwork")
     suspend fun all(): List<ArtworkEntity>
 }
+
+data class TrackTime(val trackId: Long, val at: Long)

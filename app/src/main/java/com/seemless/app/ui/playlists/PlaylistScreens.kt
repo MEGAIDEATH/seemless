@@ -126,6 +126,8 @@ fun PlaylistDetailScreen(id: Long, onBack: () -> Unit) {
                 Text(playlist?.name ?: "", style = MaterialTheme.typography.headlineMedium)
                 Text("${rows.size} songs", style = MaterialTheme.typography.bodySmall, color = LocalSeemlessColors.current.secondaryText)
                 PlayShuffleButtons(onPlay = { actions.play(rows.map { it.second }, 0) }, onShuffle = { c.playback.play(rows.map { it.second }, -1, shuffle = true) }, Modifier.fillMaxWidth().padding(vertical = 12.dp))
+                com.seemless.app.ui.library.LoopableShuffleButton(rows.map { it.second }, Modifier.padding(bottom = 8.dp))
+                com.seemless.app.ui.portable.ExportTransitionsButton(com.seemless.app.portable.ExportScope.Playlist(id, playlist?.name ?: "Playlist"), "Export this playlist's transitions")
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                     TextButton(onClick = { editing = !editing }, enabled = rows.isNotEmpty()) { Text(if (editing) "Done" else "Edit order") }
                 }

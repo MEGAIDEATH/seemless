@@ -55,6 +55,10 @@ class SeemlessPlayer(
     private val engine: SeemlessAudioEngine,
     private val scope: CoroutineScope,
     private val shuffler: ShuffleProvider,
+    /** Loudness-normalisation gain for a track, known before it starts (in-memory, main thread safe). */
+    private val gainFor: (trackId: Long) -> Float = { 1f },
+    /** False when the current song is marked unloopable: repeat-one then moves on instead. */
+    private val repeatOneAllowed: () -> Boolean = { true },
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
 
     data class Entry(val uid: Long, val trackId: Long, val item: MediaItem, val durationMs: Long)
@@ -394,7 +398,7 @@ class SeemlessPlayer(
             return
         }
         val factory = sourceFactory(uri)
-        engine.load(loadToken, factory, startMs, play)
+        engine.load(loadToken, factory, startMs, play, gainFor(e.trackId))
         playbackState = Player.STATE_READY
         if (play) registerNoisy(true)
         events?.onTrackStarted(loadToken, e.trackId, e.durationMs, play, previousEnd)
@@ -410,7 +414,7 @@ class SeemlessPlayer(
     private fun onTrackCompleted() {
         consecutiveFailures = 0
         when {
-            repeat == Player.REPEAT_MODE_ONE -> loadCurrent(0, true, EndReason.COMPLETED)
+            repeat == Player.REPEAT_MODE_ONE && repeatOneAllowed() -> loadCurrent(0, true, EndReason.COMPLETED)
             index < queue.size - 1 -> { index++; loadCurrent(0, true, EndReason.COMPLETED) }
             repeat == Player.REPEAT_MODE_ALL && queue.isNotEmpty() -> { index = 0; loadCurrent(0, true, EndReason.COMPLETED) }
             else -> {

@@ -12,8 +12,8 @@ import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
-import com.seemless.loopengine.LoopRegion
-import com.seemless.loopengine.LoopRenderer
+import com.seemless.loopengine.SongRenderer
+import com.seemless.loopengine.SongTransition
 import com.seemless.loopengine.PcmSourceFactory
 import java.util.concurrent.LinkedBlockingQueue
 import kotlin.math.max
@@ -36,7 +36,8 @@ data class OutputInfo(
 )
 
 /**
- * Seemless's audio engine: one dedicated render thread pulls PCM from a [LoopRenderer] and writes
+ * Seemless's audio engine: one dedicated render thread pulls PCM from a [SongRenderer] (the whole
+ * song, joined end → beginning when seamless repeat is on) and writes
  * it to a single streaming [AudioTrack] (float PCM at the source sample rate, power-saving
  * performance mode). The render thread blocks on the AudioTrack while playing and on its command
  * queue while paused, so it consumes no CPU when idle and never polls.
@@ -53,11 +54,12 @@ class SeemlessAudioEngine(context: Context) {
     }
 
     private sealed interface Cmd {
-        data class Load(val token: Long, val factory: PcmSourceFactory, val startMs: Long, val play: Boolean) : Cmd
+        data class Load(val token: Long, val factory: PcmSourceFactory, val startMs: Long, val play: Boolean, val gain: Float) : Cmd
+        data class Gain(val token: Long, val gain: Float) : Cmd
         data object Play : Cmd
         data object Pause : Cmd
         data class Seek(val token: Long, val ms: Long) : Cmd
-        data class SetLoop(val token: Long, val region: ((Int) -> LoopRegion)?, val enabled: Boolean, val jumpToStart: Boolean, val seekToMs: Long?) : Cmd
+        data class SetTransition(val token: Long, val transition: ((Int) -> SongTransition?)?, val repeat: Boolean, val seekToMs: Long?) : Cmd
         data class Volume(val v: Float) : Cmd
         data object Stop : Cmd
         data object Release : Cmd
@@ -83,13 +85,31 @@ class SeemlessAudioEngine(context: Context) {
     @Volatile private var lastKnownPositionMs = 0L
 
     // ---- render-thread state ----
-    private var renderer: LoopRenderer? = null
+    private var renderer: SongRenderer? = null
     private var track: AudioTrack? = null
     private var trackRate = 0
     private var trackChannels = 0
     private var sourceChannels = 0
     private var wantPlay = false
     private var volume = 1f
+    /** Normalisation gain now and where it is gliding to (render thread). */
+    private var gain = 1f
+    private var targetGain = 1f
+
+    /** Applies the normalisation gain; no limiter is needed because the gain respects the true peak. */
+    private fun applyGain(samples: Int, ch: Int, rate: Int) {
+        if (gain == 1f && targetGain == 1f) return
+        if (gain == targetGain) { for (i in 0 until samples) buf[i] *= gain; return }
+        val dir = if (targetGain > gain) 1f else -1f
+        val perFrame = kotlin.math.abs(targetGain - gain) / (0.75f * rate)
+        var i = 0
+        while (i < samples) {
+            for (c in 0 until ch) buf[i + c] *= gain
+            gain += dir * perFrame
+            if ((dir > 0 && gain >= targetGain) || (dir < 0 && gain <= targetGain)) gain = targetGain
+            i += ch
+        }
+    }
     private var buf = FloatArray(0)
     private var outBuf = FloatArray(0)
     private var released = false
@@ -97,7 +117,7 @@ class SeemlessAudioEngine(context: Context) {
 
     // ---- output-frame → source-frame mapping (guarded by [lock]) ----
     private val lock = Any()
-    private val anchors = ArrayDeque<LoopRenderer.Jump>()
+    private val anchors = ArrayDeque<SongRenderer.Jump>()
     private var outputAtFlush = 0L
     private var sampleRate = 44100
     private var totalFrames = -1L
@@ -106,12 +126,18 @@ class SeemlessAudioEngine(context: Context) {
 
     // ------------------------------------------------------------------ API
 
-    fun load(token: Long, factory: PcmSourceFactory, startMs: Long, play: Boolean) {
+    /**
+     * Loudness-normalisation gain (linear) for the track identified by [token]. A change while the
+     * track plays glides over ~0.75 s, so a measurement that finishes mid-song never jumps.
+     */
+    fun setGain(token: Long, gain: Float) = commands.put(Cmd.Gain(token, gain))
+
+    fun load(token: Long, factory: PcmSourceFactory, startMs: Long, play: Boolean, gain: Float = 1f) {
         this.token = token
         isLoaded = false
         ended = false
         commands.clear()
-        commands.put(Cmd.Load(token, factory, startMs, play))
+        commands.put(Cmd.Load(token, factory, startMs, play, gain))
     }
 
     fun play() = commands.put(Cmd.Play)
@@ -122,11 +148,12 @@ class SeemlessAudioEngine(context: Context) {
     }
 
     /**
-     * Applies a loop to the track identified by [token]; ignored if another track is loaded.
-     * [region] receives the decoder's sample rate and returns the region in that rate's frames.
+     * Sets how the track identified by [token] repeats; ignored if another track is loaded.
+     * [transition] receives the decoder's sample rate and returns the end → beginning transition in
+     * that rate's frames (null: ordinary repeat). [repeat] false plays the song once to its end.
      */
-    fun setLoop(token: Long, region: ((Int) -> LoopRegion)?, enabled: Boolean, jumpToStart: Boolean = false, seekToMs: Long? = null) =
-        commands.put(Cmd.SetLoop(token, region, enabled, jumpToStart, seekToMs))
+    fun setTransition(token: Long, transition: ((Int) -> SongTransition?)?, repeat: Boolean, seekToMs: Long? = null) =
+        commands.put(Cmd.SetTransition(token, transition, repeat, seekToMs))
 
     fun setVolume(v: Float) = commands.put(Cmd.Volume(v))
     fun stop() { commands.clear(); commands.put(Cmd.Stop) }
@@ -139,7 +166,7 @@ class SeemlessAudioEngine(context: Context) {
             if (!isLoaded) return lastKnownPositionMs
             val head = runCatching { t.playbackHeadPosition.toLong() and 0xffffffffL }.getOrElse { return lastKnownPositionMs }
             val played = outputAtFlush + head
-            var anchor: LoopRenderer.Jump? = null
+            var anchor: SongRenderer.Jump? = null
             for (a in anchors) if (a.outputFrame <= played) anchor = a else break
             val a = anchor ?: return lastKnownPositionMs
             var src = a.sourceFrame + (played - a.outputFrame)
@@ -181,7 +208,9 @@ class SeemlessAudioEngine(context: Context) {
             is Cmd.Load -> {
                 closeRenderer()
                 ended = false
-                val r = LoopRenderer(cmd.factory)
+                val r = SongRenderer(cmd.factory)
+                // a new track starts at its own gain at once (the previous track has ended or was left)
+                gain = cmd.gain; targetGain = cmd.gain
                 renderer = r
                 transitionsSeen = 0
                 sourceChannels = r.channels
@@ -195,7 +224,7 @@ class SeemlessAudioEngine(context: Context) {
                     outputAtFlush = r.renderedFrames
                     if (startFrame > 0) r.seekTo(startFrame)
                     anchors.addAll(r.drainJumps())
-                    if (anchors.isEmpty()) anchors.addLast(LoopRenderer.Jump(0, 0))
+                    if (anchors.isEmpty()) anchors.addLast(SongRenderer.Jump(0, 0))
                 }
                 lastKnownPositionMs = cmd.startMs
                 isLoaded = true
@@ -214,19 +243,17 @@ class SeemlessAudioEngine(context: Context) {
                 setPlaying(false)
             }
             is Cmd.Seek -> if (cmd.token == token && isLoaded) seekInternal(cmd.ms * sampleRate / 1000)
-            is Cmd.SetLoop -> {
+            is Cmd.SetTransition -> {
                 val r = renderer ?: return
                 if (cmd.token != token) return
-                val region = cmd.region?.invoke(r.sampleRate)
-                r.setLoop(region, cmd.enabled)
-                loopActive = r.loopEnabled
-                when {
-                    cmd.seekToMs != null -> seekInternal(cmd.seekToMs * sampleRate / 1000)
-                    cmd.jumpToStart && region != null && r.loopEnabled && r.sourcePosition < region.startFrame -> seekInternal(region.startFrame)
-                }
-                if (ended && r.loopEnabled) ended = false
+                val t = cmd.transition?.invoke(r.sampleRate)
+                r.setTransition(t, cmd.repeat)
+                loopActive = r.repeatEnabled && r.transition != null
+                if (cmd.seekToMs != null) seekInternal(cmd.seekToMs * sampleRate / 1000)
+                if (ended && r.repeatEnabled) ended = false
             }
             is Cmd.Volume -> { volume = cmd.v; track?.setVolume(cmd.v) }
+            is Cmd.Gain -> if (cmd.token == token) targetGain = cmd.gain
             Cmd.Stop -> {
                 wantPlay = false
                 closeRenderer()
@@ -282,7 +309,7 @@ class SeemlessAudioEngine(context: Context) {
             val tok = token
             main.post { listener?.onLoopTransition(tok) }
         }
-        if (n > 0) write(t, n, r.channels)
+        if (n > 0) { applyGain(n * r.channels, r.channels, r.sampleRate); write(t, n, r.channels) }
         refreshWakeLock()
         if (n < frames) drainAndEnd(t)
     }

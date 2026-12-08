@@ -32,12 +32,26 @@ jobs:
           sudo apt-get install -y -qq ffmpeg
           mkdir -p ci-out/logs
 
+      - name: Real recordings for the engine tests (librosa example audio, CC-BY/CC0)
+        continue-on-error: true
+        run: |
+          git clone -q --depth 1 https://github.com/librosa/data /tmp/librosa-data
+          mkdir -p /tmp/real
+          cd /tmp/librosa-data/audio
+          for f in Kevin_MacLeod_-_Vibe_Ace Kevin_MacLeod_-_P_I_Tchaikovsky_Dance_of_the_Sugar_Plum_Fairy Karissa_Hobbs_-_Lets_Go_Fishin 442789__lena-orsa__happy-music-pistachio-ice-cream-ragtime "Hungarian_Dance_number_5_-_Allegro_in_F_sharp_minor_(string_orchestra)" 147793__setuniman__sweet-waltz-0i-22mi pibble admiralbob77_-_Choice_-_Drum-bass drese-midi; do
+            ffmpeg -v error -y -i "$f.hq.ogg" -c:a pcm_s16le "/tmp/real/$(echo "$f" | cut -c1-30 | tr -c 'A-Za-z0-9_\n-' _).wav"
+          done
+          ls -la /tmp/real
+
       - name: JVM tests (loop engine, core logic)
         id: jvm
         continue-on-error: true
+        env:
+          SEEMLESS_REAL_AUDIO: /tmp/real
         run: |
           set -o pipefail
           ./gradlew --no-daemon --stacktrace :loopengine:test :core:test 2>&1 | tee ci-out/logs/jvm-tests.log
+          cp /tmp/real/results.txt ci-out/real-music-results.txt 2>/dev/null || true
 
       - name: Generate and encode audio fixtures
         id: fixtures
@@ -50,6 +64,9 @@ jobs:
       - name: Assemble debug APK
         id: assemble
         continue-on-error: true
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
         run: |
           set -o pipefail
           ./gradlew --no-daemon --stacktrace :app:assembleDebug 2>&1 | tee ci-out/logs/assemble.log
@@ -105,7 +122,7 @@ jobs:
         if: always()
         run: |
           mkdir -p ci-out/apk ci-out/reports ci-out/schemas
-          cp app/build/outputs/apk/debug/app-debug.apk ci-out/apk/Seemless-debug.apk 2>/dev/null || true
+          cp app/build/outputs/apk/debug/app-debug.apk ci-out/apk/Seemless-1.1.0-debug.apk 2>/dev/null || true
           cp -r app/build/reports/lint-results-debug.* ci-out/reports/ 2>/dev/null || true
           for m in loopengine core; do mkdir -p ci-out/test-results/$m; cp -r $m/build/test-results/test/*.xml ci-out/test-results/$m/ 2>/dev/null || true; done
           mkdir -p ci-out/test-results/app-unit; cp -r app/build/test-results/testDebugUnitTest/*.xml ci-out/test-results/app-unit/ 2>/dev/null || true

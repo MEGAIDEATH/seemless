@@ -106,12 +106,14 @@ class PlayerViewModel(private val c: AppContainer) : ViewModel() {
     }
     fun clearQueue() = player.clearMediaItems()
 
-    // loops
+    // seamless repeat
     fun setSeamless(enabled: Boolean) = c.playback.loops.setEnabled(enabled)
     fun selectCandidate(rank: Int) = c.playback.loops.selectCandidate(rank)
     fun previewCandidate(rank: Int) = c.playback.loops.previewCandidate(rank)
     fun stopPreview() = c.playback.loops.stopPreview()
     fun revertToAutomatic() = c.playback.loops.revertToAutomatic()
+    fun choosePlainRepeat() = c.playback.loops.choosePlainRepeat()
+    fun setUnloopable(unloopable: Boolean) = c.playback.loops.setUnloopable(null, unloopable)
     fun reanalyze() = c.playback.loops.analyzeCurrent()
 
     override fun onCleared() {

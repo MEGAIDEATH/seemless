@@ -13,8 +13,13 @@ android {
         applicationId = "com.seemless.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // 1.0.0 was versionCode 1 and the withdrawn 2.0.0 was versionCode 2: 1.1.0 must be higher to install as an update
+        versionCode = 3
+        versionName = "1.1.0"
+        // Last.fm API credentials come from the build environment (CI secrets), never from the repository.
+        // Without them the app asks the user for their own key in Settings.
+        buildConfigField("String", "LASTFM_API_KEY", "\"${System.getenv("LASTFM_API_KEY") ?: ""}\"")
+        buildConfigField("String", "LASTFM_API_SECRET", "\"${System.getenv("LASTFM_API_SECRET") ?: ""}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
     }

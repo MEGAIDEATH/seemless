@@ -94,7 +94,7 @@ fun MiniPlayer(vm: PlayerViewModel, onExpand: () -> Unit, modifier: Modifier = M
             Column(Modifier.weight(1f)) {
                 Text(s.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (loop.enabled && loop.loop != null) {
+                    if (loop.enabled && loop.transition != null) {
                         Text("∞ ", color = colors.accentText, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
                     }
                     Text(s.artist, style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
