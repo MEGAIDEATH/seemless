@@ -240,10 +240,12 @@ class Player(
     }
 
     /** How songs play: Smart Loop, repeat the whole song, or normally (once, then the queue). */
-    fun setSongMode(mode: SongMode) = when (mode) {
-        SongMode.SMART_LOOP -> setSeamless(true)
-        SongMode.REPEAT_TRACK -> { setSeamless(false); setRepeat(RepeatMode.ONE) }
-        SongMode.NORMAL -> { setSeamless(false); if (_state.value.repeat == RepeatMode.ONE) setRepeat(RepeatMode.OFF) }
+    fun setSongMode(mode: SongMode) {
+        when (mode) {
+            SongMode.SMART_LOOP -> setSeamless(true)
+            SongMode.REPEAT_TRACK -> { setSeamless(false); setRepeat(RepeatMode.ONE) }
+            SongMode.NORMAL -> { setSeamless(false); if (_state.value.repeat == RepeatMode.ONE) setRepeat(RepeatMode.OFF) }
+        }
     }
 
     /** Plays the current song through once, whatever the mode; the mode applies again from the next song. */

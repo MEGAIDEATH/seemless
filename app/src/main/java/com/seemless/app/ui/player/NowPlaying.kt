@@ -314,7 +314,8 @@ private fun InfinityProgress(playing: Boolean, position: () -> Long, aMs: Long, 
     var pos by remember { mutableLongStateOf(position()) }
     LaunchedEffect(playing) {
         pos = position()
-        while (playing) { androidx.compose.runtime.withFrameMillis { }; pos = position() }
+        // 25 updates a second: smooth for a loop of 40 s or more, and leaves Compose idle in between
+        while (playing) { delay(40); pos = position() }
     }
     val len = (bMs - aMs).coerceAtLeast(1)
     val inIntro = pos < aMs
