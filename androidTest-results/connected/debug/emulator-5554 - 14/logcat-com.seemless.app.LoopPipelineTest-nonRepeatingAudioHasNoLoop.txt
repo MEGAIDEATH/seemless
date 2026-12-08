@@ -1,74 +1,302 @@
-12-08 22:12:50.533  6666  6691 I TestRunner: started: nonRepeatingAudioHasNoLoop(com.seemless.app.LoopPipelineTest)
-12-08 22:12:50.542  6666  6691 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-08 22:12:50.543  6666  7131 D CCodec  : allocate(c2.android.raw.decoder)
-12-08 22:12:50.543  6666  7131 I CCodec  : setting up 'default' as default (vendor) store
-12-08 22:12:50.544  6666  7131 I CCodec  : Created component [c2.android.raw.decoder]
-12-08 22:12:50.544  6666  7131 D CCodecConfig: read media type: audio/raw
-12-08 22:12:50.545  6666  7131 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-08 22:12:50.545  6666  7131 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-08 22:12:50.545  6666  7131 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-08 22:12:50.546  6666  7131 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-08 22:12:50.546  6666  7131 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-08 22:12:50.546  6666  7131 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-08 22:12:50.546  6666  7131 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-08 22:12:50.547  6666  7131 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:12:50.547  6666  7131 D CCodecConfig: c2 config diff is Dict {
-12-08 22:12:50.547  6666  7131 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-08 22:12:50.547  6666  7131 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
-12-08 22:12:50.547  6666  7131 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-08 22:12:50.547  6666  7131 D CCodecConfig:   string input.media-type.value = "audio/raw"
-12-08 22:12:50.547  6666  7131 D CCodecConfig:   string output.media-type.value = "audio/raw"
-12-08 22:12:50.547  6666  7131 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
-12-08 22:12:50.547  6666  7131 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
-12-08 22:12:50.547  6666  7131 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
-12-08 22:12:50.547  6666  7131 D CCodecConfig: }
-12-08 22:12:50.548  6666  7131 D MediaCodec: flushMediametrics
-12-08 22:12:50.548  6666  7131 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
-12-08 22:12:50.548  6666  7131 D CCodecConfig: no c2 equivalents for track-id
-12-08 22:12:50.549  6666  7131 D CCodecConfig: no c2 equivalents for durationUs
-12-08 22:12:50.549  6666  7131 D CCodecConfig: no c2 equivalents for bits-per-sample
-12-08 22:12:50.549  6666  7131 D CCodecConfig: no c2 equivalents for flags
-12-08 22:12:50.549  6666  7131 D CCodecConfig: config failed => CORRUPTED
-12-08 22:12:50.549  6666  7131 D CCodecConfig: c2 config diff is   c2::u32 raw.channel-count.value = 1
-12-08 22:12:50.549  6666  7131 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 2
-12-08 22:12:50.550  6666  7131 W Codec2Client: query -- param skipped: index = 1107298332.
-12-08 22:12:50.550  6666  7131 D CCodec  : client requested max input size 9216, which is smaller than what component recommended (65536); overriding with component recommendation.
-12-08 22:12:50.550  6666  7131 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
-12-08 22:12:50.550  6666  7131 D CCodec  : encoding statistics level = 0
-12-08 22:12:50.550  6666  7131 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-08 22:12:50.550  6666  7131 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-08 22:12:50.550  6666  7131 D CCodec  :   int32_t bitrate = 64000
-12-08 22:12:50.550  6666  7131 D CCodec  :   int32_t channel-count = 1
-12-08 22:12:50.550  6666  7131 D CCodec  :   int32_t max-input-size = 65536
-12-08 22:12:50.550  6666  7131 D CCodec  :   string mime = "audio/raw"
-12-08 22:12:50.550  6666  7131 D CCodec  :   int32_t pcm-encoding = 4
-12-08 22:12:50.550  6666  7131 D CCodec  :   int32_t sample-rate = 44100
-12-08 22:12:50.550  6666  7131 D CCodec  : }
-12-08 22:12:50.550  6666  7131 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-08 22:12:50.550  6666  7131 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-08 22:12:50.550  6666  7131 D CCodec  :   int32_t channel-count = 1
-12-08 22:12:50.550  6666  7131 D CCodec  :   string mime = "audio/raw"
-12-08 22:12:50.550  6666  7131 D CCodec  :   int32_t pcm-encoding = 4
-12-08 22:12:50.550  6666  7131 D CCodec  :   int32_t sample-rate = 44100
-12-08 22:12:50.550  6666  7131 D CCodec  :   int32_t android._config-pcm-encoding = 4
-12-08 22:12:50.550  6666  7131 D CCodec  : }
-12-08 22:12:50.550  6666  7131 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:12:50.551  6666  7131 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:12:50.551  6666  7131 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:12:50.551  6666  7131 D CCodecBufferChannel: [c2.android.raw.decoder#80] Created input block pool with allocatorID 16 => poolID 205 - OK (0)
-12-08 22:12:50.552  6666  7131 I CCodecBufferChannel: [c2.android.raw.decoder#80] Created output block pool with allocatorID 16 => poolID 214 - OK
-12-08 22:12:50.552  6666  7131 D CCodecBufferChannel: [c2.android.raw.decoder#80] Configured output block pool ids 214 => OK
-12-08 22:12:50.552   478  7132 D SimpleC2Component: Using output block pool with poolID 214 => got 214 - 0
-12-08 22:12:50.554  6666  6691 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
-12-08 22:12:50.555  6666  6691 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 1 ch, 16-bit output
-12-08 22:12:50.555  6666  7131 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:12:50.555  6666  7131 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:12:50.555  6666  7131 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:12:50.557  6666  7131 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:12:50.557  6666  7131 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:12:50.557  6666  7131 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:12:51.229  6666  6705 D BufferPoolAccessor2.0: evictor expired: 3, evicted: 0
-12-08 22:12:51.383  6666  7131 D CCodecBufferChannel: [c2.android.raw.decoder#80] MediaCodec discarded an unknown buffer
-12-08 22:12:51.383  6666  7131 D CCodecBufferChannel: [c2.android.raw.decoder#80] MediaCodec discarded an unknown buffer
-12-08 22:12:51.383  6666  7131 D CCodecBufferChannel: [c2.android.raw.decoder#80] MediaCodec discarded an unknown buffer
-12-08 22:12:51.384  6666  6691 I TestRunner: finished: nonRepeatingAudioHasNoLoop(com.seemless.app.LoopPipelineTest)
+12-08 22:32:59.750  6869  6893 I TestRunner: started: nonRepeatingAudioHasNoLoop(com.seemless.app.LoopPipelineTest)
+12-08 22:32:59.766  6869  6893 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 22:32:59.767  6869  7329 D CCodec  : allocate(c2.android.raw.decoder)
+12-08 22:32:59.768  6869  7329 I CCodec  : setting up 'default' as default (vendor) store
+12-08 22:32:59.769  6869  7329 I CCodec  : Created component [c2.android.raw.decoder]
+12-08 22:32:59.770  6869  7329 D CCodecConfig: read media type: audio/raw
+12-08 22:32:59.771  6869  7329 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-08 22:32:59.772  6869  7329 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-08 22:32:59.772  6869  7329 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-08 22:32:59.772  6869  7329 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-08 22:32:59.772  6869  7329 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-08 22:32:59.773  6869  7329 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-08 22:32:59.773  6869  7329 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-08 22:32:59.774  6869  7329 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:32:59.774  6869  7329 D CCodecConfig: c2 config diff is Dict {
+12-08 22:32:59.774  6869  7329 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-08 22:32:59.774  6869  7329 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-08 22:32:59.774  6869  7329 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-08 22:32:59.774  6869  7329 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-08 22:32:59.774  6869  7329 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-08 22:32:59.774  6869  7329 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-08 22:32:59.774  6869  7329 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-08 22:32:59.774  6869  7329 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-08 22:32:59.774  6869  7329 D CCodecConfig: }
+12-08 22:32:59.776  6869  7329 D MediaCodec: flushMediametrics
+12-08 22:32:59.776  6869  7329 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-08 22:32:59.777  6869  7329 D CCodecConfig: no c2 equivalents for track-id
+12-08 22:32:59.777  6869  7329 D CCodecConfig: no c2 equivalents for durationUs
+12-08 22:32:59.777  6869  7329 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-08 22:32:59.777  6869  7329 D CCodecConfig: no c2 equivalents for flags
+12-08 22:32:59.777  6869  7329 D CCodecConfig: config failed => CORRUPTED
+12-08 22:32:59.778  6869  7329 D CCodecConfig: c2 config diff is   c2::u32 raw.channel-count.value = 1
+12-08 22:32:59.778  6869  7329 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 2
+12-08 22:32:59.778  6869  7329 W Codec2Client: query -- param skipped: index = 1107298332.
+12-08 22:32:59.778  6869  7329 D CCodec  : client requested max input size 9216, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-08 22:32:59.778  6869  7329 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-08 22:32:59.778  6869  7329 D CCodec  : encoding statistics level = 0
+12-08 22:32:59.779  6869  7329 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-08 22:32:59.779  6869  7329 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 22:32:59.779  6869  7329 D CCodec  :   int32_t bitrate = 64000
+12-08 22:32:59.779  6869  7329 D CCodec  :   int32_t channel-count = 1
+12-08 22:32:59.779  6869  7329 D CCodec  :   int32_t max-input-size = 65536
+12-08 22:32:59.779  6869  7329 D CCodec  :   string mime = "audio/raw"
+12-08 22:32:59.779  6869  7329 D CCodec  :   int32_t pcm-encoding = 4
+12-08 22:32:59.779  6869  7329 D CCodec  :   int32_t sample-rate = 44100
+12-08 22:32:59.779  6869  7329 D CCodec  : }
+12-08 22:32:59.779  6869  7329 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-08 22:32:59.779  6869  7329 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 22:32:59.779  6869  7329 D CCodec  :   int32_t channel-count = 1
+12-08 22:32:59.779  6869  7329 D CCodec  :   string mime = "audio/raw"
+12-08 22:32:59.779  6869  7329 D CCodec  :   int32_t pcm-encoding = 4
+12-08 22:32:59.779  6869  7329 D CCodec  :   int32_t sample-rate = 44100
+12-08 22:32:59.779  6869  7329 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-08 22:32:59.779  6869  7329 D CCodec  : }
+12-08 22:32:59.779  6869  7329 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:32:59.780  6869  7329 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:32:59.780  6869  7329 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:32:59.781  6869  7329 D CCodecBufferChannel: [c2.android.raw.decoder#781] Created input block pool with allocatorID 16 => poolID 160 - OK (0)
+12-08 22:32:59.781   482   906 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f48d18 cached: 0/0M, 0/0% in use; allocs: 5064, 100% recycled; transfers: 4872, 100% unfetched
+12-08 22:32:59.781  6869  7329 I CCodecBufferChannel: [c2.android.raw.decoder#781] Created output block pool with allocatorID 16 => poolID 170 - OK
+12-08 22:32:59.782  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496564058 cached: 0/0M, 0/0% in use; allocs: 5322, 100% recycled; transfers: 10134, 100% unfetched
+12-08 22:32:59.782  6869  7329 D CCodecBufferChannel: [c2.android.raw.decoder#781] Configured output block pool ids 170 => OK
+12-08 22:32:59.784   482  7330 D SimpleC2Component: Using output block pool with poolID 170 => got 170 - 0
+12-08 22:32:59.786  6869  6893 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-08 22:32:59.787  6869  6893 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 1 ch, 16-bit output
+12-08 22:32:59.788  6869  7329 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:32:59.788  6869  7329 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:32:59.788  6869  7329 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:32:59.791  6869  7329 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:32:59.791  6869  7329 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:32:59.792  6869  7329 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:32:59.792  6869  6907 D BufferPoolAccessor2.0: bufferpool2 0x71d49656cb18 : 0(0 size) total buffers - 0(0 size) used buffers - 2791/2796 (recycle/alloc) - 5/5562 (fetch/transfer)
+12-08 22:32:59.792  6869  6907 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-08 22:33:00.033   840   903 D EGL_emulation: app_time_stats: avg=14841.60ms min=14841.60ms max=14841.60ms count=1
+12-08 22:33:00.034  1582  1874 I AiAiEcho: Predicting[0]:
+12-08 22:33:00.034  1582  1874 I AiAiEcho: EchoTargets:
+12-08 22:33:00.034  1582  1874 I AiAiEcho: Filtered by AiAi flag check:
+12-08 22:33:00.034  1582  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:
+12-08 22:33:00.035  1582  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-08 22:33:00.044   840   840 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-08 22:33:00.210  5093  5100 I .gms.persistent: Compiler allocated 4794KB to compile void bwhy.C(java.util.Set, long, dmuh, dmui, java.util.List, java.util.LinkedHashMap, dzew, bwhx, boolean)
+12-08 22:33:00.287   482   838 D BufferPoolAccessor2.0: bufferpool2 0x79dbe9f4e4f8 : 0(0 size) total buffers - 0(0 size) used buffers - 2777/2778 (recycle/alloc) - 1/2778 (fetch/transfer)
+12-08 22:33:00.287   482   838 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-08 22:33:00.362  3998  3998 I PhenotypeBackgroundRecv: Skipping com.google.android.apps.search.assistant.mobile.user#com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-08 22:33:00.365  3998  3998 I PhenotypeBackgroundRecv: Skipping com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-08 22:33:00.366  1666  1666 I BgTaskExecutorImpl: Starting EXCLUSIVE background task FETCH_CONFIGS_FROM_PHENOTYPE.
+12-08 22:33:00.379  2717  2717 I PhenotypeBackgroundRecv: Skipping com.google.android.dialer.directboot#com.google.android.dialer which doesn't use ProcessStable flags.
+12-08 22:33:00.389  5093  5128 I SQLiteConnection: /data/user/0/com.google.android.gms/databases/phenotype.db-wal 4766872 bytes: Bigger than 1048576; truncating
+12-08 22:33:00.438  5093  5123 W BpBinder: Large outgoing transaction of 324064 bytes, interface descriptor , code 4
+12-08 22:33:00.440  5093  5128 W BpBinder: Large outgoing transaction of 324064 bytes, interface descriptor , code 4
+12-08 22:33:00.441  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_birthdaydoodle_jar__name to integer.
+12-08 22:33:00.441  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_call_jar__name to integer.
+12-08 22:33:00.443  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_canvas_jar__name to integer.
+12-08 22:33:00.445  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_chkpkg_jar__name to integer.
+12-08 22:33:00.445  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_crashtest_jar__name to integer.
+12-08 22:33:00.445  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_dining_jar__name to integer.
+12-08 22:33:00.446  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-08 22:33:00.446  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_imageviewer_jar__name to integer.
+12-08 22:33:00.446  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_ipa_jar__name to integer.
+12-08 22:33:00.446  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_jslocation_jar__name to integer.
+12-08 22:33:00.447  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_birthdaydoodle_jar__name to integer.
+12-08 22:33:00.447  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_call_jar__name to integer.
+12-08 22:33:00.447  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_canvas_jar__name to integer.
+12-08 22:33:00.448  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_localintent_jar__name to integer.
+12-08 22:33:00.448  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_messaging_jar__name to integer.
+12-08 22:33:00.449  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_chkpkg_jar__name to integer.
+12-08 22:33:00.449  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_crashtest_jar__name to integer.
+12-08 22:33:00.449  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_nativesrp_activity_jar__name to integer.
+12-08 22:33:00.450  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_nativesrp_presenter_jar__name to integer.
+12-08 22:33:00.450  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_nowcontent_jar__name to integer.
+12-08 22:33:00.454  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_recents_activity_jar__name to integer.
+12-08 22:33:00.454  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_dining_jar__name to integer.
+12-08 22:33:00.455  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-08 22:33:00.455  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_save_jar__name to integer.
+12-08 22:33:00.455  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_searchresults_activity_jar__name to integer.
+12-08 22:33:00.456  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_test_jar__name to integer.
+12-08 22:33:00.456  1666  2302 W A       : Can't format flag AndroidGsaVelourJars__velour_weather_jar__name to integer.
+12-08 22:33:00.456  1666  2302 W A       : Can't format flag bindle_flags__bloblobber_blob to integer.
+12-08 22:33:00.456  1666  2302 W A       : Can't format flag bindle_flags__velour_jar to integer.
+12-08 22:33:00.457  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_imageviewer_jar__name to integer.
+12-08 22:33:00.457  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_ipa_jar__name to integer.
+12-08 22:33:00.457  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_jslocation_jar__name to integer.
+12-08 22:33:00.458  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_localintent_jar__name to integer.
+12-08 22:33:00.458  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_messaging_jar__name to integer.
+12-08 22:33:00.459  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_nativesrp_activity_jar__name to integer.
+12-08 22:33:00.461  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_nativesrp_presenter_jar__name to integer.
+12-08 22:33:00.461  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_nowcontent_jar__name to integer.
+12-08 22:33:00.461  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_recents_activity_jar__name to integer.
+12-08 22:33:00.462  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_save_jar__name to integer.
+12-08 22:33:00.462  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_searchresults_activity_jar__name to integer.
+12-08 22:33:00.462  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_test_jar__name to integer.
+12-08 22:33:00.463  1666  7320 W A       : Can't format flag AndroidGsaVelourJars__velour_weather_jar__name to integer.
+12-08 22:33:00.463  1666  7320 W A       : Can't format flag bindle_flags__bloblobber_blob to integer.
+12-08 22:33:00.463  1666  7320 W A       : Can't format flag bindle_flags__velour_jar to integer.
+12-08 22:33:00.472  1666  2304 I A       : Refusing EXCLUSIVE task 24, it is already pending. Try again in 359 seconds.
+12-08 22:33:00.473  1666  2304 I BlobLobber: Canceling downloads: []
+12-08 22:33:00.477  1666  2307 I FedAssExpListener: Fed-ass not supported for signed out users.
+12-08 22:33:00.477  1666  2307 I FedAssExpListener: Successfully processed experiments changed.
+12-08 22:33:00.478  1666  2307 I A       : NGA enabled in interactor.
+12-08 22:33:00.479  1666  2308 I OpaEligibilityChecker: send OpaEligibilityChange broadcast to CommonBroadcastReceiver
+12-08 22:33:00.483  1666  1666 I BgTaskExecutorImpl: Starting EXCLUSIVE background task BLOBLOBBER_SYNC.
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: Invalid input from icing corpus JSON flag.
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at android.util.JsonReader.syntaxError(JsonReader.java:1162)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at android.util.JsonReader.checkLenient(JsonReader.java:840)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at android.util.JsonReader.nextInArray(JsonReader.java:615)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at android.util.JsonReader.peek(JsonReader.java:345)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at android.util.JsonReader.hasNext(JsonReader.java:321)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at com.google.android.apps.gsa.searchbox.c.b.b.k.c(PG:7)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at com.google.android.apps.gsa.searchbox.c.b.b.j.a(Unknown Source:2)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at com.google.android.apps.gsa.search.core.i.r.run(PG:5)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at com.google.android.libraries.gsa.k.a.h.run(PG:2)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at com.google.android.apps.gsa.shared.util.c.a.cf.b(PG:1)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at com.google.android.apps.gsa.shared.util.c.a.ci.run(PG:1)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at com.google.android.libraries.i.ae.run(PG:1)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at com.google.android.libraries.i.k.run(PG:2)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at com.google.android.libraries.i.p.run(PG:4)
+12-08 22:33:00.485  1666  2308 W CorpusConfigHelper: 	at java.lang.Thread.run(Thread.java:1012)
+12-08 22:33:00.499  1666  2308 I FedAssExpListener: Fed-ass not supported for signed out users.
+12-08 22:33:00.501  1666  2307 I A       : NGA enabled in interactor.
+12-08 22:33:00.501  1666  1666 I BgTaskExecutorImpl: Starting EXCLUSIVE background task ON_EXPERIMENTS_UPDATED.
+12-08 22:33:00.502  1666  2304 I OpaEligibilityChecker: send OpaEligibilityChange broadcast to CommonBroadcastReceiver
+12-08 22:33:00.506  1666  2308 I FedAssExpListener: Successfully processed experiments changed.
+12-08 22:33:00.509  1666  2426 I SNBWorker: Updating bootstrap data
+12-08 22:33:00.512  1666  2426 I MonetActivityIntentUtil: Initialization data file not found
+12-08 22:33:00.512  5166  5218 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-08 22:33:00.513  1666  2426 W A       : Root proto not found when parsing Uri agsa:/data?type=searchnow.TYPE_SEARCHNOW
+12-08 22:33:00.513  1666  2426 W A       : Root proto not found in extras.
+12-08 22:33:00.517  5166  5313 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-08 22:33:00.522  1666  2426 I SNBWorker: Updating TNG bootstrap data
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: Invalid input from icing corpus JSON flag.
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at android.util.JsonReader.syntaxError(JsonReader.java:1162)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at android.util.JsonReader.checkLenient(JsonReader.java:840)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at android.util.JsonReader.nextInArray(JsonReader.java:615)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at android.util.JsonReader.peek(JsonReader.java:345)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at android.util.JsonReader.hasNext(JsonReader.java:321)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at com.google.android.apps.gsa.searchbox.c.b.b.k.c(PG:7)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at com.google.android.apps.gsa.searchbox.c.b.b.j.a(Unknown Source:2)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at com.google.android.apps.gsa.search.core.i.r.run(PG:5)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at com.google.android.libraries.gsa.k.a.h.run(PG:2)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at com.google.android.apps.gsa.shared.util.c.a.cf.b(PG:1)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at com.google.android.apps.gsa.shared.util.c.a.ci.run(PG:1)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at com.google.android.libraries.i.ae.run(PG:1)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at com.google.android.libraries.i.k.run(PG:2)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at com.google.android.libraries.i.p.run(PG:4)
+12-08 22:33:00.528  1666  2304 W CorpusConfigHelper: 	at java.lang.Thread.run(Thread.java:1012)
+12-08 22:33:00.533  1666  1666 I BgTaskExecutorImpl: Starting EXCLUSIVE background task UPDATE_LAUNCHER_SHORTCUT.
+12-08 22:33:00.547  5093  7334 I NamespaceManager: Package com.android.refreshratecontrol name not found! Using module version.
+12-08 22:33:00.548  5093  7334 I NamespaceManager: Package com.google.oslo name not found! Using module version.
+12-08 22:33:00.549  5093  7334 I NamespaceManager: Package com.android.media name not found! Using module version.
+12-08 22:33:00.553  5093  7334 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+12-08 22:33:00.553  5093  7334 I NamespaceManager: Package com.android.neuralnetworks name not found! Using module version.
+12-08 22:33:00.554  5093  7334 I NamespaceManager: Package com.android.media name not found! Using module version.
+12-08 22:33:00.554  5093  7334 I NamespaceManager: Package 1 name not found! Using module version.
+12-08 22:33:00.555  5093  7334 I NamespaceManager: Package rkpd name not found! Using module version.
+12-08 22:33:00.556  5093  7334 I NamespaceManager: Package android.companion name not found! Using module version.
+12-08 22:33:00.557  5093  7334 I NamespaceManager: Package com.google.android.aicore name not found! Using module version.
+12-08 22:33:00.557  5093  7334 I NamespaceManager: Package com.google.android.apps.agentunderstander name not found! Using module version.
+12-08 22:33:00.558  5093  7334 I NamespaceManager: Package com.google.android.audioproxy name not found! Using module version.
+12-08 22:33:00.558  5093  7334 I NamespaceManager: Package com.google.android.apps.pixel.psi name not found! Using module version.
+12-08 22:33:00.559  5093  7334 I NamespaceManager: Package com.google.android.apps.safetycore name not found! Using module version.
+12-08 22:33:00.559  5093  7334 I NamespaceManager: Package com.google.android.crashrecovery name not found! Using module version.
+12-08 22:33:00.559  5093  7334 I NamespaceManager: Package com.google.android.profiling name not found! Using module version.
+12-08 22:33:00.560  5093  7334 I NamespaceManager: Package com.google.android.bt name not found! Using module version.
+12-08 22:33:00.560  5093  7334 I NamespaceManager: Package com.google.android.nfcservices name not found! Using module version.
+12-08 22:33:00.561  5093  7334 I NamespaceManager: Package com.google.android.webapp name not found! Using module version.
+12-08 22:33:00.562  5093  5310 E NanoAppLogging: Failed to begin contexthub communication
+12-08 22:33:00.563  5093  7334 I NamespaceManager: Package com.google.android.telephonycore name not found! Using module version.
+12-08 22:33:00.563  5093  7334 I NamespaceManager: Package com.google.android.uprobestats name not found! Using module version.
+12-08 22:33:00.564  5093  7334 W PhenotypeConfigurationU: Update for unknown DeviceConfig package com.google.android.location [CONTEXT service_id=204 ]
+12-08 22:33:00.564  5093  7334 W PhenotypeConfigurationU: bwix: No package exists for config package: com.google.android.location
+12-08 22:33:00.564  5093  7334 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-08 22:33:00.564  5093  7334 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-08 22:33:00.564  5093  7334 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@231818047@23.18.18 (190800-535401451):21)
+12-08 22:33:00.564  5093  7334 W PhenotypeConfigurationU: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-08 22:33:00.564  5093  7334 W PhenotypeConfigurationU: 	at zhv.onHandleIntent(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-08 22:33:00.564  5093  7334 W PhenotypeConfigurationU: 	at hjm.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
+12-08 22:33:00.564  5093  7334 W PhenotypeConfigurationU: 	at hjl.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):11)
+12-08 22:33:00.564  5093  7334 W PhenotypeConfigurationU: 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-08 22:33:00.564  5093  7334 W PhenotypeConfigurationU: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-08 22:33:00.564  5093  7334 W PhenotypeConfigurationU: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-08 22:33:00.564  5093  7334 W PhenotypeConfigurationU: 	at java.lang.Thread.run(Thread.java:1012)
+12-08 22:33:00.567  2717  7288 W TimedProcessReaper: Scheduling killing of process to refresh configuration
+12-08 22:33:00.568  5166  7316 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-08 22:33:00.569  5166  7314 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-08 22:33:00.570  5166  7316 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-08 22:33:00.571  5166  7313 V Backup  : [PhenotypeConfigIO] Phenotype broadcast received for different package
+12-08 22:33:00.572  5166  7318 I SyncIntentOperation: Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }. [CONTEXT service_id=80 ]
+12-08 22:33:00.573  5093  7335 I PTCommittedOperation: Receive new configuration for com.google.android.location
+12-08 22:33:00.574  5166  7313 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-08 22:33:00.574  5166  7313 I MlBenchmarkInstaller: Intent: com.google.android.gms.phenotype.COMMITTED [CONTEXT service_id=340 ]
+12-08 22:33:00.574  5166  7313 I MlBenchmarkInstaller: COMMITTED Extra package name: com.google.android.location [CONTEXT service_id=340 ]
+12-08 22:33:00.576  5166  7313 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-08 22:33:00.577  5166  7313 I GmsSyncPolicyEngine: Periodic sync 1 disabled by policy, cancelled.
+12-08 22:33:00.578  5166  7313 I GmsSyncPolicyEngine: Periodic sync 2 disabled by policy, cancelled.
+12-08 22:33:00.578  5166  7318 I LocationHistory: [IntentOperation] Handling action com.google.android.gms.phenotype.COMMITTED [CONTEXT service_id=314 ]
+12-08 22:33:00.578  5166  7313 I GmsSyncPolicyEngine: Periodic sync 3 disabled by policy, cancelled.
+12-08 22:33:00.600  1666  7336 I BgTaskExecutorImpl: Starting EXCLUSIVE background task FETCH_CONFIGS_FROM_PHENOTYPE.
+12-08 22:33:00.608  5166  5218 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=null serviceId=30
+12-08 22:33:00.624  5166  6799 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-08 22:33:00.633  5166  6799 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-08 22:33:00.657  5093  5123 W BpBinder: Large outgoing transaction of 324064 bytes, interface descriptor , code 4
+12-08 22:33:00.658  5166  6799 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-08 22:33:00.659  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_birthdaydoodle_jar__name to integer.
+12-08 22:33:00.659  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_call_jar__name to integer.
+12-08 22:33:00.659  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_canvas_jar__name to integer.
+12-08 22:33:00.659  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_chkpkg_jar__name to integer.
+12-08 22:33:00.659  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_crashtest_jar__name to integer.
+12-08 22:33:00.660  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_dining_jar__name to integer.
+12-08 22:33:00.660  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_doodle_notifications_jar__name to integer.
+12-08 22:33:00.660  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_imageviewer_jar__name to integer.
+12-08 22:33:00.660  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_ipa_jar__name to integer.
+12-08 22:33:00.660  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_jslocation_jar__name to integer.
+12-08 22:33:00.660  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_localintent_jar__name to integer.
+12-08 22:33:00.662  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_messaging_jar__name to integer.
+12-08 22:33:00.662  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_nativesrp_activity_jar__name to integer.
+12-08 22:33:00.662  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_nativesrp_presenter_jar__name to integer.
+12-08 22:33:00.662  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_nowcontent_jar__name to integer.
+12-08 22:33:00.662  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_recents_activity_jar__name to integer.
+12-08 22:33:00.662  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_save_jar__name to integer.
+12-08 22:33:00.663  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_searchresults_activity_jar__name to integer.
+12-08 22:33:00.663  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_test_jar__name to integer.
+12-08 22:33:00.663  1666  2307 W A       : Can't format flag AndroidGsaVelourJars__velour_weather_jar__name to integer.
+12-08 22:33:00.663  1666  2307 W A       : Can't format flag bindle_flags__bloblobber_blob to integer.
+12-08 22:33:00.663  1666  2307 W A       : Can't format flag bindle_flags__velour_jar to integer.
+12-08 22:33:00.673  1666  2304 I A       : Refusing EXCLUSIVE task 24, it is already pending. Try again in 359 seconds.
+12-08 22:33:00.674  1666  2302 I FedAssExpListener: Fed-ass not supported for signed out users.
+12-08 22:33:00.675  1666  2302 I FedAssExpListener: Successfully processed experiments changed.
+12-08 22:33:00.675  1666  2308 I A       : NGA enabled in interactor.
+12-08 22:33:00.683  1666  2304 I OpaEligibilityChecker: send OpaEligibilityChange broadcast to CommonBroadcastReceiver
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: Invalid input from icing corpus JSON flag.
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at android.util.JsonReader.syntaxError(JsonReader.java:1162)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at android.util.JsonReader.checkLenient(JsonReader.java:840)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at android.util.JsonReader.nextInArray(JsonReader.java:615)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at android.util.JsonReader.peek(JsonReader.java:345)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at android.util.JsonReader.hasNext(JsonReader.java:321)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at com.google.android.apps.gsa.searchbox.c.b.b.k.c(PG:7)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at com.google.android.apps.gsa.searchbox.c.b.b.j.a(Unknown Source:2)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at com.google.android.apps.gsa.search.core.i.r.run(PG:5)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at com.google.android.libraries.gsa.k.a.h.run(PG:2)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at com.google.android.apps.gsa.shared.util.c.a.cf.b(PG:1)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at com.google.android.apps.gsa.shared.util.c.a.ci.run(PG:1)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at com.google.android.libraries.i.ae.run(PG:1)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at com.google.android.libraries.i.k.run(PG:2)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at com.google.android.libraries.i.p.run(PG:4)
+12-08 22:33:00.686  1666  2304 W CorpusConfigHelper: 	at java.lang.Thread.run(Thread.java:1012)
+12-08 22:33:00.690  5166  5218 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-08 22:33:00.691  5166  5313 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-08 22:33:00.700  5166  6799 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-08 22:33:00.705  5166  6799 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-08 22:33:01.084  6869  7329 D CCodecBufferChannel: [c2.android.raw.decoder#781] MediaCodec discarded an unknown buffer
+12-08 22:33:01.084  6869  7329 D CCodecBufferChannel: [c2.android.raw.decoder#781] MediaCodec discarded an unknown buffer
+12-08 22:33:01.084  6869  7329 D CCodecBufferChannel: [c2.android.raw.decoder#781] MediaCodec discarded an unknown buffer
+12-08 22:33:01.086  6869  6893 I TestRunner: finished: nonRepeatingAudioHasNoLoop(com.seemless.app.LoopPipelineTest)

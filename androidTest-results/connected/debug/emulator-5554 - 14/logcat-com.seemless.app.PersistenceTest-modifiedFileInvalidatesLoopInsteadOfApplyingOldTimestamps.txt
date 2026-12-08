@@ -1,503 +1,543 @@
-12-08 22:13:06.268  6666  6691 I TestRunner: started: modifiedFileInvalidatesLoopInsteadOfApplyingOldTimestamps(com.seemless.app.PersistenceTest)
-12-08 22:13:06.284  5470  6594 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
-12-08 22:13:06.286  1705  2236 I A       : GMSCore Auth returned 0 accounts.
-12-08 22:13:06.286  1705  2236 I A       : GoogleOwnersProvider returned 0 accounts.
-12-08 22:13:06.287  5470  6594 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
-12-08 22:13:06.293  5470  6594 I Icing   : Indexing done com.google.android.gms-apps
-12-08 22:13:06.303  6666  6790 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-08 22:13:06.304  6666  7595 D CCodec  : allocate(c2.android.raw.decoder)
-12-08 22:13:06.304  6666  7595 I CCodec  : setting up 'default' as default (vendor) store
-12-08 22:13:06.306  6666  7595 I CCodec  : Created component [c2.android.raw.decoder]
-12-08 22:13:06.307  6666  7595 D CCodecConfig: read media type: audio/raw
-12-08 22:13:06.308  6666  7595 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-08 22:13:06.308  6666  7595 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-08 22:13:06.308  6666  7595 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-08 22:13:06.308  6666  7595 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-08 22:13:06.308  6666  7595 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-08 22:13:06.308  6666  7595 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-08 22:13:06.308  6666  7595 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-08 22:13:06.309  6666  7595 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.309  6666  7595 D CCodecConfig: c2 config diff is Dict {
-12-08 22:13:06.309  6666  7595 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-08 22:13:06.309  6666  7595 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
-12-08 22:13:06.309  6666  7595 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-08 22:13:06.309  6666  7595 D CCodecConfig:   string input.media-type.value = "audio/raw"
-12-08 22:13:06.309  6666  7595 D CCodecConfig:   string output.media-type.value = "audio/raw"
-12-08 22:13:06.309  6666  7595 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
-12-08 22:13:06.309  6666  7595 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
-12-08 22:13:06.309  6666  7595 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
-12-08 22:13:06.309  6666  7595 D CCodecConfig: }
-12-08 22:13:06.310  6666  7595 D MediaCodec: flushMediametrics
-12-08 22:13:06.310  6666  7595 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
-12-08 22:13:06.310  6666  7595 D CCodecConfig: no c2 equivalents for track-id
-12-08 22:13:06.310  6666  7595 D CCodecConfig: no c2 equivalents for durationUs
-12-08 22:13:06.310  6666  7595 D CCodecConfig: no c2 equivalents for bits-per-sample
-12-08 22:13:06.310  6666  7595 D CCodecConfig: no c2 equivalents for flags
-12-08 22:13:06.310  6666  7595 D CCodecConfig: config failed => CORRUPTED
-12-08 22:13:06.310  6666  7595 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
-12-08 22:13:06.310  6666  7595 W Codec2Client: query -- param skipped: index = 1107298332.
-12-08 22:13:06.310  6666  7595 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
-12-08 22:13:06.310  6666  7595 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
-12-08 22:13:06.310  6666  7595 D CCodec  : encoding statistics level = 0
-12-08 22:13:06.310  6666  7595 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-08 22:13:06.310  6666  7595 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-08 22:13:06.310  6666  7595 D CCodec  :   int32_t bitrate = 64000
-12-08 22:13:06.310  6666  7595 D CCodec  :   int32_t channel-count = 2
-12-08 22:13:06.310  6666  7595 D CCodec  :   int32_t max-input-size = 65536
-12-08 22:13:06.310  6666  7595 D CCodec  :   string mime = "audio/raw"
-12-08 22:13:06.310  6666  7595 D CCodec  :   int32_t pcm-encoding = 4
-12-08 22:13:06.310  6666  7595 D CCodec  :   int32_t sample-rate = 44100
-12-08 22:13:06.310  6666  7595 D CCodec  : }
-12-08 22:13:06.310  6666  7595 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-08 22:13:06.310  6666  7595 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-08 22:13:06.310  6666  7595 D CCodec  :   int32_t channel-count = 2
-12-08 22:13:06.310  6666  7595 D CCodec  :   string mime = "audio/raw"
-12-08 22:13:06.310  6666  7595 D CCodec  :   int32_t pcm-encoding = 4
-12-08 22:13:06.310  6666  7595 D CCodec  :   int32_t sample-rate = 44100
-12-08 22:13:06.310  6666  7595 D CCodec  :   int32_t android._config-pcm-encoding = 4
-12-08 22:13:06.310  6666  7595 D CCodec  : }
-12-08 22:13:06.310  6666  7595 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.311  6666  7595 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:13:06.311  6666  7595 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:13:06.311   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f25b58 cached: 0/0M, 0/0% in use; allocs: 370, 93% recycled; transfers: 370, 93% unfetched
-12-08 22:13:06.312   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f23658 : 0(0 size) total buffers - 0(0 size) used buffers - 2578/2584 (recycle/alloc) - 7/2584 (fetch/transfer)
-12-08 22:13:06.312   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f23658 cached: 0/0M, 0/0% in use; allocs: 2584, 100% recycled; transfers: 2584, 100% unfetched
-12-08 22:13:06.312   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f27028 : 0(0 size) total buffers - 0(0 size) used buffers - 2582/2584 (recycle/alloc) - 2/2584 (fetch/transfer)
-12-08 22:13:06.312   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f27028 cached: 0/0M, 0/0% in use; allocs: 2584, 100% recycled; transfers: 2584, 100% unfetched
-12-08 22:13:06.312   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f25ff8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.312   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f25ff8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.313   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f24b28 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.313   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f24b28 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.313   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f25468 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.313   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f25468 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.313   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f1c2b8 : 0(0 size) total buffers - 0(0 size) used buffers - 13/15 (recycle/alloc) - 2/15 (fetch/transfer)
-12-08 22:13:06.313   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f1c2b8 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
-12-08 22:13:06.313   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f23f98 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.313   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f23f98 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.314   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f284f8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.314   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f284f8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.314   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f23af8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.314   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f23af8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.314   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f248d8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.314   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f248d8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.314   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f22628 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.315   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f22628 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.316   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f29e68 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.316   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f29e68 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.316   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f26938 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.316   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f26938 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.316   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f27968 : 0(0 size) total buffers - 0(0 size) used buffers - 13/15 (recycle/alloc) - 2/15 (fetch/transfer)
-12-08 22:13:06.316   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f27968 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
-12-08 22:13:06.316   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f21848 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.316   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f21848 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.317   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f215f8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.317   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f215f8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.317   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f26498 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.317   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f26498 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.317   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f23408 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.317   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f23408 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.318   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f1f0f8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-08 22:13:06.318   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f1f0f8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.318   478   496 D BufferPoolAccessor2.0: bufferpool2 0x7db869f20f08 : 0(0 size) total buffers - 0(0 size) used buffers - 13/15 (recycle/alloc) - 2/15 (fetch/transfer)
-12-08 22:13:06.318   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f20f08 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
-12-08 22:13:06.318   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f1e0c8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.318   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f20128 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.319   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f1b038 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.319   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f1d788 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.319   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f22f68 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.319   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f1f7e8 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
-12-08 22:13:06.319   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f25218 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
-12-08 22:13:06.320   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f1eea8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.320   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f21a98 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.320   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f22878 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.320   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f25908 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
-12-08 22:13:06.320   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f1fc88 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.320   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f27278 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
-12-08 22:13:06.321   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f24d78 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.321   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f21158 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.321   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f274c8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.321   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f28be8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.321   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f24fc8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.321   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f28748 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.322   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f1b728 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
-12-08 22:13:06.322   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f292d8 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
-12-08 22:13:06.322   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f26b88 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.322   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f1d9d8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.323   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f1b978 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
-12-08 22:13:06.323   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f29778 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.324   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f25da8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-08 22:13:06.324  6666  7595 D CCodecBufferChannel: [c2.android.raw.decoder#244] Created input block pool with allocatorID 16 => poolID 262 - OK (0)
-12-08 22:13:06.325  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cf9988 cached: 0/0M, 0/0% in use; allocs: 378, 93% recycled; transfers: 374, 74% unfetched
-12-08 22:13:06.325  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7ceec18 : 0(0 size) total buffers - 0(0 size) used buffers - 2578/2588 (recycle/alloc) - 26/2586 (fetch/transfer)
-12-08 22:13:06.325  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7ceec18 cached: 0/0M, 0/0% in use; allocs: 2588, 100% recycled; transfers: 2586, 99% unfetched
-12-08 22:13:06.326  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cee778 : 0(0 size) total buffers - 0(0 size) used buffers - 2583/2588 (recycle/alloc) - 5/2586 (fetch/transfer)
-12-08 22:13:06.326  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cee778 cached: 0/0M, 0/0% in use; allocs: 2588, 100% recycled; transfers: 2586, 100% unfetched
-12-08 22:13:06.326  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cf9048 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.326  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cf9048 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.326  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cec278 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.326  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cec278 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.327  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7d01d58 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.327  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7d01d58 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.327  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cd16a8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.327  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cd16a8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.328  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cf7238 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.328  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cf7238 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.328  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cf4648 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.328  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cf4648 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.328  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cee9c8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.328  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cee9c8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.328  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7ceb938 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.328  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7ceb938 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.329  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cfea78 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.329  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cfea78 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.329  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cfb9e8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.329  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cfb9e8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.330  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cff858 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.330  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cff858 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.330  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cf51d8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.330  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cf51d8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.330  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cf8df8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.330  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cf8df8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.330  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cd85a8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.330  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cd85a8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.331  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7ce8658 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.331  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7ce8658 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.331  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7ceada8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.331  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7ceada8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.331  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cec028 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.331  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cec028 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.332  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cf7b78 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.332  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cf7b78 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.332  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cecbb8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.332  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cecbb8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.332  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cf4898 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.332  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cf4898 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.332  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cf84b8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.333  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cf84b8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.333  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cea6b8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.333  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cea6b8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.333  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7ce8af8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.333  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7ce8af8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.334  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cfe388 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.334  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cfe388 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.334  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cd8ee8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.334  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cd8ee8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.334  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cfd358 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.334  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cfd358 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.335  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cf8958 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.335  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cf8958 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.335  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cc9528 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.335  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cc9528 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.335  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7d00888 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.335  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7d00888 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.335  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7d01668 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.335  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7d01668 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.335  6666  6706 D BufferPoolAccessor2.0: bufferpool2 0x744be7cfdee8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-08 22:13:06.335  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cfdee8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.335  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cf6b48 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.336  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cfa768 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.336  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cf8268 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.338  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cf1808 cached: 0/0M, 0/0% in use; allocs: 22, 77% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.338  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7ccef58 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.338  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cda3b8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.338  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cece08 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.338  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cfc328 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.339  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cfa078 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.339  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cfef18 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.339  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cefe98 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.339  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cd7328 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.340  6666  6706 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x744be7cf8708 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-08 22:13:06.340  6666  7595 I CCodecBufferChannel: [c2.android.raw.decoder#244] Created output block pool with allocatorID 16 => poolID 271 - OK
-12-08 22:13:06.340  6666  7595 D CCodecBufferChannel: [c2.android.raw.decoder#244] Configured output block pool ids 271 => OK
-12-08 22:13:06.342   478  7596 D SimpleC2Component: Using output block pool with poolID 271 => got 271 - 0
-12-08 22:13:06.348  6666  6790 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
-12-08 22:13:06.350  6666  6790 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
-12-08 22:13:06.350  6666  7595 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.350  6666  7595 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:13:06.350  6666  7595 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:13:06.366  1057  1057 D SearchTargetUtil:  query= size=15
-12-08 22:13:06.366  1057  1057 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=taco bell nacho fries,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=taco bell nacho fries searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: fa3dab9d-3fba-46fb-a07b-d580bf359c4c
-12-08 22:13:06.367  1057  1057 D SearchTargetUtil: layoutType=extra_tall_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{bitmap_url=data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5OjcBCgoKDQwNGg8PGjclHyU3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3N//AABEIADAAMAMBIgACEQEDEQH/xAAYAAADAQEAAAAAAAAAAAAAAAAEBgcFCP/EADMQAAEDAgQFAwEGBwAAAAAAAAECAwQFEQASITEGBxNBUSJhcYEWMpGhsfAUFSMzQqLB/8QAGAEBAQEBAQAAAAAAAAAAAAAABAUDAgD/xAAfEQACAQQCAwAAAAAAAAAAAAAAAQIDESExBBITQXH/2gAMAwEAAhEDEQA/ALWy82+yh5hxDjTiQpC0KulQOxBG4wLWKvBosFc2pyEsMI7nUk+ANyfYYnUCVU+W9VRTqkVy+H5Kz0X0p/tE6mw7HuU99xrcYVuadblVmuKjsPpXAZLZjFtQsCU3K7+97fAxnKXU7jHsaFb5vVd+SoUOC1Hhm4Qt9BU6ffew+NcAN80OL2nwoLhvNpHqS9GsP9SDftvgvhng9p5lL057MtdjkRsMMM/hGmuXUWLHLYhJ/fgYN5hq4mMmhy/5kx+KJCoE5hESePuZF5m3tLkC+oOh01+cP2ObpLCuF+ImpkZxZS0tDoCthZQFsdA0KqsVukRalFN2pCAoe3kfjfG8JqQSpTcHZgkOZR+MaGstZZMR30ONrFlNqHYjdKhoQfgjHNgblyapIhuKyFClN2vcE5rAfrivVrh6fwVUhX+E8yoOgmQVKKgE+fJT3vuk66i9pwpdMe4xlPh5bXXfS7GZWkklSlapuNPrttj1R2OqKu7DzFqsyljoIp6nFWGUrDllaeUoUB9calRrnQpqHzDUpxZP9LMRaw11t/zBLUpCGUANKKz90nQYyZM5TTrBMWWHEu3N27JAI1N74EsKyLHW7vcnfHNRVLdZeS3021eleVedN9xrYefGLJyhWfsRFSSgpC15cqr99b+CTc298IPMMxpVMSQEpzLSUlfp1II3w98qqf8AyrhhDP8AEofS64p0KQPSCbCw87DU74TSawkTeUmpNsZ60XRSJhjulp7oqyOAA5DbQ2NwbY5mhMSZPEcBl5SLrk5wtCAkHU62+m3bFS4g500ZltbNFgv1BZ06jw6LX5+o/gMSCJVX0VlqpoQ2FMrBS0k2SE3+73NtbX98ayi3oPCajstlPkolpNNqKEplAg5Vi4JGyhfftgmrQA/H6TjbHS/yPQQCR8gYHiqpfFlLbmQ1+tJGaysrjKvBtsf17aYxqzTpUVfSXVZbrBuVtqULAe5AvgmYrJUU09ZFjjOZ9oKkzT4KcyG1jUaBS7ZQL+Bc/U4pvLWBNptEDM9vpqDhyt3Byjxp+/yxNeAWUVqtSGmX0MvMOl0IUkErbzbpue3pv4084uTSQnKBphNODW/RNrVOz+n/2Q==,suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=true,is_personal=false,suggest_raw_text=justin herbert,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=Justin Herbert searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: b2efb674-1825-4921-bacc-60c5cc3c241a
-12-08 22:13:06.367  1057  1057 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=magnesium,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=magnesium searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 085c5440-b843-4340-8fc1-f546baf92b1a
-12-08 22:13:06.367  1057  1057 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=nintendo switch games,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=nintendo switch games searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 7f99c8ee-606f-48dc-a91a-f223dfa52bbc
-12-08 22:13:06.367  1057  1057 D SearchTargetUtil: layoutType=extra_tall_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{bitmap_url=data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5OjcBCgoKDQwNGg8PGjclHyU3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3N//AABEIADAAMAMBIgACEQEDEQH/xAAbAAACAwEBAQAAAAAAAAAAAAAFBgMEBwACAf/EADAQAAIBAwIDBQcFAQAAAAAAAAECAwAEEQUhEjFRBhNBYZEiMnGBobHBM1KC0eEW/8QAFgEBAQEAAAAAAAAAAAAAAAAAAQIA/8QAGREBAQEAAwAAAAAAAAAAAAAAAAERAiEx/9oADAMBAAIRAxEAPwDOUsyt1a8Iwrqy5/cdiB6Zpz7MadbSsIntzK2eWQNvnjfOPGs8uLaeHTIJxIwDscYY7YA9OdXhHqsxQPcXbpJEoIMrEbeWd88/nWvgk03dtJ9FsUaJLmN7obCC3w0mds8bckHqd9hWeXw417wJEgG3ChJx60bbSREqSNYlnAyOF1A9P9oTqDtxcDgGeRv00PE2fltUzVZIEscMCOeAauGTvYVkPMbGori0mgOLlGjfGeFxggV4gfEUifA01HKHC5iH/LaO7gZna4xt+3uh+a6O3ilFulw9w1uqhI2jfgAYj3ScHxBogbTPZPRZyuUD3IAHjtD/AFUOigSd7bT/AKVwCjKTjBHtKfIjGQeuK0unKbtL7KaJNZM7ickLllkunb7EUu6pLb6W8sGlQQW4Y+9AgVuHpxcz61BBq0thO9hdOjFQcT8XCJU5BvI9R1oTq+vq7sunW4OedxMMn+K8h8/QVsOgOsSlpwpGMCqEfM/A1Jd3EtxKWmYM3UKB9qji94/A0s0Sx1nTR2NtLG5vFE0c7ssagkgFUHTfODsKsafpVyofUJ4pIlxmGN1wzbYyR4c/HfyFCezd7YWepCW8EIiTJXljPhTbrXbLS3VGt72InOCA64xjoKjM6it0m63Crp7S+00gZfI4IOPpQubi7vhcDiVck9RRPU9Qhup17h0aMKSSrZyTz/FDrk5hlbqoH1NVAX3OWNfF94Vx5muHMUh//9k=,suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=true,is_personal=false,suggest_raw_text=marvel avengers doomsday,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=marvel avengers doomsday searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 506b5a76-2cc6-417d-8bfe-c604b7b0819a
-12-08 22:13:06.367  1057  1057 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=car seats,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=car seats searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: dfaa1637-80ed-4bfb-bdfc-7897009e7694
-12-08 22:13:06.367  1057  1057 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=apple iphone duo,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=apple iphone duo searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 10f62e32-8ecb-4780-a79e-51a286c04377
-12-08 22:13:06.368  1057  1057 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=dark energy,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=dark energy searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: ceb7d97e-7397-4101-8f5b-1415866683ea
-12-08 22:13:06.368  1057  1057 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=creed tour,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=creed tour searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: dba19a89-d99c-42e4-b3b7-771490de8e1a
-12-08 22:13:06.368  1057  1057 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=cyberattacks,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=cyberattacks searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: a7117876-7b1b-4374-a5c6-8be817a25d08
-12-08 22:13:06.368  1057  1057 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=gukesh sindarov world chess championship,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=gukesh sindarov world chess championship searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: fc02cc88-6a84-4db8-ab51-f3c08d64891f
-12-08 22:13:06.368  1057  1057 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=dunkin play doh,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=dunkin play doh searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 18e9ad29-6403-4018-a95e-ee76e75c6c94
-12-08 22:13:06.368  1057  1057 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=perijove covid variant,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=perijove covid variant searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 36764168-7fe9-4e3b-aa2e-167e0b9392a7
-12-08 22:13:06.368  1057  1057 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=hogwarts legacy 2,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=hogwarts legacy 2 searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 461c3287-5a96-4287-896a-b23e94c32b33
-12-08 22:13:06.369  1057  1057 D SearchTargetUtil: layoutType=extra_tall_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{bitmap_url=data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5OjcBCgoKDQwNGg8PGjclHyU3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3N//AABEIADAAMAMBIgACEQEDEQH/xAAaAAADAQEBAQAAAAAAAAAAAAADBAYFBwEA/8QAMBAAAQIEBAQEBQUAAAAAAAAAAQIDAAQFEQYSITETQVHRByJhcReBkqGxIzJFRmL/xAAYAQEBAAMAAAAAAAAAAAAAAAADAgABBP/EABsRAQEBAAMBAQAAAAAAAAAAAAECAAMRIRIx/9oADAMBAAIRAxEAPwC3+H2ET/ASf0nvEHXXsFytVepdCwdLVSaYVldXxOE0gjdObW5G20diG944/XuHhmaMspH6aXsqikaqBBIVBXTJ5unh4i33V1EwbhSo0xibcwvJyzjg87JOcoN9swOsPfD7CJ/r8l9J7wp4bVFM9KzqGuIplpaChxZvnCge34izAioWpF0csEWhplHh7hEbUCTHyPeDt4CwuFZm6LKpV1se8UMFbTdW5HtFdDiya1BCcxjMqtIp9ZYcan5VLuZJGdNgsex6eh0hqeVZKNesfNLTqQuwHOIr3LPZ7lcM0GnUGSLVOlgyXLF03JKiBvqdOeg6mFZzEC11MylLU2/kABKE57qvqNOmn3gWJ69N0lpLkhKiYJbUpaSDpZSEjYjcr+3uQbCHBnA/VHZZliffCeKloq0QQCk2PM31I5ptrljGVno82TclLR3txHHTKpMwWy8E+ctghN/S8MSnEzgrULEbA7x5lCgQdjBGEZFC0XiXYcyCt224ynT5wqgvJzJKSocj3hh4LVOJCLE8Jdgdt0xjpxXTG3lS8w4pDqFqQczLlrjQ7JMGucFNsIQ8ppWQ2ctdNtNYwfD+Tn2ZmZcmJZxhlIKTnOq1E306+8PsYtoKnFJNSZbKLZuKlbYF/VQA5RSJLTbQKSlLYFwb6WjRJT3ttsyz1+4yTaCt/uEZq6pKINuLmP8AkXga67LMkeVZN9tIT6DB8rv/2Q==,suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=true,is_personal=false,suggest_raw_text=shane winnings promise keepers,group_id=web358541,response_id=f399fcef-6d4c-48f7-9b72-f807913d11ee,support_query_builder=false,} searchAction=shane winnings promise keepers searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 6f07b445-5339-49fb-a97c-c37e9edfd501
-12-08 22:13:06.386  6666  6790 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-08 22:13:06.387  6666  7597 D CCodec  : allocate(c2.android.raw.decoder)
-12-08 22:13:06.389  6666  7597 I CCodec  : setting up 'default' as default (vendor) store
-12-08 22:13:06.390  6666  7597 I CCodec  : Created component [c2.android.raw.decoder]
-12-08 22:13:06.390  6666  7597 D CCodecConfig: read media type: audio/raw
-12-08 22:13:06.390  6666  7597 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-08 22:13:06.390  6666  7597 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-08 22:13:06.391  6666  7597 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-08 22:13:06.391  6666  7597 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-08 22:13:06.391  6666  7597 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-08 22:13:06.391  6666  7597 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-08 22:13:06.391  6666  7597 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-08 22:13:06.391  6666  7597 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.391  6666  7597 D CCodecConfig: c2 config diff is Dict {
-12-08 22:13:06.391  6666  7597 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-08 22:13:06.391  6666  7597 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
-12-08 22:13:06.391  6666  7597 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-08 22:13:06.391  6666  7597 D CCodecConfig:   string input.media-type.value = "audio/raw"
-12-08 22:13:06.391  6666  7597 D CCodecConfig:   string output.media-type.value = "audio/raw"
-12-08 22:13:06.391  6666  7597 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
-12-08 22:13:06.391  6666  7597 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
-12-08 22:13:06.391  6666  7597 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
-12-08 22:13:06.391  6666  7597 D CCodecConfig: }
-12-08 22:13:06.392  6666  7597 D MediaCodec: flushMediametrics
-12-08 22:13:06.392  6666  7597 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
-12-08 22:13:06.392  6666  7597 D CCodecConfig: no c2 equivalents for track-id
-12-08 22:13:06.392  6666  7597 D CCodecConfig: no c2 equivalents for durationUs
-12-08 22:13:06.392  6666  7597 D CCodecConfig: no c2 equivalents for bits-per-sample
-12-08 22:13:06.392  6666  7597 D CCodecConfig: no c2 equivalents for flags
-12-08 22:13:06.392  6666  7597 D CCodecConfig: config failed => CORRUPTED
-12-08 22:13:06.393  6666  7597 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
-12-08 22:13:06.393  6666  7597 W Codec2Client: query -- param skipped: index = 1107298332.
-12-08 22:13:06.393  6666  7597 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
-12-08 22:13:06.393  6666  7597 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
-12-08 22:13:06.393  6666  7597 D CCodec  : encoding statistics level = 0
-12-08 22:13:06.393  6666  7597 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-08 22:13:06.393  6666  7597 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-08 22:13:06.393  6666  7597 D CCodec  :   int32_t bitrate = 64000
-12-08 22:13:06.393  6666  7597 D CCodec  :   int32_t channel-count = 2
-12-08 22:13:06.393  6666  7597 D CCodec  :   int32_t max-input-size = 65536
-12-08 22:13:06.393  6666  7597 D CCodec  :   string mime = "audio/raw"
-12-08 22:13:06.393  6666  7597 D CCodec  :   int32_t pcm-encoding = 4
-12-08 22:13:06.393  6666  7597 D CCodec  :   int32_t sample-rate = 44100
-12-08 22:13:06.393  6666  7597 D CCodec  : }
-12-08 22:13:06.393  6666  7597 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-08 22:13:06.393  6666  7597 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-08 22:13:06.393  6666  7597 D CCodec  :   int32_t channel-count = 2
-12-08 22:13:06.393  6666  7597 D CCodec  :   string mime = "audio/raw"
-12-08 22:13:06.393  6666  7597 D CCodec  :   int32_t pcm-encoding = 4
-12-08 22:13:06.393  6666  7597 D CCodec  :   int32_t sample-rate = 44100
-12-08 22:13:06.393  6666  7597 D CCodec  :   int32_t android._config-pcm-encoding = 4
-12-08 22:13:06.393  6666  7597 D CCodec  : }
-12-08 22:13:06.393  6666  7597 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.393  6666  7597 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:13:06.393  6666  7597 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:13:06.394  6666  7597 D CCodecBufferChannel: [c2.android.raw.decoder#738] Created input block pool with allocatorID 16 => poolID 263 - OK (0)
-12-08 22:13:06.394  6666  7597 I CCodecBufferChannel: [c2.android.raw.decoder#738] Created output block pool with allocatorID 16 => poolID 272 - OK
-12-08 22:13:06.394  6666  7597 D CCodecBufferChannel: [c2.android.raw.decoder#738] Configured output block pool ids 272 => OK
-12-08 22:13:06.395   478  7598 D SimpleC2Component: Using output block pool with poolID 272 => got 272 - 0
-12-08 22:13:06.398  6666  6790 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
-12-08 22:13:06.399  6666  6790 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
-12-08 22:13:06.399  6666  7597 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.399  6666  7597 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:13:06.399  6666  7597 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:13:06.401  6666  7597 D CCodecBufferChannel: [c2.android.raw.decoder#738] MediaCodec discarded an unknown buffer
-12-08 22:13:06.401  6666  7597 D CCodecBufferChannel: [c2.android.raw.decoder#738] MediaCodec discarded an unknown buffer
-12-08 22:13:06.402  6666  7597 D CCodecBufferChannel: [c2.android.raw.decoder#738] MediaCodec discarded an unknown buffer
-12-08 22:13:06.402  6666  7597 D CCodecBufferChannel: [c2.android.raw.decoder#738] MediaCodec discarded an unknown buffer
-12-08 22:13:06.404  6666  7597 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-08 22:13:06.407   478  1309 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-08 22:13:06.407  6666  7595 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.407  6666  7595 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:13:06.408  6666  7595 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:13:06.408   478  1309 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f1b978 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
-12-08 22:13:06.409  6666  7597 D MediaCodec: flushMediametrics
-12-08 22:13:06.409  6666  7597 D MediaCodec: flushMediametrics
-12-08 22:13:06.409  6666  7597 W MediaCodec: no metrics handle found
-12-08 22:13:06.415  1486  1774 I SP      : Download stopped: next-word-predictor:tflite-nwp-be541314788c7304827a9710c3ac4edb, succeeded, size: 1950106
-12-08 22:13:06.417  6666  7595 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.417  6666  7595 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:13:06.417  6666  7595 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:13:06.419  1486  1774 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 3 pending: manifests:kc_tflite_model-20220919 @ {W:b:u:l, bg}, expressive_concepts_triggering:2022011819_en @ {m:b:u:l, bg}, transformer_expression:2023012316_en @ {m:b:u:l, bg}
-12-08 22:13:06.420  6666  7595 D CCodecBufferChannel: [c2.android.raw.decoder#244] MediaCodec discarded an unknown buffer
-12-08 22:13:06.420  6666  7595 D CCodecBufferChannel: [c2.android.raw.decoder#244] MediaCodec discarded an unknown buffer
-12-08 22:13:06.420  6666  7595 D CCodecBufferChannel: [c2.android.raw.decoder#244] MediaCodec discarded an unknown buffer
-12-08 22:13:06.420  6666  7595 D CCodecBufferChannel: [c2.android.raw.decoder#244] MediaCodec discarded an unknown buffer
-12-08 22:13:06.421   478  1309 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f25da8 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
-12-08 22:13:06.421  6666  7595 D MediaCodec: flushMediametrics
-12-08 22:13:06.421  6666  7595 D MediaCodec: flushMediametrics
-12-08 22:13:06.421  6666  7595 W MediaCodec: no metrics handle found
-12-08 22:13:06.421   478  1309 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-08 22:13:06.422  6666  7600 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-08 22:13:06.426  6666  6790 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-08 22:13:06.426  6666  7601 D CCodec  : allocate(c2.android.raw.decoder)
-12-08 22:13:06.429  6666  7601 I CCodec  : setting up 'default' as default (vendor) store
-12-08 22:13:06.429  6666  7601 I CCodec  : Created component [c2.android.raw.decoder]
-12-08 22:13:06.429  6666  7601 D CCodecConfig: read media type: audio/raw
-12-08 22:13:06.430  6666  7601 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-08 22:13:06.430  6666  7601 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-08 22:13:06.430  6666  7601 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-08 22:13:06.430  6666  7601 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-08 22:13:06.431  6666  7601 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-08 22:13:06.431  6666  7601 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-08 22:13:06.431  6666  7601 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-08 22:13:06.431  6666  7601 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.432  6666  7601 D CCodecConfig: c2 config diff is Dict {
-12-08 22:13:06.432  6666  7601 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-08 22:13:06.432  6666  7601 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
-12-08 22:13:06.432  6666  7601 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-08 22:13:06.432  6666  7601 D CCodecConfig:   string input.media-type.value = "audio/raw"
-12-08 22:13:06.432  6666  7601 D CCodecConfig:   string output.media-type.value = "audio/raw"
-12-08 22:13:06.432  6666  7601 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
-12-08 22:13:06.432  6666  7601 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
-12-08 22:13:06.432  6666  7601 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
-12-08 22:13:06.432  6666  7601 D CCodecConfig: }
-12-08 22:13:06.432  6666  7601 D MediaCodec: flushMediametrics
-12-08 22:13:06.432  6666  7601 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
-12-08 22:13:06.432  6666  7601 D CCodecConfig: no c2 equivalents for track-id
-12-08 22:13:06.432  6666  7601 D CCodecConfig: no c2 equivalents for durationUs
-12-08 22:13:06.432  6666  7601 D CCodecConfig: no c2 equivalents for bits-per-sample
-12-08 22:13:06.433  6666  7601 D CCodecConfig: no c2 equivalents for flags
-12-08 22:13:06.433  6666  7601 D CCodecConfig: config failed => CORRUPTED
-12-08 22:13:06.433  6666  7601 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
-12-08 22:13:06.433  6666  7601 W Codec2Client: query -- param skipped: index = 1107298332.
-12-08 22:13:06.433  6666  7601 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
-12-08 22:13:06.433  6666  7601 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
-12-08 22:13:06.433  6666  7601 D CCodec  : encoding statistics level = 0
-12-08 22:13:06.433  6666  7601 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-08 22:13:06.433  6666  7601 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-08 22:13:06.433  6666  7601 D CCodec  :   int32_t bitrate = 64000
-12-08 22:13:06.433  6666  7601 D CCodec  :   int32_t channel-count = 2
-12-08 22:13:06.433  6666  7601 D CCodec  :   int32_t max-input-size = 65536
-12-08 22:13:06.433  6666  7601 D CCodec  :   string mime = "audio/raw"
-12-08 22:13:06.433  6666  7601 D CCodec  :   int32_t pcm-encoding = 4
-12-08 22:13:06.433  6666  7601 D CCodec  :   int32_t sample-rate = 44100
-12-08 22:13:06.433  6666  7601 D CCodec  : }
-12-08 22:13:06.434  6666  7601 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-08 22:13:06.434  6666  7601 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-08 22:13:06.434  6666  7601 D CCodec  :   int32_t channel-count = 2
-12-08 22:13:06.434  6666  7601 D CCodec  :   string mime = "audio/raw"
-12-08 22:13:06.434  6666  7601 D CCodec  :   int32_t pcm-encoding = 4
-12-08 22:13:06.434  6666  7601 D CCodec  :   int32_t sample-rate = 44100
-12-08 22:13:06.434  6666  7601 D CCodec  :   int32_t android._config-pcm-encoding = 4
-12-08 22:13:06.434  6666  7601 D CCodec  : }
-12-08 22:13:06.434  6666  7601 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.434  6666  7601 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:13:06.434  6666  7601 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:13:06.435  6666  7601 D CCodecBufferChannel: [c2.android.raw.decoder#77] Created input block pool with allocatorID 16 => poolID 264 - OK (0)
-12-08 22:13:06.435  6666  7601 I CCodecBufferChannel: [c2.android.raw.decoder#77] Created output block pool with allocatorID 16 => poolID 273 - OK
-12-08 22:13:06.435  6666  7601 D CCodecBufferChannel: [c2.android.raw.decoder#77] Configured output block pool ids 273 => OK
-12-08 22:13:06.436   478  7602 D SimpleC2Component: Using output block pool with poolID 273 => got 273 - 0
-12-08 22:13:06.438  6666  6790 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
-12-08 22:13:06.439  6666  6790 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
-12-08 22:13:06.439  6666  7601 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.440  6666  7601 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:13:06.440  6666  7601 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:13:06.441  6666  7601 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.442  6666  7601 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:13:06.442  6666  7601 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:13:06.444  1486  1774 I SP      : <==== Finishing job {W:b:u:l, bg}, 779 ms. elapsed since start
-12-08 22:13:06.444  1486  1774 I SP      : Download stopped: manifests:kc_tflite_model-20220919, succeeded, size: 509
-12-08 22:13:06.453  1486  1774 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 2 pending: expressive_concepts_triggering:2022011819_en @ {m:b:u:l, bg}, transformer_expression:2023012316_en @ {m:b:u:l, bg}
-12-08 22:13:06.462  1486  1774 I SP      : Successfully got manifest for kc_tflite_model-manifest: manifests:kc_tflite_model-20220919
-12-08 22:13:06.464  1486  1774 I SP      : Syncing kc_tflite_model (20220919) with slices: [{tflite-kc-en_us_secagg-20220805_235142, m:*:*:*, fg}], metadata: false
-12-08 22:13:06.474  1486  1774 I SP      : Scheduling job with delay of 0s for {m:b:u:l, fg}, 1 candidates
-12-08 22:13:06.477  1486  1486 I SuperpacksForegroundTaskService: SuperpacksForegroundTaskService.onStartCommand():41 SuperpacksForegroundTaskService.onStartCommand(): 1
-12-08 22:13:06.479  6666  7601 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.480  6666  7601 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:13:06.480  6666  7601 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:13:06.480  1486  1486 I SP      : ====> Starting job {m:b:u:l, fg}
-12-08 22:13:06.491  1486  1774 I SP      : Scheduling: download registered, 0 started, 0 paused, 1 scheduled, 3 pending: expressive_concepts_triggering:2022011819_en @ {m:b:u:l, bg}, transformer_expression:2023012316_en @ {m:b:u:l, bg}, kc_tflite_model:tflite-kc-en_us_secagg-20220805_235142 * {m:b:u:l, fg}
-12-08 22:13:06.499  1486  1774 I SP      : Scheduling: job start ({m:b:u:l, fg}), 1 started, 0 paused, 0 scheduled, 3 pending: expressive_concepts_triggering:2022011819_en @ {m:b:u:l, bg}, transformer_expression:2023012316_en @ {m:b:u:l, bg}, kc_tflite_model:tflite-kc-en_us_secagg-20220805_235142 @ * {m:b:u:l, fg}
-12-08 22:13:06.503  6666  7601 D CCodecBufferChannel: [c2.android.raw.decoder#77] MediaCodec discarded an unknown buffer
-12-08 22:13:06.503  6666  7601 D CCodecBufferChannel: [c2.android.raw.decoder#77] MediaCodec discarded an unknown buffer
-12-08 22:13:06.503  6666  7601 D CCodecBufferChannel: [c2.android.raw.decoder#77] MediaCodec discarded an unknown buffer
-12-08 22:13:06.503  6666  7601 D CCodecBufferChannel: [c2.android.raw.decoder#77] MediaCodec discarded an unknown buffer
-12-08 22:13:06.506   478   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f22188 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
-12-08 22:13:06.507  6666  7601 D MediaCodec: flushMediametrics
-12-08 22:13:06.507  6666  7601 D MediaCodec: flushMediametrics
-12-08 22:13:06.507  6666  7601 W MediaCodec: no metrics handle found
-12-08 22:13:06.508   478   496 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-08 22:13:06.508  6666  7603 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-08 22:13:06.511  1486  1774 I SP      : Requesting download of URL https://www.gstatic.com/android/keyboard/kc_triggering_model/tflite-kc-en_us_secagg-20220805_235142.zip to tflite-kc-en_us_secagg-20220805_235142.zip.fetched (constraints: m:b:u:l)
-12-08 22:13:06.531  1486  1774 I SP      : Sync for next-word-predictor succeeded in 1327 ms: {added: [tflite-nwp-be541314788c7304827a9710c3ac4edb], metadata: false
-12-08 22:13:06.533  6666  6790 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-08 22:13:06.534  6666  7604 D CCodec  : allocate(c2.android.raw.decoder)
-12-08 22:13:06.534  6666  7604 I CCodec  : setting up 'default' as default (vendor) store
-12-08 22:13:06.535  6666  7604 I CCodec  : Created component [c2.android.raw.decoder]
-12-08 22:13:06.536  6666  7604 D CCodecConfig: read media type: audio/raw
-12-08 22:13:06.536  6666  7604 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-08 22:13:06.536  6666  7604 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-08 22:13:06.537  6666  7604 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-08 22:13:06.537  6666  7604 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-08 22:13:06.537  1486  1774 I SP      : Download stopped: expressive_concepts_triggering:2022011819_en, succeeded, size: 1097741
-12-08 22:13:06.538  6666  7604 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-08 22:13:06.538  6666  7604 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-08 22:13:06.538  6666  7604 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-08 22:13:06.538  6666  7604 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.539  6666  7604 D CCodecConfig: c2 config diff is Dict {
-12-08 22:13:06.539  6666  7604 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-08 22:13:06.539  6666  7604 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
-12-08 22:13:06.539  6666  7604 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-08 22:13:06.539  6666  7604 D CCodecConfig:   string input.media-type.value = "audio/raw"
-12-08 22:13:06.539  6666  7604 D CCodecConfig:   string output.media-type.value = "audio/raw"
-12-08 22:13:06.539  6666  7604 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
-12-08 22:13:06.539  6666  7604 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
-12-08 22:13:06.539  6666  7604 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
-12-08 22:13:06.539  6666  7604 D CCodecConfig: }
-12-08 22:13:06.540  6666  7604 D MediaCodec: flushMediametrics
-12-08 22:13:06.540  6666  7604 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
-12-08 22:13:06.540  6666  7604 D CCodecConfig: no c2 equivalents for track-id
-12-08 22:13:06.540  6666  7604 D CCodecConfig: no c2 equivalents for durationUs
-12-08 22:13:06.540  6666  7604 D CCodecConfig: no c2 equivalents for bits-per-sample
-12-08 22:13:06.541  6666  7604 D CCodecConfig: no c2 equivalents for flags
-12-08 22:13:06.541  6666  7604 D CCodecConfig: config failed => CORRUPTED
-12-08 22:13:06.541  6666  7604 D CCodecConfig: c2 config diff is   c2::u32 raw.channel-count.value = 1
-12-08 22:13:06.541  6666  7604 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 2
-12-08 22:13:06.542  6666  7604 W Codec2Client: query -- param skipped: index = 1107298332.
-12-08 22:13:06.542  6666  7604 D CCodec  : client requested max input size 9216, which is smaller than what component recommended (65536); overriding with component recommendation.
-12-08 22:13:06.542  6666  7604 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
-12-08 22:13:06.542  6666  7604 D CCodec  : encoding statistics level = 0
-12-08 22:13:06.542  6666  7604 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-08 22:13:06.542  6666  7604 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-08 22:13:06.542  6666  7604 D CCodec  :   int32_t bitrate = 64000
-12-08 22:13:06.542  6666  7604 D CCodec  :   int32_t channel-count = 1
-12-08 22:13:06.542  6666  7604 D CCodec  :   int32_t max-input-size = 65536
-12-08 22:13:06.542  6666  7604 D CCodec  :   string mime = "audio/raw"
-12-08 22:13:06.542  6666  7604 D CCodec  :   int32_t pcm-encoding = 4
-12-08 22:13:06.542  6666  7604 D CCodec  :   int32_t sample-rate = 44100
-12-08 22:13:06.542  6666  7604 D CCodec  : }
-12-08 22:13:06.542  6666  7604 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-08 22:13:06.542  6666  7604 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-08 22:13:06.542  6666  7604 D CCodec  :   int32_t channel-count = 1
-12-08 22:13:06.542  6666  7604 D CCodec  :   string mime = "audio/raw"
-12-08 22:13:06.542  6666  7604 D CCodec  :   int32_t pcm-encoding = 4
-12-08 22:13:06.542  6666  7604 D CCodec  :   int32_t sample-rate = 44100
-12-08 22:13:06.542  6666  7604 D CCodec  :   int32_t android._config-pcm-encoding = 4
-12-08 22:13:06.542  6666  7604 D CCodec  : }
-12-08 22:13:06.543  6666  7604 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.543  6666  7604 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:13:06.543  6666  7604 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:13:06.543  1486  1774 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 2 pending: transformer_expression:2023012316_en @ {m:b:u:l, bg}, kc_tflite_model:tflite-kc-en_us_secagg-20220805_235142 @ {m:b:u:l, fg}
-12-08 22:13:06.543  1486  1774 I SP      : GC for 'next-word-predictor' (10) with ttl of 0 ms took 0 ms (0/0/0)
-12-08 22:13:06.544  6666  7604 D CCodecBufferChannel: [c2.android.raw.decoder#484] Created input block pool with allocatorID 16 => poolID 265 - OK (0)
-12-08 22:13:06.544  6666  7604 I CCodecBufferChannel: [c2.android.raw.decoder#484] Created output block pool with allocatorID 16 => poolID 274 - OK
-12-08 22:13:06.544  6666  7604 D CCodecBufferChannel: [c2.android.raw.decoder#484] Configured output block pool ids 274 => OK
-12-08 22:13:06.545   478  7605 D SimpleC2Component: Using output block pool with poolID 274 => got 274 - 0
-12-08 22:13:06.546  6666  6790 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
-12-08 22:13:06.547  6666  6790 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 1 ch, 16-bit output
-12-08 22:13:06.547  6666  7604 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.547  6666  7604 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:13:06.547  6666  7604 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:13:06.548  6666  7604 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.549  6666  7604 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:13:06.549  6666  7604 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:13:06.568  6666  7604 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-08 22:13:06.569  6666  7604 W Codec2Client: query -- param skipped: index = 1342179345.
-12-08 22:13:06.569  6666  7604 W Codec2Client: query -- param skipped: index = 2415921170.
-12-08 22:13:06.601  6666  7604 D CCodecBufferChannel: [c2.android.raw.decoder#484] MediaCodec discarded an unknown buffer
-12-08 22:13:06.602  6666  7604 D CCodecBufferChannel: [c2.android.raw.decoder#484] MediaCodec discarded an unknown buffer
-12-08 22:13:06.602  6666  7604 D CCodecBufferChannel: [c2.android.raw.decoder#484] MediaCodec discarded an unknown buffer
-12-08 22:13:06.602  6666  7604 D CCodecBufferChannel: [c2.android.raw.decoder#484] MediaCodec discarded an unknown buffer
-12-08 22:13:06.607   478  1309 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7db869f22188 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
-12-08 22:13:06.608  6666  7604 D MediaCodec: flushMediametrics
-12-08 22:13:06.608  6666  7604 D MediaCodec: flushMediametrics
-12-08 22:13:06.609  6666  7604 W MediaCodec: no metrics handle found
-12-08 22:13:06.609   478  1309 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-08 22:13:06.609  6666  7606 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-08 22:13:06.613  1486  1774 I SP      : Sync for expressive_concepts_triggering succeeded in 886 ms: {added: [2022011819_en], metadata: false
-12-08 22:13:06.614  6666  6691 I TestRunner: finished: modifiedFileInvalidatesLoopInsteadOfApplyingOldTimestamps(com.seemless.app.PersistenceTest)
+12-08 22:33:15.854  6869  6893 I TestRunner: started: modifiedFileInvalidatesLoopInsteadOfApplyingOldTimestamps(com.seemless.app.PersistenceTest)
+12-08 22:33:15.860  1666  2302 W SQLiteLog: (28) double-quoted string literal: "MAIN_FEED"
+12-08 22:33:15.860  1666  2302 W SQLiteLog: (28) double-quoted string literal: "Session::Current"
+12-08 22:33:15.860  1666  2302 W SQLiteLog: (28) double-quoted string literal: "MAIN_FEED"
+12-08 22:33:15.861  1666  2302 W SQLiteLog: (28) double-quoted string literal: "Session::Current"
+12-08 22:33:15.866  1666  2302 W A       : Didn't find the session (MAIN_FEED, true)
+12-08 22:33:15.873  1666  2302 W A       : Didn't find the session (MAIN_FEED, false)
+12-08 22:33:15.880  1666  2327 W A       : RenderableStreamDataSource#loadData - failed precheck
+12-08 22:33:15.880  1666  2327 W A       : DiscoverPrecheckException(precheckFailureReason=com.google.android.apps.search.googleapp.discover.w.a.c@57e1996)
+12-08 22:33:15.880  1666  2327 W A       : 	at com.google.android.apps.search.googleapp.discover.w.bb.d(PG:16)
+12-08 22:33:15.880  1666  2327 W A       : 	at com.google.android.apps.search.googleapp.discover.w.ap.invokeSuspend(PG:5)
+12-08 22:33:15.880  1666  2327 W A       : 	at com.google.android.apps.search.googleapp.discover.w.ap.invoke(PG:1)
+12-08 22:33:15.880  1666  2327 W A       : 	at kotlinx.coroutines.f.b.a(PG:1)
+12-08 22:33:15.880  1666  2327 W A       : 	at kotlinx.coroutines.m.a(PG:11)
+12-08 22:33:15.880  1666  2327 W A       : 	at com.google.android.apps.search.googleapp.discover.v.bb.f(PG:2)
+12-08 22:33:15.880  1666  2327 W A       : 	at com.google.android.apps.search.googleapp.discover.v.bb.d(PG:15)
+12-08 22:33:15.880  1666  2327 W A       : 	at com.google.android.apps.search.googleapp.discover.v.an.invokeSuspend(PG:1)
+12-08 22:33:15.880  1666  2327 W A       : 	at i.c.b.a.a.resumeWith(PG:4)
+12-08 22:33:15.880  1666  2327 W A       : 	at kotlinx.coroutines.bk.run(PG:14)
+12-08 22:33:15.880  1666  2327 W A       : 	at com.google.apps.tiktok.coroutines.f.run(PG:1)
+12-08 22:33:15.880  1666  2327 W A       : 	at com.google.android.libraries.i.ae.run(PG:1)
+12-08 22:33:15.880  1666  2327 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-08 22:33:15.880  1666  2327 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-08 22:33:15.880  1666  2327 W A       : 	at com.google.android.libraries.i.k.run(PG:2)
+12-08 22:33:15.880  1666  2327 W A       : 	at com.google.android.libraries.i.p.run(PG:4)
+12-08 22:33:15.880  1666  2327 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-08 22:33:15.887  1666  2331 I A       : group apa_head_suggest present without account in *
+12-08 22:33:15.888  1666  2331 I A       : incrementApaDataDownloadStoreStatus(latency = PT0.047S, appVersion = 13.17.16.23, status = OK, locale = *, fileGroupnames = apa_head_suggest, accountScoped = false, localGroupsAvailable = false, timeSinceSearchBoot = Optional[PT6M16.777S] (FIVE_TO_TEN_MINUTES), timeSinceDataDownloadInit = PT5M52.497S (FIVE_TO_TEN_MINUTES))
+12-08 22:33:15.889  1666  1666 I A       : StreamFragmentPeer#onPending
+12-08 22:33:15.889  1475  1740 I SP      : Successfully got manifest for kc_tflite_model-manifest: manifests:kc_tflite_model-20220919
+12-08 22:33:15.890  1666  1666 I A       : #fetchAndStoreData() on surface MinusOne.
+12-08 22:33:15.891  1666  2327 W A       : Fetch failed. Renderable stream failure reason: USER_SIGNED_OUT
+12-08 22:33:15.891  1666  2327 W A       : DiscoverPrecheckException(precheckFailureReason=com.google.android.apps.search.googleapp.discover.w.a.c@57e1996)
+12-08 22:33:15.891  1666  2327 W A       : 	at com.google.android.apps.search.googleapp.discover.w.bb.d(PG:16)
+12-08 22:33:15.891  1666  2327 W A       : 	at com.google.android.apps.search.googleapp.discover.w.ax.invokeSuspend(PG:5)
+12-08 22:33:15.891  1666  2327 W A       : 	at com.google.android.apps.search.googleapp.discover.w.ax.invoke(PG:1)
+12-08 22:33:15.891  1666  2327 W A       : 	at kotlinx.coroutines.f.b.a(PG:1)
+12-08 22:33:15.891  1666  2327 W A       : 	at kotlinx.coroutines.m.a(PG:11)
+12-08 22:33:15.891  1666  2327 W A       : 	at com.google.android.apps.search.googleapp.discover.w.bb.c(PG:2)
+12-08 22:33:15.891  1666  2327 W A       : 	at com.google.android.apps.search.googleapp.discover.v.am.invokeSuspend(PG:5)
+12-08 22:33:15.891  1666  2327 W A       : 	at com.google.android.apps.search.googleapp.discover.v.am.invoke(PG:1)
+12-08 22:33:15.891  1666  2327 W A       : 	at kotlinx.coroutines.f.b.a(PG:1)
+12-08 22:33:15.891  1666  2327 W A       : 	at kotlinx.coroutines.m.a(PG:11)
+12-08 22:33:15.891  1666  2327 W A       : 	at com.google.android.apps.search.googleapp.discover.v.al.invokeSuspend(PG:4)
+12-08 22:33:15.891  1666  2327 W A       : 	at i.c.b.a.a.resumeWith(PG:4)
+12-08 22:33:15.891  1666  2327 W A       : 	at kotlinx.coroutines.bk.run(PG:14)
+12-08 22:33:15.891  1666  2327 W A       : 	at com.google.apps.tiktok.coroutines.f.run(PG:1)
+12-08 22:33:15.891  1666  2327 W A       : 	at com.google.android.libraries.i.ae.run(PG:1)
+12-08 22:33:15.891  1666  2327 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-08 22:33:15.891  1666  2327 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-08 22:33:15.891  1666  2327 W A       : 	at com.google.android.libraries.i.k.run(PG:2)
+12-08 22:33:15.891  1666  2327 W A       : 	at com.google.android.libraries.i.p.run(PG:4)
+12-08 22:33:15.891  1666  2327 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-08 22:33:15.893  5093  5093 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.auth.account.data.service.START pkg=com.google.android.gms }
+12-08 22:33:15.893  5093  5093 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.auth.account.data.service.START pkg=com.google.android.gms }
+12-08 22:33:15.896  1475  1740 I SP      : Download stopped: expressive_concepts_triggering:2022011819_en, succeeded, size: 1097741
+12-08 22:33:15.901  6869  7395 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 22:33:15.902  6869  7460 D CCodec  : allocate(c2.android.raw.decoder)
+12-08 22:33:15.903  6869  7460 I CCodec  : setting up 'default' as default (vendor) store
+12-08 22:33:15.909  1666  1666 W A       : Failed RenderableStream callback; SubscriptionCallbacks#onError(Throwable) called.
+12-08 22:33:15.909  1666  1666 W A       : com.google.android.apps.search.googleapp.discover.v.i: DiscoverPrecheckException(precheckFailureReason=com.google.android.apps.search.googleapp.discover.w.a.c@57e1996)
+12-08 22:33:15.909  1666  1666 W A       : 	at com.google.android.apps.search.googleapp.discover.v.ak.a(PG:1)
+12-08 22:33:15.909  1666  1666 W A       : 	at com.google.android.apps.search.googleapp.discover.v.am.invokeSuspend(PG:17)
+12-08 22:33:15.909  1666  1666 W A       : 	at i.c.b.a.a.resumeWith(PG:4)
+12-08 22:33:15.909  1666  1666 W A       : 	at kotlinx.coroutines.bk.run(PG:14)
+12-08 22:33:15.909  1666  1666 W A       : 	at com.google.apps.tiktok.coroutines.f.run(PG:1)
+12-08 22:33:15.909  1666  1666 W A       : 	at com.google.android.libraries.i.ae.run(PG:1)
+12-08 22:33:15.909  1666  1666 W A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-08 22:33:15.909  1666  1666 W A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-08 22:33:15.909  1666  1666 W A       : 	at com.google.android.libraries.i.k.run(PG:2)
+12-08 22:33:15.909  1666  1666 W A       : 	at com.google.android.libraries.i.p.run(PG:4)
+12-08 22:33:15.909  1666  1666 W A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-08 22:33:15.909  1666  1666 W A       : Caused by: DiscoverPrecheckException(precheckFailureReason=com.google.android.apps.search.googleapp.discover.w.a.c@57e1996)
+12-08 22:33:15.909  1666  1666 W A       : 	at com.google.android.apps.search.googleapp.discover.w.bb.d(PG:16)
+12-08 22:33:15.909  1666  1666 W A       : 	at com.google.android.apps.search.googleapp.discover.w.ax.invokeSuspend(PG:5)
+12-08 22:33:15.909  1666  1666 W A       : 	at com.google.android.apps.search.googleapp.discover.w.ax.invoke(PG:1)
+12-08 22:33:15.909  1666  1666 W A       : 	at kotlinx.coroutines.f.b.a(PG:1)
+12-08 22:33:15.909  1666  1666 W A       : 	at kotlinx.coroutines.m.a(PG:11)
+12-08 22:33:15.909  1666  1666 W A       : 	at com.google.android.apps.search.googleapp.discover.w.bb.c(PG:2)
+12-08 22:33:15.909  1666  1666 W A       : 	at com.google.android.apps.search.googleapp.discover.v.am.invokeSuspend(PG:5)
+12-08 22:33:15.909  1666  1666 W A       : 	at com.google.android.apps.search.googleapp.discover.v.am.invoke(PG:1)
+12-08 22:33:15.909  1666  1666 W A       : 	at kotlinx.coroutines.f.b.a(PG:1)
+12-08 22:33:15.909  1666  1666 W A       : 	at kotlinx.coroutines.m.a(PG:11)
+12-08 22:33:15.909  1666  1666 W A       : 	at com.google.android.apps.search.googleapp.discover.v.al.invokeSuspend(PG:4)
+12-08 22:33:15.909  1666  1666 W A       : 	... 9 more
+12-08 22:33:15.912  6869  7460 I CCodec  : Created component [c2.android.raw.decoder]
+12-08 22:33:15.912  6869  7460 D CCodecConfig: read media type: audio/raw
+12-08 22:33:15.913  6869  7460 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-08 22:33:15.913  6869  7460 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-08 22:33:15.913  6869  7460 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-08 22:33:15.913  6869  7460 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-08 22:33:15.913  6869  7460 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-08 22:33:15.914  6869  7460 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-08 22:33:15.914  6869  7460 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-08 22:33:15.914  6869  7460 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:15.914  6869  7460 D CCodecConfig: c2 config diff is Dict {
+12-08 22:33:15.914  6869  7460 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-08 22:33:15.914  6869  7460 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-08 22:33:15.914  6869  7460 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-08 22:33:15.914  6869  7460 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-08 22:33:15.914  6869  7460 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-08 22:33:15.914  6869  7460 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-08 22:33:15.914  6869  7460 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-08 22:33:15.914  6869  7460 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-08 22:33:15.914  6869  7460 D CCodecConfig: }
+12-08 22:33:15.916  6869  7460 D MediaCodec: flushMediametrics
+12-08 22:33:15.916  6869  7460 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-08 22:33:15.919  6869  7460 D CCodecConfig: no c2 equivalents for track-id
+12-08 22:33:15.919  6869  7460 D CCodecConfig: no c2 equivalents for durationUs
+12-08 22:33:15.919  6869  7460 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-08 22:33:15.920  6869  7460 D CCodecConfig: no c2 equivalents for flags
+12-08 22:33:15.920  6869  7460 D CCodecConfig: config failed => CORRUPTED
+12-08 22:33:15.920  6869  7460 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
+12-08 22:33:15.921  6869  7460 W Codec2Client: query -- param skipped: index = 1107298332.
+12-08 22:33:15.921  6869  7460 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-08 22:33:15.921  6869  7460 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-08 22:33:15.921  6869  7460 D CCodec  : encoding statistics level = 0
+12-08 22:33:15.921  6869  7460 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-08 22:33:15.921  6869  7460 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 22:33:15.921  6869  7460 D CCodec  :   int32_t bitrate = 64000
+12-08 22:33:15.921  6869  7460 D CCodec  :   int32_t channel-count = 2
+12-08 22:33:15.921  6869  7460 D CCodec  :   int32_t max-input-size = 65536
+12-08 22:33:15.921  6869  7460 D CCodec  :   string mime = "audio/raw"
+12-08 22:33:15.921  6869  7460 D CCodec  :   int32_t pcm-encoding = 4
+12-08 22:33:15.921  6869  7460 D CCodec  :   int32_t sample-rate = 44100
+12-08 22:33:15.921  6869  7460 D CCodec  : }
+12-08 22:33:15.921  6869  7460 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-08 22:33:15.921  6869  7460 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 22:33:15.921  6869  7460 D CCodec  :   int32_t channel-count = 2
+12-08 22:33:15.921  6869  7460 D CCodec  :   string mime = "audio/raw"
+12-08 22:33:15.921  6869  7460 D CCodec  :   int32_t pcm-encoding = 4
+12-08 22:33:15.921  6869  7460 D CCodec  :   int32_t sample-rate = 44100
+12-08 22:33:15.921  6869  7460 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-08 22:33:15.921  6869  7460 D CCodec  : }
+12-08 22:33:15.921  6869  7460 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:15.929  1666  1666 W FontsContract: Platform version of downloadable fonts is deprecated. Please use androidx version instead.
+12-08 22:33:15.930  6869  7460 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:33:15.930  6869  7460 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:33:15.931   482  7281 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4de08 cached: 0/0M, 0/0% in use; allocs: 362, 91% recycled; transfers: 362, 90% unfetched
+12-08 22:33:15.931   482  7272 D BufferPoolAccessor2.0: bufferpool2 0x79dbe9f47158 : 0(0 size) total buffers - 0(0 size) used buffers - 2575/2584 (recycle/alloc) - 11/2584 (fetch/transfer)
+12-08 22:33:15.931   482  7272 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f47158 cached: 0/0M, 0/0% in use; allocs: 2584, 100% recycled; transfers: 2584, 100% unfetched
+12-08 22:33:15.931   482   884 D BufferPoolAccessor2.0: bufferpool2 0x79dbe9f4f088 : 0(0 size) total buffers - 0(0 size) used buffers - 2582/2584 (recycle/alloc) - 2/2584 (fetch/transfer)
+12-08 22:33:15.931   482   884 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4f088 cached: 0/0M, 0/0% in use; allocs: 2584, 100% recycled; transfers: 2584, 100% unfetched
+12-08 22:33:15.932   482  7272 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4d718 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.932   482  7281 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f41978 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.932  1475  1740 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 1 pending: transformer_expression:2023012316_en @ {m:b:u:l, bg}
+12-08 22:33:15.934  5093  5133 I FontLog : Received query Google Sans:500, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-08 22:33:15.934  5093  5133 I FontLog : Query [Google Sans:500] resolved to {Google Sans, wdth 100.0, wght 500, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-08 22:33:15.935   482   493 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4cb88 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.935   482   493 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f48188 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.935   482   493 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4b908 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
+12-08 22:33:15.935   482  7282 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4f528 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.936   482  7282 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f43538 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.938   482   906 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f43788 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.938   482   482 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f414d8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.939   482   906 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4e4f8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.943   482   882 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f49408 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.943   482  7054 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4b218 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.943   482   882 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4d278 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.944   482   482 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f48878 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.944   482   482 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4ab28 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.944   482   482 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f47848 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.944   482   482 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4b6b8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.944   482  7014 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4c498 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.945   482   493 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4d968 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.945   482  7014 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4fc18 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.945   482  7281 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4f9c8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.945   482  7272 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f432e8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.946   482  7054 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f475f8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.946   482   906 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4ad78 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.946   482  7272 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4cdd8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.946   482   884 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f45c88 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.946   482  7014 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4a8d8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.946   482   882 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4afc8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.947   482   884 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f44568 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.947   482   884 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f45348 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.947   482   482 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f45a38 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.947   482  7282 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f422b8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.947   482  7281 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f42068 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.947   482  7282 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f41728 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.951   482   906 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f49658 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.952   482  7054 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4f778 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.952   482   482 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4bda8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.952   482   482 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f49d48 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.952   482   884 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4fe68 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.952   482  7054 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4a688 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.952   482  7054 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4c248 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.952   482   493 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f41e18 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.953   482   882 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4e998 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.953   482  7281 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4c938 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.953  6869  7460 D CCodecBufferChannel: [c2.android.raw.decoder#44] Created input block pool with allocatorID 16 => poolID 221 - OK (0)
+12-08 22:33:15.953   482  7272 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4c6e8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.954   482  7281 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4f2d8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.954   482   882 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4bff8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.954   482  7272 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f48ac8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-08 22:33:15.955  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49654adf8 cached: 0/0M, 0/0% in use; allocs: 370, 91% recycled; transfers: 366, 65% unfetched
+12-08 22:33:15.955  6869  6908 D BufferPoolAccessor2.0: bufferpool2 0x71d49655f8a8 : 0(0 size) total buffers - 0(0 size) used buffers - 2578/2588 (recycle/alloc) - 28/2586 (fetch/transfer)
+12-08 22:33:15.955  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49655f8a8 cached: 0/0M, 0/0% in use; allocs: 2588, 100% recycled; transfers: 2586, 99% unfetched
+12-08 22:33:15.955  6869  6908 D BufferPoolAccessor2.0: bufferpool2 0x71d49655fd48 : 0(0 size) total buffers - 0(0 size) used buffers - 2585/2590 (recycle/alloc) - 5/2586 (fetch/transfer)
+12-08 22:33:15.957  5093  5133 I FontLog : Font PFD returned from cache for {Google Sans, wdth 100.0, wght 500, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-08 22:33:15.957  5093  5133 I FontLog : Fetch {Google Sans, wdth 100.0, wght 500, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-08 22:33:15.958  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49655fd48 cached: 0/0M, 0/0% in use; allocs: 2590, 100% recycled; transfers: 2586, 100% unfetched
+12-08 22:33:15.959  6869  6908 D BufferPoolAccessor2.0: bufferpool2 0x71d496576608 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-08 22:33:15.959  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496576608 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.959  6869  6908 D BufferPoolAccessor2.0: bufferpool2 0x71d49656cd68 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-08 22:33:15.959  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49656cd68 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.959  6869  6908 D BufferPoolAccessor2.0: bufferpool2 0x71d496579448 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-08 22:33:15.959  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496579448 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.959  6869  6908 D BufferPoolAccessor2.0: bufferpool2 0x71d496563028 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-08 22:33:15.959  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496563028 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.959  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49656ad08 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.960  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496574c98 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.960  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49656a178 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.960  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496568ca8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.960  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d4965791f8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.960  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d4965669f8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.961  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496566c48 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.964  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49656bf88 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.964  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49656f708 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.964  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496562b88 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.965  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496576858 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.965  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d4965660b8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.965  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496568368 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.965  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496562dd8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.965  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496575a78 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.967  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496571e58 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.967  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49656d208 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.968  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49654b738 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.968  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496569cd8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.971  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496577638 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.971  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496570048 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.971  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d4965616b8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.972  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49655f1b8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.972  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49656e6d8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.972  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496565778 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.972  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496563968 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.975  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496578b08 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.975  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d4965488f8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.976  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49656dd98 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.976  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496561b58 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.976  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496570298 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.979  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49656f268 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.980  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d4965719b8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.980  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496551cf8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.980  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496572798 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.980  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496572548 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.980  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496568118 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.980  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49656af58 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.981  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49656eb78 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.981  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d4965375c8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.983  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49655faf8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.983  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d4965773e8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.984  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d496547428 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.984  6869  6908 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x71d49654fee8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-08 22:33:15.985  5093  5133 I FontLog : Pulling font file for id = 8, cache size = 8 [CONTEXT service_id=132 ]
+12-08 22:33:15.986  6869  7460 I CCodecBufferChannel: [c2.android.raw.decoder#44] Created output block pool with allocatorID 16 => poolID 231 - OK
+12-08 22:33:15.986  1475  1740 I SP      : Syncing kc_tflite_model (20220919) with slices: [{tflite-kc-en_us_secagg-20220805_235142, m:*:*:*, fg}], metadata: false
+12-08 22:33:15.987  6869  7460 D CCodecBufferChannel: [c2.android.raw.decoder#44] Configured output block pool ids 231 => OK
+12-08 22:33:15.989   482  7461 D SimpleC2Component: Using output block pool with poolID 231 => got 231 - 0
+12-08 22:33:15.996  6869  7395 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-08 22:33:15.996  6869  7395 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
+12-08 22:33:15.997  6869  7460 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:15.997  6869  7460 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:33:15.997  6869  7460 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:33:16.001  1666  1666 W View    : requestLayout() improperly called by android.widget.FrameLayout{f1dc62a V.E...... ......ID 0,0-320,200 #7f0b0fee app:id/googleapp_discover_header_container} during layout: running second layout pass
+12-08 22:33:16.007  6869  7395 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 22:33:16.007  6869  7464 D CCodec  : allocate(c2.android.raw.decoder)
+12-08 22:33:16.010  6869  7464 I CCodec  : setting up 'default' as default (vendor) store
+12-08 22:33:16.012  1666  1666 I A       : Successfully updated last shown time for signed out error.
+12-08 22:33:16.015  6869  7464 I CCodec  : Created component [c2.android.raw.decoder]
+12-08 22:33:16.016  6869  7464 D CCodecConfig: read media type: audio/raw
+12-08 22:33:16.021  5093  5093 W SystemServiceRegistry: No service published for: persistent_data_block
+12-08 22:33:16.027  6869  7464 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-08 22:33:16.032  6869  7464 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-08 22:33:16.035  6869  7464 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-08 22:33:16.036  6869  7464 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-08 22:33:16.037  6869  7464 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-08 22:33:16.038  6869  7464 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-08 22:33:16.038  6869  7464 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-08 22:33:16.044  6869  7464 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.046  6869  7464 D CCodecConfig: c2 config diff is Dict {
+12-08 22:33:16.046  6869  7464 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-08 22:33:16.046  6869  7464 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-08 22:33:16.046  6869  7464 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-08 22:33:16.046  6869  7464 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-08 22:33:16.046  6869  7464 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-08 22:33:16.046  6869  7464 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-08 22:33:16.046  6869  7464 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-08 22:33:16.046  6869  7464 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-08 22:33:16.046  6869  7464 D CCodecConfig: }
+12-08 22:33:16.053  6869  7464 D MediaCodec: flushMediametrics
+12-08 22:33:16.053  1666  2331 I A       : GMSCore Auth returned 0 accounts.
+12-08 22:33:16.053  1666  2331 I A       : GoogleOwnersProvider returned 0 accounts.
+12-08 22:33:16.053  6869  7464 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-08 22:33:16.053  6869  7464 D CCodecConfig: no c2 equivalents for track-id
+12-08 22:33:16.053  6869  7464 D CCodecConfig: no c2 equivalents for durationUs
+12-08 22:33:16.053  6869  7464 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-08 22:33:16.053  6869  7464 D CCodecConfig: no c2 equivalents for flags
+12-08 22:33:16.054  6869  7464 D CCodecConfig: config failed => CORRUPTED
+12-08 22:33:16.056  6869  7464 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
+12-08 22:33:16.056  6869  7464 W Codec2Client: query -- param skipped: index = 1107298332.
+12-08 22:33:16.056  6869  7464 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-08 22:33:16.056  6869  7464 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-08 22:33:16.056  6869  7464 D CCodec  : encoding statistics level = 0
+12-08 22:33:16.056  6869  7464 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-08 22:33:16.056  6869  7464 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 22:33:16.056  6869  7464 D CCodec  :   int32_t bitrate = 64000
+12-08 22:33:16.056  6869  7464 D CCodec  :   int32_t channel-count = 2
+12-08 22:33:16.056  6869  7464 D CCodec  :   int32_t max-input-size = 65536
+12-08 22:33:16.056  6869  7464 D CCodec  :   string mime = "audio/raw"
+12-08 22:33:16.056  6869  7464 D CCodec  :   int32_t pcm-encoding = 4
+12-08 22:33:16.056  6869  7464 D CCodec  :   int32_t sample-rate = 44100
+12-08 22:33:16.056  6869  7464 D CCodec  : }
+12-08 22:33:16.056  6869  7464 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-08 22:33:16.056  6869  7464 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 22:33:16.056  6869  7464 D CCodec  :   int32_t channel-count = 2
+12-08 22:33:16.056  6869  7464 D CCodec  :   string mime = "audio/raw"
+12-08 22:33:16.056  6869  7464 D CCodec  :   int32_t pcm-encoding = 4
+12-08 22:33:16.056  6869  7464 D CCodec  :   int32_t sample-rate = 44100
+12-08 22:33:16.056  6869  7464 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-08 22:33:16.056  6869  7464 D CCodec  : }
+12-08 22:33:16.057  6869  7464 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.057  6869  7464 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:33:16.057  6869  7464 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:33:16.058  6869  7464 D CCodecBufferChannel: [c2.android.raw.decoder#720] Created input block pool with allocatorID 16 => poolID 222 - OK (0)
+12-08 22:33:16.059  6869  7464 I CCodecBufferChannel: [c2.android.raw.decoder#720] Created output block pool with allocatorID 16 => poolID 232 - OK
+12-08 22:33:16.061  6869  7464 D CCodecBufferChannel: [c2.android.raw.decoder#720] Configured output block pool ids 232 => OK
+12-08 22:33:16.061   482  7465 D SimpleC2Component: Using output block pool with poolID 232 => got 232 - 0
+12-08 22:33:16.066  6869  7395 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-08 22:33:16.067  6869  7395 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
+12-08 22:33:16.068  6869  7464 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.068  6869  7464 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:33:16.068  6869  7464 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:33:16.071  6869  7464 D CCodecBufferChannel: [c2.android.raw.decoder#720] MediaCodec discarded an unknown buffer
+12-08 22:33:16.071  6869  7464 D CCodecBufferChannel: [c2.android.raw.decoder#720] MediaCodec discarded an unknown buffer
+12-08 22:33:16.072  6869  7464 D CCodecBufferChannel: [c2.android.raw.decoder#720] MediaCodec discarded an unknown buffer
+12-08 22:33:16.072  6869  7464 D CCodecBufferChannel: [c2.android.raw.decoder#720] MediaCodec discarded an unknown buffer
+12-08 22:33:16.073   482  7463 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4fe68 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
+12-08 22:33:16.074   482  7463 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-08 22:33:16.074  6869  7466 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-08 22:33:16.074  6869  7464 D MediaCodec: flushMediametrics
+12-08 22:33:16.074  6869  7464 D MediaCodec: flushMediametrics
+12-08 22:33:16.074  6869  7464 W MediaCodec: no metrics handle found
+12-08 22:33:16.075  6869  7460 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.075  6869  7460 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:33:16.075  6869  7460 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:33:16.083  6869  7460 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.083  6869  7460 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:33:16.083  6869  7460 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:33:16.089  1475  1740 I SP      : Scheduling job with delay of 0s for {m:b:u:l, fg}, 1 candidates
+12-08 22:33:16.091  6869  7460 D CCodecBufferChannel: [c2.android.raw.decoder#44] MediaCodec discarded an unknown buffer
+12-08 22:33:16.091  6869  7460 D CCodecBufferChannel: [c2.android.raw.decoder#44] MediaCodec discarded an unknown buffer
+12-08 22:33:16.091  6869  7460 D CCodecBufferChannel: [c2.android.raw.decoder#44] MediaCodec discarded an unknown buffer
+12-08 22:33:16.091  6869  7460 D CCodecBufferChannel: [c2.android.raw.decoder#44] MediaCodec discarded an unknown buffer
+12-08 22:33:16.094  1475  1475 I SuperpacksForegroundTaskService: SuperpacksForegroundTaskService.onStartCommand():41 SuperpacksForegroundTaskService.onStartCommand(): 1
+12-08 22:33:16.094  6869  7460 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-08 22:33:16.094   482  7272 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-08 22:33:16.094  6869  7460 D MediaCodec: flushMediametrics
+12-08 22:33:16.095   482  7272 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f4bff8 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
+12-08 22:33:16.099  1475  1475 I SP      : ====> Starting job {m:b:u:l, fg}
+12-08 22:33:16.100  6869  7395 D MediaCodec: flushMediametrics
+12-08 22:33:16.100  6869  7395 W MediaCodec: no metrics handle found
+12-08 22:33:16.107  1475  1740 I SP      : Scheduling: download registered, 0 started, 0 paused, 1 scheduled, 2 pending: transformer_expression:2023012316_en @ {m:b:u:l, bg}, kc_tflite_model:tflite-kc-en_us_secagg-20220805_235142 * {m:b:u:l, fg}
+12-08 22:33:16.109  6869  7395 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 22:33:16.109  6869  7468 D CCodec  : allocate(c2.android.raw.decoder)
+12-08 22:33:16.110  6869  7468 I CCodec  : setting up 'default' as default (vendor) store
+12-08 22:33:16.111  6869  7468 I CCodec  : Created component [c2.android.raw.decoder]
+12-08 22:33:16.111  6869  7468 D CCodecConfig: read media type: audio/raw
+12-08 22:33:16.112  6869  7468 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-08 22:33:16.112  6869  7468 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-08 22:33:16.113  6869  7468 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-08 22:33:16.113  6869  7468 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-08 22:33:16.113  6869  7468 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-08 22:33:16.113  6869  7468 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-08 22:33:16.113  6869  7468 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-08 22:33:16.114  6869  7468 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.114  6869  7468 D CCodecConfig: c2 config diff is Dict {
+12-08 22:33:16.114  6869  7468 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-08 22:33:16.114  6869  7468 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-08 22:33:16.114  6869  7468 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-08 22:33:16.114  6869  7468 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-08 22:33:16.114  6869  7468 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-08 22:33:16.114  6869  7468 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-08 22:33:16.114  6869  7468 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-08 22:33:16.114  6869  7468 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-08 22:33:16.114  6869  7468 D CCodecConfig: }
+12-08 22:33:16.115  6869  7468 D MediaCodec: flushMediametrics
+12-08 22:33:16.115  6869  7468 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-08 22:33:16.115  6869  7468 D CCodecConfig: no c2 equivalents for track-id
+12-08 22:33:16.115  6869  7468 D CCodecConfig: no c2 equivalents for durationUs
+12-08 22:33:16.115  6869  7468 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-08 22:33:16.115  6869  7468 D CCodecConfig: no c2 equivalents for flags
+12-08 22:33:16.116  1475  1740 I SP      : Scheduling: job start ({m:b:u:l, fg}), 1 started, 0 paused, 0 scheduled, 2 pending: transformer_expression:2023012316_en @ {m:b:u:l, bg}, kc_tflite_model:tflite-kc-en_us_secagg-20220805_235142 @ * {m:b:u:l, fg}
+12-08 22:33:16.116  1475  1740 I SP      : Requesting download of URL https://www.gstatic.com/android/keyboard/kc_triggering_model/tflite-kc-en_us_secagg-20220805_235142.zip to tflite-kc-en_us_secagg-20220805_235142.zip.fetched (constraints: m:b:u:l)
+12-08 22:33:16.116  6869  7468 D CCodecConfig: config failed => CORRUPTED
+12-08 22:33:16.117  6869  7468 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
+12-08 22:33:16.117  6869  7468 W Codec2Client: query -- param skipped: index = 1107298332.
+12-08 22:33:16.117  6869  7468 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-08 22:33:16.117  6869  7468 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-08 22:33:16.117  6869  7468 D CCodec  : encoding statistics level = 0
+12-08 22:33:16.117  6869  7468 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-08 22:33:16.117  6869  7468 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 22:33:16.117  6869  7468 D CCodec  :   int32_t bitrate = 64000
+12-08 22:33:16.117  6869  7468 D CCodec  :   int32_t channel-count = 2
+12-08 22:33:16.117  6869  7468 D CCodec  :   int32_t max-input-size = 65536
+12-08 22:33:16.117  6869  7468 D CCodec  :   string mime = "audio/raw"
+12-08 22:33:16.117  6869  7468 D CCodec  :   int32_t pcm-encoding = 4
+12-08 22:33:16.117  6869  7468 D CCodec  :   int32_t sample-rate = 44100
+12-08 22:33:16.117  6869  7468 D CCodec  : }
+12-08 22:33:16.117  6869  7468 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-08 22:33:16.117  6869  7468 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 22:33:16.117  6869  7468 D CCodec  :   int32_t channel-count = 2
+12-08 22:33:16.117  6869  7468 D CCodec  :   string mime = "audio/raw"
+12-08 22:33:16.117  6869  7468 D CCodec  :   int32_t pcm-encoding = 4
+12-08 22:33:16.117  6869  7468 D CCodec  :   int32_t sample-rate = 44100
+12-08 22:33:16.117  6869  7468 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-08 22:33:16.117  6869  7468 D CCodec  : }
+12-08 22:33:16.118  1475  7470 D TrafficStats: tagSocket(119) with statsTag=0xffffffff, statsUid=-1
+12-08 22:33:16.118  6869  7468 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.119  6869  7468 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:33:16.119  6869  7468 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:33:16.120  6869  7468 D CCodecBufferChannel: [c2.android.raw.decoder#817] Created input block pool with allocatorID 16 => poolID 223 - OK (0)
+12-08 22:33:16.121  6869  7468 I CCodecBufferChannel: [c2.android.raw.decoder#817] Created output block pool with allocatorID 16 => poolID 233 - OK
+12-08 22:33:16.121  6869  7468 D CCodecBufferChannel: [c2.android.raw.decoder#817] Configured output block pool ids 233 => OK
+12-08 22:33:16.125   482  7469 D SimpleC2Component: Using output block pool with poolID 233 => got 233 - 0
+12-08 22:33:16.128  6869  7395 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-08 22:33:16.128  6869  7395 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
+12-08 22:33:16.128  6869  7468 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.129  6869  7468 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:33:16.129  6869  7468 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:33:16.131  6869  7468 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.131  6869  7468 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:33:16.131  6869  7468 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:33:16.139  1475  1740 I SP      : <==== Finishing job {m:b:u:l, bg}, 1372 ms. elapsed since start
+12-08 22:33:16.139  1475  1740 I SP      : Download stopped: transformer_expression:2023012316_en, succeeded, size: 2270669
+12-08 22:33:16.145  1475  1740 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 1 pending: kc_tflite_model:tflite-kc-en_us_secagg-20220805_235142 @ {m:b:u:l, fg}
+12-08 22:33:16.167  6869  7468 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.167  6869  7468 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:33:16.167  6869  7468 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:33:16.180  1475  1740 I SP      : Sync for next-word-predictor succeeded in 1426 ms: {added: [tflite-nwp-be541314788c7304827a9710c3ac4edb], metadata: false
+12-08 22:33:16.192  1475  1740 I SP      : Sync for expressive_concepts_triggering succeeded in 1401 ms: {added: [2022011819_en], metadata: false
+12-08 22:33:16.202  1475  1740 I SP      : GC for 'next-word-predictor' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-08 22:33:16.203  1475  1740 I SP      : GC for 'expressive_concepts_triggering' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-08 22:33:16.209  6869  7468 D CCodecBufferChannel: [c2.android.raw.decoder#817] MediaCodec discarded an unknown buffer
+12-08 22:33:16.209  6869  7468 D CCodecBufferChannel: [c2.android.raw.decoder#817] MediaCodec discarded an unknown buffer
+12-08 22:33:16.210  6869  7468 D CCodecBufferChannel: [c2.android.raw.decoder#817] MediaCodec discarded an unknown buffer
+12-08 22:33:16.210  6869  7468 D CCodecBufferChannel: [c2.android.raw.decoder#817] MediaCodec discarded an unknown buffer
+12-08 22:33:16.211   482  7272 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f48d18 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
+12-08 22:33:16.211   482  7272 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-08 22:33:16.212  6869  7468 D MediaCodec: flushMediametrics
+12-08 22:33:16.212  6869  7468 D MediaCodec: flushMediametrics
+12-08 22:33:16.212  6869  7468 W MediaCodec: no metrics handle found
+12-08 22:33:16.213  6869  7471 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-08 22:33:16.224  1475  1564 W LatinCommonCountersMetricsProcessor: LatinCommonCountersMetricsProcessor.processSuperpacksForegroundDownload():1082 processSuperpacksForegroundDownload(): undesired kc_tflite_model
+12-08 22:33:16.227  1475  1740 I SP      : <==== Finishing job {m:b:u:l, fg}, 128 ms. elapsed since start
+12-08 22:33:16.227  1475  1740 I SuperpacksForegroundTaskService: SuperpacksForegroundTaskService.finishJob():54 SuperpacksForegroundTaskService.finishJob()
+12-08 22:33:16.230  1475  1740 I SP      : Download stopped: kc_tflite_model:tflite-kc-en_us_secagg-20220805_235142, succeeded foreground, size: 38169
+12-08 22:33:16.242  1475  1740 I SP      : Sync for transformer_expression succeeded in 1409 ms: {added: [2023012316_en], metadata: false
+12-08 22:33:16.244  6869  7395 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 22:33:16.245  6869  7472 D CCodec  : allocate(c2.android.raw.decoder)
+12-08 22:33:16.246  6869  7472 I CCodec  : setting up 'default' as default (vendor) store
+12-08 22:33:16.247  6869  7472 I CCodec  : Created component [c2.android.raw.decoder]
+12-08 22:33:16.247  6869  7472 D CCodecConfig: read media type: audio/raw
+12-08 22:33:16.248  6869  7472 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-08 22:33:16.248  6869  7472 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-08 22:33:16.249  6869  7472 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-08 22:33:16.249  6869  7472 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-08 22:33:16.249  6869  7472 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-08 22:33:16.249  6869  7472 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-08 22:33:16.250  6869  7472 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-08 22:33:16.250  6869  7472 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.251  6869  7472 D CCodecConfig: c2 config diff is Dict {
+12-08 22:33:16.251  6869  7472 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-08 22:33:16.251  6869  7472 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-08 22:33:16.251  6869  7472 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-08 22:33:16.251  6869  7472 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-08 22:33:16.251  6869  7472 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-08 22:33:16.251  6869  7472 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-08 22:33:16.251  6869  7472 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-08 22:33:16.251  6869  7472 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-08 22:33:16.251  6869  7472 D CCodecConfig: }
+12-08 22:33:16.252  6869  7472 D MediaCodec: flushMediametrics
+12-08 22:33:16.253  6869  7472 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-08 22:33:16.253  6869  7472 D CCodecConfig: no c2 equivalents for track-id
+12-08 22:33:16.253  6869  7472 D CCodecConfig: no c2 equivalents for durationUs
+12-08 22:33:16.253  6869  7472 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-08 22:33:16.253  6869  7472 D CCodecConfig: no c2 equivalents for flags
+12-08 22:33:16.253  6869  7472 D CCodecConfig: config failed => CORRUPTED
+12-08 22:33:16.254  6869  7472 D CCodecConfig: c2 config diff is   c2::u32 raw.channel-count.value = 1
+12-08 22:33:16.254  6869  7472 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 2
+12-08 22:33:16.254  6869  7472 W Codec2Client: query -- param skipped: index = 1107298332.
+12-08 22:33:16.254  6869  7472 D CCodec  : client requested max input size 9216, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-08 22:33:16.254  6869  7472 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-08 22:33:16.254  6869  7472 D CCodec  : encoding statistics level = 0
+12-08 22:33:16.254  6869  7472 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-08 22:33:16.254  6869  7472 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 22:33:16.254  6869  7472 D CCodec  :   int32_t bitrate = 64000
+12-08 22:33:16.254  6869  7472 D CCodec  :   int32_t channel-count = 1
+12-08 22:33:16.254  6869  7472 D CCodec  :   int32_t max-input-size = 65536
+12-08 22:33:16.254  6869  7472 D CCodec  :   string mime = "audio/raw"
+12-08 22:33:16.254  6869  7472 D CCodec  :   int32_t pcm-encoding = 4
+12-08 22:33:16.254  6869  7472 D CCodec  :   int32_t sample-rate = 44100
+12-08 22:33:16.254  6869  7472 D CCodec  : }
+12-08 22:33:16.255  6869  7472 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-08 22:33:16.255  6869  7472 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 22:33:16.255  6869  7472 D CCodec  :   int32_t channel-count = 1
+12-08 22:33:16.255  6869  7472 D CCodec  :   string mime = "audio/raw"
+12-08 22:33:16.255  6869  7472 D CCodec  :   int32_t pcm-encoding = 4
+12-08 22:33:16.255  6869  7472 D CCodec  :   int32_t sample-rate = 44100
+12-08 22:33:16.255  6869  7472 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-08 22:33:16.255  6869  7472 D CCodec  : }
+12-08 22:33:16.255  6869  7472 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.255  1475  1740 I SP      : GC for 'transformer_expression' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-08 22:33:16.255  6869  7472 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:33:16.255  6869  7472 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:33:16.255  6869  7472 D CCodecBufferChannel: [c2.android.raw.decoder#343] Created input block pool with allocatorID 16 => poolID 224 - OK (0)
+12-08 22:33:16.257  6869  7472 I CCodecBufferChannel: [c2.android.raw.decoder#343] Created output block pool with allocatorID 16 => poolID 234 - OK
+12-08 22:33:16.257  6869  7472 D CCodecBufferChannel: [c2.android.raw.decoder#343] Configured output block pool ids 234 => OK
+12-08 22:33:16.258   482  7473 D SimpleC2Component: Using output block pool with poolID 234 => got 234 - 0
+12-08 22:33:16.260  6869  7395 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-08 22:33:16.261  6869  7395 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 1 ch, 16-bit output
+12-08 22:33:16.261  6869  7472 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.262  6869  7472 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:33:16.262  6869  7472 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:33:16.265  6869  7472 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.265  6869  7472 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:33:16.265  6869  7472 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:33:16.270  1475  1740 I SP      : Sync for kc_tflite_model succeeded in 284 ms: {added: [tflite-kc-en_us_secagg-20220805_235142], metadata: false
+12-08 22:33:16.276  1475  1740 I SP      : GC for 'kc_tflite_model' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-08 22:33:16.280   472  4397 E FLACExtractor: FLACParser::readBuffer seek to sample 1764000 failed
+12-08 22:33:16.280  6869  7472 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 22:33:16.280  6869  7472 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 22:33:16.281  6869  7472 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 22:33:16.282  6869  7472 D CCodecBufferChannel: [c2.android.raw.decoder#343] MediaCodec discarded an unknown buffer
+12-08 22:33:16.282  6869  7472 D CCodecBufferChannel: [c2.android.raw.decoder#343] MediaCodec discarded an unknown buffer
+12-08 22:33:16.282  6869  7472 D CCodecBufferChannel: [c2.android.raw.decoder#343] MediaCodec discarded an unknown buffer
+12-08 22:33:16.283   482  7272 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-08 22:33:16.283  6869  7472 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-08 22:33:16.283   482  7272 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79dbe9f48d18 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
+12-08 22:33:16.283  6869  7472 D MediaCodec: flushMediametrics
+12-08 22:33:16.284  6869  7472 D MediaCodec: flushMediametrics
+12-08 22:33:16.284  6869  7472 W MediaCodec: no metrics handle found
+12-08 22:33:16.289  6869  6893 I TestRunner: finished: modifiedFileInvalidatesLoopInsteadOfApplyingOldTimestamps(com.seemless.app.PersistenceTest)
