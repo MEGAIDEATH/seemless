@@ -39,10 +39,12 @@ class History(private val db: Database, private val scrobbles: Scrobbles?, priva
 
     init { recoverOpenListen() }
 
-    private fun recoverOpenListen() = synchronized(lock) {
-        val json = db.one("SELECT json FROM open_listen WHERE slot = 0") { it.getString(1) } ?: return
-        ListenTracker.recover(json)?.let { (r, p) -> persist(r, p) }
-        db.update("DELETE FROM open_listen")
+    private fun recoverOpenListen() {
+        synchronized(lock) {
+            val json = db.one("SELECT json FROM open_listen WHERE slot = 0") { it.getString(1) } ?: return
+            ListenTracker.recover(json)?.let { (r, p) -> persist(r, p) }
+            db.update("DELETE FROM open_listen")
+        }
     }
 
     fun onTrackStarted(t: DTrack, playing: Boolean, previousEnd: EndReason) = synchronized(lock) {
