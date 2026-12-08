@@ -5,7 +5,9 @@ import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
@@ -98,7 +100,11 @@ class UiTourTest {
 
         click("Library"); waitFor("Songs"); shot("02-library-songs")
         click("Albums"); shot("03-library-albums")
-        click("Seamless"); waitFor("Scan entire library"); shot("04-seamless-scan")
+        // the bottom-bar tab (the lowest clickable "Seamless" on screen)
+        val tabs = compose.onAllNodes(hasText("Seamless") and hasClickAction())
+        val lowest = tabs.fetchSemanticsNodes().withIndex().maxByOrNull { it.value.boundsInRoot.top }!!.index
+        tabs[lowest].performClick()
+        waitFor("Scan entire library"); shot("04-seamless-scan")
         click("Search"); shot("05-search")
 
         val tracks = runBlocking { c.db.tracks().allAvailable().sortedBy { it.title } }
@@ -120,7 +126,7 @@ class UiTourTest {
         compose.waitUntil(15_000) { compose.onAllNodes(hasText("In use")).fetchSemanticsNodes().isNotEmpty() }
         shot("09-transition-selected")
         assertTrue("selection must be saved", runBlocking { c.db.loops().selection(tracks[flac].id) != null })
-        click("Edit transition")
+        compose.onAllNodes(hasText("Edit transition")).onFirst().performScrollTo().performClick()
         waitFor("Edit Transition")
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Save transition")).fetchSemanticsNodes().isNotEmpty() }
         shot("09b-transition-editor")

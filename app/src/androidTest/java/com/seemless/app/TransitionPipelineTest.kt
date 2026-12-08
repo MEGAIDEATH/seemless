@@ -105,6 +105,35 @@ class TransitionPipelineTest {
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
+    /** Decoding the same file twice, in big or small reads, must give the same samples. */
+    @Test
+    fun decoderOutputIsRepeatable() {
+        val failures = ArrayList<String>()
+        for (name in listOf("t_pop_fade_out.m4a", "t_drum_bookends.m4a", "t_pop_fade_out.mp3", "t_pop_fade_out.ogg", "t_pop_fade_out.opus", "t_pop_fade_out.flac")) {
+            val factory = PcmSources.factory(ctx, Fixtures.uri(name))
+            val a = factory.open().use { it.readRegion(0, (it.totalFrames).toInt()) }
+            val b = factory.open().use { src ->
+                val out = FloatArray(a.size)
+                val buf = FloatArray(4096 * src.channels)
+                var done = 0
+                while (done * src.channels < out.size) {
+                    val n = src.read(buf, 4096)
+                    if (n <= 0) break
+                    val m = min(n * src.channels, out.size - done * src.channels)
+                    System.arraycopy(buf, 0, out, done * src.channels, m)
+                    done += n
+                }
+                out
+            }
+            var first = -1
+            var worst = 0f
+            for (k in a.indices) { val d = abs(a[k] - b[k]); if (d > 1e-4f && first < 0) first = k; worst = max(worst, d) }
+            Fixtures.perf("repeatability $name: worst $worst, first difference at sample $first of ${a.size}")
+            if (worst > 1e-4f) failures += "$name: two decodes differ by $worst from sample $first"
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
     @Test
     fun tooShortSongHasNoTransition() {
         val r = TransitionAnalyzer().analyze(PcmSources.factory(ctx, Fixtures.uri("short.flac")))
