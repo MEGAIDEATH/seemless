@@ -333,6 +333,54 @@ class FeaturesTest {
         assertTrue("playback paused between the tracks: $pauses", firstPlay >= 0 && pauses.drop(firstPlay + 1).dropLast(1).none { !it })
     }
 
+    /** AutoMix through the real engine: the next song blends in at the planned point, with no gap, and takes over. */
+    @Test
+    fun autoMixBlendsIntoTheNextSongAndTakesOver() = runBlocking {
+        val fa = com.seemless.app.playback.engine.PcmSources.factory(ctx, Fixtures.uri("song.flac"))
+        val fb = com.seemless.app.playback.engine.PcmSources.factory(ctx, Fixtures.uri("song.ogg"))
+        val ma = com.seemless.loopengine.MixAnalyzer.analyze(fa)
+        val mb = com.seemless.loopengine.MixAnalyzer.analyze(fb)
+        Fixtures.perf("automix analysis: A ${"%.2f".format(ma.bpm)} BPM, B ${"%.2f".format(mb.bpm)} BPM, key ${ma.keyRoot}/${mb.keyRoot}")
+        assertEquals(120.0, ma.bpm, 1.0)
+        val plan = com.seemless.loopengine.MixPlanner.plan(ma, mb, sameAlbumInOrder = false)
+        Fixtures.perf("automix plan: ${plan.explanation} out ${plan.outStartSec} in ${plan.inStartSec} overlap ${plan.overlapSec}")
+        assertEquals(com.seemless.loopengine.MixStyle.BEAT_MATCHED, plan.style)
+        val engine = com.seemless.app.playback.engine.SeemlessAudioEngine(ctx)
+        val sr = 44100
+        val lead = 2.0
+        val heard = FloatArray(((lead + plan.overlapSec + 3) * sr).toInt())
+        var count = 0
+        val lock = Object()
+        engine.tap = { d, n -> synchronized(lock) { var k = 0; while (k < n && count < heard.size) { heard[count++] = d[k]; k += 2 } } }
+        val advances = CopyOnWriteArrayList<Pair<Long, Long>>()
+        engine.listener = object : com.seemless.app.playback.engine.SeemlessAudioEngine.Listener {
+            override fun onPlayingChanged(playing: Boolean) {}
+            override fun onEnded(token: Long) {}
+            override fun onError(token: Long, error: Throwable) {}
+            override fun onGaplessAdvance(from: Long, to: Long) { advances += from to to }
+        }
+        engine.load(1, fa, ((plan.outStartSec - lead) * 1000).toLong(), play = true)
+        engine.setNextMix(1, 2, fb, 1f, plan, mb.beatSec)
+        val deadline = System.currentTimeMillis() + 60_000
+        var sawMixing = false
+        while (synchronized(lock) { count } < heard.size && System.currentTimeMillis() < deadline) { if (engine.mixing) sawMixing = true; delay(20) }
+        val pos = engine.positionMs()
+        engine.release()
+        assertTrue("only $count of ${heard.size} frames played", count >= heard.size)
+        assertTrue("the engine reported mixing", sawMixing)
+        assertEquals("the incoming song took over", listOf(1L to 2L), advances.toList())
+        // B plays from its mix-in point: by now it is past the end of the overlap
+        val expectedB = (plan.inStartSec + plan.overlapSec) * 1000
+        assertTrue("position $pos ms, expected after ${expectedB.toLong()} ms", pos > expectedB - 500 && pos < expectedB + 5_000)
+        // no gap anywhere: never 50 ms of near-silence
+        val win = sr / 20
+        for (w in 0 until heard.size / win) {
+            var e = 0.0
+            for (i in w * win until (w + 1) * win) e += heard[i].toDouble() * heard[i]
+            assertTrue("silence at ${w * 50} ms of the recording", e / win > 1e-6)
+        }
+    }
+
     // ------------------------------------------------------------------ recaps and achievements
 
     @Test

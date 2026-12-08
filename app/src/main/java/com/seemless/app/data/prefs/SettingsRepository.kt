@@ -34,6 +34,13 @@ enum class CrossfadeMode(val label: String, val fixedMs: Int?) {
     LONG("Long (300 ms)", 300),
 }
 
+/** How AutoMix joins songs. */
+enum class MixMode(val label: String) {
+    BEAT_MATCHED("Beat-matched mix"),
+    CROSSFADE("Crossfade"),
+    NONE("No transition (gapless)"),
+}
+
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** ARGB accent colour. */
@@ -71,6 +78,10 @@ data class AppSettings(
     /** Scrobbling is opt-in per service, and only after the account is connected. */
     val lastFmEnabled: Boolean = false,
     val listenBrainzEnabled: Boolean = false,
+    /** AutoMix: transitions between different songs (never inside a song; Smart Loop is separate). */
+    val autoMixEnabled: Boolean = false,
+    val autoMixMode: MixMode = MixMode.BEAT_MATCHED,
+    val autoMixCrossfadeSec: Int = 6,
 ) {
     companion object {
         const val DEFAULT_ACCENT = 0xFFFA2D48.toInt()
@@ -123,6 +134,9 @@ class SettingsRepository(private val context: Context) {
         val normalization = booleanPreferencesKey("normalization")
         val lastFm = booleanPreferencesKey("lastfm_enabled")
         val listenBrainz = booleanPreferencesKey("listenbrainz_enabled")
+        val autoMix = booleanPreferencesKey("automix")
+        val autoMixMode = stringPreferencesKey("automix_mode")
+        val autoMixCrossfade = intPreferencesKey("automix_crossfade")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -167,6 +181,9 @@ class SettingsRepository(private val context: Context) {
             normalizationEnabled = p[K.normalization] ?: true,
             lastFmEnabled = p[K.lastFm] ?: false,
             listenBrainzEnabled = p[K.listenBrainz] ?: false,
+            autoMixEnabled = p[K.autoMix] ?: false,
+            autoMixMode = p[K.autoMixMode]?.let { v -> MixMode.entries.firstOrNull { it.name == v } } ?: MixMode.BEAT_MATCHED,
+            autoMixCrossfadeSec = (p[K.autoMixCrossfade] ?: 6).coerceIn(1, 12),
         )
     }
 
@@ -215,6 +232,9 @@ class SettingsRepository(private val context: Context) {
             p[K.normalization] = n.normalizationEnabled
             p[K.lastFm] = n.lastFmEnabled
             p[K.listenBrainz] = n.listenBrainzEnabled
+            p[K.autoMix] = n.autoMixEnabled
+            p[K.autoMixMode] = n.autoMixMode.name
+            p[K.autoMixCrossfade] = n.autoMixCrossfadeSec
         }
     }
 

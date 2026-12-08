@@ -315,7 +315,8 @@ data class MixPlan(
     val compatibility: Double,
     val explanation: String,
 ) {
-    val outEndSec: Double get() = outStartSec + overlapSec
+    /** Where A has faded out (A runs at [stretch] during the overlap). */
+    val outEndSec: Double get() = outStartSec + overlapSec * stretch
 }
 
 data class MixPreferences(
@@ -323,7 +324,7 @@ data class MixPreferences(
     /** NONE forces no transition, CROSSFADE forces a simple crossfade, BEAT_MATCHED lets AutoMix decide. */
     val style: MixStyle = MixStyle.BEAT_MATCHED,
     val crossfadeSec: Double = 6.0,
-    /** Largest tempo change applied to the incoming song. */
+    /** Largest tempo change applied to the outgoing song during a mix. */
     val maxStretch: Double = 0.06,
 )
 

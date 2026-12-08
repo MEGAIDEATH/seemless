@@ -42,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -213,7 +214,24 @@ fun PlayerBar(onOpen: () -> Unit) {
                 Text(fmt(dur), style = MaterialTheme.typography.labelSmall)
             }
         }
-        Spacer(Modifier.width(300.dp))
+        // AutoMix: what happens at the end of this song, with preview and a per-transition opt-out
+        val upcoming by s.player.upcomingMix.collectAsState()
+        Column(Modifier.width(300.dp), horizontalAlignment = Alignment.End) {
+            upcoming?.takeIf { it.next.id != t?.id && st.behavior != EndBehavior.SEAMLESS_LOOP && !st.finishing }?.let { u ->
+                val p = u.plan
+                val text = when {
+                    u.skipped -> "Next: ${u.next.title} (no mix)"
+                    p.style == com.seemless.loopengine.MixStyle.NONE -> "Next: ${u.next.title} · ${p.bypass?.label ?: "gapless"}"
+                    p.style == com.seemless.loopengine.MixStyle.CROSSFADE -> "AutoMix: crossfade into ${u.next.title} at ${fmt((p.outStartSec * 1000).toLong())}"
+                    else -> "AutoMix: beat-matched into ${u.next.title} at ${fmt((p.outStartSec * 1000).toLong())} · fit ${(p.compatibility * 100).toInt()} %"
+                }
+                Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!u.skipped && p.style != com.seemless.loopengine.MixStyle.NONE) Row {
+                    TextButton(onClick = { s.player.previewUpcomingMix() }) { Text("Preview mix") }
+                    TextButton(onClick = { s.player.skipUpcomingMix() }) { Text("Don't mix") }
+                }
+            }
+        }
     }
 }
 

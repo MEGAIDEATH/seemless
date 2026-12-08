@@ -676,6 +676,22 @@ fun SettingsScreen() {
             for (v in com.seemless.loopengine.LoudnessNormalization.TARGETS)
                 FilterChip(s.loops.targetLufs == v, { s.loops.setTarget(v); s.player.state.value.current?.let { c -> s.loops.onChanged(c.id) }; tick++ }, { Text("%.0f LUFS".format(v)) })
         }
+        Section("AutoMix")
+        Toggle("AutoMix (blends one song into the next on the beat; Smart Loop is separate)", s.autoMix.enabled) { s.autoMix.setEnabled(it); tick++ }
+        if (s.autoMix.enabled) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Transition")
+                for (st in com.seemless.loopengine.MixStyle.entries)
+                    FilterChip(s.autoMix.style == st, { s.autoMix.setStyle(st); tick++ }, { Text(st.label) })
+            }
+            if (s.autoMix.style != com.seemless.loopengine.MixStyle.NONE) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Crossfade length (when songs can't be beat-matched)")
+                Slider(s.autoMix.crossfadeSec.toFloat(), { v -> s.autoMix.setCrossfadeSec(Math.round(v)); tick++ }, valueRange = 1f..12f, steps = 10, modifier = Modifier.width(240.dp))
+                Text("${s.autoMix.crossfadeSec} s")
+            }
+            Text("Tempo, beats, key and sections are measured on this computer. Mixes start on a phrase in the outgoing song's outro, whose tempo is adjusted by up to 6 % (pitch unchanged) so the beats line up. Songs of one album played in order stay gapless; songs without a steady beat or too far apart in tempo get a crossfade.",
+                style = MaterialTheme.typography.bodySmall)
+        }
         Section("Equalizer")
         Toggle("Equalizer (applied during playback; files are never changed)", s.equalizer.enabled) { s.equalizer.setEnabled(it); tick++ }
         if (s.equalizer.enabled) {

@@ -208,6 +208,8 @@ fun NowPlayingScreen(vm: PlayerViewModel, onCollapse: () -> Unit, onEditLoop: ()
                 style = MaterialTheme.typography.labelMedium, color = fg2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
             )
+            val upcoming by vm.upcomingMix.collectAsState()
+            upcoming?.takeIf { activeLoop == null && !loop.finishing }?.let { u -> UpcomingMixRow(u, fg, fg2, vm::previewMix, vm::skipMix) }
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 ToggleIcon(Icons.Filled.Shuffle, if (s.shuffle) "Shuffle on" else "Shuffle off", s.shuffle, fg, fg2, vm::toggleShuffle)
                 ToggleIcon(if (s.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
@@ -252,6 +254,25 @@ private fun ToggleIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, la
             .clickable(onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { Icon(icon, null, tint = if (active) fg else fg2, modifier = Modifier.size(24.dp)) }
+}
+
+/** What AutoMix will do at the end of this song, with preview and a per-transition opt-out. */
+@Composable
+private fun UpcomingMixRow(u: com.seemless.app.playback.PlaybackCore.UpcomingMix, fg: Color, fg2: Color, onPreview: () -> Unit, onSkip: () -> Unit) {
+    val p = u.plan
+    val text = when {
+        u.skipped -> "Next: “${u.nextTitle}” starts without a mix"
+        p.style == com.seemless.loopengine.MixStyle.NONE -> "Next: “${u.nextTitle}” follows gaplessly · ${p.bypass?.label ?: "no transition"}"
+        p.style == com.seemless.loopengine.MixStyle.CROSSFADE -> "AutoMix: crossfade into “${u.nextTitle}” at ${formatDuration((p.outStartSec * 1000).toLong())}" + (p.bypass?.let { " · ${it.label}" } ?: "")
+        else -> "AutoMix: beat-matched into “${u.nextTitle}” at ${formatDuration((p.outStartSec * 1000).toLong())} · fit ${(p.compatibility * 100).toInt()} %"
+    }
+    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text, style = MaterialTheme.typography.labelMedium, color = fg2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        if (!u.skipped && p.style != com.seemless.loopengine.MixStyle.NONE) Row {
+            androidx.compose.material3.TextButton(onClick = onPreview) { Text("Preview mix", color = fg) }
+            androidx.compose.material3.TextButton(onClick = onSkip) { Text("Don't mix", color = fg) }
+        }
+    }
 }
 
 /** Frequency bars (computed in the engine only while this is shown). */

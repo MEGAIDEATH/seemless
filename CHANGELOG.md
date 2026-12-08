@@ -6,6 +6,15 @@ All released versions. Full comparisons between versions are in `RELEASE_HISTORY
 
 Work in progress on branch `dev/1.2.0`.
 
+### Changed
+- Smart Loop rebuilt (algorithm 2): loops must cover at least 70 % of the song; up to three candidates with coverage, compatibility and confidence; thorough search on request. Loops from 1.1 are kept and re-checked against the new rule.
+- Song modes: Smart Loop, repeat the whole song, normal; "Play this song once".
+
+### Added
+- Release archive and history (`release-archive/`, `RELEASE_HISTORY.md`, `release-history.bat`).
+- Infinity progress indicator while looping, loop settings beside the Smart Loop button, automatic-detection switch.
+- AutoMix: beat-matched transitions between songs (tempo, downbeats, key, sections; WSOLA time-stretch; equal-power fades; bass exchange), crossfade fallback, same-album gapless, preview and per-transition opt-out.
+
 ## [1.1.0] - 2026-12-08
 
 ### Restored

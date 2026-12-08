@@ -32,7 +32,8 @@ class AppServices(dataDir: File = Paths.dataDir(), sink: AudioSink = JavaSoundSi
     val scrobbles = Scrobbles(db, CredentialStore(File(dataDir, "credentials")), lastFmBase, lbBase)
     val history = History(db, scrobbles)
     val engine = DesktopEngine(sink)
-    val player = Player(db, engine, loops, history)
+    val autoMix = com.seemless.desktop.service.AutoMix(db)
+    val player = Player(db, engine, loops, history, autoMix)
     val equalizer = com.seemless.desktop.service.Equalizer(db, engine)
     val portability = Portability(db, loops)
 
@@ -40,6 +41,7 @@ class AppServices(dataDir: File = Paths.dataDir(), sink: AudioSink = JavaSoundSi
         runCatching { player.stop() }
         engine.release()
         loops.shutdown()
+        autoMix.shutdown()
         scrobbles.shutdown()
         db.close()
     }

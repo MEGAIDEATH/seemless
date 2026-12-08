@@ -117,7 +117,7 @@ class DesktopEngine(private val sink: AudioSink) {
         data class Eq(val profile: com.seemless.loopengine.EqProfile?) : Cmd
         data object Stop : Cmd
         data object Release : Cmd
-        data class Next(val forToken: Long, val token: Long, val factory: PcmSourceFactory, val gain: Float) : Cmd
+        data class Next(val forToken: Long, val token: Long, val factory: PcmSourceFactory, val gain: Float, val mix: com.seemless.loopengine.MixPlan? = null, val beatSec: Double = 0.5) : Cmd
         data object ClearNext : Cmd
     }
 
@@ -128,8 +128,21 @@ class DesktopEngine(private val sink: AudioSink) {
     @Volatile private var spectrum: com.seemless.loopengine.SpectrumAnalyzer? = null
     fun spectrumLevels(): FloatArray? = spectrum?.levels()
 
-    private class Pending(val token: Long, val renderer: LoopRenderer, val gain: Float)
+    private class Pending(val token: Long, val renderer: LoopRenderer, val gain: Float, var mix: com.seemless.loopengine.MixPlan?, val beatSec: Double)
     private var next: Pending? = null
+
+    /** An AutoMix transition in progress ([swapped] once the incoming song is the current track). */
+    private class Mixing(val a: LoopRenderer, val b: Pending, val tr: com.seemless.loopengine.MixTransition, val boundaryOut: Long) { var swapped = false }
+    private var mix: Mixing? = null
+    /** True while two songs are being mixed. */
+    @Volatile var mixing = false; private set
+
+    /**
+     * Like [setNext], with an AutoMix transition: from the plan's mix-out point both songs play (see
+     * [com.seemless.loopengine.MixTransition]); the incoming one becomes current at the middle.
+     */
+    fun setNextMix(forToken: Long, token: Long, factory: PcmSourceFactory, gain: Float, plan: com.seemless.loopengine.MixPlan, beatSec: Double) =
+        commands.put(Cmd.Next(forToken, token, factory, gain, plan, beatSec))
     private var nearEndSent = false
 
     /** Gapless: the track after the one playing as [forToken], opened now and started at its exact last sample. */
@@ -212,6 +225,7 @@ class DesktopEngine(private val sink: AudioSink) {
 
     private fun fail(t: Throwable) {
         val tok = token
+        closeMix()
         renderer?.close(); renderer = null; isLoaded = false; wantPlay = false; setPlaying(false)
         listener?.onError(tok, t)
     }
@@ -219,6 +233,7 @@ class DesktopEngine(private val sink: AudioSink) {
     private fun handle(cmd: Cmd) {
         when (cmd) {
             is Cmd.Load -> {
+                closeMix()
                 dropNext(); nearEndSent = false
                 renderer?.close()
                 ended = false
@@ -251,9 +266,11 @@ class DesktopEngine(private val sink: AudioSink) {
                 if (cmd.token != token) return
                 val region = cmd.region?.invoke(r.sampleRate)
                 r.setLoop(region, cmd.enabled)
+                mix?.let { if (!it.swapped && r.loopEnabled) cancelMix(it) }
                 when {
                     cmd.seekToMs != null -> seekInternal(cmd.seekToMs * rate / 1000)
-                    cmd.jumpToStart && region != null && r.loopEnabled && r.sourcePosition < region.startFrame -> seekInternal(region.startFrame)
+                    // never jump while a mix is still blending the previous song out
+                    cmd.jumpToStart && mix == null && region != null && r.loopEnabled && r.sourcePosition < region.startFrame -> seekInternal(region.startFrame)
                 }
                 if (ended && r.loopEnabled) ended = false
             }
@@ -262,18 +279,20 @@ class DesktopEngine(private val sink: AudioSink) {
             is Cmd.Next -> {
                 val r = renderer
                 if (r == null || cmd.forToken != token) return
+                if (mix?.swapped == false) return // already mixing into the next song
                 dropNext()
                 val n = runCatching { LoopRenderer(cmd.factory) }.getOrNull() ?: return
                 if (n.sampleRate != r.sampleRate || n.channels != r.channels) { n.close(); return }
-                next = Pending(cmd.token, n, cmd.gain)
+                next = Pending(cmd.token, n, cmd.gain, cmd.mix?.takeIf { it.style != com.seemless.loopengine.MixStyle.NONE }, cmd.beatSec)
             }
-            Cmd.ClearNext -> { dropNext(); nearEndSent = false }
-            Cmd.Stop -> { wantPlay = false; dropNext(); nearEndSent = false; renderer?.close(); renderer = null; isLoaded = false; sink.flush(); setPlaying(false) }
-            Cmd.Release -> { renderer?.close(); renderer = null; sink.close(); setPlaying(false); released = true }
+            Cmd.ClearNext -> { mix?.let { if (!it.swapped) cancelMix(it) }; dropNext(); nearEndSent = false }
+            Cmd.Stop -> { wantPlay = false; closeMix(); dropNext(); nearEndSent = false; renderer?.close(); renderer = null; isLoaded = false; sink.flush(); setPlaying(false) }
+            Cmd.Release -> { closeMix(); renderer?.close(); renderer = null; sink.close(); setPlaying(false); released = true }
         }
     }
 
     private fun seekInternal(frame: Long) {
+        mix?.let { cancelMix(it) }
         val r = renderer ?: return
         sink.flush()
         synchronized(lock) {
@@ -291,9 +310,22 @@ class DesktopEngine(private val sink: AudioSink) {
 
     private fun renderChunk() {
         val r = renderer ?: return
-        val frames = 2048
+        mix?.let { renderMix(it); return }
+        var frames = 2048
         val ch = r.channels
         if (buf.size < frames * ch) buf = FloatArray(frames * ch)
+        // AutoMix: render exactly up to the mix-out point, then hand over to the transition
+        val nxMix = next?.takeIf { !r.loopEnabled }
+        val plan = nxMix?.mix
+        if (nxMix != null && plan != null) {
+            val outStart = (plan.outStartSec * r.sampleRate).toLong()
+            val pos = r.sourcePosition
+            when {
+                pos > outStart + r.sampleRate / 20 -> nxMix.mix = null // past it (after a seek): plain gapless start
+                pos >= outStart -> { startMix(r, nxMix, plan); renderMix(mix!!); return }
+                else -> frames = minOf(frames.toLong(), outStart - pos).toInt()
+            }
+        }
         val n = r.render(buf, frames)
         val jumps = r.drainJumps()
         if (jumps.isNotEmpty()) synchronized(lock) {
@@ -304,21 +336,7 @@ class DesktopEngine(private val sink: AudioSink) {
         if (r.transitionsCompleted > transitionsSeen) { transitionsSeen = r.transitionsCompleted; listener?.onLoopTransition(token) }
         if (n > 0) {
             applyGain(n, ch, r.sampleRate)
-            eqProfile?.let { p ->
-                var e = eq
-                if (e == null || e.sampleRate != r.sampleRate || e.channels != ch) { e = com.seemless.loopengine.GraphicEqualizer(r.sampleRate, ch).apply { setProfile(p) }; eq = e }
-                e.process(buf, n)
-            }
-            if (visualize) {
-                val sp = spectrum?.takeIf { it.sampleRate == r.sampleRate } ?: com.seemless.loopengine.SpectrumAnalyzer(r.sampleRate).also { spectrum = it }
-                sp.feed(buf, n, ch)
-            }
-            val outCh = if (ch > 2) 2 else ch
-            val data = if (ch > 2) downmix(n, ch) else buf
-            if (sinkRate != r.sampleRate) {
-                val (res, m) = resample(data, n, outCh, r.sampleRate, sinkRate)
-                sink.write(res, m, outCh)
-            } else sink.write(data, n, outCh)
+            output(n, ch, r.sampleRate)
         }
         if (!nearEndSent && !r.loopEnabled && r.totalFrames > 0 && r.totalFrames - r.sourcePosition < r.sampleRate.toLong() * NEAR_END_S) {
             nearEndSent = true
@@ -351,6 +369,107 @@ class DesktopEngine(private val sink: AudioSink) {
             setPlaying(false)
             listener?.onEnded(token)
         }
+    }
+
+    /** Equalizer, visualizer, downmix and resampling of [buf], then to the sink. */
+    private fun output(n: Int, ch: Int, sr: Int) {
+        eqProfile?.let { p ->
+            var e = eq
+            if (e == null || e.sampleRate != sr || e.channels != ch) { e = com.seemless.loopengine.GraphicEqualizer(sr, ch).apply { setProfile(p) }; eq = e }
+            e.process(buf, n)
+        }
+        if (visualize) {
+            val sp = spectrum?.takeIf { it.sampleRate == sr } ?: com.seemless.loopengine.SpectrumAnalyzer(sr).also { spectrum = it }
+            sp.feed(buf, n, ch)
+        }
+        val outCh = if (ch > 2) 2 else ch
+        val data = if (ch > 2) downmix(n, ch) else buf
+        if (sinkRate != sr) {
+            val (res, m) = resample(data, n, outCh, sr, sinkRate)
+            sink.write(res, m, outCh)
+        } else sink.write(data, n, outCh)
+    }
+
+    private fun startMix(a: LoopRenderer, nx: Pending, plan: com.seemless.loopengine.MixPlan) {
+        val b = nx.renderer
+        val inStart = (plan.inStartSec * b.sampleRate).toLong().coerceIn(0, maxOf(0L, b.totalFrames - 1))
+        if (inStart > 0) b.seekTo(inStart)
+        b.drainJumps(); a.drainJumps()
+        next = null
+        nearEndSent = true
+        val boundaryOut = synchronized(lock) {
+            val w = a.renderedFrames - renderedAtFlush
+            anchors.addLast(LoopRenderer.Jump(w, a.sourcePosition))
+            while (anchors.size > 32) anchors.removeFirst()
+            w
+        }
+        val tr = com.seemless.loopengine.MixTransition({ d, k -> a.render(d, k) }, { d, k -> b.render(d, k) }, a.channels, a.sampleRate, plan, target, nx.gain, nx.beatSec)
+        mix = Mixing(a, nx, tr, boundaryOut)
+        mixing = true
+    }
+
+    private fun renderMix(m: Mixing) {
+        val ch = m.a.channels
+        if (buf.size < 2048 * ch) buf = FloatArray(2048 * ch)
+        val n = m.tr.render(buf, 2048)
+        m.a.drainJumps()
+        val bj = m.b.renderer.drainJumps()
+        if (m.swapped && bj.isNotEmpty()) synchronized(lock) {
+            anchors.addAll(bj.map { LoopRenderer.Jump(it.outputFrame - renderedAtFlush, it.sourceFrame) })
+            while (anchors.size > 32) anchors.removeFirst()
+        }
+        if (!m.swapped && m.tr.done >= m.tr.totalFrames / 2) swapMix(m)
+        positionFrames = renderer?.sourcePosition ?: positionFrames
+        if (n > 0) output(n, ch, m.a.sampleRate)
+        if (m.tr.finished || n == 0) {
+            if (!m.swapped) swapMix(m)
+            m.a.close()
+            mix = null
+            mixing = false
+        }
+    }
+
+    private fun swapMix(m: Mixing) {
+        val from = token
+        val b = m.b.renderer
+        synchronized(lock) {
+            val written = m.boundaryOut + m.tr.done
+            renderer = b
+            token = m.b.token
+            total = b.totalFrames
+            renderedAtFlush = b.renderedFrames - written
+            anchors.clear()
+            anchors.addLast(LoopRenderer.Jump(written, b.sourcePosition))
+            positionFrames = b.sourcePosition
+        }
+        m.swapped = true
+        decodedFormat = b.decodedFormat
+        gain = m.b.gain; target = m.b.gain
+        transitionsSeen = 0
+        nearEndSent = false
+        listener?.onGaplessAdvance(from, m.b.token)
+    }
+
+    /** Stops a mix early: before the middle the outgoing song plays on alone, after it the incoming one. */
+    private fun cancelMix(m: Mixing) {
+        mix = null
+        mixing = false
+        if (m.swapped) { m.a.close(); return }
+        m.b.renderer.close()
+        val a = m.a
+        synchronized(lock) {
+            val written = m.boundaryOut + m.tr.done
+            renderedAtFlush = a.renderedFrames - written
+            anchors.addLast(LoopRenderer.Jump(written, a.sourcePosition))
+            while (anchors.size > 32) anchors.removeFirst()
+        }
+        nearEndSent = false
+    }
+
+    private fun closeMix() {
+        mix?.let { if (it.swapped) it.a.close() else it.b.renderer.close() }
+        mix = null
+        mixing = false
     }
 
     private fun applyGain(frames: Int, ch: Int, sr: Int) {

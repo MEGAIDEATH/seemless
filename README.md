@@ -74,19 +74,25 @@ The loop engine has no Android dependency, so it is developed and tested on the 
 
 ## The loop engine
 
-### Detection
-1. **Streaming decode** → mono → 31-tap windowed-sinc decimation to ~22–24 kHz. Memory is proportional to the number of analysis hops (~23 ms each), never to the file size; files longer than 40 minutes are analysed up to 40 minutes.
-2. **Features per hop**: RMS level, peak (for the waveform), zero-crossing rate, 32 log-spaced band energies (timbre), 12-bin chroma (harmony), spectral flux (onsets).
-3. **Tempo and beats**: autocorrelation of the onset envelope with a log-normal tempo prior and octave correction, then dynamic-programming beat tracking (Ellis 2007).
-4. **Exhaustive coarse search** over every (A, length) pair of a time-lag similarity matrix: the *context around A* (±3 s) is compared with the *context around B*, because what precedes B must flow into what follows A. Coarse frames are 1-second windows sampled every 0.25 s so rhythmic content stays comparable for any loop length.
-5. **Refinement** at hop resolution, snapping A and B to tracked beats, and scoring: timbre, harmony, loudness match at the seam, beat/bar/phrase alignment, loop length, plus penalties for near-silence, fade-outs and level jumps.
-6. **Sample-level seam alignment**: A is shifted by up to one hop to maximise the normalised cross-correlation of the waveforms around A and B (re-decoded from the file); the correlation also selects the crossfade curve and length.
-7. **Top three** distinct candidates with a 0–100 % score and a plain-language explanation. Below 55 % Seemless says no suitable loop was found and offers manual selection.
+### Detection (Smart Loop, algorithm 2)
+A Smart Loop must repeat at least **70 % of the song's usable length** (the song minus trailing silence of 0.3 s or more; the intro and quiet passages count). Shorter loops are never offered or played, the threshold is never lowered, and a song without one gets "No suitable long loop found". Manual loops follow the same rule.
+
+1. **Streaming decode** → mono → decimation to ~22 kHz; 2048-sample frames every 512 samples. Files longer than 40 minutes are analysed up to 40 minutes.
+2. **Features per frame**: level, 32 log-spaced band energies (timbre), octave-weighted 12-bin chroma (harmony), spectral flux (onsets); tempo and beats by onset autocorrelation and dynamic-programming beat tracking.
+3. **Candidate points**: beats, onset peaks and a ~90 ms grid (every frame in a thorough search). Point pairs at least 70 % apart must agree in harmony and level before they are scored.
+4. **Pair score** (coarse to fine): weighted windows of about 12 beats after A and after B are compared (what follows B must be what follows A), mostly on harmony, then timbre and onsets, minus loudness jumps; the window before the seam is compared too, and the rhythm must line up.
+5. **Sample refinement**: cross-correlation within ±12 ms finds the exact seam; clicks are measured on the rendered seam.
+6. **Gates**: harmony at the seam ≥ 0.82 and overall score ≥ 0.70. Of near-equal candidates the longest wins. Up to three distinct candidates (A, B, length, % of the song, compatibility, confidence, explanation); none is invented.
+
+The design follows the idea of [PyMusicLooper](https://github.com/arkrow/PyMusicLooper) (matching beat-aligned chroma and loudness around the seam), reimplemented in Kotlin without Python. A CI job compares both on nine real recordings ([results](https://github.com/MEGAIDEATH/seemless/blob/ci-results-reference/comparison.md)): they find the same loop on one, agree there is none on two, and differ on six. Seemless is stricter: it rejects four loops PyMusicLooper accepts (scores 0.63–0.93), and finds one PyMusicLooper does not.
 
 ### Playback
 `LoopRenderer` uses **two decoders**: the primary plays forward; ~2 s before B a second decoder is positioned sample-accurately just before A. Across the crossfade both are decoded in lock-step and mixed with a **correlation-adaptive constant-power curve** (equal-gain for phase-aligned material, equal-power for uncorrelated textures — no dip, no +3 dB bump), then the second decoder becomes the primary. No seek ever happens in the audible path. The intro plays once; disabling the loop lets the song continue to its real end; enabling it past B fades back into the loop. Both sides of a seam must agree on frame numbering to the sample, so every decoder path numbers its output exactly: WAV/AIFF are read directly; MP3 is fed frame by frame from Seemless's own frame index and counted (Android's MP3 seeking is approximate); Ogg Vorbis is fed packet by packet from an Ogg page index and numbered from the pages' granule positions (Android's Ogg extractor mislabels audio after a seek by up to 1024 samples depending on block sizes); for AAC and others a per-file post-seek correction is measured once by comparing a seek against linear decoding.
 
 The engine (`SeemlessAudioEngine`) renders on one audio-priority thread into a single float `AudioTrack` at the file's own sample rate in power-saving mode; the thread blocks on the AudioTrack while playing and on its command queue while paused, so it uses no CPU when idle.
+
+### AutoMix (between songs)
+AutoMix is separate from Smart Loop and only acts between different songs. Each song is measured once (tempo by a straight beat grid fitted through the tracked beats, beat positions aligned to the attacks within a few ms, downbeats from bass onsets and chord changes, key by Krumhansl–Kessler profiles, per-bar energy and bass share for intro and outro). For each pair the planner picks the mix-out point on an 8-bar phrase in the outgoing song's outro and the mix-in at the next song's first downbeat; during 8 or 16 bars the outgoing song is time-stretched (WSOLA, pitch unchanged, at most 6 %) onto the incoming tempo, the levels follow equal-power curves, and the basslines are exchanged at the middle. Same-album songs in order stay gapless; no steady beat, tempos more than 6 % apart (after half/double), or a too-short song give a crossfade. The next song takes over the position, controls and Smart Loop at the middle of the mix.
 
 ### Memory and identity
 Loops are stored in Room (`loop_selections`) with file URI, size, modification time, a quick content hash (SHA-256 of size + three 64 KiB samples, not the whole file), loudness-envelope signatures around A and B, algorithm version and type. Priority: **manual → chosen recommendation → best automatic → none**; analysis never overwrites a stored selection. If a file is moved/renamed the loop follows it (same size + hash). If the content changes, the saved loop is verified against the new audio and marked invalid (and the track "needs reanalysis") instead of applying old timestamps.
@@ -157,7 +163,8 @@ An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to fin
 - `.lrc`/`.txt` files next to a song can only be read from folders added in Settings › Library (Android 11+ storage rules).
 - File identity uses a quick hash (size + three 64 KiB samples), not the whole file. An edit that keeps the exact size and changes none of the sampled bytes is not detected. When the size or sampled bytes do change, the saved loop is checked against the audio around A and B before it is used.
 - Analysis covers the first 40 minutes of a file; more than two channels are downmixed for analysis and playback.
-- Loop quality depends on the music: through-composed pieces without repetition correctly get "no suitable loop", and very slow or rubato material can get lower scores than a listener would give.
+- Smart Loop needs a loop of at least 70 % of the song; songs whose repetition is shorter get "No suitable long loop found". On the reference recordings Seemless rejects some loops that PyMusicLooper accepts (see *Detection*).
+- AutoMix assumes a steady tempo and 4/4 bars; songs in other metres or with tempo changes get a crossfade or a less exact mix.
 - Desktop media keys work only while the Seemless window has focus. Windows system media controls (SMTC) and Linux MPRIS are not implemented yet.
 - There is no tag editor yet: Seemless does not write to music files.
 - The visualizer is drawn from the audio as it is rendered, about a third of a second before it is heard on Android.

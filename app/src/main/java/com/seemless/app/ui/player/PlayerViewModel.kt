@@ -132,6 +132,9 @@ class PlayerViewModel(private val c: AppContainer) : ViewModel() {
     fun revertToAutomatic() = c.playback.loops.revertToAutomatic()
     fun setUnloopable(unloopable: Boolean) = c.playback.loops.setUnloopable(null, unloopable)
     fun reanalyze() = c.playback.loops.analyzeCurrent()
+    val upcomingMix: StateFlow<com.seemless.app.playback.PlaybackCore.UpcomingMix?> = c.playback.upcomingMix
+    fun previewMix() = c.playback.previewUpcomingMix()
+    fun skipMix() = c.playback.skipUpcomingMix()
 
     override fun onCleared() {
         player.removeListener(listener)

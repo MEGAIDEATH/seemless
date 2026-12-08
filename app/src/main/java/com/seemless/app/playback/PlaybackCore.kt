@@ -25,6 +25,10 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Builds Media3 items for library tracks (also used for Android Auto browsing). */
@@ -95,12 +99,25 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
     /** User-facing playback problems (e.g. an undecodable file that was skipped). */
     val failures: SharedFlow<String> = _failures
 
+    /** The AutoMix transition planned into the next song (shown on Now Playing). */
+    data class UpcomingMix(val token: Long, val nextTrackId: Long, val nextTitle: String, val plan: com.seemless.loopengine.MixPlan, val skipped: Boolean = false)
+    private val _upcomingMix = MutableStateFlow<UpcomingMix?>(null)
+    val upcomingMix: StateFlow<UpcomingMix?> = _upcomingMix
+    private var mixJob: Job? = null
+
     private var saveJob: Job? = null
     private var restored = false
 
     init {
         player.events = this
         scope.launch { c.settings.settings.collect { gaplessOn = it.gapless } }
+        // AutoMix switched on or off, or its style changed: plan the next transition again
+        scope.launch {
+            c.settings.settings.map { Triple(it.autoMixEnabled, it.autoMixMode, it.autoMixCrossfadeSec) }.distinctUntilChanged().collect {
+                val id = player.currentTrackId ?: return@collect
+                planMix(player.currentToken, id, replace = true)
+            }
+        }
         c.loudness.onGainChanged = { id ->
             scope.launch {
                 val current = player.currentTrackId ?: return@launch
@@ -173,6 +190,7 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
     override fun onTrackStarted(token: Long, trackId: Long, durationMs: Long, playing: Boolean, previousEnd: EndReason) {
         c.listening.onTrackStarted(trackId, previousEnd) { engine.isPlaying || player.playWhenReady }
         loops.onTrackStarted(token, trackId)
+        planMix(token, trackId)
         // an unmeasured track is measured in the background; its gain then glides in (no jump)
         if (!c.loudness.isMeasured(trackId)) scope.launch(c.analysisRunner.dispatcher) {
             val t = c.db.tracks().byId(trackId) ?: return@launch
@@ -196,7 +214,52 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
         scheduleSave(0)
     }
 
-    override fun onQueueChanged() = scheduleSave()
+    override fun onQueueChanged() {
+        scheduleSave()
+        // the queue change withdrew any offered transition: plan the one into the new next song
+        player.currentTrackId?.let { planMix(player.currentToken, it) }
+    }
+
+    /**
+     * AutoMix: measures both songs (once per file; kept) and offers the next one with its transition.
+     * Without AutoMix, or until this finishes, the next song starts gaplessly as before.
+     */
+    private fun planMix(token: Long, trackId: Long, replace: Boolean = false) {
+        mixJob?.cancel()
+        _upcomingMix.value = null
+        mixJob = scope.launch {
+            val s = c.settings.current()
+            if (!s.autoMixEnabled) { if (replace) player.offerPlainNext(); return@launch }
+            val nextId = player.followingTrackId() ?: return@launch
+            val planned = withContext(c.analysisRunner.dispatcher) {
+                val a = c.db.tracks().byId(trackId) ?: return@withContext null
+                val b = c.db.tracks().byId(nextId) ?: return@withContext null
+                val ma = c.mixes.analysisFor(a) ?: return@withContext null
+                val mb = c.mixes.analysisFor(b) ?: return@withContext null
+                Triple(com.seemless.loopengine.MixPlanner.plan(ma, mb, c.mixes.sameAlbumInOrder(a, b), c.mixes.preferences(s)), mb.beatSec, b.title)
+            } ?: return@launch
+            if (player.currentToken != token) return@launch
+            val (plan, beat, title) = planned
+            if (replace) player.offerPlainNext()
+            if (player.offerMix(token, nextId, plan, beat)) _upcomingMix.value = UpcomingMix(token, nextId, title, plan)
+        }
+    }
+
+    /** Plays the next song in without the planned mix (gaplessly), for this transition only. */
+    fun skipUpcomingMix() {
+        val u = _upcomingMix.value ?: return
+        if (u.token != player.currentToken) return
+        mixJob?.cancel()
+        player.offerPlainNext()
+        _upcomingMix.value = u.copy(skipped = true)
+    }
+
+    /** Jumps to 5 s before the planned mix so it can be heard. */
+    fun previewUpcomingMix() {
+        val u = _upcomingMix.value ?: return
+        if (u.token != player.currentToken || u.skipped) return
+        player.seekTo(((u.plan.outStartSec - 5) * 1000).toLong().coerceAtLeast(0))
+    }
 
     override fun onTrackFailed(trackId: Long, message: String) {
         _failures.tryEmit("Skipped a track: $message")

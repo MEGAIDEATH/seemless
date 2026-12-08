@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import com.seemless.app.data.prefs.CrossfadeMode
+import com.seemless.app.data.prefs.MixMode
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -204,6 +205,28 @@ fun SettingsScreen(onBack: () -> Unit, onEqualizer: () -> Unit = {}, onDuplicate
             Separator(startPadding = 16.dp)
             ChoiceRow("Transition crossfade", CrossfadeMode.entries, s.crossfadeMode, { it.label }) { v -> update { it.copy(crossfadeMode = v) } }
             Text("Smart Loop only uses loops that repeat at least 70 % of a song, so the song keeps its shape: the intro plays once, the long loop repeats, and when looping stops the outro plays.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(16.dp))
+        }
+
+        Section("AutoMix")
+        GroupCard {
+            ToggleRow("AutoMix", if (s.autoMixEnabled) "Blends one song into the next on the beat" else "Off: songs follow each other as they are (gapless)", s.autoMixEnabled) { v -> update { it.copy(autoMixEnabled = v) } }
+            if (s.autoMixEnabled) {
+                Separator(startPadding = 16.dp)
+                ChoiceRow("Transition", MixMode.entries, s.autoMixMode, { it.label }) { v -> update { it.copy(autoMixMode = v) } }
+                if (s.autoMixMode != MixMode.NONE) {
+                    Separator(startPadding = 16.dp)
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text("Crossfade length: ${s.autoMixCrossfadeSec} s", style = MaterialTheme.typography.bodyLarge)
+                        Text("Used when the songs can't be beat-matched", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+                        androidx.compose.material3.Slider(
+                            value = s.autoMixCrossfadeSec.toFloat(), valueRange = 1f..12f, steps = 10,
+                            onValueChange = { v -> update { it.copy(autoMixCrossfadeSec = v.toInt()) } },
+                            modifier = Modifier.semantics { contentDescription = "Crossfade length" },
+                        )
+                    }
+                }
+            }
+            Text("AutoMix measures tempo, beats, key and song sections on the phone. Mixes start on a phrase in the outgoing song's outro; its tempo is adjusted by up to 6 % (pitch unchanged) so the beats line up. Songs of one album played in order stay gapless, and songs without a steady beat or too far apart in tempo get a crossfade. Smart Loop is separate: AutoMix only acts between songs.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(16.dp))
         }
 
         Section("Loop library scanning")

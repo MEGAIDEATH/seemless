@@ -57,6 +57,7 @@ class Player(
     private val engine: DesktopEngine,
     private val loops: Loops,
     private val history: History,
+    private val autoMix: AutoMix? = null,
 ) {
     private val _state = MutableStateFlow(PlayerState(seamless = db.flag("seamless", true)))
     val state: StateFlow<PlayerState> = _state
@@ -81,7 +82,51 @@ class Player(
         }
     }
 
+    /** The AutoMix transition planned into the next song (shown in the player bar). */
+    data class UpcomingMix(val token: Long, val next: DTrack, val plan: com.seemless.loopengine.MixPlan, val skipped: Boolean = false)
+    private val _upcomingMix = MutableStateFlow<UpcomingMix?>(null)
+    val upcomingMix: StateFlow<UpcomingMix?> = _upcomingMix
+
+    /** AutoMix: measures both songs (once per file) and offers the next one with its transition. */
+    private fun planMix(replace: Boolean = false) {
+        _upcomingMix.value = null
+        val am = autoMix ?: return
+        if (!am.enabled) { if (replace) { withdrawNext(); offerNext() }; return }
+        val forToken = token
+        val cur = _state.value.current ?: return
+        val i = followingIndex()?.takeIf { it != _state.value.index } ?: return
+        val nextTrack = _state.value.queue[i]
+        if (!nextTrack.playable) return
+        am.planAsync(cur, nextTrack) { plan, beat ->
+            synchronized(this) {
+                if (token != forToken || _state.value.queue.getOrNull(i)?.id != nextTrack.id || followingIndex() != i) return@planAsync
+                if (replace) withdrawNext()
+                val tok = ++tokenSeq
+                offered = Triple(tok, i, nextTrack.id)
+                engine.setNextMix(forToken, tok, Decoders.factory(nextTrack.file), loops.gainFor(nextTrack.id), plan, beat)
+                _upcomingMix.value = UpcomingMix(forToken, nextTrack, plan)
+            }
+        }
+    }
+
+    /** Plays the next song in without the planned mix (gaplessly), for this transition only. */
+    fun skipUpcomingMix() {
+        val u = _upcomingMix.value ?: return
+        if (u.token != token) return
+        withdrawNext(); offerNext()
+        _upcomingMix.value = u.copy(skipped = true)
+    }
+
+    /** Jumps to 5 s before the planned mix so it can be heard. */
+    fun previewUpcomingMix() {
+        val u = _upcomingMix.value ?: return
+        if (u.token != token || u.skipped) return
+        seek(((u.plan.outStartSec - 5) * 1000).toLong().coerceAtLeast(0))
+    }
+
     private fun offerNext() {
+        // an AutoMix offer stands until the queue changes
+        if (offered != null) return
         if (!gapless) return
         val i = followingIndex() ?: return
         val t = _state.value.queue[i]
@@ -122,6 +167,7 @@ class Player(
             override fun onPlayingChanged(playing: Boolean) { _state.value = _state.value.copy(playing = playing); history.onPlayingChanged(playing) }
         }
         loops.onChanged = { id -> if (id == _state.value.current?.id) { applyLoop(); engine.setGain(token, loops.gainFor(id)) } }
+        autoMix?.onChanged = { planMix(replace = true) }
     }
 
     fun play(tracks: List<DTrack>, start: Int = 0, shuffle: Boolean = false) {
@@ -171,6 +217,7 @@ class Player(
         history.onTrackStarted(t, play, previousEnd)
         applyLoop(jumpToStart = !loops.playIntroOnce)
         if (!loops.isMeasured(t.id)) loops.measureIfNeeded(t)
+        planMix()
     }
 
     /** Resolves and applies this song's loop; analyses it in the background if needed. */
@@ -228,7 +275,7 @@ class Player(
     fun durationMs() = engine.durationMs().takeIf { it > 0 } ?: (_state.value.current?.durationMs ?: 0)
 
     fun setRepeat(r: RepeatMode) {
-        _state.value = _state.value.copy(repeat = r); withdrawNext()
+        withdrawNext(); _state.value = _state.value.copy(repeat = r); planMix()
         // repeating the whole song and Smart Loop are separate modes: one at a time
         if (r == RepeatMode.ONE && _state.value.seamless) setSeamless(false)
     }
@@ -249,17 +296,18 @@ class Player(
     }
 
     /** Plays the current song through once, whatever the mode; the mode applies again from the next song. */
-    fun playOnce() { if (!_state.value.finishing) { _state.value = _state.value.copy(finishing = true); withdrawNext(); applyLoop() } }
+    fun playOnce() { if (!_state.value.finishing) { withdrawNext(); _state.value = _state.value.copy(finishing = true); planMix(); applyLoop() } }
     fun setShuffle(on: Boolean) {
         withdrawNext()
         val s = _state.value
         val cur = s.current ?: run { _state.value = s.copy(shuffle = on); return }
         if (on) { originalOrder = s.queue; val q = shuffled(s.queue, cur); _state.value = s.copy(queue = q, index = 0, shuffle = true) }
         else { val q = originalOrder ?: s.queue; _state.value = s.copy(queue = q, index = q.indexOfFirst { it.id == cur.id }.coerceAtLeast(0), shuffle = false); originalOrder = null }
+        planMix()
     }
-    fun addToQueue(t: DTrack) { withdrawNext(); _state.value = _state.value.copy(queue = _state.value.queue + t); if (_state.value.index < 0) jumpTo(0) }
-    fun playNext(t: DTrack) { withdrawNext(); val s = _state.value; val q = s.queue.toMutableList(); q.add((s.index + 1).coerceAtMost(q.size), t); _state.value = s.copy(queue = q); if (s.index < 0) jumpTo(0) }
-    fun removeFromQueue(i: Int) { withdrawNext(); val s = _state.value; if (i == s.index || i !in s.queue.indices) return; _state.value = s.copy(queue = s.queue.filterIndexed { k, _ -> k != i }, index = if (i < s.index) s.index - 1 else s.index) }
+    fun addToQueue(t: DTrack) { withdrawNext(); _state.value = _state.value.copy(queue = _state.value.queue + t); if (_state.value.index < 0) jumpTo(0) else planMix() }
+    fun playNext(t: DTrack) { withdrawNext(); val s = _state.value; val q = s.queue.toMutableList(); q.add((s.index + 1).coerceAtMost(q.size), t); _state.value = s.copy(queue = q); if (s.index < 0) jumpTo(0) else planMix() }
+    fun removeFromQueue(i: Int) { val s = _state.value; if (i == s.index || i !in s.queue.indices) return; withdrawNext(); _state.value = s.copy(queue = s.queue.filterIndexed { k, _ -> k != i }, index = if (i < s.index) s.index - 1 else s.index); planMix() }
 
     fun setUnloopable(t: DTrack, v: Boolean) { db.setUnloopable(t.id, v); if (t.id == _state.value.current?.id) applyLoop() }
 

@@ -455,7 +455,34 @@ class SeemlessPlayer(
         else -> null
     }
 
+    /** The song that plays after the current one ends on its own, if any (not when it repeats itself). */
+    fun followingTrackId(): Long? = followingIndex()?.takeIf { it != index }?.let { queue[it].trackId }
+
+    /**
+     * AutoMix: offers the following song now, with its transition. False when the current track or
+     * the following song changed in the meantime.
+     */
+    fun offerMix(forToken: Long, followingTrackId: Long, plan: com.seemless.loopengine.MixPlan, beatSec: Double): Boolean {
+        if (forToken != loadToken || error != null) return false
+        val i = followingIndex()?.takeIf { it != index } ?: return false
+        val e = queue[i]
+        if (e.trackId != followingTrackId) return false
+        val uri = e.item.localConfiguration?.uri ?: e.item.requestMetadata.mediaUri ?: return false
+        val tok = ++tokenSeq
+        offeredNext = tok to e.uid
+        engine.setNextMix(loadToken, tok, sourceFactory(uri), gainFor(e.trackId), plan, beatSec)
+        return true
+    }
+
+    /** Replaces an offered AutoMix transition with a plain gapless start. */
+    fun offerPlainNext() {
+        withdrawNext()
+        offerNext()
+    }
+
     private fun offerNext() {
+        // an AutoMix offer stands until the queue changes
+        if (offeredNext != null) return
         if (!gapless() || error != null) return
         val i = followingIndex() ?: return
         val e = queue[i]

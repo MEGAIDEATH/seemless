@@ -472,3 +472,12 @@ interface ArtworkDao {
 }
 
 data class TrackTime(val trackId: Long, val at: Long)
+
+@Dao
+interface MixDao {
+    @Upsert
+    suspend fun upsert(m: MixAnalysisEntity)
+
+    @Query("SELECT * FROM mix_analysis WHERE trackId = :trackId")
+    suspend fun forTrack(trackId: Long): MixAnalysisEntity?
+}

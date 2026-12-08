@@ -187,6 +187,36 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             for (i in 0 until frames * 2) ensure(kotlin.math.abs(heard[i] - value(i) / 32768f) < 1e-3f) { "frame $i: ${heard[i]} instead of ${value(i) / 32768f} (gap or lost samples at the join)" }
             "${frames * 2} frames, no gap at frame $frames; visualizer bands active"
         }
+        check("AutoMix: tempo and beats measured, the next song mixed in on the beat and taking over") {
+            val fa = Decoders.factory(File(fixtures, "song.flac")); val fb = Decoders.factory(File(fixtures, "song_quiet.flac"))
+            val ma = com.seemless.loopengine.MixAnalyzer.analyze(fa); val mb = com.seemless.loopengine.MixAnalyzer.analyze(fb)
+            ensure(kotlin.math.abs(ma.bpm - 120) < 1) { "tempo %.2f instead of 120".format(ma.bpm) }
+            val plan = com.seemless.loopengine.MixPlanner.plan(ma, mb, sameAlbumInOrder = false)
+            ensure(plan.style == com.seemless.loopengine.MixStyle.BEAT_MATCHED) { "plan ${plan.style}: ${plan.explanation}" }
+            val sr = 44100
+            val heard = FloatArray(((plan.overlapSec + 4) * sr).toInt()); var count = 0
+            val gs = NullSink(realtime = false).apply { capture = { d, n, ch -> synchronized(heard) { for (f in 0 until n) if (count < heard.size) heard[count++] = d[f * ch] } } }
+            val e = DesktopEngine(gs)
+            var advanced: Pair<Long, Long>? = null
+            var sawMixing = false
+            e.listener = object : DesktopEngine.Listener { override fun onGaplessAdvance(from: Long, to: Long) { advanced = from to to } }
+            e.load(1, fa, ((plan.outStartSec - 1) * 1000).toLong(), true, 1f)
+            e.setNextMix(1, 2, fb, 1f, plan, mb.beatSec)
+            val deadline = System.currentTimeMillis() + 20_000
+            while (synchronized(heard) { count } < heard.size && System.currentTimeMillis() < deadline) { if (e.mixing) sawMixing = true; Thread.sleep(5) }
+            val pos = e.positionMs()
+            e.release()
+            ensure(sawMixing) { "the engine never mixed" }
+            ensure(advanced == (1L to 2L)) { "the next song did not take over ($advanced)" }
+            ensure(count >= heard.size) { "only $count of ${heard.size} frames" }
+            val win = sr / 20
+            for (w in 0 until heard.size / win) {
+                var en = 0.0
+                for (i in w * win until (w + 1) * win) en += heard[i].toDouble() * heard[i]
+                ensure(en / win > 1e-6) { "silence at ${w * 50} ms" }
+            }
+            "%.1f BPM; ${plan.explanation}; next song at %.1f s after the mix".format(ma.bpm, pos / 1000.0)
+        }
         check("equalizer: preset applied to playback and saved") {
             val rock = com.seemless.loopengine.EqProfile.PRESETS.first { it.name == "Rock" }
             s.equalizer.setEnabled(true); s.equalizer.setProfile(rock)
