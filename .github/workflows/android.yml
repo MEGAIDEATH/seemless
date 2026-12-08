@@ -170,15 +170,10 @@ jobs:
       - name: Publish results branch
         if: always()
         run: |
-          cd ci-out
-          git init -q
-          git config user.name "seemless-ci"
-          git config user.email "ci@users.noreply.github.com"
+          # the debug APK stays in the workflow artifact; the branch keeps the release APK and the reports
+          mkdir -p pub && cp -a ci-out/. pub/ && rm -f pub/apk/*-debug.apk
           BR="ci-results"; [ "$GITHUB_REF_NAME" != main ] && BR="ci-results-$(echo "$GITHUB_REF_NAME" | tr / -)"
-          git checkout -q -b "$BR"
-          git add -A
-          git commit -q -m "CI results for $GITHUB_SHA"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "$BR"
+          GH_TOKEN=${{ secrets.GITHUB_TOKEN }} scripts/publish-results.sh pub "$BR" "CI results for $GITHUB_SHA"
 
       - name: Upload APK artifact
         if: always()

@@ -206,6 +206,8 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with: { path: repo }
       - uses: actions/download-artifact@v4
         with: { path: all }
       - name: Publish results branch
@@ -220,14 +222,12 @@ jobs:
             echo "windows: ${{ needs.windows.result }}"
             find . -maxdepth 2 \( -name '*.AppImage' -o -name '*.msi' -o -name '*.flatpak' -o -name '*.zip' \) | xargs ls -la 2>/dev/null
           } > SUMMARY.txt
-          # git hosting refuses files over 100 MB: packages are stored in 90 MB parts with checksums
-          # (rejoin with: cat NAME.part-* > NAME)
+          # packages are not kept in the branch (they are in the workflow artifacts and in releases): checksums only
           for f in $(find . -maxdepth 2 \( -name '*.AppImage' -o -name '*.msi' -o -name '*.flatpak' -o -name '*-portable.zip' \)); do
             sha256sum "$f" | sed 's#  \./.*/#  #' >> SHA256SUMS.txt
-            split -b 90m -d "$f" "$f.part-" && rm "$f"
+            rm "$f"
           done
           cat SUMMARY.txt SHA256SUMS.txt
+          cd ..
           BR="ci-results-desktop"; [ "$GITHUB_REF_NAME" != main ] && BR="ci-results-desktop-$(echo "$GITHUB_REF_NAME" | tr / -)"
-          git init -q; git config user.name seemless-ci; git config user.email ci@users.noreply.github.com
-          git checkout -q -b "$BR"; git add -A; git commit -q -m "Desktop CI results for $GITHUB_SHA"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "$BR"
+          GH_TOKEN=${{ secrets.GITHUB_TOKEN }} repo/scripts/publish-results.sh pub "$BR" "Desktop CI results for $GITHUB_SHA"

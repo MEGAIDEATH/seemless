@@ -1,0 +1,76 @@
+name: Archive a past release
+
+# Pushing a branch named archive/vX.Y.Z publishes the GitHub Release vX.Y.Z for an older version from its
+# ORIGINAL CI build (never a rebuild): release-archive/vX.Y.Z/release-info.json names the source commit and
+# the workflow run whose artifact holds the APK. The release is created at that commit (which also creates
+# the tag), is not marked "latest", and is never replaced: if the release already exists the job stops.
+on:
+  push:
+    branches: ['archive/v*']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the release manifest
+        run: |
+          set -e
+          V="${GITHUB_REF_NAME#archive/}"
+          M="release-archive/$V/release-info.json"
+          test -f "$M"
+          echo "V=$V" >> "$GITHUB_ENV"
+          echo "VER=$(jq -r .version "$M")" >> "$GITHUB_ENV"
+          echo "COMMIT=$(jq -r .commit "$M")" >> "$GITHUB_ENV"
+          echo "RUN=$(jq -r .artifacts.ci_run_id "$M")" >> "$GITHUB_ENV"
+          echo "ART=$(jq -r .artifacts.artifact_name "$M")" >> "$GITHUB_ENV"
+      - name: Refuse to replace an existing release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$V" > /dev/null 2>&1; then echo "Release $V already exists; nothing is changed."; exit 1; fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ART }}
+          run-id: ${{ env.RUN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original
+      - name: Collect the original files
+        run: |
+          set -e
+          ls -laR original | head -60
+          APKS=$(find original -name 'Seemless*.apk' ! -name '*androidTest*')
+          echo "$APKS"
+          test "$(echo "$APKS" | grep -c .)" = 1
+          mkdir rel
+          cp "$APKS" "rel/Seemless-$VER.apk"
+          # test reports and logs of the run that built it, unchanged
+          (cd original && zip -qr "../rel/Seemless-$VER-ci-results.zip" . -x '*.apk')
+          (cd rel && sha256sum * > SHA256SUMS.txt)
+          cat rel/SHA256SUMS.txt
+          EXPECT=$(jq -r '.artifacts.files[0].sha256 // empty' "release-archive/$V/release-info.json")
+          if [ -n "$EXPECT" ]; then
+            GOT=$(sha256sum "rel/Seemless-$VER.apk" | cut -d' ' -f1)
+            test "$GOT" = "$EXPECT" || { echo "APK checksum $GOT does not match the manifest ($EXPECT)"; exit 1; }
+          fi
+          {
+            cat "release-archive/$V/RELEASE_NOTES.md"
+            echo
+            echo "## Preservation"
+            echo
+            echo "- Built by workflow run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN from commit \`$COMMIT\`."
+            echo "- Archived by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID; the files are the run's original output."
+            echo
+            echo '```'
+            cat rel/SHA256SUMS.txt
+            echo '```'
+          } > notes.md
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$V" rel/* --target "$COMMIT" --title "Seemless $VER" --notes-file notes.md --latest=false
