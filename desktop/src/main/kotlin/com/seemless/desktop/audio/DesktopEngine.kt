@@ -1,8 +1,8 @@
 package com.seemless.desktop.audio
 
 import com.seemless.loopengine.PcmSourceFactory
-import com.seemless.loopengine.SongRenderer
-import com.seemless.loopengine.SongTransition
+import com.seemless.loopengine.LoopRegion
+import com.seemless.loopengine.LoopRenderer
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import javax.sound.sampled.AudioFormat
@@ -91,8 +91,8 @@ class NullSink(private val realtime: Boolean = false) : AudioSink {
 }
 
 /**
- * The desktop audio engine: one render thread pulls from a [SongRenderer] (the whole song, with its
- * end-to-start transition engaged when seamless repeat is on) and writes to the sink, applying the
+ * The desktop audio engine: one render thread pulls from a [LoopRenderer] (the song, with its loop
+ * engaged when seamless looping is on) and writes to the sink, applying the
  * loudness-normalisation gain (gliding when it changes during a song). Mirrors the Android engine.
  */
 class DesktopEngine(private val sink: AudioSink) {
@@ -108,7 +108,7 @@ class DesktopEngine(private val sink: AudioSink) {
         data object Play : Cmd
         data object Pause : Cmd
         data class Seek(val token: Long, val ms: Long) : Cmd
-        data class Transition(val token: Long, val t: ((Int) -> SongTransition?)?, val repeat: Boolean, val seekToMs: Long?) : Cmd
+        data class Loop(val token: Long, val region: ((Int) -> LoopRegion)?, val enabled: Boolean, val jumpToStart: Boolean, val seekToMs: Long?) : Cmd
         data class Gain(val token: Long, val gain: Float) : Cmd
         data object Stop : Cmd
         data object Release : Cmd
@@ -122,7 +122,7 @@ class DesktopEngine(private val sink: AudioSink) {
     val outputDescription: String get() = sink.description
 
     private val commands = LinkedBlockingQueue<Cmd>()
-    private var renderer: SongRenderer? = null
+    private var renderer: LoopRenderer? = null
     private var wantPlay = false
     private var ended = false
     private var released = false
@@ -136,7 +136,7 @@ class DesktopEngine(private val sink: AudioSink) {
     @Volatile private var rate = 44100
     @Volatile private var total = -1L
     private val lock = Any()
-    private val anchors = ArrayDeque<SongRenderer.Jump>()
+    private val anchors = ArrayDeque<LoopRenderer.Jump>()
     private var playedAtFlush = 0L
     private var renderedAtFlush = 0L
 
@@ -148,7 +148,12 @@ class DesktopEngine(private val sink: AudioSink) {
     fun play() = commands.put(Cmd.Play)
     fun pause() = commands.put(Cmd.Pause)
     fun seekTo(token: Long, ms: Long) = commands.put(Cmd.Seek(token, ms))
-    fun setTransition(token: Long, t: ((Int) -> SongTransition?)?, repeat: Boolean, seekToMs: Long? = null) = commands.put(Cmd.Transition(token, t, repeat, seekToMs))
+    /**
+     * Applies a loop to the track identified by [token] (ignored for another track). [region] gets the
+     * decoder's sample rate and returns the loop in that rate's frames.
+     */
+    fun setLoop(token: Long, region: ((Int) -> LoopRegion)?, enabled: Boolean, jumpToStart: Boolean = false, seekToMs: Long? = null) =
+        commands.put(Cmd.Loop(token, region, enabled, jumpToStart, seekToMs))
     fun setGain(token: Long, g: Float) = commands.put(Cmd.Gain(token, g))
     fun stop() { commands.clear(); commands.put(Cmd.Stop) }
     fun release() { commands.clear(); commands.put(Cmd.Release) }
@@ -156,7 +161,7 @@ class DesktopEngine(private val sink: AudioSink) {
     /** Source position of what is audible now, in ms. */
     fun positionMs(): Long = synchronized(lock) {
         val played = playedAtFlush + sink.framesPlayed()
-        var a: SongRenderer.Jump? = null
+        var a: LoopRenderer.Jump? = null
         for (j in anchors) if (j.outputFrame <= played) a = j else break
         val src = a?.let { it.sourceFrame + (played - it.outputFrame) } ?: positionFrames
         val clamped = if (total > 0) src.coerceIn(0, total) else src
@@ -186,7 +191,7 @@ class DesktopEngine(private val sink: AudioSink) {
             is Cmd.Load -> {
                 renderer?.close()
                 ended = false
-                val r = SongRenderer(cmd.factory)
+                val r = LoopRenderer(cmd.factory)
                 renderer = r
                 decodedFormat = r.decodedFormat
                 transitionsSeen = 0
@@ -199,8 +204,8 @@ class DesktopEngine(private val sink: AudioSink) {
                     val start = cmd.startMs * r.sampleRate / 1000
                     if (start > 0) r.seekTo(start)
                     renderedAtFlush = r.renderedFrames
-                    anchors.addAll(r.drainJumps().map { SongRenderer.Jump(it.outputFrame - renderedAtFlush, it.sourceFrame) })
-                    if (anchors.isEmpty()) anchors.addLast(SongRenderer.Jump(0, start))
+                    anchors.addAll(r.drainJumps().map { LoopRenderer.Jump(it.outputFrame - renderedAtFlush, it.sourceFrame) })
+                    if (anchors.isEmpty()) anchors.addLast(LoopRenderer.Jump(0, start))
                     positionFrames = start
                 }
                 isLoaded = true
@@ -210,12 +215,16 @@ class DesktopEngine(private val sink: AudioSink) {
             Cmd.Play -> if (isLoaded && !ended) { wantPlay = true; sink.start(); setPlaying(true) }
             Cmd.Pause -> { wantPlay = false; sink.pause(); setPlaying(false) }
             is Cmd.Seek -> if (cmd.token == token && isLoaded) seekInternal(cmd.ms * rate / 1000)
-            is Cmd.Transition -> {
+            is Cmd.Loop -> {
                 val r = renderer ?: return
                 if (cmd.token != token) return
-                r.setTransition(cmd.t?.invoke(r.sampleRate), cmd.repeat)
-                cmd.seekToMs?.let { seekInternal(it * rate / 1000) }
-                if (ended && cmd.repeat) ended = false
+                val region = cmd.region?.invoke(r.sampleRate)
+                r.setLoop(region, cmd.enabled)
+                when {
+                    cmd.seekToMs != null -> seekInternal(cmd.seekToMs * rate / 1000)
+                    cmd.jumpToStart && region != null && r.loopEnabled && r.sourcePosition < region.startFrame -> seekInternal(region.startFrame)
+                }
+                if (ended && r.loopEnabled) ended = false
             }
             is Cmd.Gain -> if (cmd.token == token) target = cmd.gain
             Cmd.Stop -> { wantPlay = false; renderer?.close(); renderer = null; isLoaded = false; sink.flush(); setPlaying(false) }
@@ -231,8 +240,8 @@ class DesktopEngine(private val sink: AudioSink) {
             playedAtFlush = 0
             renderedAtFlush = r.renderedFrames
             anchors.clear()
-            anchors.addAll(r.drainJumps().map { SongRenderer.Jump(it.outputFrame - renderedAtFlush, it.sourceFrame) })
-            if (anchors.isEmpty()) anchors.addLast(SongRenderer.Jump(0, frame))
+            anchors.addAll(r.drainJumps().map { LoopRenderer.Jump(it.outputFrame - renderedAtFlush, it.sourceFrame) })
+            if (anchors.isEmpty()) anchors.addLast(LoopRenderer.Jump(0, frame))
             positionFrames = frame
         }
         ended = false
@@ -247,7 +256,7 @@ class DesktopEngine(private val sink: AudioSink) {
         val n = r.render(buf, frames)
         val jumps = r.drainJumps()
         if (jumps.isNotEmpty()) synchronized(lock) {
-            anchors.addAll(jumps.map { SongRenderer.Jump(it.outputFrame - renderedAtFlush, it.sourceFrame) })
+            anchors.addAll(jumps.map { LoopRenderer.Jump(it.outputFrame - renderedAtFlush, it.sourceFrame) })
             while (anchors.size > 32) anchors.removeFirst()
         }
         positionFrames = r.sourcePosition

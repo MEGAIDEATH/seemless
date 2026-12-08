@@ -97,7 +97,7 @@ private val tabs = listOf(
     Tab("home", "Home", Icons.Filled.PlayCircle),
     Tab("library", "Library", Icons.Filled.LibraryMusic),
     Tab("recap", "Recap", Icons.Filled.Insights),
-    Tab("loops", "Seamless", Icons.Filled.AllInclusive),
+    Tab("loops", "Loops", Icons.Filled.AllInclusive),
     Tab("search", "Search", Icons.Filled.Search),
 )
 
@@ -255,8 +255,8 @@ private fun Onboarding(c: AppContainer, onDone: () -> Unit) {
         Text("Welcome to Seemless", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
         Text(
-            "Seemless plays the music stored on your phone and can repeat a whole song so smoothly that its ending flows straight into its beginning.\n\n" +
-                "To find your music it needs permission to read audio files. Notifications show playback controls and library-scan progress. Everything stays on this device.",
+            "Seemless plays the music stored on your phone and can loop songs so smoothly you never hear where they repeat.\n\n" +
+                "To find your music it needs permission to read audio files. Notifications show playback controls and loop-scan progress. Everything stays on this device.",
             style = MaterialTheme.typography.bodyLarge, color = colors.secondaryText, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))

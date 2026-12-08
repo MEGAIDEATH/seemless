@@ -128,17 +128,17 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
 
     fun item(t: TrackEntity) = MediaItems.track(t, c.artwork.providerUri(t.id))
 
-    /** Which of [tracks] can repeat seamlessly (never unanalysed, unloopable or changed files). */
+    /** Which of [tracks] can loop seamlessly (never unanalysed, unloopable or changed files). */
     suspend fun loopableSelection(tracks: List<TrackEntity>): com.seemless.core.playback.LoopableSelection {
-        val ok = c.db.loops().loopableTrackIds(com.seemless.loopengine.TRANSITION_ALGORITHM_VERSION, c.settings.current().useDetectedLoopByDefault).toHashSet()
+        val ok = c.db.loops().loopableTrackIds(com.seemless.loopengine.LOOP_ALGORITHM_VERSION, c.settings.current().useDetectedLoopByDefault).toHashSet()
         return com.seemless.core.playback.LoopableShuffle.select(tracks.map {
             com.seemless.core.playback.LoopCandidate(it.id, it.unloopable, it.id in ok, it.available && it.playable)
         })
     }
 
     /**
-     * "Loopable tracks only" shuffle: a shuffled queue of the songs in [tracks] that repeat
-     * seamlessly, with seamless repeat switched on. Returns the selection so the caller can explain
+     * "Loopable tracks only" shuffle: a shuffled queue of the songs in [tracks] that loop
+     * seamlessly, with seamless looping switched on. Returns the selection so the caller can explain
      * when there are not enough songs (nothing is played then).
      */
     suspend fun playLoopable(tracks: List<TrackEntity>): com.seemless.core.playback.LoopableSelection {

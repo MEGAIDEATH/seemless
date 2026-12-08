@@ -2,7 +2,7 @@ package com.seemless.desktop
 
 import com.seemless.core.identity.LoopSelectionType
 import com.seemless.core.portable.ImportAction
-import com.seemless.core.portable.TransitionArchive
+import com.seemless.core.portable.LoopArchive
 import com.seemless.core.recap.ListenRecord
 import com.seemless.core.recap.RecapPeriod
 import com.seemless.core.scrobble.ScrobbleService
@@ -11,12 +11,10 @@ import com.seemless.desktop.audio.JavaSoundSink
 import com.seemless.desktop.audio.NullSink
 import com.seemless.desktop.data.DTrack
 import com.seemless.desktop.service.RepeatMode
-import com.seemless.loopengine.FadeShape
 import com.seemless.loopengine.LoudnessMeter
 import com.seemless.loopengine.LoudnessNormalization
-import com.seemless.loopengine.SongRenderer
-import com.seemless.loopengine.SongTransition
-import com.seemless.loopengine.TransitionOutcome
+import com.seemless.loopengine.LoopAnalysisOutcome
+import com.seemless.loopengine.LoopRenderer
 import com.seemless.loopengine.readRegion
 import com.sun.net.httpserver.HttpServer
 import java.io.File
@@ -95,7 +93,7 @@ class SelfTest(private val fixtures: File, private val report: File, private val
         for (t in tracks.filter { !it.playable }) lines += "INFO  not playable: ${t.file.name} (${t.codec})"
 
         check("ALAC bit-exact through the production decoder") {
-            val a = File(fixtures, "t_pop_fade_out_alac.m4a"); val w = File(fixtures, "t_pop_fade_out.wav")
+            val a = File(fixtures, "song_alac.m4a"); val w = File(fixtures, "song.wav")
             ensure(Decoders.pathFor(a) == Decoders.Path.ALAC) { "ALAC not detected" }
             val x = Decoders.open(a).use { readAll(it) }; val y = Decoders.open(w).use { readAll(it) }
             ensure(x.size == y.size) { "${x.size} vs ${y.size} samples" }
@@ -107,36 +105,41 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             "identical to the source WAV (${x.size / 2} frames); tags, artwork and synced lyrics read"
         }
         check("AAC in M4A is not taken for ALAC") {
-            File(fixtures, "t_pop_fade_out.m4a").takeIf { it.isFile }?.let { ensure(Decoders.pathFor(it) == Decoders.Path.FFMPEG) { "wrong path" } }; "FFmpeg path"
+            File(fixtures, "song.m4a").takeIf { it.isFile }?.let { ensure(Decoders.pathFor(it) == Decoders.Path.FFMPEG) { "wrong path" } }; "FFmpeg path"
         }
 
         var pop: DTrack? = null
-        check("full-song transition analysis (FLAC via FFmpeg)") {
-            pop = s.db.tracks().first { it.file.name == "t_pop_fade_out.flac" }
-            val r = s.transitions.analyzeNow(pop!!)
-            ensure(r.outcome == TransitionOutcome.SEAMLESS) { "outcome ${r.outcome}: ${r.message}" }
+        check("loop analysis (FLAC via FFmpeg)") {
+            pop = s.db.tracks().first { it.file.name == "song.flac" }
+            val r = s.loops.analyzeNow(pop!!)
+            ensure(r.outcome == LoopAnalysisOutcome.FOUND) { "outcome ${r.outcome}: ${r.message}" }
             val c = r.candidates.first()
             ensure(r.loudness != null) { "no loudness from the analysis pass" }
-            "out ${c.outStartMs} ms → in ${c.inStartMs} ms, ${c.crossfadeMs} ms, quality ${"%.2f".format(c.quality)}, beat-matched ${c.beatMatched}, ${r.analysisMillis} ms"
+            "A ${c.startMs} ms → B ${c.endMs} ms, ${c.crossfadeMs} ms crossfade, score ${"%.2f".format(c.score)}, ${r.analysisMillis} ms"
         }
-        check("rendered join: whole song, then the join, then the song again without a gap") {
-            val t = pop!!; val res = s.transitions.resolve(t)!!
+        check("rendered loop: intro untouched, then repeats of the loop without a gap") {
+            val t = pop!!; val res = s.loops.resolve(t)!!
             val f = Decoders.factory(t.file)
-            val r = SongRenderer(f); r.setTransition(res.transition!!.rescaled(res.sampleRate, r.sampleRate), true)
-            val tr = res.transition!!.rescaled(res.sampleRate, r.sampleRate)
-            val frames = (tr.outStartFrame + tr.crossfadeFrames + r.sampleRate * 3L).toInt()
+            val r = LoopRenderer(f)
+            val region = res.toRegion(r.sampleRate)
+            r.setLoop(region, true)
+            val frames = (region.endFrame + region.lengthFrames + r.sampleRate * 2L).toInt()
             val out = FloatArray(frames * r.channels); val buf = FloatArray(4096 * r.channels); var got = 0
             while (got < frames) { val n = r.render(buf, minOf(4096, frames - got)); if (n <= 0) break; System.arraycopy(buf, 0, out, got * r.channels, n * r.channels); got += n }
-            ensure(r.transitionsCompleted == 1) { "transitions ${r.transitionsCompleted}" }
-            val src = f.open().use { it.readRegion(0, tr.outStartFrame.toInt()) }
+            ensure(r.transitionsCompleted >= 2) { "loop passes ${r.transitionsCompleted}" }
+            val firstSeam = (region.endFrame - region.crossfadeFrames).toInt().coerceAtLeast(0)
+            val src = f.open().use { it.readRegion(0, firstSeam) }
             var d = 0f; for (i in src.indices) d = maxOf(d, abs(src[i] - out[i])); ensure(d == 0f) { "first pass differs by $d" }
-            val win = r.sampleRate / 4; var w = tr.outStartFrame.toInt()
+            val win = r.sampleRate / 4; var w = firstSeam
             while (w + win <= got) { var e = 0.0; for (i in w * r.channels until (w + win) * r.channels) e += out[i] * out[i]; val db = 10 * log10(e / (win * r.channels) + 1e-12); ensure(db > -50) { "silence at ${w / r.sampleRate.toDouble()} s" }; w += win }
-            r.close(); "first pass untouched, no gap through the join"
+            r.close(); "${r.transitionsCompleted} seamless jumps, no gap"
         }
-        check("ALAC song gets a transition too") {
-            val t = s.db.tracks().first { it.file.name == "t_pop_fade_out_alac.m4a" }
-            val r = s.transitions.analyzeNow(t); ensure(r.outcome == TransitionOutcome.SEAMLESS) { "${r.outcome}" }; "seamless"
+        check("ALAC song gets the same loop as its FLAC") {
+            val t = s.db.tracks().first { it.file.name == "song_alac.m4a" }
+            val r = s.loops.analyzeNow(t); ensure(r.outcome == LoopAnalysisOutcome.FOUND) { "${r.outcome}" }
+            val flac = s.loops.candidates(pop!!.id).first()
+            ensure(r.candidates.first().startFrame == flac.startFrame && r.candidates.first().endFrame == flac.endFrame) { "different loop" }
+            "same loop points"
         }
         check("volume normalization") {
             val loud = Decoders.open(File(fixtures, "song.flac")).use { LoudnessMeter.measure(it) }
@@ -146,18 +149,20 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             "%.1f and %.1f LUFS both play at %.1f LUFS".format(loud.integratedLufs, quiet.integratedLufs, a)
         }
 
-        check("playback engine: seamless repeat on the real player") {
+        check("playback engine: seamless loop on the real player") {
             val t = pop!!
             s.player.setSeamless(true)
             s.player.play(listOf(t), 0)
             Thread.sleep(500)
-            val res = s.player.state.value.resolved ?: error("no transition applied")
-            s.player.seek(res.transition!!.outStartFrame * 1000 / res.sampleRate - 2000)
+            val res = s.player.state.value.resolved ?: error("no loop applied")
+            s.player.seek(res.endMs - 2000)
             val deadline = System.currentTimeMillis() + 30_000
-            while (s.player.state.value.transitionsHeard < 1 && System.currentTimeMillis() < deadline) Thread.sleep(50)
-            ensure(s.player.state.value.transitionsHeard >= 1) { "no transition heard" }
+            while (s.player.state.value.loopsHeard < 1 && System.currentTimeMillis() < deadline) Thread.sleep(50)
+            ensure(s.player.state.value.loopsHeard >= 1) { "no loop pass heard" }
+            Thread.sleep(500)
+            ensure(s.player.positionMs() in res.startMs..res.endMs) { "position ${s.player.positionMs()} outside the loop" }
             s.player.pause(); Thread.sleep(300)
-            "transitions heard ${s.player.state.value.transitionsHeard}, frames written ${sink.written}, position ${s.player.positionMs()} ms"
+            "loop passes ${s.player.state.value.loopsHeard}, frames written ${sink.written}, position ${s.player.positionMs()} ms"
         }
         check("unloopable song plays through and the queue moves on (repeat-one)") {
             val short = s.db.tracks().first { it.file.name == "short.flac" }
@@ -176,24 +181,24 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             ensure(sel.eligible.isNotEmpty() && s.db.tracks().first { it.file.name == "short.flac" }.id !in sel.eligible) { sel.summary }
             sel.summary
         }
-        check("manual transition and plain repeat are saved") {
+        check("manual loop is saved") {
             val t = pop!!
-            s.transitions.saveManual(t, SongTransition(55L * 44100, 4410, 2 * 44100, FadeShape.EQUAL_POWER), 44100)
-            val r = s.transitions.resolve(t)!!; ensure(r.type == LoopSelectionType.MANUAL) { "${r.type}" }
-            "manual saved"
+            s.loops.saveManual(t, 8L * 44100, 40L * 44100, 44100)
+            val r = s.loops.resolve(t)!!; ensure(r.type == LoopSelectionType.MANUAL && r.startFrame == 8L * 44100) { "$r" }
+            "manual saved, ${r.crossfadeMs} ms crossfade"
         }
 
-        val zip = File(report, "transitions-export.zip")
-        check("export transitions") { "${s.portability.export(s.db.tracks(), TransitionArchive.Scope("all", null), zip)} songs exported (${zip.length()} bytes)" }
+        val zip = File(report, "loops-export.zip")
+        check("export loops") { "${s.portability.export(s.db.tracks(), LoopArchive.Scope("all", null), zip)} songs exported (${zip.length()} bytes)" }
         check("import into another library (paths differ, identity by content)") {
             val other = File(report, "library-copy").apply { deleteRecursively(); mkdirs() }
-            for (n in listOf("t_pop_fade_out.flac", "short.flac", "song.flac")) File(fixtures, n).copyTo(File(other, n))
+            for (n in listOf("song.flac", "short.flac")) File(fixtures, n).copyTo(File(other, n))
             AppServices(File(report, "data-import"), NullSink()).use { s2 ->
                 s2.db.addFolder(other.absolutePath); s2.library.scan()
                 val plan = s2.portability.plan(s2.portability.read(zip), false)
                 val applied = s2.portability.apply(plan)
-                val t = s2.db.tracks().first { it.file.name == "t_pop_fade_out.flac" }
-                ensure(s2.transitions.resolve(t)?.type == LoopSelectionType.MANUAL) { "manual transition not imported" }
+                val t = s2.db.tracks().first { it.file.name == "song.flac" }
+                ensure(s2.loops.resolve(t)?.let { it.type == LoopSelectionType.MANUAL && it.startFrame == 8L * 44100 } == true) { "manual loop not imported" }
                 ensure(s2.db.tracks().first { it.file.name == "short.flac" }.unloopable) { "unloopable flag not imported" }
                 ensure(plan.count(ImportAction.UNMATCHED) >= 1) { "files missing here must be reported" }
                 "applied ${applied.applied}, flags ${applied.flags}, unmatched ${plan.count(ImportAction.UNMATCHED)}"
@@ -275,9 +280,9 @@ class SelfTest(private val fixtures: File, private val report: File, private val
     private fun phaseTwo(data: File) {
         AppServices(data, NullSink()).use { s ->
             check("settings survive a restart") { ensure(s.db.setting("selftest-marker") == "phase1") { "marker missing" }; "ok" }
-            check("manual transition survives a restart") {
-                val t = s.db.tracks().first { it.file.name == "t_pop_fade_out.flac" }
-                val r = s.transitions.resolve(t)!!; ensure(r.type == LoopSelectionType.MANUAL && r.transition!!.outStartFrame == 55L * 44100) { "$r" }; "manual, out ${r.transition!!.outStartFrame}"
+            check("manual loop survives a restart") {
+                val t = s.db.tracks().first { it.file.name == "song.flac" }
+                val r = s.loops.resolve(t)!!; ensure(r.type == LoopSelectionType.MANUAL && r.startFrame == 8L * 44100 && r.endFrame == 40L * 44100) { "$r" }; "manual, A ${r.startMs} ms, B ${r.endMs} ms"
             }
             check("unloopable flag survives a restart") { ensure(s.db.tracks().first { it.file.name == "short.flac" }.unloopable) { "lost" }; "ok" }
             check("listening history, yearly archive and achievements survive a restart") {
@@ -286,7 +291,7 @@ class SelfTest(private val fixtures: File, private val report: File, private val
                 ensure(s.history.achievements().count { it.unlocked } > 5) { "achievements lost" }
                 "$n listens, archives and achievements kept"
             }
-            check("loudness measurements are cached") { val t = s.db.tracks().first { it.file.name == "t_pop_fade_out.flac" }; ensure(s.transitions.isMeasured(t.id)) { "not cached" }; "no re-measurement needed" }
+            check("loudness measurements are cached") { val t = s.db.tracks().first { it.file.name == "song.flac" }; ensure(s.loops.isMeasured(t.id)) { "not cached" }; "no re-measurement needed" }
         }
     }
 

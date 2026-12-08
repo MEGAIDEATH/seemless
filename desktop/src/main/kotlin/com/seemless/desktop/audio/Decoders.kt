@@ -61,7 +61,7 @@ object Decoders {
 /**
  * FFmpeg decoding to interleaved float frames with sample-accurate seeking: after a container seek
  * the decoder output is numbered from the frame timestamps and samples before the target are
- * discarded, so a seek lands on the exact frame (needed for the end-to-start transitions).
+ * discarded, so a seek lands on the exact frame (needed for sample-accurate loop points).
  */
 class FfmpegPcmSource(private val file: File) : PcmSource {
     private val fmt = AVFormatContext(null)

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
+import com.seemless.app.data.prefs.CrossfadeMode
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -89,7 +90,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     var confirmClear by remember { mutableStateOf(false) }
     var clearArchives by remember { mutableStateOf(false) }
     var portMessage by remember { mutableStateOf<String?>(null) }
-    var importArchive by remember { mutableStateOf<com.seemless.core.portable.TransitionArchive.Archive?>(null) }
+    var importArchive by remember { mutableStateOf<com.seemless.core.portable.LoopArchive.Archive?>(null) }
     val exportAll = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
         if (uri != null) scope.launch {
             portMessage = runCatching { c.portability.export(com.seemless.app.portable.ExportScope.All, uri) }
@@ -181,14 +182,18 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
 
-        Section("Seamless repeat")
+        Section("Seamless loops")
         GroupCard {
-            ToggleRow("Use the best transition", "When you haven't chosen one, join the end to the beginning with the top seamless recommendation", s.useDetectedLoopByDefault) { v -> update { it.copy(useDetectedLoopByDefault = v) } }
+            ToggleRow("Play the intro first", "Let the song develop once before it starts looping", s.playIntroOnce) { v -> update { it.copy(playIntroOnce = v) } }
             Separator(startPadding = 16.dp)
-            ToggleRow("Analyse when needed", "Find transitions for a song the first time you turn seamless repeat on for it", s.analyzeOnDemand) { v -> update { it.copy(analyzeOnDemand = v) } }
+            ToggleRow("Use the best detected loop", "When you haven't chosen a loop, use the top recommendation", s.useDetectedLoopByDefault) { v -> update { it.copy(useDetectedLoopByDefault = v) } }
+            Separator(startPadding = 16.dp)
+            ToggleRow("Analyse when needed", "Find loops for a song the first time you turn looping on for it", s.analyzeOnDemand) { v -> update { it.copy(analyzeOnDemand = v) } }
+            Separator(startPadding = 16.dp)
+            ChoiceRow("Transition crossfade", CrossfadeMode.entries, s.crossfadeMode, { it.label }) { v -> update { it.copy(crossfadeMode = v) } }
         }
 
-        Section("Library transition scanning")
+        Section("Loop library scanning")
         GroupCard {
             ChoiceRow("Scanning speed", ScanPerformanceMode.entries, s.scan.mode, {
                 when (it) { ScanPerformanceMode.BALANCED -> "Balanced"; ScanPerformanceMode.BATTERY_SAVER -> "Battery-conscious"; ScanPerformanceMode.FAST_WHEN_CHARGING -> "Faster while charging" }
@@ -244,10 +249,10 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
 
-        Section("Transitions")
+        Section("Loops")
         GroupCard {
-            TextButton(onClick = { exportAll.launch("Seemless transitions ${java.time.LocalDate.now()}.zip") }, modifier = Modifier.padding(start = 8.dp)) { Text("Export all transitions") }
-            TextButton(onClick = { importPick.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }, modifier = Modifier.padding(start = 8.dp)) { Text("Import transitions") }
+            TextButton(onClick = { exportAll.launch("Seemless loops ${java.time.LocalDate.now()}.zip") }, modifier = Modifier.padding(start = 8.dp)) { Text("Export all loops") }
+            TextButton(onClick = { importPick.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }, modifier = Modifier.padding(start = 8.dp)) { Text("Import loops") }
             portMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         }
 
@@ -258,7 +263,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         GroupCard {
             Column(Modifier.padding(16.dp)) {
                 Text("Seemless ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyLarge)
-                Text("Your music, transitions and listening history stay on this device. Nothing is uploaded. Network access happens only for the optional artwork lookup and for the scrobbling services you connect above.",
+                Text("Your music, loops and listening history stay on this device. Nothing is uploaded. Network access happens only for the optional artwork lookup and for the scrobbling services you connect above.",
                     style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
             }
         }
@@ -441,7 +446,7 @@ private fun ScrobbleSettings(s: AppSettings, update: ((AppSettings) -> AppSettin
 
 /** Shows what an import will do before anything is changed. */
 @Composable
-private fun ImportDialog(archive: com.seemless.core.portable.TransitionArchive.Archive, onDone: (String) -> Unit) {
+private fun ImportDialog(archive: com.seemless.core.portable.LoopArchive.Archive, onDone: (String) -> Unit) {
     val c = LocalContainer.current
     val scope = rememberCoroutineScope()
     val colors = LocalSeemlessColors.current
@@ -450,7 +455,7 @@ private fun ImportDialog(archive: com.seemless.core.portable.TransitionArchive.A
     val plan by androidx.compose.runtime.produceState<com.seemless.core.portable.ImportPlan?>(null, replaceManual) { value = c.portability.plan(archive, replaceManual) }
     AlertDialog(
         onDismissRequest = { if (!busy) onDone("Import cancelled.") },
-        title = { Text("Import transitions") },
+        title = { Text("Import loops") },
         text = {
             val p = plan
             if (p == null) Text("Matching ${archive.entries.size} songs with your library…")
@@ -458,12 +463,12 @@ private fun ImportDialog(archive: com.seemless.core.portable.TransitionArchive.A
                 Text("From Seemless ${archive.appVersion} on ${archive.platform}, ${archive.entries.size} songs.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
                 Text("Will import: ${p.count(com.seemless.core.portable.ImportAction.APPLY)}")
                 Text("Already saved: ${p.count(com.seemless.core.portable.ImportAction.ALREADY_PRESENT)}")
-                Text("Kept (your manual transition): ${p.count(com.seemless.core.portable.ImportAction.CONFLICT_MANUAL)}")
+                Text("Kept (your manual loop): ${p.count(com.seemless.core.portable.ImportAction.CONFLICT_MANUAL)}")
                 Text("Not in this library: ${p.count(com.seemless.core.portable.ImportAction.UNMATCHED)}")
                 Text("Not valid for the file here: ${p.count(com.seemless.core.portable.ImportAction.INVALID)}")
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.material3.Checkbox(checked = replaceManual, onCheckedChange = { replaceManual = it })
-                    Text("Replace my manual transitions", style = MaterialTheme.typography.bodySmall)
+                    Text("Replace my manual loops", style = MaterialTheme.typography.bodySmall)
                 }
                 p.items.forEach { i ->
                     Text("${i.entry.metadata.title} — ${i.entry.metadata.artist ?: "?"}: ${i.action.name.lowercase().replace('_', ' ')} (${i.note})",
@@ -476,7 +481,7 @@ private fun ImportDialog(archive: com.seemless.core.portable.TransitionArchive.A
                 busy = true
                 scope.launch {
                     val r = c.portability.apply(plan!!)
-                    onDone("Imported ${r.applied} transitions" + (if (r.unloopableChanged > 0) ", ${r.unloopableChanged} unloopable flags" else "") +
+                    onDone("Imported ${r.applied} loops" + (if (r.unloopableChanged > 0) ", ${r.unloopableChanged} unloopable flags" else "") +
                         (if (r.failedAudioCheck > 0) "; ${r.failedAudioCheck} skipped because the audio did not match" else "") + ".")
                 }
             }) { Text("Import") }

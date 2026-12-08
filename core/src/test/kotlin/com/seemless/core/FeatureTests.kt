@@ -11,7 +11,7 @@ import com.seemless.core.portable.ImportMatch
 import com.seemless.core.portable.ImportPlanner
 import com.seemless.core.portable.Json
 import com.seemless.core.portable.LocalTrackInfo
-import com.seemless.core.portable.TransitionArchive
+import com.seemless.core.portable.LoopArchive
 import com.seemless.core.recap.AchievementInputs
 import com.seemless.core.recap.Achievements
 import com.seemless.core.recap.DayRecapBuilder
@@ -31,8 +31,6 @@ import com.seemless.core.scrobble.ScrobbleStore
 import com.seemless.core.scrobble.SubmitResult
 import com.seemless.core.scrobble.UrlConnectionTransport
 import com.seemless.core.text.TextKey
-import com.seemless.loopengine.FadeShape
-import com.seemless.loopengine.SongTransition
 import com.sun.net.httpserver.HttpServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -72,38 +70,40 @@ class JsonAndTextKeyTest {
     }
 }
 
-class TransitionArchiveTest {
-    private val t = SongTransition(9_000_000, 22_050, 88_200, FadeShape.EQUAL_POWER, 0.3)
-    private fun entry(hash: String?, title: String, sel: LoopSelectionType = LoopSelectionType.AUTO_DEFAULT, rate: Int = 44100, tr: SongTransition? = t, unloopable: Boolean = false) =
-        TransitionArchive.Entry(
-            TransitionArchive.Identity(hash, 40_000_000, "m4a", "ALAC", rate, 2, 16, 10_584_000, 240_000),
-            TransitionArchive.Metadata(title, "Artist", "Album", null, 1, 1, 2020, "song.m4a"), unloopable,
-            tr?.let { TransitionArchive.Transition(sel, rate, it.outStartFrame, it.inStartFrame, it.crossfadeFrames.toLong(), it.shape, it.correlation, 0.82, 0.9, "SEAMLESS", "Beat-matched", 3, FloatArray(100) { -20f }, FloatArray(100) { -21f }) },
-            TransitionArchive.Normalization(-12.3, -0.4, 1))
-    private fun archive(vararg e: TransitionArchive.Entry) = TransitionArchive.Archive(1, Instant.parse("2026-12-08T10:00:00Z"), "1.1.0", "android", TransitionArchive.Scope("all", null), e.toList())
-    private fun local(id: Long, hash: String?, title: String, sel: LoopSelectionType? = null, tr: SongTransition? = null, rate: Int = 44100, dur: Long = 240_000) =
-        LocalTrackInfo(id, hash, 40_000_000, rate, dur * rate / 1000, dur, title, "Artist", "Album", false, sel, tr, if (tr != null) rate else null)
+class LoopArchiveTest {
+    // A = 30 s, B = 90 s of a 240 s song at 44.1 kHz
+    private fun loop(rate: Int = 44100, a: Long = 30L * rate, b: Long = 90L * rate, sel: LoopSelectionType = LoopSelectionType.AUTO_DEFAULT) =
+        LoopArchive.Loop(sel, rate, a, b, 40, 0.9, 0.82, 1, FloatArray(40) { -20f }, FloatArray(40) { -21f })
+    private val l = loop()
+    private fun entry(hash: String?, title: String, lp: LoopArchive.Loop? = l, rate: Int = 44100, unloopable: Boolean = false) =
+        LoopArchive.Entry(
+            LoopArchive.Identity(hash, 40_000_000, "m4a", "ALAC", rate, 2, 16, 10_584_000, 240_000),
+            LoopArchive.Metadata(title, "Artist", "Album", null, 1, 1, 2020, "song.m4a"), unloopable, lp,
+            LoopArchive.Normalization(-12.3, -0.4, 1))
+    private fun archive(vararg e: LoopArchive.Entry) = LoopArchive.Archive(1, Instant.parse("2026-12-08T10:00:00Z"), "1.1.0", "android", LoopArchive.Scope("all", null), e.toList())
+    private fun local(id: Long, hash: String?, title: String, sel: LoopSelectionType? = null, lp: LoopArchive.Loop? = null, rate: Int = 44100, dur: Long = 240_000) =
+        LocalTrackInfo(id, hash, 40_000_000, rate, dur * rate / 1000, dur, title, "Artist", "Album", false, sel, lp)
 
     @Test
     fun zipRoundTripKeepsEverything() {
-        val a = archive(entry("abc", "One"), entry(null, "Two", tr = null, unloopable = true))
-        val out = ByteArrayOutputStream(); TransitionArchive.writeZip(a, out)
-        val b = TransitionArchive.readZip(ByteArrayInputStream(out.toByteArray()))
+        val a = archive(entry("abc", "One"), entry(null, "Two", lp = null, unloopable = true))
+        val out = ByteArrayOutputStream(); LoopArchive.writeZip(a, out)
+        val b = LoopArchive.readZip(ByteArrayInputStream(out.toByteArray()))
         assertEquals(2, b.entries.size)
         val e = b.entries[0]
         assertEquals("abc", e.identity.contentHash); assertEquals("ALAC", e.identity.codec)
-        assertEquals(t, e.transition!!.toSongTransition())
-        assertEquals(LoopSelectionType.AUTO_DEFAULT, e.transition!!.selection)
-        assertEquals(100, e.transition!!.signatureOut!!.size)
-        assertTrue(b.entries[1].unloopable); assertNull(b.entries[1].transition)
+        assertEquals(l.startFrame, e.loop!!.startFrame); assertEquals(l.endFrame, e.loop!!.endFrame); assertEquals(40, e.loop!!.crossfadeMs)
+        assertEquals(LoopSelectionType.AUTO_DEFAULT, e.loop!!.selection)
+        assertEquals(40, e.loop!!.signatureA!!.size)
+        assertTrue(b.entries[1].unloopable); assertNull(b.entries[1].loop)
         assertEquals(-12.3, e.normalization!!.integratedLufs, 1e-9)
     }
 
     @Test
     fun rejectsOtherFilesAndNewerFormats() {
-        assertTrue(runCatching { TransitionArchive.fromJson("{\"format\":\"x\"}") }.exceptionOrNull() is TransitionArchive.FormatException)
-        val newer = TransitionArchive.toJson(archive(entry("a", "x"))).replace("\"schemaVersion\": 1", "\"schemaVersion\": 99")
-        assertTrue(runCatching { TransitionArchive.fromJson(newer) }.exceptionOrNull()!!.message!!.contains("newer"))
+        assertTrue(runCatching { LoopArchive.fromJson("{\"format\":\"x\"}") }.exceptionOrNull() is LoopArchive.FormatException)
+        val newer = LoopArchive.toJson(archive(entry("a", "x"))).replace("\"schemaVersion\": 1", "\"schemaVersion\": 99")
+        assertTrue(runCatching { LoopArchive.fromJson(newer) }.exceptionOrNull()!!.message!!.contains("newer"))
     }
 
     @Test
@@ -117,26 +117,27 @@ class TransitionArchiveTest {
     }
 
     @Test
-    fun manualTransitionsAreKeptUnlessReplacing() {
-        val mine = SongTransition(9_100_000, 0, 44_100, FadeShape.EQUAL_POWER, 0.0)
+    fun manualLoopsAreKeptUnlessReplacing() {
+        val mine = loop(a = 40L * 44100, sel = LoopSelectionType.MANUAL)
         val a = archive(entry("h", "Song"))
         val lib = listOf(local(1, "h", "Song", LoopSelectionType.MANUAL, mine))
         assertEquals(ImportAction.CONFLICT_MANUAL, ImportPlanner.plan(a, lib).items[0].action)
         assertEquals(ImportAction.APPLY, ImportPlanner.plan(a, lib, replaceManual = true).items[0].action)
-        // identical transition: nothing to do
-        assertEquals(ImportAction.ALREADY_PRESENT, ImportPlanner.plan(a, listOf(local(1, "h", "Song", LoopSelectionType.MANUAL, t))).items[0].action)
+        // identical loop: nothing to do
+        assertEquals(ImportAction.ALREADY_PRESENT, ImportPlanner.plan(a, listOf(local(1, "h", "Song", LoopSelectionType.MANUAL, l))).items[0].action)
     }
 
     @Test
     fun positionsAreRescaledAndValidated() {
         // exported at 44.1 kHz, decoded here at 48 kHz
         val p = ImportPlanner.plan(archive(entry("h", "Song")), listOf(local(1, "h", "Song", rate = 48000)))
-        assertEquals(9_000_000L * 48000 / 44100, p.items[0].transition!!.outStartFrame)
-        // a shorter file (another edit of the song) cannot take the transition
+        assertEquals(30L * 48000, p.items[0].loop!!.startFrame); assertEquals(90L * 48000, p.items[0].loop!!.endFrame)
         val short = ImportPlanner.plan(archive(entry(null, "Song")), listOf(local(1, null, "Song", dur = 120_000)))
         assertEquals(ImportAction.UNMATCHED, short.items[0].action) // length differs: not the same recording
-        val tooShort = ImportPlanner.plan(archive(entry("h", "Song")), listOf(local(1, "h", "Song", dur = 180_000)))
+        // same file hash but a loop ending after this file ends
+        val tooShort = ImportPlanner.plan(archive(entry("h", "Song")), listOf(local(1, "h", "Song", dur = 60_000)))
         assertEquals(ImportAction.INVALID, tooShort.items[0].action)
+        assertEquals("The loop is shorter than a second", ImportPlanner.problem(loop(a = 0, b = 100), 1_000_000))
     }
 }
 
@@ -364,16 +365,15 @@ class ScrobbleTest {
 class RepeatPolicyTest {
     @Test
     fun unloopableAlwaysPlaysThrough() {
-        assertEquals(EndBehavior.PLAY_THROUGH, RepeatPolicy.behavior(true, LoopStatus(unloopable = true, transitionApplied = true, plainRepeatChosen = false)))
-        assertFalse(RepeatPolicy.repeatOneAllowed(LoopStatus(true, false, false)))
-        assertEquals(EndBehavior.SEAMLESS_LOOP, RepeatPolicy.behavior(true, LoopStatus(false, true, false)))
-        assertEquals(EndBehavior.PLAIN_REPEAT, RepeatPolicy.behavior(true, LoopStatus(false, false, true)))
-        assertEquals(EndBehavior.PLAY_THROUGH, RepeatPolicy.behavior(true, LoopStatus(false, false, false)))
-        assertEquals(EndBehavior.PLAY_THROUGH, RepeatPolicy.behavior(false, LoopStatus(false, true, false)))
+        assertEquals(EndBehavior.PLAY_THROUGH, RepeatPolicy.behavior(true, LoopStatus(unloopable = true, loopApplied = true)))
+        assertFalse(RepeatPolicy.repeatOneAllowed(LoopStatus(true, false)))
+        assertEquals(EndBehavior.SEAMLESS_LOOP, RepeatPolicy.behavior(true, LoopStatus(false, true)))
+        assertEquals(EndBehavior.PLAY_THROUGH, RepeatPolicy.behavior(true, LoopStatus(false, false)))
+        assertEquals(EndBehavior.PLAY_THROUGH, RepeatPolicy.behavior(false, LoopStatus(false, true)))
     }
 
     @Test
-    fun loopableShuffleOnlyTakesTracksWithTransitions() {
+    fun loopableShuffleOnlyTakesTracksWithLoops() {
         val sel = LoopableShuffle.select(listOf(
             LoopCandidate(1, false, true), LoopCandidate(2, true, true), LoopCandidate(3, false, false),
             LoopCandidate(4, false, true), LoopCandidate(5, false, true, available = false), LoopCandidate(1, false, true),

@@ -19,18 +19,18 @@ import com.seemless.app.ui.components.LocalContainer
 import com.seemless.app.ui.theme.LocalSeemlessColors
 import kotlinx.coroutines.launch
 
-/** Exports the transitions of an album, a playlist or chosen songs to a file the user picks. */
+/** Exports the loops of an album, a playlist or chosen songs to a file the user picks. */
 @Composable
-fun ExportTransitionsButton(scope: ExportScope, label: String, modifier: Modifier = Modifier) {
+fun ExportLoopsButton(scope: ExportScope, label: String, modifier: Modifier = Modifier) {
     val c = LocalContainer.current
     val colors = LocalSeemlessColors.current
     val co = rememberCoroutineScope()
     var message by remember { mutableStateOf<String?>(null) }
     val name = when (scope) {
-        ExportScope.All -> "Seemless transitions"
-        is ExportScope.Album -> "Seemless transitions - ${scope.title}"
-        is ExportScope.Playlist -> "Seemless transitions - ${scope.name}"
-        is ExportScope.Tracks -> "Seemless transitions - ${scope.label}"
+        ExportScope.All -> "Seemless loops"
+        is ExportScope.Album -> "Seemless loops - ${scope.title}"
+        is ExportScope.Playlist -> "Seemless loops - ${scope.name}"
+        is ExportScope.Tracks -> "Seemless loops - ${scope.label}"
     }.replace(Regex("[^\\p{L}\\p{N} ._-]"), "")
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
         if (uri != null) co.launch {

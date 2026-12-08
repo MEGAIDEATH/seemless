@@ -38,7 +38,7 @@ data class ListenEntity(
     val durationMs: Long,
     val completed: Boolean,
     val skipped: Boolean,
-    /** Which pass of a seamless repeat this was (0 for ordinary playback). */
+    /** Which pass of a seamless loop this was (0 for ordinary playback). */
     val loopPass: Int,
     val platform: String,
 ) {

@@ -76,7 +76,7 @@ class ListeningRepository(
         checkpointSoon()
     }
 
-    /** A seamless repeat returned to the beginning: one full pass was heard. */
+    /** A seamless loop jumped back to its start: one pass through the loop was heard. */
     fun onLoopPass() {
         tracker.onLoopPass()?.let(::persist)
         checkpointSoon()

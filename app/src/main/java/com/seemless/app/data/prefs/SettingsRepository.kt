@@ -21,6 +21,13 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+enum class CrossfadeMode(val label: String, val fixedMs: Int?) {
+    AUTO("Automatic (recommended)", null),
+    SHORT("Short (40 ms)", 40),
+    MEDIUM("Medium (120 ms)", 120),
+    LONG("Long (300 ms)", 300),
+}
+
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** ARGB accent colour. */
@@ -30,7 +37,9 @@ data class AppSettings(
     val shuffle: ShuffleSettings = ShuffleSettings(),
     val historyEnabled: Boolean = true,
     val seamlessEnabled: Boolean = false,
+    val playIntroOnce: Boolean = true,
     val useDetectedLoopByDefault: Boolean = true,
+    val crossfadeMode: CrossfadeMode = CrossfadeMode.AUTO,
     val analyzeOnDemand: Boolean = true,
     val scan: ScanPreferences = ScanPreferences(),
     val libraryFolders: Set<String> = emptySet(),
@@ -65,6 +74,8 @@ class SettingsRepository(private val context: Context) {
         val deprioritizeRecent = booleanPreferencesKey("deprioritize_recent")
         val history = booleanPreferencesKey("history")
         val seamless = booleanPreferencesKey("seamless")
+        val playIntro = booleanPreferencesKey("play_intro")
+        val crossfade = stringPreferencesKey("crossfade")
         val useDetected = booleanPreferencesKey("use_detected")
         val analyzeOnDemand = booleanPreferencesKey("analyze_on_demand")
         val scanMode = stringPreferencesKey("scan_mode")
@@ -100,6 +111,8 @@ class SettingsRepository(private val context: Context) {
             ),
             historyEnabled = p[K.history] ?: true,
             seamlessEnabled = p[K.seamless] ?: false,
+            playIntroOnce = p[K.playIntro] ?: true,
+            crossfadeMode = p[K.crossfade]?.let { runCatching { CrossfadeMode.valueOf(it) }.getOrNull() } ?: CrossfadeMode.AUTO,
             useDetectedLoopByDefault = p[K.useDetected] ?: true,
             analyzeOnDemand = p[K.analyzeOnDemand] ?: true,
             scan = ScanPreferences(
@@ -149,6 +162,8 @@ class SettingsRepository(private val context: Context) {
             p[K.useMediaStore] = n.useMediaStore
             p[K.restoreQueue] = n.restoreQueue
             p[K.qualityBadge] = n.showQualityBadge
+            p[K.playIntro] = n.playIntroOnce
+            p[K.crossfade] = n.crossfadeMode.name
             p[K.normalization] = n.normalizationEnabled
             p[K.lastFm] = n.lastFmEnabled
             p[K.listenBrainz] = n.listenBrainzEnabled

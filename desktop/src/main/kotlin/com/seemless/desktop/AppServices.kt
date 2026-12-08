@@ -10,7 +10,7 @@ import com.seemless.desktop.service.Library
 import com.seemless.desktop.service.Player
 import com.seemless.desktop.service.Portability
 import com.seemless.desktop.service.Scrobbles
-import com.seemless.desktop.service.Transitions
+import com.seemless.desktop.service.Loops
 import java.io.File
 
 /** Where Seemless keeps its data: %APPDATA%\Seemless on Windows, $XDG_DATA_HOME/seemless on Linux (Flatpak: inside the sandbox's data dir). */
@@ -28,17 +28,17 @@ class AppServices(dataDir: File = Paths.dataDir(), sink: AudioSink = JavaSoundSi
     val dataDir = dataDir.apply { mkdirs() }
     val db = Database(File(dataDir, "seemless.db"))
     val library = Library(db)
-    val transitions = Transitions(db)
+    val loops = Loops(db)
     val scrobbles = Scrobbles(db, CredentialStore(File(dataDir, "credentials")), lastFmBase, lbBase)
     val history = History(db, scrobbles)
     val engine = DesktopEngine(sink)
-    val player = Player(db, engine, transitions, history)
-    val portability = Portability(db, transitions)
+    val player = Player(db, engine, loops, history)
+    val portability = Portability(db, loops)
 
     override fun close() {
         runCatching { player.stop() }
         engine.release()
-        transitions.shutdown()
+        loops.shutdown()
         scrobbles.shutdown()
         db.close()
     }

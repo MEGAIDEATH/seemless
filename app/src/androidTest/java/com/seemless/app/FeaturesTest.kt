@@ -17,7 +17,7 @@ import com.seemless.app.playback.PlaybackService
 import com.seemless.app.playback.engine.ContentInput
 import com.seemless.app.playback.engine.PcmSources
 import com.seemless.app.portable.ExportScope
-import com.seemless.app.portable.TransitionPortability
+import com.seemless.app.portable.LoopPortability
 import com.seemless.app.recap.RecapRepository
 import com.seemless.app.scrobble.ScrobbleRepository
 import com.seemless.core.identity.LoopSelectionType
@@ -26,12 +26,10 @@ import com.seemless.core.portable.ImportAction
 import com.seemless.core.portable.ImportMatch
 import com.seemless.core.recap.ListenRecord
 import com.seemless.core.recap.RecapPeriod
-import com.seemless.loopengine.FadeShape
 import com.seemless.loopengine.LoudnessMeter
 import com.seemless.loopengine.LoudnessNormalization
-import com.seemless.loopengine.SongTransition
-import com.seemless.loopengine.TransitionAnalyzer
-import com.seemless.loopengine.TransitionOutcome
+import com.seemless.loopengine.LoopAnalysisOutcome
+import com.seemless.loopengine.LoopAnalyzer
 import com.seemless.loopengine.readRegion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -67,12 +65,12 @@ class FeaturesTest {
 
     @Test
     fun alacPlaysThroughTheProductionDecoderBitExactly() = runBlocking {
-        val m4a = Fixtures.uri("t_pop_fade_out_alac.m4a")
+        val m4a = Fixtures.uri("song_alac.m4a")
         assertEquals(PcmSources.Path.ALAC, PcmSources.pathFor(ctx, m4a))
         // an AAC file in the same container is not taken for ALAC
-        assertEquals(PcmSources.Path.MEDIA_CODEC, PcmSources.pathFor(ctx, Fixtures.uri("t_pop_fade_out.m4a")))
+        assertEquals(PcmSources.Path.MEDIA_CODEC, PcmSources.pathFor(ctx, Fixtures.uri("song.m4a")))
         val alac = PcmSources.open(ctx, m4a)
-        val wav = PcmSources.open(ctx, Fixtures.uri("t_pop_fade_out.wav"))
+        val wav = PcmSources.open(ctx, Fixtures.uri("song.wav"))
         assertEquals(wav.totalFrames, alac.totalFrames)
         val a = alac.readRegion(0, alac.totalFrames.toInt()); val b = wav.readRegion(0, wav.totalFrames.toInt())
         var max = 0f; for (i in a.indices) max = maxOf(max, abs(a[i] - b[i]))
@@ -83,7 +81,7 @@ class FeaturesTest {
         alac.close(); wav.close()
         // metadata, duration, artwork and lyrics as the library scanner sees them
         val meta = MetadataExtractor(ctx).extract(m4a, null)
-        assertTrue(meta.playable); assertEquals("ALAC", meta.codec); assertEquals(60_000L, meta.durationMs)
+        assertTrue(meta.playable); assertEquals("ALAC", meta.codec); assertEquals(wav.totalFrames * 1000 / wav.sampleRate, meta.durationMs, 30.0)
         val tags = ContentInput.open(ctx, m4a).use { TagReader.read(it, includePicture = true) }
         assertEquals("Fixture ALAC Song", tags.title); assertEquals("Seemless Tests", tags.artist); assertEquals("ALAC Album", tags.album)
         assertNotNull("embedded artwork", tags.picture); assertTrue("embedded lyrics", tags.lyrics.isNotEmpty())
@@ -102,11 +100,12 @@ class FeaturesTest {
     }
 
     @Test
-    fun alacSongGetsTheSameTransitionAndLoudnessAsItsFlac() {
-        val alac = TransitionAnalyzer().analyze(PcmSources.factory(ctx, Fixtures.uri("t_pop_fade_out_alac.m4a")))
-        val flac = TransitionAnalyzer().analyze(PcmSources.factory(ctx, Fixtures.uri("t_pop_fade_out.flac")))
-        assertEquals(TransitionOutcome.SEAMLESS, alac.outcome)
-        assertEquals(flac.candidates.first().transition.outStartFrame, alac.candidates.first().transition.outStartFrame)
+    fun alacSongGetsTheSameLoopAndLoudnessAsItsFlac() {
+        val alac = LoopAnalyzer().analyze(PcmSources.factory(ctx, Fixtures.uri("song_alac.m4a")))
+        val flac = LoopAnalyzer().analyze(PcmSources.factory(ctx, Fixtures.uri("song.flac")))
+        assertEquals(LoopAnalysisOutcome.FOUND, alac.outcome)
+        assertEquals(flac.candidates.first().startFrame, alac.candidates.first().startFrame)
+        assertEquals(flac.candidates.first().endFrame, alac.candidates.first().endFrame)
         assertEquals(flac.loudness!!.integratedLufs, alac.loudness!!.integratedLufs, 0.05)
     }
 
@@ -116,7 +115,7 @@ class FeaturesTest {
     fun normalisationBringsQuietAndLoudVersionsToTheSameLoudness() {
         val loud = PcmSources.open(ctx, Fixtures.uri("song.flac")).use { LoudnessMeter.measure(it) }
         val quiet = PcmSources.open(ctx, Fixtures.uri("song_quiet.flac")).use { LoudnessMeter.measure(it) }
-        assertEquals("the fixture is 18 dB quieter", 18.0, loud.integratedLufs - quiet.integratedLufs, 0.3)
+        assertEquals("the fixture is 10 dB quieter", 10.0, loud.integratedLufs - quiet.integratedLufs, 0.3)
         val gl = LoudnessNormalization.gainDb(loud); val gq = LoudnessNormalization.gainDb(quiet)
         // after the playback gain both play at the target (or as close as their peaks allow)
         val afterLoud = loud.integratedLufs + gl; val afterQuiet = quiet.integratedLufs + gq
@@ -146,28 +145,28 @@ class FeaturesTest {
     // ------------------------------------------------------------------ export / import
 
     @Test
-    fun exportAndImportMoveTransitionsAndFlagsToAnotherLibrary() = runBlocking {
+    fun exportAndImportMoveLoopsAndFlagsToAnotherLibrary() = runBlocking {
         val settings = SettingsRepository(ctx)
         val db1 = Room.inMemoryDatabaseBuilder(ctx, SeemlessDatabase::class.java).build()
         val loops1 = LoopRepository(ctx, db1, settings)
-        val id1 = db1.tracks().insert(Fixtures.trackWithPlainUri("t_pop_fade_out.flac", "Pop").copy(durationMs = 60_000))
+        val id1 = db1.tracks().insert(Fixtures.trackWithPlainUri("song.flac", "Pop"))
         val t1 = db1.tracks().byId(id1)!!
-        val manual = SongTransition(55L * 44100, 4410, 2 * 44100, FadeShape.EQUAL_POWER)
-        loops1.saveManual(t1, manual, 44100)
+        val manualA = 8L * 44100; val manualB = 40L * 44100
+        loops1.saveManual(t1, manualA, manualB, 44100)
         val id2 = db1.tracks().insert(Fixtures.trackWithPlainUri("short.flac", "Short").copy(durationMs = 5_000))
         db1.tracks().setUnloopable(id2, true)
         val zip = File(ctx.cacheDir, "export-test.zip").apply { delete() }
-        val n = TransitionPortability(ctx, db1, loops1).export(ExportScope.All, Uri.fromFile(zip))
+        val n = LoopPortability(ctx, db1, loops1).export(ExportScope.All, Uri.fromFile(zip))
         assertEquals(2, n)
         db1.close()
 
         // another library: same files under other locations and ids
         val db2 = Room.inMemoryDatabaseBuilder(ctx, SeemlessDatabase::class.java).build()
         val loops2 = LoopRepository(ctx, db2, settings)
-        db2.tracks().insert(Fixtures.track("song.flac", "Unrelated"))
-        val p2 = db2.tracks().insert(Fixtures.trackWithPlainUri("t_pop_fade_out.flac", "Pop").copy(uri = Fixtures.uri("t_pop_fade_out.flac").toString() + "?moved", durationMs = 60_000))
+        db2.tracks().insert(Fixtures.track("song.mp3", "Unrelated"))
+        val p2 = db2.tracks().insert(Fixtures.trackWithPlainUri("song.flac", "Pop").copy(uri = Fixtures.uri("song.flac").toString() + "?moved"))
         val s2 = db2.tracks().insert(Fixtures.trackWithPlainUri("short.flac", "Short").copy(uri = Fixtures.uri("short.flac").toString() + "?moved", durationMs = 5_000))
-        val port2 = TransitionPortability(ctx, db2, loops2)
+        val port2 = LoopPortability(ctx, db2, loops2)
         val archive = port2.read(Uri.fromFile(zip))
         val plan = port2.plan(archive, replaceManual = false)
         assertTrue(plan.items.all { it.action == ImportAction.APPLY })
@@ -175,9 +174,9 @@ class FeaturesTest {
         val result = port2.apply(plan)
         assertEquals(1, result.applied); assertEquals(1, result.unloopableChanged)
         val r = loops2.resolveForPlayback(db2.tracks().byId(p2)!!)!!
-        assertEquals(LoopSelectionType.MANUAL, r.type); assertEquals(manual.outStartFrame, r.transition!!.outStartFrame)
+        assertEquals(LoopSelectionType.MANUAL, r.type); assertEquals(manualA, r.startFrame); assertEquals(manualB, r.endFrame)
         assertTrue(db2.tracks().byId(s2)!!.unloopable)
-        // importing again changes nothing, and a manual transition here is kept unless replaced
+        // importing again changes nothing
         assertEquals(0, port2.plan(archive, false).count(ImportAction.APPLY))
         db2.close()
     }
@@ -200,25 +199,26 @@ class FeaturesTest {
         onMain { c.playback.player.stop(); c.playback.player.repeatMode = Player.REPEAT_MODE_OFF }
         assertTrue("the unloopable song ended and the next one started", moved)
         assertEquals(com.seemless.core.playback.EndBehavior.PLAY_THROUGH, com.seemless.core.playback.RepeatPolicy.behavior(true,
-            com.seemless.core.playback.LoopStatus(unloopable = true, transitionApplied = true, plainRepeatChosen = false)))
+            com.seemless.core.playback.LoopStatus(unloopable = true, loopApplied = true)))
     }
 
     @Test
-    fun loopableShuffleOnlyUsesSongsWithValidTransitions() = runBlocking {
+    fun loopableShuffleOnlyUsesSongsWithValidLoops() = runBlocking {
         val c = app.container
         onMain { c.playback }
-        val withT = c.db.tracks().byId(c.db.tracks().insert(Fixtures.trackWithPlainUri("t_pop_fade_out.flac", "Loops").copy(durationMs = 60_000)))!!
-        c.loops.saveManual(withT, SongTransition(55L * 44100, 4410, 44100, FadeShape.EQUAL_POWER), 44100)
-        val second = c.db.tracks().byId(c.db.tracks().insert(Fixtures.trackWithPlainUri("t_pop_fade_out.mp3", "Loops too").copy(durationMs = 60_000)))!!
-        c.loops.saveManual(second, SongTransition(55L * 44100, 4410, 44100, FadeShape.EQUAL_POWER), 44100)
-        val unloopable = c.db.tracks().byId(c.db.tracks().insert(Fixtures.trackWithPlainUri("t_pop_fade_out.ogg", "Marked").copy(durationMs = 60_000)))!!
-        c.loops.saveManual(unloopable, SongTransition(55L * 44100, 4410, 44100, FadeShape.EQUAL_POWER), 44100)
+        fun fresh(name: String, title: String) = Fixtures.trackWithPlainUri(name, title).copy(uri = Fixtures.uri(name).toString() + "?shuffle=" + System.nanoTime())
+        val withT = c.db.tracks().byId(c.db.tracks().insert(fresh("song.flac", "Loops")))!!
+        c.loops.saveManual(withT, 8L * 44100, 40L * 44100, 44100)
+        val second = c.db.tracks().byId(c.db.tracks().insert(fresh("song.mp3", "Loops too")))!!
+        c.loops.saveManual(second, 8L * 44100, 40L * 44100, 44100)
+        val unloopable = c.db.tracks().byId(c.db.tracks().insert(fresh("song.ogg", "Marked")))!!
+        c.loops.saveManual(unloopable, 8L * 44100, 40L * 44100, 44100)
         c.db.tracks().setUnloopable(unloopable.id, true)
-        val unanalysed = c.db.tracks().byId(c.db.tracks().insert(Fixtures.trackWithPlainUri("song.ogg", "Never analysed")))!!
+        val unanalysed = c.db.tracks().byId(c.db.tracks().insert(fresh("song.opus", "Never analysed")))!!
         val all = listOf(withT, second, c.db.tracks().byId(unloopable.id)!!, unanalysed)
         val sel = c.playback.loopableSelection(all)
         assertEquals(setOf(withT.id, second.id), sel.eligible.toSet())
-        assertEquals(1, sel.unloopable); assertEquals(1, sel.withoutTransition)
+        assertEquals(1, sel.unloopable); assertEquals(1, sel.withoutLoop)
         val none = c.playback.loopableSelection(listOf(unanalysed))
         assertFalse(none.enough); assertTrue(none.summary.contains("None"))
         assertTrue(c.playback.playLoopable(all).enough)
@@ -255,15 +255,17 @@ class FeaturesTest {
         val week = recaps.period(RecapPeriod.WEEK, LocalDate.of(2025, 3, 10))
         assertEquals(7, week.activeDays)
         recaps.finalizeCompletedYears()
-        assertTrue(recaps.years().containsAll(listOf(2024, 2025)))
+        assertTrue("years ${recaps.years()}", recaps.years().containsAll(listOf(2024, 2025)))
         val y2025 = recaps.period(RecapPeriod.YEAR, LocalDate.of(2025, 6, 1))
         assertEquals(365 * 390_000L, y2025.listenedMs)
         // the archive is permanent: inserting again does not replace it
         assertEquals(-1L, db.recaps().insertYear(com.seemless.app.data.db.YearlyRecapEntity(2025, "{}", 0)))
         val cmp = recaps.compare(2024, 2025)
-        assertTrue(cmp.listenedMore)
-        val unlocked = recaps.checkAchievements()
-        assertTrue(unlocked.any { it.def.id == "min-1000" }); assertTrue(unlocked.any { it.def.id == "streak-30" })
+        assertTrue("2025 has more listening than 2024", cmp.listenedMore)
+        // achievements unlock as the listens arrive, each once, with the day it was earned
+        val unlocked = db.achievements().all().associateBy { it.id }
+        assertTrue("min-1000 in ${unlocked.keys}", "min-1000" in unlocked); assertTrue("streak-30 in ${unlocked.keys}", "streak-30" in unlocked)
+        assertEquals("30th consecutive day", LocalDate.of(2024, 12, 30).toString(), unlocked["streak-30"]!!.unlockedDate)
         assertTrue("no duplicate unlocks", recaps.checkAchievements().isEmpty())
         db.close()
     }
@@ -345,7 +347,7 @@ class FeaturesTest {
     fun androidAutoBrowsesTheLibraryAndPlaysInTheBackground() = runBlocking {
         val c = app.container
         onMain { c.playback }
-        val id = c.db.tracks().insert(Fixtures.trackWithPlainUri("t_pop_fade_out.flac", "Auto Song").copy(album = "Auto Album", artist = "Auto Artist", durationMs = 60_000))
+        val id = c.db.tracks().insert(Fixtures.trackWithPlainUri("song.flac", "Auto Song").copy(uri = Fixtures.uri("song.flac").toString() + "?auto", album = "Auto Album", artist = "Auto Artist"))
         val pl = c.db.playlists().insert(com.seemless.app.data.db.PlaylistEntity(name = "Auto Playlist", createdAt = 0, updatedAt = 0))
         c.db.playlists().append(pl, listOf(id))
         val token = SessionToken(ctx, ComponentName(ctx, PlaybackService::class.java))

@@ -15,7 +15,7 @@ data class TrackSnapshot(
 
 /**
  * Turns playback events into [ListenRecord]s. Time accumulates only while audio plays (pauses and
- * buffering are excluded; seeking adds nothing), each pass of a seamless repeat is its own listen,
+ * buffering are excluded; seeking adds nothing), each pass of a seamless loop is its own listen,
  * and the open listen can be saved as JSON at any moment so a killed app loses at most the time
  * since the last checkpoint.
  */
@@ -47,7 +47,7 @@ class ListenTracker(
         if (!playing && o.playingSince != null) { o.listened += now - o.playingSince!!; o.playingSince = null }
     }
 
-    /** The seamless repeat went back to the beginning: the pass just heard is a complete listen. */
+    /** The seamless loop jumped back to its start: the pass just heard is a complete listen. */
     fun onLoopPass(): Pair<ListenRecord, Int>? {
         val o = open ?: return null
         val playing = o.playingSince != null

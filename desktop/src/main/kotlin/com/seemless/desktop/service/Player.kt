@@ -14,6 +14,7 @@ import com.seemless.desktop.audio.Decoders
 import com.seemless.desktop.audio.DesktopEngine
 import com.seemless.desktop.data.DTrack
 import com.seemless.desktop.data.Database
+import com.seemless.loopengine.LoopRegion
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -28,7 +29,7 @@ data class PlayerState(
     val seamless: Boolean = false,
     val resolved: Resolved? = null,
     val behavior: EndBehavior = EndBehavior.PLAY_THROUGH,
-    val transitionsHeard: Int = 0,
+    val loopsHeard: Int = 0,
     val error: String? = null,
 ) {
     val current: DTrack? get() = queue.getOrNull(index)
@@ -36,13 +37,13 @@ data class PlayerState(
 
 /**
  * Desktop playback: queue, shuffle (the shared smart shuffle), repeat, and the shared repeat policy
- * (seamless loop, plain repeat or play-through; unloopable songs always play through and the queue
- * moves on, even with repeat-one).
+ * (seamless loop or play-through; unloopable songs always play through and the queue moves on, even
+ * with repeat-one).
  */
 class Player(
     private val db: Database,
     private val engine: DesktopEngine,
-    private val transitions: Transitions,
+    private val loops: Loops,
     private val history: History,
 ) {
     private val _state = MutableStateFlow(PlayerState(seamless = db.flag("seamless", true)))
@@ -61,12 +62,12 @@ class Player(
             }
             override fun onLoopTransition(token: Long) {
                 if (token != this@Player.token) return
-                _state.value = _state.value.copy(transitionsHeard = _state.value.transitionsHeard + 1)
+                _state.value = _state.value.copy(loopsHeard = _state.value.loopsHeard + 1)
                 history.onLoopPass()
             }
             override fun onPlayingChanged(playing: Boolean) { _state.value = _state.value.copy(playing = playing); history.onPlayingChanged(playing) }
         }
-        transitions.onChanged = { id -> if (id == _state.value.current?.id) { applyTransition(); engine.setGain(token, transitions.gainFor(id)) } }
+        loops.onChanged = { id -> if (id == _state.value.current?.id) { applyLoop(); engine.setGain(token, loops.gainFor(id)) } }
     }
 
     fun play(tracks: List<DTrack>, start: Int = 0, shuffle: Boolean = false) {
@@ -86,11 +87,11 @@ class Player(
     }
 
     fun loopableSelection(tracks: List<DTrack>): LoopableSelection {
-        val ok = transitions.loopableIds()
+        val ok = loops.loopableIds()
         return LoopableShuffle.select(tracks.map { LoopCandidate(it.id, it.unloopable, it.id in ok, it.playable) })
     }
 
-    /** "Loopable tracks only" shuffle (switches seamless repeat on). */
+    /** "Loopable tracks only" shuffle (switches seamless looping on). */
     fun playLoopable(tracks: List<DTrack>): LoopableSelection {
         val sel = loopableSelection(tracks)
         if (!sel.enough) return sel
@@ -103,23 +104,24 @@ class Player(
     private fun load(previousEnd: EndReason, play: Boolean) {
         val t = _state.value.current ?: return
         token++
-        _state.value = _state.value.copy(transitionsHeard = 0, resolved = null)
-        engine.load(token, Decoders.factory(t.file), 0, play, transitions.gainFor(t.id))
+        _state.value = _state.value.copy(loopsHeard = 0, resolved = null)
+        engine.load(token, Decoders.factory(t.file), 0, play, loops.gainFor(t.id))
         history.onTrackStarted(t, play, previousEnd)
-        applyTransition()
-        if (!transitions.isMeasured(t.id)) transitions.measureIfNeeded(t)
+        applyLoop(jumpToStart = !loops.playIntroOnce)
+        if (!loops.isMeasured(t.id)) loops.measureIfNeeded(t)
     }
 
-    /** Resolves and applies this song's end behaviour; analyses it in the background if needed. */
-    fun applyTransition() {
+    /** Resolves and applies this song's loop; analyses it in the background if needed. */
+    fun applyLoop(jumpToStart: Boolean = false) {
         val t = _state.value.current?.let { db.track(it.id) } ?: return
-        val r = transitions.resolve(t)
-        val behavior = RepeatPolicy.behavior(_state.value.seamless, LoopStatus(t.unloopable, r?.transition != null, r != null && r.transition == null))
+        val r = loops.resolve(t)
+        val behavior = RepeatPolicy.behavior(_state.value.seamless, LoopStatus(t.unloopable, r != null))
         _state.value = _state.value.copy(resolved = r, behavior = behavior, queue = _state.value.queue.map { if (it.id == t.id) t else it })
-        val fn = if (behavior == EndBehavior.SEAMLESS_LOOP) r?.let { res -> { rate: Int -> res.transition?.rescaled(res.sampleRate, rate) } } else null
-        engine.setTransition(token, fn, repeat = behavior != EndBehavior.PLAY_THROUGH)
-        if (_state.value.seamless && r == null && !t.unloopable && transitions.analysis(t.id)?.status.let { it == null || it == "WAITING" || it == "NEEDS_REANALYSIS" }) {
-            transitions.analyze(t) { applyTransition() }
+        val on = behavior == EndBehavior.SEAMLESS_LOOP
+        val override = loops.crossfadeOverrideMs
+        engine.setLoop(token, r?.let { res -> { rate: Int -> res.toRegion(rate, override) } }, on, jumpToStart && on)
+        if (_state.value.seamless && r == null && !t.unloopable && loops.analysis(t.id)?.status.let { it == null || it == "WAITING" || it == "NEEDS_REANALYSIS" }) {
+            loops.analyze(t) { applyLoop() }
         }
     }
 
@@ -127,7 +129,7 @@ class Player(
         val s = _state.value
         val cur = s.current
         when {
-            s.repeat == RepeatMode.ONE && cur != null && RepeatPolicy.repeatOneAllowed(LoopStatus(cur.unloopable, false, false)) -> load(EndReason.COMPLETED, true)
+            s.repeat == RepeatMode.ONE && cur != null && RepeatPolicy.repeatOneAllowed(LoopStatus(cur.unloopable, false)) -> load(EndReason.COMPLETED, true)
             s.index < s.queue.size - 1 -> { _state.value = s.copy(index = s.index + 1); load(EndReason.COMPLETED, true) }
             s.repeat == RepeatMode.ALL && s.queue.isNotEmpty() -> { _state.value = s.copy(index = 0); load(EndReason.COMPLETED, true) }
             else -> { history.onStopped(EndReason.COMPLETED); _state.value = s.copy(playing = false) }
@@ -153,7 +155,7 @@ class Player(
     fun durationMs() = engine.durationMs().takeIf { it > 0 } ?: (_state.value.current?.durationMs ?: 0)
 
     fun setRepeat(r: RepeatMode) { _state.value = _state.value.copy(repeat = r) }
-    fun setSeamless(on: Boolean) { db.setSetting("seamless", on.toString()); _state.value = _state.value.copy(seamless = on); applyTransition() }
+    fun setSeamless(on: Boolean) { db.setSetting("seamless", on.toString()); _state.value = _state.value.copy(seamless = on); applyLoop() }
     fun setShuffle(on: Boolean) {
         val s = _state.value
         val cur = s.current ?: run { _state.value = s.copy(shuffle = on); return }
@@ -164,12 +166,14 @@ class Player(
     fun playNext(t: DTrack) { val s = _state.value; val q = s.queue.toMutableList(); q.add((s.index + 1).coerceAtMost(q.size), t); _state.value = s.copy(queue = q); if (s.index < 0) jumpTo(0) }
     fun removeFromQueue(i: Int) { val s = _state.value; if (i == s.index || i !in s.queue.indices) return; _state.value = s.copy(queue = s.queue.filterIndexed { k, _ -> k != i }, index = if (i < s.index) s.index - 1 else s.index) }
 
-    fun setUnloopable(t: DTrack, v: Boolean) { db.setUnloopable(t.id, v); if (t.id == _state.value.current?.id) applyTransition() }
+    fun setUnloopable(t: DTrack, v: Boolean) { db.setUnloopable(t.id, v); if (t.id == _state.value.current?.id) applyLoop() }
 
-    /** Auditions a transition: plays from [leadMs] before it, with the join engaged. */
-    fun preview(res: Resolved, leadMs: Long = 6000) {
-        val t = res.transition ?: return
-        engine.setTransition(token, { rate -> t.rescaled(res.sampleRate, rate) }, true, seekToMs = (t.outStartFrame * 1000 / res.sampleRate - leadMs).coerceAtLeast(0))
+    /** Auditions a loop: plays from [leadMs] before its end, so the seam is heard. */
+    fun preview(start: Long, end: Long, rate: Int, crossfadeMs: Int, correlation: Double, leadMs: Long = 4000) {
+        val startMs = start * 1000 / rate; val endMs = end * 1000 / rate
+        val override = loops.crossfadeOverrideMs
+        engine.setLoop(token, { r -> LoopRegion(start * r / rate, end * r / rate, (override ?: crossfadeMs) * r / 1000, correlation) }, true,
+            seekToMs = maxOf(startMs, endMs - leadMs))
         engine.play()
     }
 

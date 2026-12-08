@@ -59,16 +59,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.seemless.core.portable.ImportAction
 import com.seemless.core.portable.ImportPlan
-import com.seemless.core.portable.TransitionArchive
+import com.seemless.core.portable.LoopArchive
 import com.seemless.core.recap.AchievementState
 import com.seemless.core.recap.PeriodRecap
 import com.seemless.core.recap.RecapPeriod
 import com.seemless.core.recap.Tally
 import com.seemless.core.scrobble.ScrobbleService
 import com.seemless.desktop.data.DTrack
-import com.seemless.loopengine.ConfidenceLevel
-import com.seemless.loopengine.SongTransition
-import com.seemless.loopengine.TransitionRules
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -100,7 +97,7 @@ object Refresh { val tick = kotlinx.coroutines.flow.MutableStateFlow(0); fun bum
 @Composable
 fun TrackList(tracks: List<DTrack>, header: (@Composable () -> Unit)? = null) {
     val s = LocalServices.current
-    val loopable by produceState(emptySet<Long>(), tracks) { value = withContext(Dispatchers.IO) { s.transitions.loopableIds() } }
+    val loopable by produceState(emptySet<Long>(), tracks) { value = withContext(Dispatchers.IO) { s.loops.loopableIds() } }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         header?.let { item { it() } }
         itemsIndexed(tracks, key = { _, t -> t.id }) { i, t ->
@@ -123,7 +120,7 @@ fun TrackList(tracks: List<DTrack>, header: (@Composable () -> Unit)? = null) {
 }
 
 @Composable
-fun PlayButtons(tracks: List<DTrack>, exportScope: TransitionArchive.Scope? = null) {
+fun PlayButtons(tracks: List<DTrack>, exportScope: LoopArchive.Scope? = null) {
     val s = LocalServices.current
     var msg by remember { mutableStateOf<String?>(null) }
     val sel by produceState<com.seemless.core.playback.LoopableSelection?>(null, tracks) { value = withContext(Dispatchers.IO) { s.player.loopableSelection(tracks) } }
@@ -132,8 +129,8 @@ fun PlayButtons(tracks: List<DTrack>, exportScope: TransitionArchive.Scope? = nu
         OutlinedButton(onClick = { s.player.play(tracks, -1, shuffle = true) }, enabled = tracks.isNotEmpty()) { Text("Shuffle") }
         OutlinedButton(onClick = { val r = s.player.playLoopable(tracks); msg = if (r.enough) null else r.summary }) { Text("Shuffle loopable (${sel?.eligible?.size ?: 0})") }
         if (exportScope != null) TextButton(onClick = {
-            saveFile("Seemless transitions - ${exportScope.name ?: "library"}.zip")?.let { f -> msg = "Exported ${s.portability.export(tracks, exportScope, f)} songs to ${f.name}" }
-        }) { Text("Export transitions") }
+            saveFile("Seemless loops - ${exportScope.name ?: "library"}.zip")?.let { f -> msg = "Exported ${s.portability.export(tracks, exportScope, f)} songs to ${f.name}" }
+        }) { Text("Export loops") }
     }
     (msg ?: sel?.takeIf { it.total > 0 }?.summary)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 }
@@ -195,7 +192,7 @@ fun SongsScreen() {
         Row(Modifier.padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(q, { q = it }, label = { Text("Search") }, singleLine = true, modifier = Modifier.width(360.dp))
             Spacer(Modifier.width(16.dp))
-            PlayButtons(shown, TransitionArchive.Scope("all", null))
+            PlayButtons(shown, LoopArchive.Scope("all", null))
         }
         TrackList(shown)
     }
@@ -217,7 +214,7 @@ fun AlbumsScreen() {
                 Column {
                     Text(list.firstOrNull()?.displayAlbum ?: "", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(list.firstOrNull()?.displayArtist ?: "", color = MaterialTheme.colorScheme.primary)
-                    PlayButtons(list, TransitionArchive.Scope("album", list.firstOrNull()?.displayAlbum))
+                    PlayButtons(list, LoopArchive.Scope("album", list.firstOrNull()?.displayAlbum))
                 }
             }
             TrackList(list)
@@ -248,7 +245,7 @@ fun ArtistsScreen() {
         if (o != null) {
             Row(Modifier.padding(start = 20.dp, top = 16.dp)) { TextButton(onClick = { open = null }) { Text("← Artists") } }
             Title(o)
-            Column(Modifier.padding(horizontal = 28.dp)) { PlayButtons(artists[o].orEmpty(), TransitionArchive.Scope("tracks", o)) }
+            Column(Modifier.padding(horizontal = 28.dp)) { PlayButtons(artists[o].orEmpty(), LoopArchive.Scope("tracks", o)) }
             TrackList(artists[o].orEmpty())
         } else {
             Title("Artists", "${artists.size} artists")
@@ -278,7 +275,7 @@ fun PlaylistsScreen() {
             val tracks by produceState(emptyList<DTrack>(), o, tick) { value = withContext(Dispatchers.IO) { s.db.playlistTracks(o) } }
             Row(Modifier.padding(start = 20.dp, top = 16.dp)) { TextButton(onClick = { open = null }) { Text("← Playlists") }; TextButton(onClick = { s.db.deletePlaylist(o); open = null; tick++ }) { Text("Delete playlist") } }
             Title(p?.name ?: "", "${tracks.size} songs")
-            Column(Modifier.padding(horizontal = 28.dp)) { PlayButtons(tracks, TransitionArchive.Scope("playlist", p?.name)) }
+            Column(Modifier.padding(horizontal = 28.dp)) { PlayButtons(tracks, LoopArchive.Scope("playlist", p?.name)) }
             TrackList(tracks)
         } else {
             Title("Playlists")
@@ -319,7 +316,7 @@ fun QueueScreen() {
     }
 }
 
-// ---------------------------------------------------------------------- now playing, lyrics and transitions
+// ---------------------------------------------------------------------- now playing, lyrics and loops
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -332,8 +329,8 @@ fun NowPlayingScreen() {
     var editing by remember(t.id) { mutableStateOf(false) }
     LaunchedEffect(Unit) { while (true) { pos = s.player.positionMs(); delay(200) } }
     val lyrics by produceState<com.seemless.core.lyrics.LyricsDocument?>(null, t.id) { value = withContext(Dispatchers.IO) { s.library.lyrics(t) } }
-    val cands by produceState(emptyList<com.seemless.desktop.service.Candidate>(), t.id, st.resolved) { value = withContext(Dispatchers.IO) { s.transitions.candidates(t.id) } }
-    val analysis by produceState<com.seemless.desktop.service.AnalysisInfo?>(null, t.id, st.resolved, cands) { value = withContext(Dispatchers.IO) { s.transitions.analysis(t.id) } }
+    val cands by produceState(emptyList<com.seemless.desktop.service.Candidate>(), t.id, st.resolved) { value = withContext(Dispatchers.IO) { s.loops.candidates(t.id) } }
+    val analysis by produceState<com.seemless.desktop.service.AnalysisInfo?>(null, t.id, st.resolved, cands) { value = withContext(Dispatchers.IO) { s.loops.analysis(t.id) } }
     Row(Modifier.fillMaxSize().padding(28.dp)) {
         Column(Modifier.width(380.dp).verticalScroll(rememberScrollState())) {
             Artwork(t, 360.dp, 14.dp)
@@ -341,46 +338,55 @@ fun NowPlayingScreen() {
             Text(t.displayArtist + " — " + t.displayAlbum, color = MaterialTheme.colorScheme.primary)
             Text(listOfNotNull(t.codec, t.bitDepth?.let { "$it-bit" }, t.sampleRate?.let { "${it / 1000.0} kHz" }).joinToString(" · ") + " · " + s.engine.decodedFormat, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Output: " + s.engine.outputDescription, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            s.transitions.loudness(t.id)?.let { l -> Text("Loudness %.1f LUFS · peak %.1f dBTP · gain %+.1f dB%s".format(l.integratedLufs, l.truePeakDb,
-                com.seemless.loopengine.LoudnessNormalization.gainDb(l), if (s.transitions.normalizationEnabled) "" else " (normalization off)"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            s.loops.loudness(t.id)?.let { l -> Text("Loudness %.1f LUFS · peak %.1f dBTP · gain %+.1f dB%s".format(l.integratedLufs, l.truePeakDb,
+                com.seemless.loopengine.LoudnessNormalization.gainDb(l), if (s.loops.normalizationEnabled) "" else " (normalization off)"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Spacer(Modifier.height(16.dp))
-            Text("Seamless Repeat", style = MaterialTheme.typography.titleMedium)
+            Text("Seamless Loop", style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically) { Text("On", modifier = Modifier.weight(1f)); Switch(st.seamless, { s.player.setSeamless(it) }) }
             Row(verticalAlignment = Alignment.CenterVertically) { Text("Mark as unloopable", modifier = Modifier.weight(1f)); Switch(t.unloopable, { s.player.setUnloopable(t, it); Refresh.bump() }) }
-            st.resolved?.let { r -> Text(if (r.transition == null) "Plain repeat (your choice)" else "${r.type.name.lowercase().replace('_', ' ')}: ${fmt(r.transition!!.outStartFrame * 1000 / r.sampleRate)} → ${fmt(r.transition!!.inStartFrame * 1000 / r.sampleRate)}, ${r.transition!!.crossfadeFrames * 1000L / r.sampleRate} ms blend", style = MaterialTheme.typography.bodySmall) }
-            when (analysis?.status) {
-                null, "WAITING" -> OutlinedButton(onClick = { s.transitions.analyze(t) { s.player.applyTransition() } }) { Text("Find transitions") }
-                "ANALYZING" -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                "NO_LOOP" -> Text("No usable transition", style = MaterialTheme.typography.bodySmall)
-                "FAILED" -> Text("Analysis failed: ${analysis?.message}", style = MaterialTheme.typography.bodySmall)
-                else -> if (analysis?.outcome == "BEST_AVAILABLE") Row { Button(onClick = { s.transitions.selectCandidate(t, 0); s.player.applyTransition() }) { Text("Use best available") }; TextButton(onClick = { s.transitions.choosePlainRepeat(t); s.player.applyTransition() }) { Text("Plain repeat") } }
+            st.resolved?.let { r ->
+                val label = when (r.type) {
+                    com.seemless.core.identity.LoopSelectionType.MANUAL -> "Your manual loop"
+                    com.seemless.core.identity.LoopSelectionType.AUTO_SELECTED -> "Recommendation #${(r.rank ?: 0) + 1}, chosen by you"
+                    com.seemless.core.identity.LoopSelectionType.AUTO_DEFAULT -> "Best automatic recommendation"
+                }
+                Text("$label: ${fmtPrecise(r.startMs)} → ${fmtPrecise(r.endMs)} · ${fmt(r.durationMs)}", style = MaterialTheme.typography.bodySmall)
             }
+            when (analysis?.status) {
+                null, "WAITING", "NEEDS_REANALYSIS" -> OutlinedButton(onClick = { s.loops.analyze(t) { s.player.applyLoop() } }) { Text("Find loops") }
+                "ANALYZING" -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                "NO_LOOP" -> Text(analysis?.message ?: "No suitable loop found. You can still set one by hand.", style = MaterialTheme.typography.bodySmall)
+                "FAILED" -> Text("Analysis failed: ${analysis?.message}", style = MaterialTheme.typography.bodySmall)
+                else -> Unit
+            }
+            if (cands.isNotEmpty()) Text("Recommended loops", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
             cands.forEach { c ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(10.dp)) {
-                    Text("#${c.rank + 1}  ${fmt(c.outMs)} → ${fmt(c.inMs)} · ${c.xfMs} ms · ${(c.quality * 100).toInt()}% · ${ConfidenceLevel.of(c.confidence).label}", style = MaterialTheme.typography.bodySmall)
+                    Text("#${c.rank + 1}  ${fmtPrecise(c.startMs)} → ${fmtPrecise(c.endMs)} · ${fmt(c.durationMs)} · ${(c.score * 100).toInt()}% · ${c.crossfadeMs} ms blend", style = MaterialTheme.typography.bodySmall)
                     Row {
-                        TextButton(onClick = { s.player.preview(com.seemless.desktop.service.Resolved(t.id, c.t, c.sampleRate, com.seemless.core.identity.LoopSelectionType.AUTO_SELECTED, c.rank, false)) }) { Text("Preview") }
-                        TextButton(onClick = { s.transitions.selectCandidate(t, c.rank); s.player.applyTransition() }) { Text("Use") }
+                        TextButton(onClick = { s.player.preview(c.startFrame, c.endFrame, c.sampleRate, c.crossfadeMs, c.correlation) }) { Text("Preview seam") }
+                        TextButton(onClick = { s.loops.selectCandidate(t, c.rank); s.player.applyLoop() }) { Text("Use this loop") }
                     }
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TextButton(onClick = { editing = !editing }) { Text(if (editing) "Close editor" else "Edit transition") }
-                TextButton(onClick = { s.transitions.analyze(t) { s.player.applyTransition() } }) { Text("Reanalyse") }
-                TextButton(onClick = { s.transitions.clearSelection(t); s.player.applyTransition() }) { Text("Use automatic") }
+                TextButton(onClick = { editing = !editing }) { Text(if (editing) "Close editor" else "Edit manually") }
+                TextButton(onClick = { s.loops.analyze(t) { s.player.applyLoop() } }) { Text("Reanalyse") }
+                if (st.resolved?.saved == true) TextButton(onClick = { s.loops.clearSelection(t); s.player.applyLoop() }) { Text("Use the automatic loop") }
             }
             TextButton(onClick = { showDesc = !showDesc }) { Text(if (showDesc) "Hide description" else "Read description") }
             if (showDesc) {
-                Text("Seemless plays the whole song from its first note. Near the end, the ending blends into the song's own introduction and the song plays through again. " +
-                    "Only the join is engineered: tempo and beat grid at both ends (joins land on the beat), key, timbre, loudness, stereo image, silence and fades are analysed, " +
-                    "and each join is rendered and checked for gaps, dips and clicks.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("With Seamless Loop on, the song plays until the loop end (B) and continues from the loop start (A) so smoothly that the repeat is not heard. " +
+                    "Loop points are found by comparing timbre, harmony, loudness and beat at every candidate pair, then aligned to the sample and joined with an adaptive crossfade.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 analysis?.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 cands.forEach { Text("#${it.rank + 1}: ${it.explanation}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
         Spacer(Modifier.width(28.dp))
         Column(Modifier.weight(1f)) {
-            if (editing && analysis?.waveform != null) TransitionEditor(t, analysis!!, st.resolved ?: cands.firstOrNull()?.let { com.seemless.desktop.service.Resolved(t.id, it.t, it.sampleRate, com.seemless.core.identity.LoopSelectionType.AUTO_DEFAULT, 0, false) }, onDone = { editing = false })
+            if (editing && analysis?.waveform != null) LoopEditor(t, analysis!!, st.resolved?.let { it.startFrame to it.endFrame to it.sampleRate }
+                ?: cands.firstOrNull()?.let { it.startFrame to it.endFrame to it.sampleRate }, onDone = { editing = false })
             else Lyrics(lyrics, pos)
         }
     }
@@ -400,45 +406,48 @@ private fun Lyrics(doc: com.seemless.core.lyrics.LyricsDocument?, pos: Long) {
     }
 }
 
-/** Full-song transition editor: the whole waveform, the ending and introduction regions; never an internal loop. */
+/** Manual loop editor: the whole waveform with loop start (A) and loop end (B). */
 @Composable
-private fun TransitionEditor(t: DTrack, a: com.seemless.desktop.service.AnalysisInfo, start: com.seemless.desktop.service.Resolved?, onDone: () -> Unit) {
+private fun LoopEditor(t: DTrack, a: com.seemless.desktop.service.AnalysisInfo, start: Pair<Pair<Long, Long>, Int>?, onDone: () -> Unit) {
     val s = LocalServices.current
     val rate = a.sampleRate ?: return
     val total = a.totalFrames ?: return
-    val b = TransitionRules.bounds(total, rate)
-    var out by remember { mutableStateOf((start?.transition?.outStartFrame?.times(rate)?.div(start.sampleRate)) ?: b.maxOut) }
-    var inn by remember { mutableStateOf((start?.transition?.inStartFrame?.times(rate)?.div(start.sampleRate)) ?: b.minIn) }
-    var xf by remember { mutableStateOf(start?.transition?.crossfadeFrames?.toLong()?.times(rate)?.div(start.sampleRate) ?: (rate * 2L)) }
+    val minLen = rate.toLong() // a loop of at least one second
+    var la by remember { mutableStateOf(start?.let { it.first.first * rate / it.second } ?: (total / 4)) }
+    var lb by remember { mutableStateOf(start?.let { it.first.second * rate / it.second } ?: (total * 3 / 4)) }
     var msg by remember { mutableStateOf<String?>(null) }
     val wave = a.waveform!!
-    val tr = runCatching { TransitionRules.clamp(SongTransition(out, inn, xf.toInt().coerceAtMost((out - inn - 1).toInt())), b) }
-        .getOrElse { SongTransition(b.maxOut, b.minIn, b.minCrossfade) }
+    val aa = la.coerceIn(0, total - minLen)
+    val bb = lb.coerceIn(aa + minLen, total)
     Column {
-        Text("Edit transition", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Edit loop", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Canvas(Modifier.fillMaxWidth().height(160.dp).padding(vertical = 8.dp)) {
             val w = size.width; val h = size.height; val n = wave.size
             fun x(frame: Long) = (frame.toFloat() / total) * w
-            drawRect(Color(0x33FA2D48), Offset(x(b.minOut), 0f), Size(x(b.maxOut) - x(b.minOut), h))
-            drawRect(Color(0x335B2BD9), Offset(x(b.minIn), 0f), Size(x(b.maxIn) - x(b.minIn), h))
+            drawRect(Color(0x33FA2D48), Offset(x(aa), 0f), Size(x(bb) - x(aa), h))
             for (i in 0 until n) {
                 val v = (wave[i].toInt() and 0xff) / 255f * h / 2
                 val xx = i * w / n
                 drawLine(Color(0xFF8E8E93), Offset(xx, h / 2 - v), Offset(xx, h / 2 + v))
             }
-            drawRect(Color(0x88FA2D48), Offset(x(tr.outStartFrame), 0f), Size((x(tr.outStartFrame + tr.crossfadeFrames) - x(tr.outStartFrame)).coerceAtLeast(2f), h))
-            drawRect(Color(0x885B2BD9), Offset(x(tr.inStartFrame), 0f), Size((x(tr.inStartFrame + tr.crossfadeFrames) - x(tr.inStartFrame)).coerceAtLeast(2f), h))
+            drawLine(Color(0xFFFA2D48), Offset(x(aa), 0f), Offset(x(aa), h), strokeWidth = 3f)
+            drawLine(Color(0xFFFA2D48), Offset(x(bb), 0f), Offset(x(bb), h), strokeWidth = 3f)
         }
-        Text("Ending starts to blend at ${fmt(tr.outStartFrame * 1000 / rate)}")
-        Slider(((out - b.minOut).toFloat() / (b.maxOut - b.minOut).coerceAtLeast(1)), { out = b.minOut + (it * (b.maxOut - b.minOut)).toLong() })
-        Text("Introduction enters at ${fmt(tr.inStartFrame * 1000 / rate)}.${(tr.inStartFrame * 1000 / rate) % 1000}")
-        Slider(((inn - b.minIn).toFloat() / (b.maxIn - b.minIn).coerceAtLeast(1)), { inn = b.minIn + (it * (b.maxIn - b.minIn)).toLong() })
-        Text("Crossfade ${tr.crossfadeFrames * 1000L / rate} ms")
-        Slider(((xf - b.minCrossfade).toFloat() / (b.maxCrossfade - b.minCrossfade).coerceAtLeast(1)), { xf = b.minCrossfade + (it * (b.maxCrossfade - b.minCrossfade)).toLong() })
-        Text("Every transition runs from the end of the song into its beginning; the whole song always plays.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Loop start (A) ${fmtPrecise(aa * 1000 / rate)}")
+        Slider(aa.toFloat() / total, { la = (it * total).toLong() })
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for ((label, d) in listOf("-1s" to -rate.toLong(), "-100ms" to -rate / 10L, "-10ms" to -rate / 100L, "+10ms" to rate / 100L, "+100ms" to rate / 10L, "+1s" to rate.toLong()))
+                TextButton(onClick = { la = (aa + d).coerceIn(0, total - minLen) }) { Text(label) }
+        }
+        Text("Loop end (B) ${fmtPrecise(bb * 1000 / rate)} · length ${fmt((bb - aa) * 1000 / rate)}")
+        Slider(bb.toFloat() / total, { lb = (it * total).toLong() })
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for ((label, d) in listOf("-1s" to -rate.toLong(), "-100ms" to -rate / 10L, "-10ms" to -rate / 100L, "+10ms" to rate / 100L, "+100ms" to rate / 10L, "+1s" to rate.toLong()))
+                TextButton(onClick = { lb = (bb + d).coerceIn(aa + minLen, total) }) { Text(label) }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { s.player.preview(com.seemless.desktop.service.Resolved(t.id, tr, rate, com.seemless.core.identity.LoopSelectionType.MANUAL, null, false)) }) { Text("Preview") }
-            Button(onClick = { runCatching { s.transitions.saveManual(t, tr, rate) }.onSuccess { s.player.applyTransition(); onDone() }.onFailure { msg = it.message } }) { Text("Save transition") }
+            OutlinedButton(onClick = { s.player.preview(aa, bb, rate, 60, 0.5) }) { Text("Preview seam") }
+            Button(onClick = { runCatching { s.loops.saveManual(t, aa, bb, rate) }.onSuccess { s.player.applyLoop(); onDone() }.onFailure { msg = it.message } }) { Text("Save loop") }
             TextButton(onClick = onDone) { Text("Cancel") }
         }
         msg?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -589,7 +598,7 @@ fun SettingsScreen() {
     val scope = rememberCoroutineScope()
     var tick by remember { mutableIntStateOf(0) }
     var msg by remember { mutableStateOf<String?>(null) }
-    var plan by remember { mutableStateOf<Pair<TransitionArchive.Archive, ImportPlan>?>(null) }
+    var plan by remember { mutableStateOf<Pair<LoopArchive.Archive, ImportPlan>?>(null) }
     var lbToken by remember { mutableStateOf("") }
     var apiKey by remember { mutableStateOf("") }
     var apiSecret by remember { mutableStateOf("") }
@@ -601,12 +610,19 @@ fun SettingsScreen() {
         folders.forEach { f -> Row(verticalAlignment = Alignment.CenterVertically) { Text(f, modifier = Modifier.weight(1f)); TextButton(onClick = { s.db.removeFolder(f); tick++ }) { Text("Remove") } } }
         Row { Button(onClick = { chooseFolder()?.let { s.db.addFolder(it.absolutePath); tick++; scanAsync(s) } }) { Text("Add folder") }; TextButton(onClick = { scanAsync(s) }) { Text("Scan now") } }
         Section("Playback")
-        Toggle("Seamless repeat", s.player.state.collectAsState().value.seamless) { s.player.setSeamless(it) }
-        Toggle("Volume normalization (EBU R128, no compression, files never changed)", s.transitions.normalizationEnabled) { s.transitions.setNormalization(it); s.player.applyTransition(); tick++ }
-        Section("Transitions")
+        Toggle("Volume normalization (EBU R128, no compression, files never changed)", s.loops.normalizationEnabled) { s.loops.setNormalization(it); s.player.applyLoop(); tick++ }
+        Section("Seamless loops")
+        Toggle("Seamless loop", s.player.state.collectAsState().value.seamless) { s.player.setSeamless(it) }
+        Toggle("Play the intro first (let the song develop once before it starts looping)", s.loops.playIntroOnce) { s.loops.setPlayIntroOnce(it); tick++ }
+        Toggle("Use the best detected loop when you haven't chosen one", s.loops.useAutomatic) { s.loops.setUseAutomatic(it); s.player.applyLoop(); tick++ }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Transition crossfade")
+            for ((label, ms) in listOf("Automatic" to null, "40 ms" to 40, "120 ms" to 120, "300 ms" to 300))
+                FilterChip(s.loops.crossfadeOverrideMs == ms, { s.loops.setCrossfadeOverride(ms); s.player.applyLoop(); tick++ }, { Text(label) })
+        }
         Row {
-            TextButton(onClick = { saveFile("Seemless transitions ${LocalDate.now()}.zip")?.let { msg = "Exported ${s.portability.export(s.db.tracks(), TransitionArchive.Scope("all", null), it)} songs." } }) { Text("Export all transitions") }
-            TextButton(onClick = { openFile()?.let { f -> runCatching { val a = s.portability.read(f); plan = a to s.portability.plan(a, false) }.onFailure { msg = it.message } } }) { Text("Import transitions") }
+            TextButton(onClick = { saveFile("Seemless loops ${LocalDate.now()}.zip")?.let { msg = "Exported ${s.portability.export(s.db.tracks(), LoopArchive.Scope("all", null), it)} songs." } }) { Text("Export all loops") }
+            TextButton(onClick = { openFile()?.let { f -> runCatching { val a = s.portability.read(f); plan = a to s.portability.plan(a, false) }.onFailure { msg = it.message } } }) { Text("Import loops") }
         }
         plan?.let { (a, p) ->
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp)) {
@@ -615,9 +631,9 @@ fun SettingsScreen() {
                 p.items.take(200).forEach { i -> Text("${i.entry.metadata.title} — ${i.entry.metadata.artist ?: "?"}: ${i.action.name.lowercase().replace('_', ' ')} (${i.note})", style = MaterialTheme.typography.bodySmall) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     var replace by remember { mutableStateOf(false) }
-                    Checkbox(replace, { replace = it; plan = a to s.portability.plan(a, it) }); Text("Replace my manual transitions")
+                    Checkbox(replace, { replace = it; plan = a to s.portability.plan(a, it) }); Text("Replace my manual loops")
                     Spacer(Modifier.width(12.dp))
-                    Button(onClick = { val r = s.portability.apply(p); msg = "Imported ${r.applied} transitions, ${r.flags} unloopable flags" + if (r.failedAudioCheck > 0) "; ${r.failedAudioCheck} skipped (audio differs)" else ""; plan = null; Refresh.bump() }) { Text("Import") }
+                    Button(onClick = { val r = s.portability.apply(p); msg = "Imported ${r.applied} loops, ${r.flags} unloopable flags" + if (r.failedAudioCheck > 0) "; ${r.failedAudioCheck} skipped (audio differs)" else ""; plan = null; Refresh.bump() }) { Text("Import") }
                     TextButton(onClick = { plan = null }) { Text("Cancel") }
                 }
             }

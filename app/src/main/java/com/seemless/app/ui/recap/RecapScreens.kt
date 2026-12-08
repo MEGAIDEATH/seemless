@@ -2,6 +2,7 @@ package com.seemless.app.ui.recap
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,8 +91,9 @@ fun RecapScreen(onAchievements: () -> Unit) {
         LargeTitle("Listening Recap") {
             IconButton(onClick = onAchievements) { Icon(Icons.Filled.EmojiEvents, "Achievements") }
         }
-        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (p in RecapPeriod.entries) FilterChip(selected = period == p && !compare, onClick = { period = p; compare = false }, label = { Text(p.title()) })
+        // scrolls sideways on narrow screens instead of squeezing the last chips
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (p in RecapPeriod.entries) FilterChip(selected = period == p && !compare, onClick = { period = p; compare = false }, label = { Text(p.title(), maxLines = 1, softWrap = false) })
             FilterChip(selected = compare, onClick = { compare = !compare }, label = { Text("Compare") })
         }
         if (compare) { CompareYears(); return@Column }

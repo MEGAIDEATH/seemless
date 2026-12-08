@@ -2,9 +2,6 @@ package com.seemless.core.portable
 
 import com.seemless.core.identity.LoopSelectionType
 import com.seemless.core.text.TextKey
-import com.seemless.loopengine.FadeShape
-import com.seemless.loopengine.SongTransition
-import com.seemless.loopengine.TransitionRules
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
@@ -15,16 +12,16 @@ import java.util.zip.ZipOutputStream
 import kotlin.math.abs
 
 /**
- * Seemless transition export, format version 1: a ZIP holding `seemless-transitions.json` and a
+ * Seemless loop export, format version 1: a ZIP holding `seemless-loops.json` and a
  * README describing the format. Track identity is independent of the file's location (Android
  * content URIs, Windows paths and Linux paths are never compared): a content hash of the file,
  * its size and audio format, with title/artist/album/duration as a fallback.
  * No audio is ever exported.
  */
-object TransitionArchive {
-    const val FORMAT = "seemless-transitions"
+object LoopArchive {
+    const val FORMAT = "seemless-loops"
     const val SCHEMA_VERSION = 1
-    const val ENTRY = "seemless-transitions.json"
+    const val ENTRY = "seemless-loops.json"
     const val MIME = "application/zip"
 
     data class Identity(
@@ -46,26 +43,23 @@ object TransitionArchive {
         val trackNumber: Int?, val discNumber: Int?, val year: Int?, val fileName: String?,
     )
 
-    data class Transition(
+    /** A loop between two points inside the song: playback jumps from [endFrame] back to [startFrame]. */
+    data class Loop(
         val selection: LoopSelectionType,
         val sampleRate: Int,
-        val outStartFrame: Long,
-        val inStartFrame: Long,
-        val crossfadeFrames: Long,
-        val shape: FadeShape,
+        val startFrame: Long,
+        val endFrame: Long,
+        val crossfadeMs: Int,
         val correlation: Double,
-        val quality: Double?,
-        val confidence: Double?,
-        val outcome: String?,
-        val reason: String?,
+        val score: Double?,
         val algorithmVersion: Int,
         /** Loudness envelopes around the two points, used to check the audio is the same. */
-        val signatureOut: FloatArray?,
-        val signatureIn: FloatArray?,
+        val signatureA: FloatArray?,
+        val signatureB: FloatArray?,
     ) {
-        fun toSongTransition(): SongTransition? = runCatching {
-            SongTransition(outStartFrame, inStartFrame, crossfadeFrames.toInt(), shape, correlation)
-        }.getOrNull()
+        /** The same loop in frames of [rate]. */
+        fun rescaled(rate: Int): Loop = if (rate == sampleRate) this
+            else copy(sampleRate = rate, startFrame = startFrame * rate / sampleRate, endFrame = endFrame * rate / sampleRate)
     }
 
     data class Normalization(val integratedLufs: Double, val truePeakDb: Double, val version: Int)
@@ -74,8 +68,8 @@ object TransitionArchive {
         val identity: Identity,
         val metadata: Metadata,
         val unloopable: Boolean,
-        /** null: no saved transition (the entry may still carry the unloopable flag). */
-        val transition: Transition?,
+        /** null: no saved loop (the entry may still carry the unloopable flag). */
+        val loop: Loop?,
         val normalization: Normalization?,
     )
 
@@ -112,17 +106,15 @@ object TransitionArchive {
                     "discNumber" to e.metadata.discNumber, "year" to e.metadata.year, "fileName" to e.metadata.fileName,
                 ),
                 "unloopable" to e.unloopable,
-                "transition" to e.transition?.let { t ->
+                "loop" to e.loop?.let { l ->
                     linkedMapOf(
-                        "selection" to t.selection.name,
-                        "sampleRate" to t.sampleRate,
-                        "outStartFrame" to t.outStartFrame, "inStartFrame" to t.inStartFrame, "crossfadeFrames" to t.crossfadeFrames,
-                        "outStartMs" to t.outStartFrame * 1000 / t.sampleRate, "inStartMs" to t.inStartFrame * 1000 / t.sampleRate,
-                        "crossfadeMs" to t.crossfadeFrames * 1000 / t.sampleRate,
-                        "shape" to t.shape.name, "correlation" to t.correlation,
-                        "quality" to t.quality, "confidence" to t.confidence, "outcome" to t.outcome, "reason" to t.reason,
-                        "algorithmVersion" to t.algorithmVersion,
-                        "signatureOut" to t.signatureOut?.map { round1(it) }, "signatureIn" to t.signatureIn?.map { round1(it) },
+                        "selection" to l.selection.name,
+                        "sampleRate" to l.sampleRate,
+                        "startFrame" to l.startFrame, "endFrame" to l.endFrame,
+                        "startMs" to l.startFrame * 1000 / l.sampleRate, "endMs" to l.endFrame * 1000 / l.sampleRate,
+                        "crossfadeMs" to l.crossfadeMs, "correlation" to l.correlation, "score" to l.score,
+                        "algorithmVersion" to l.algorithmVersion,
+                        "signatureA" to l.signatureA?.map { round1(it) }, "signatureB" to l.signatureB?.map { round1(it) },
                     )
                 },
                 "normalization" to e.normalization?.let { linkedMapOf("integratedLufs" to it.integratedLufs, "truePeakDb" to it.truePeakDb, "version" to it.version) },
@@ -153,14 +145,14 @@ object TransitionArchive {
                 }
             }
         }
-        throw FormatException("This file is not a Seemless transition export (no $ENTRY inside).")
+        throw FormatException("This file is not a Seemless loop export (no $ENTRY inside).")
     }
 
     @Suppress("UNCHECKED_CAST")
     fun fromJson(text: String): Archive {
         val root = (runCatching { Json.parse(text) }.getOrNull() as? Map<String, Any?>)?.let(::JsonObj)
             ?: throw FormatException("The export is not valid JSON.")
-        if (root.str("format") != FORMAT) throw FormatException("This file is not a Seemless transition export.")
+        if (root.str("format") != FORMAT) throw FormatException("This file is not a Seemless loop export.")
         val version = root.int("schemaVersion") ?: throw FormatException("The export has no schema version.")
         if (version > SCHEMA_VERSION) throw FormatException("This export was made by a newer Seemless (format $version). Update Seemless to import it.")
         val entries = root.objects("tracks").mapNotNull { t ->
@@ -172,12 +164,11 @@ object TransitionArchive {
                 metadata = Metadata(md.str("title") ?: "", md.str("artist"), md.str("album"), md.str("albumArtist"),
                     md.int("trackNumber"), md.int("discNumber"), md.int("year"), md.str("fileName")),
                 unloopable = t.bool("unloopable") ?: false,
-                transition = t.obj("transition")?.let { x ->
+                loop = t.obj("loop")?.let { x ->
                     val sel = runCatching { LoopSelectionType.valueOf(x.str("selection") ?: "") }.getOrNull() ?: return@let null
-                    Transition(sel, x.int("sampleRate") ?: return@let null, x.long("outStartFrame") ?: 0, x.long("inStartFrame") ?: 0,
-                        x.long("crossfadeFrames") ?: 0, runCatching { FadeShape.valueOf(x.str("shape") ?: "") }.getOrDefault(FadeShape.EQUAL_POWER),
-                        x.double("correlation") ?: 0.0, x.double("quality"), x.double("confidence"), x.str("outcome"), x.str("reason"),
-                        x.int("algorithmVersion") ?: 0, x.floats("signatureOut"), x.floats("signatureIn"))
+                    Loop(sel, x.int("sampleRate")?.takeIf { it > 0 } ?: return@let null, x.long("startFrame") ?: return@let null,
+                        x.long("endFrame") ?: return@let null, x.int("crossfadeMs") ?: 60, x.double("correlation") ?: 0.0, x.double("score"),
+                        x.int("algorithmVersion") ?: 0, x.floats("signatureA"), x.floats("signatureB"))
                 },
                 normalization = t.obj("normalization")?.let { n ->
                     Normalization(n.double("integratedLufs") ?: return@let null, n.double("truePeakDb") ?: return@let null, n.int("version") ?: 1)
@@ -191,10 +182,10 @@ object TransitionArchive {
     }
 
     val README = """
-        Seemless transition export (format "$FORMAT", schema version $SCHEMA_VERSION)
+        Seemless loop export (format "$FORMAT", schema version $SCHEMA_VERSION)
 
-        seemless-transitions.json describes, for each track, how its ending blends into its own
-        beginning so the whole song repeats. It contains no audio.
+        seemless-loops.json describes, for each track, the section that repeats seamlessly: playback
+        reaches the loop end (B) and continues from the loop start (A). It contains no audio.
 
         tracks[].identity   how the file is recognised on another device: contentHash (SHA-256 of
                             the file size and three 64 KiB samples of the file, first 16 bytes, hex),
@@ -202,13 +193,11 @@ object TransitionArchive {
                             durationMs. File paths are never stored.
         tracks[].metadata   title, artist, album, ... used when the file was re-tagged or re-encoded.
         tracks[].unloopable true when the user marked the track to always play to its end.
-        tracks[].transition selection (MANUAL, AUTO_SELECTED, AUTO_DEFAULT or PLAIN_REPEAT),
-                            sampleRate, outStartFrame (where the ending starts to blend),
-                            inStartFrame (where the introduction enters), crossfadeFrames, the same
-                            three values in milliseconds, shape, quality, confidence, reason,
-                            algorithmVersion, and signatureOut/signatureIn: loudness envelopes
-                            (100 values, dB) over 2 s around each point, used to check that the
-                            audio is the same before a transition is applied.
+        tracks[].loop       selection (MANUAL, AUTO_SELECTED or AUTO_DEFAULT), sampleRate,
+                            startFrame (A), endFrame (B), the same in milliseconds, crossfadeMs,
+                            correlation, score, algorithmVersion, and signatureA/signatureB:
+                            loudness envelopes (dB) around A and B, used to check that the audio is
+                            the same before a loop is applied.
         tracks[].normalization integrated loudness (LUFS) and true peak (dBTP).
 
         Frame positions are at the stated sampleRate; a decoder with another rate rescales them.
@@ -228,33 +217,33 @@ data class LocalTrackInfo(
     val album: String?,
     val unloopable: Boolean,
     val selection: LoopSelectionType?,
-    val transition: SongTransition?,
-    val transitionSampleRate: Int?,
+    /** The saved loop, if any (in its own sample rate). */
+    val loop: LoopArchive.Loop?,
 )
 
 enum class ImportMatch { EXACT, METADATA }
 
 enum class ImportAction {
-    /** The transition (and/or unloopable flag) will be saved. */
+    /** The loop (and/or unloopable flag) will be saved. */
     APPLY,
-    /** The same transition is already saved. */
+    /** The same loop is already saved. */
     ALREADY_PRESENT,
-    /** A manual transition is saved here and differs; kept unless the user chooses to replace it. */
+    /** A manual loop is saved here and differs; kept unless the user chooses to replace it. */
     CONFLICT_MANUAL,
     /** No track in this library matches. */
     UNMATCHED,
-    /** The positions do not fit this file (different length, not an end-to-start join). */
+    /** The positions do not fit this file. */
     INVALID,
 }
 
 data class ImportItem(
-    val entry: TransitionArchive.Entry,
+    val entry: LoopArchive.Entry,
     val local: LocalTrackInfo?,
     val match: ImportMatch?,
     val action: ImportAction,
     val note: String,
-    /** The transition rescaled to the local file's sample rate. */
-    val transition: SongTransition?,
+    /** The loop rescaled to the local file's sample rate. */
+    val loop: LoopArchive.Loop?,
     /** True when the audio has to be checked with the signatures before applying (metadata match). */
     val needsAudioCheck: Boolean,
 )
@@ -269,8 +258,10 @@ data class ImportPlan(val items: List<ImportItem>) {
  */
 object ImportPlanner {
     const val MAX_DURATION_DIFF_MS = 50L
+    /** Shortest loop accepted from an export. */
+    const val MIN_LOOP_MS = 1000L
 
-    fun plan(archive: TransitionArchive.Archive, library: List<LocalTrackInfo>, replaceManual: Boolean = false): ImportPlan {
+    fun plan(archive: LoopArchive.Archive, library: List<LocalTrackInfo>, replaceManual: Boolean = false): ImportPlan {
         val byHash = library.filter { it.contentHash != null }.groupBy { it.contentHash!! to it.fileSize }
         val byMeta = library.groupBy { TextKey.track(it.artist, it.title) }
         val items = archive.entries.map { e ->
@@ -281,47 +272,45 @@ object ImportPlanner {
             val local = exact ?: meta
             val match = when { exact != null -> ImportMatch.EXACT; meta != null -> ImportMatch.METADATA; else -> null }
             if (local == null) return@map ImportItem(e, null, null, ImportAction.UNMATCHED, "No matching track in this library", null, false)
-            val t = e.transition
-            if (t == null) {
+            val l = e.loop
+            if (l == null) {
                 // only the unloopable flag travels
                 val same = local.unloopable == e.unloopable
                 return@map ImportItem(e, local, match, if (same) ImportAction.ALREADY_PRESENT else ImportAction.APPLY,
-                    if (e.unloopable) "Marked as unloopable" else "No transition saved", null, false)
+                    if (e.unloopable) "Marked as unloopable" else "No loop saved", null, false)
             }
-            if (t.selection == LoopSelectionType.PLAIN_REPEAT) {
-                val same = local.selection == LoopSelectionType.PLAIN_REPEAT
-                return@map ImportItem(e, local, match, if (same) ImportAction.ALREADY_PRESENT else conflictOr(local, replaceManual),
-                    "Plain repeat (no blend)", null, match == ImportMatch.METADATA)
-            }
-            val src = t.toSongTransition()
-            val localRate = local.sampleRate.takeIf { it > 0 } ?: t.sampleRate
-            val rescaled = src?.let { if (localRate == t.sampleRate) it else runCatching { it.rescaled(t.sampleRate, localRate) }.getOrNull() }
+            val localRate = local.sampleRate.takeIf { it > 0 } ?: l.sampleRate
+            val rescaled = l.rescaled(localRate)
             val totalFrames = local.totalFrames ?: (local.durationMs * localRate / 1000)
-            val problem = if (rescaled == null) "The saved positions are not valid" else TransitionRules.problem(rescaled, totalFrames, localRate)
+            val problem = problem(rescaled, totalFrames)
             if (problem != null) return@map ImportItem(e, local, match, ImportAction.INVALID, problem, null, false)
-            val existing = local.transition?.let { lt -> local.transitionSampleRate?.let { r -> if (r == localRate) lt else runCatching { lt.rescaled(r, localRate) }.getOrNull() } }
-            val same = existing != null && sameTransition(existing, rescaled!!, localRate)
+            val existing = local.loop?.rescaled(localRate)
             val action = when {
-                same -> ImportAction.ALREADY_PRESENT
-                else -> conflictOr(local, replaceManual)
+                existing != null && sameLoop(existing, rescaled) -> ImportAction.ALREADY_PRESENT
+                local.selection == LoopSelectionType.MANUAL && !replaceManual -> ImportAction.CONFLICT_MANUAL
+                else -> ImportAction.APPLY
             }
             val note = when (action) {
-                ImportAction.CONFLICT_MANUAL -> "Has its own manual transition"
+                ImportAction.CONFLICT_MANUAL -> "Has its own manual loop"
                 ImportAction.ALREADY_PRESENT -> "Already saved"
                 else -> if (match == ImportMatch.METADATA) "Matched by title, artist and length; the audio will be checked" else "Same file"
             }
-            ImportItem(e, local, match, action, note, rescaled, match == ImportMatch.METADATA && t.signatureOut != null)
+            ImportItem(e, local, match, action, note, rescaled, match == ImportMatch.METADATA && l.signatureA != null)
         }
         return ImportPlan(items)
     }
 
-    private fun conflictOr(local: LocalTrackInfo, replaceManual: Boolean) =
-        if (local.selection == LoopSelectionType.MANUAL && !replaceManual) ImportAction.CONFLICT_MANUAL else ImportAction.APPLY
+    /** Why [l] cannot be a loop of a file [totalFrames] long, or null. */
+    fun problem(l: LoopArchive.Loop, totalFrames: Long): String? = when {
+        l.startFrame < 0 || l.endFrame <= l.startFrame -> "The saved positions are not valid"
+        totalFrames > 0 && l.endFrame > totalFrames + l.sampleRate / 100 -> "The loop ends after this file ends"
+        (l.endFrame - l.startFrame) * 1000 / l.sampleRate < MIN_LOOP_MS -> "The loop is shorter than a second"
+        else -> null
+    }
 
-    /** Same join within 10 ms on each value. */
-    fun sameTransition(a: SongTransition, b: SongTransition, rate: Int): Boolean {
-        val tol = rate / 100
-        return abs(a.outStartFrame - b.outStartFrame) <= tol && abs(a.inStartFrame - b.inStartFrame) <= tol &&
-            abs(a.crossfadeFrames - b.crossfadeFrames) <= tol
+    /** Same loop within 10 ms at each point. */
+    fun sameLoop(a: LoopArchive.Loop, b: LoopArchive.Loop): Boolean {
+        val tol = a.sampleRate / 100
+        return a.sampleRate == b.sampleRate && abs(a.startFrame - b.startFrame) <= tol && abs(a.endFrame - b.endFrame) <= tol
     }
 }

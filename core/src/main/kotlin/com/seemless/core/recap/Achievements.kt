@@ -11,7 +11,7 @@ enum class AchievementCategory(val title: String) {
     GENRES("Genres"),
     DAYS("Listening days"),
     RECAPS("Recaps"),
-    SEAMLESS("Seamless repeats"),
+    SEAMLESS("Seamless loops"),
 }
 
 /** What is counted for an achievement. */
@@ -24,12 +24,12 @@ data class AchievementState(val def: AchievementDef, val progress: Int, val unlo
     val fraction: Float get() = if (unlocked) 1f else (progress.toFloat() / def.target).coerceIn(0f, 1f)
 }
 
-/** Everything achievements are computed from (all derived from listen records and saved transitions). */
+/** Everything achievements are computed from (all derived from listen records and saved loops). */
 data class AchievementInputs(
     /** Listening per local day. */
     val dailyMs: Map<LocalDate, Long>,
     val firstHeard: FirstHeard,
-    /** Dates on which each saved seamless transition was saved (one per track). */
+    /** Dates on which each seamless loop was saved (one per track). */
     val seamlessSavedDates: List<LocalDate>,
     val today: LocalDate,
 )
@@ -72,9 +72,9 @@ object Achievements {
         d("rec-week", "First Week Recap", "Complete your first weekly recap", AchievementCategory.RECAPS, Measure.WEEK_RECAP, 1),
         d("rec-month", "First Month Recap", "Complete your first monthly recap", AchievementCategory.RECAPS, Measure.MONTH_RECAP, 1),
         d("rec-year", "First Year Recap", "Complete your first yearly recap", AchievementCategory.RECAPS, Measure.YEAR_RECAP, 1),
-        d("loop-10", "Endless", "Save seamless repeats for 10 songs", AchievementCategory.SEAMLESS, Measure.SEAMLESS_TRACKS, 10),
-        d("loop-50", "Loop Library", "Save seamless repeats for 50 songs", AchievementCategory.SEAMLESS, Measure.SEAMLESS_TRACKS, 50),
-        d("loop-100", "Infinite Shelf", "Save seamless repeats for 100 songs", AchievementCategory.SEAMLESS, Measure.SEAMLESS_TRACKS, 100),
+        d("loop-10", "Endless", "Save seamless loops for 10 songs", AchievementCategory.SEAMLESS, Measure.SEAMLESS_TRACKS, 10),
+        d("loop-50", "Loop Library", "Save seamless loops for 50 songs", AchievementCategory.SEAMLESS, Measure.SEAMLESS_TRACKS, 50),
+        d("loop-100", "Infinite Shelf", "Save seamless loops for 100 songs", AchievementCategory.SEAMLESS, Measure.SEAMLESS_TRACKS, 100),
     )
 
     /** A day counts towards listening days when at least a minute was heard. */

@@ -56,7 +56,7 @@ class LoudnessRepository(private val context: Context, private val db: SeemlessD
 
     fun isMeasured(trackId: Long) = gains.containsKey(trackId)
 
-    /** Stores a measurement made elsewhere (the transition analysis measures loudness in the same pass). */
+    /** Stores a measurement made elsewhere (the loop analysis measures loudness in the same pass). */
     suspend fun store(track: TrackEntity, r: LoudnessResult) = withContext(Dispatchers.IO) {
         val e = TrackLoudnessEntity(track.id, r.integratedLufs, r.truePeakDb, r.samplePeakDb, LoudnessNormalization.VERSION, track.sizeBytes, track.dateModified, System.currentTimeMillis())
         db.loudness().upsert(e)

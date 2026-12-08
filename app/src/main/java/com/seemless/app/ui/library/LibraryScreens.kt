@@ -262,7 +262,7 @@ fun CollectionScreen(dest: LibraryDest, onBack: () -> Unit, onOpenScan: () -> Un
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Find transitions for these songs") }, leadingIcon = { Icon(Icons.Filled.AllInclusive, null) }, onClick = {
+                        DropdownMenuItem(text = { Text("Find loops in these tracks") }, leadingIcon = { Icon(Icons.Filled.AllInclusive, null) }, onClick = {
                             menu = false
                             scope.launch {
                                 val s = when (dest) {
@@ -305,12 +305,12 @@ fun CollectionScreen(dest: LibraryDest, onBack: () -> Unit, onOpenScan: () -> Un
                 PlayShuffleButtons(onPlay = { actions.play(tracks, 0) }, onShuffle = { c.playback.play(tracks, -1, shuffle = true) }, Modifier.fillMaxWidth())
                 LoopableShuffleButton(tracks, Modifier.padding(top = 8.dp))
                 if (dest is LibraryDest.Album && tracks.isNotEmpty()) {
-                    com.seemless.app.ui.portable.ExportTransitionsButton(
-                        com.seemless.app.portable.ExportScope.Album(tracks.first().albumKey, title), "Export this album's transitions",
+                    com.seemless.app.ui.portable.ExportLoopsButton(
+                        com.seemless.app.portable.ExportScope.Album(tracks.first().albumKey, title), "Export this album's loops",
                     )
                 } else if (tracks.isNotEmpty()) {
-                    com.seemless.app.ui.portable.ExportTransitionsButton(
-                        com.seemless.app.portable.ExportScope.Tracks(tracks.map { it.id }, title), "Export these songs' transitions",
+                    com.seemless.app.ui.portable.ExportLoopsButton(
+                        com.seemless.app.portable.ExportScope.Tracks(tracks.map { it.id }, title), "Export these songs' loops",
                     )
                 }
                 Spacer(Modifier.height(8.dp))

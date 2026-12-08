@@ -5,15 +5,14 @@ import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -86,26 +85,20 @@ class UiTourTest {
     }
 
     private fun tour() {
-        runBlocking { c.scanManager.cancel() } // nothing left over from other tests
         waitFor("Listen Now", 30_000)
+        runBlocking { c.scanManager.cancel() } // nothing left over from other tests
         // the library scan of the pushed fixtures finishes in the background; if the emulator's
         // media index is not ready, add the fixtures directly (the tour is about the screens)
         runCatching { compose.waitUntil(20_000) { runBlocking { c.db.tracks().allAvailable().isNotEmpty() } } }
         if (runBlocking { c.db.tracks().allAvailable().isEmpty() }) runBlocking {
             c.db.tracks().insert(Fixtures.trackWithPlainUri("song.flac", "Fixture Song"))
-            c.db.tracks().insert(Fixtures.trackWithPlainUri("t_pop_fade_out.flac", "t_pop_fade_out").copy(displayName = "t_pop_fade_out.flac", durationMs = 60_000))
         }
-        compose.waitUntil(30_000) { runBlocking { c.db.tracks().allAvailable().isNotEmpty() } }
-        waitFor("Scan Library for Transitions")
+        waitFor("Scan Library for Loops")
         shot("01-listen-now")
 
         click("Library"); waitFor("Songs"); shot("02-library-songs")
         click("Albums"); shot("03-library-albums")
-        // the bottom-bar tab (the lowest clickable "Seamless" on screen)
-        val tabs = compose.onAllNodes(hasText("Seamless") and hasClickAction())
-        val lowest = tabs.fetchSemanticsNodes().withIndex().maxByOrNull { it.value.boundsInRoot.top }!!.index
-        tabs[lowest].performClick()
-        waitFor("Scan Library for Transitions"); shot("04-seamless-scan")
+        click("Loops"); waitFor("Scan entire library"); shot("04-loops")
         click("Search"); shot("05-search")
         click("Recap"); waitFor("Listening Recap"); shot("05b-recap-daily")
         click("Yearly"); shot("05c-recap-yearly")
@@ -116,34 +109,28 @@ class UiTourTest {
         click("Library"); click("Playlists"); shot("05e-library-playlists")
 
         val tracks = runBlocking { c.db.tracks().allAvailable().sortedBy { it.title } }
-        val flac = tracks.indexOfFirst { it.displayName.startsWith("t_pop_fade_out") }.coerceAtLeast(0)
+        val flac = tracks.indexOfFirst { it.title == "Fixture Song" }.coerceAtLeast(0)
         compose.runOnUiThread { c.playback.play(tracks, flac) }
         compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Open player", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         shot("06-mini-player")
 
         compose.onAllNodes(hasContentDescription("Open player", substring = true)).onFirst().performClick()
-        compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription("Seamless repeat options")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription("Loop options")).fetchSemanticsNodes().isNotEmpty() }
         shot("07-now-playing")
 
-        compose.onAllNodes(hasContentDescription("Seamless repeat options")).onFirst().performClick()
-        waitFor("Seamless Repeat")
-        if (compose.onAllNodes(hasText("Find transitions")).fetchSemanticsNodes().isNotEmpty()) click("Find transitions")
-        compose.waitUntil(60_000) { compose.onAllNodes(hasText("Recommended")).fetchSemanticsNodes().isNotEmpty() }
-        shot("08-transition-sheet")
-        click("Use")
+        compose.onAllNodes(hasContentDescription("Loop options")).onFirst().performClick()
+        waitFor("Seamless Loop")
+        if (compose.onAllNodes(hasText("Find loops")).fetchSemanticsNodes().isNotEmpty()) click("Find loops")
+        compose.waitUntil(60_000) { compose.onAllNodes(hasText("Recommended loops")).fetchSemanticsNodes().isNotEmpty() }
+        shot("08-loop-sheet")
+        click("Use this loop")
         compose.waitUntil(15_000) { compose.onAllNodes(hasText("In use")).fetchSemanticsNodes().isNotEmpty() }
-        shot("09-transition-selected")
+        shot("09-loop-selected")
         compose.onAllNodes(hasText("Read description")).onFirst().performScrollTo().performClick()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Seemless plays the whole song", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Hide description")).fetchSemanticsNodes().isNotEmpty() }
         shot("09a-read-description")
         assertTrue("selection must be saved", runBlocking { c.db.loops().selection(tracks[flac].id) != null })
-        compose.onAllNodes(hasText("Edit transition")).onFirst().performScrollTo().performClick()
-        waitFor("Edit Transition")
-        compose.waitUntil(10_000) { compose.onAllNodes(hasText("Save transition")).fetchSemanticsNodes().isNotEmpty() }
-        shot("09b-transition-editor")
         pressBack()
-        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Show lyrics")).fetchSemanticsNodes().isNotEmpty() }
-        shot("09c-now-playing-with-transition")
 
         compose.onAllNodes(hasContentDescription("Show lyrics")).onFirst().performClick()
         shot("10-lyrics")

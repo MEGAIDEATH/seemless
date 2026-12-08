@@ -172,13 +172,13 @@ fun NowPlayingScreen(vm: PlayerViewModel, onCollapse: () -> Unit, onEditLoop: ()
                     Text(s.title, style = MaterialTheme.typography.titleLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(s.artist.ifBlank { null }, s.album).joinToString(" — "), style = MaterialTheme.typography.bodyLarge, color = fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                IconButton(onClick = { showLoop = true }) { Icon(Icons.Filled.AllInclusive, "Seamless repeat options", tint = fg) }
+                IconButton(onClick = { showLoop = true }) { Icon(Icons.Filled.AllInclusive, "Loop options", tint = fg) }
             }
             if (settings?.showQualityBadge == true) track?.let { t ->
                 Text(qualityLabel(t), style = MaterialTheme.typography.labelSmall, color = fg2, modifier = Modifier.padding(top = 4.dp).clickable { actions.showInfo(t) })
             }
             Spacer(Modifier.height(12.dp))
-            ProgressBar(position, s.durationMs, loop.resolved?.takeIf { loop.enabled && it.transition != null }, fg, fg2) { vm.seekTo(it); position = it }
+            ProgressBar(position, s.durationMs, loop.loop?.takeIf { loop.enabled }?.let { it.startMs to it.endMs }, fg, fg2) { vm.seekTo(it); position = it }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = vm::previous, modifier = Modifier.size(64.dp)) { Icon(Icons.Filled.FastRewind, "Previous", tint = fg, modifier = Modifier.size(40.dp)) }
@@ -232,23 +232,17 @@ private fun ToggleIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 @Composable
 private fun LoopChip(loop: com.seemless.app.loop.LoopPlaybackState, fg: Color, fg2: Color, onToggle: () -> Unit, onOpen: () -> Unit) {
     val accent = LocalSeemlessColors.current.accent
-    val active = loop.enabled && loop.transition != null
+    val active = loop.enabled && loop.loop != null
     val label = when {
-        loop.analyzing -> "Analysing…"
-        active -> "Seamless" + if (loop.resolved?.saved == true) " ✓" else ""
-        loop.enabled -> "Repeat"
-        else -> "Seamless"
+        loop.analyzing -> "Finding loop…"
+        active -> formatDuration(loop.loop!!.durationMs) + if (loop.loop.saved) " ✓" else ""
+        loop.enabled -> "On"
+        else -> "Loop"
     }
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = if (active) accent else fg.copy(alpha = if (loop.enabled) 0.22f else 0.10f),
-        modifier = Modifier.height(36.dp).semantics {
-            contentDescription = when {
-                active -> "Seamless repeat on: the end of the song flows into its beginning. Tap to turn off, long press for options."
-                loop.enabled -> "Repeat on, without a seamless transition. Tap to turn off, long press for options."
-                else -> "Seamless repeat off. Tap to turn on, long press for options."
-            }
-        }
+        modifier = Modifier.height(36.dp).semantics { contentDescription = "Seamless loop: $label. Tap to toggle, long press for loop options." }
             .combinedClickable(onClick = onToggle, onLongClick = onOpen),
     ) {
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -259,12 +253,9 @@ private fun LoopChip(loop: com.seemless.app.loop.LoopPlaybackState, fg: Color, f
     }
 }
 
-/**
- * Thin Apple-style scrubber: tap or drag anywhere; thickens while dragging. With seamless repeat it
- * marks the two regions that overlap: the end of the song and the start of the introduction.
- */
+/** Thin Apple-style scrubber: tap or drag anywhere; thickens while dragging; shows loop A/B. */
 @Composable
-private fun ProgressBar(position: Long, duration: Long, join: com.seemless.app.loop.ResolvedTransition?, fg: Color, fg2: Color, onSeek: (Long) -> Unit) {
+private fun ProgressBar(position: Long, duration: Long, loop: Pair<Long, Long>?, fg: Color, fg2: Color, onSeek: (Long) -> Unit) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val frac = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
     val accent = LocalSeemlessColors.current.accent
@@ -287,16 +278,12 @@ private fun ProgressBar(position: Long, duration: Long, join: com.seemless.app.l
             val y = size.height / 2
             val p = (dragging ?: frac) * size.width
             drawLine(fg.copy(alpha = 0.22f), Offset(0f, y), Offset(size.width, y), strokeWidth = thickness, cap = StrokeCap.Round)
-            if (join != null && duration > 0) {
-                fun x(ms: Long) = size.width * (ms.toFloat() / duration).coerceIn(0f, 1f)
-                val minW = 6f
-                // the introduction's overlap at the start, the ending's overlap at the end
-                val i0 = x(join.inStartMs); val i1 = maxOf(x(join.inStartMs + join.crossfadeMs), i0 + minW)
-                val o0 = x(join.outStartMs); val o1 = maxOf(x(join.outStartMs + join.crossfadeMs), o0 + minW).coerceAtMost(size.width)
-                drawLine(accent.copy(alpha = 0.5f), Offset(i0, y), Offset(i1, y), strokeWidth = thickness, cap = StrokeCap.Butt)
-                drawLine(accent.copy(alpha = 0.5f), Offset(o0, y), Offset(o1, y), strokeWidth = thickness, cap = StrokeCap.Butt)
-                drawLine(accent, Offset(o0, y - 11), Offset(o0, y + 11), strokeWidth = 4f, cap = StrokeCap.Round)
-                drawLine(accent, Offset(i0, y - 11), Offset(i0, y + 11), strokeWidth = 4f, cap = StrokeCap.Round)
+            if (loop != null && duration > 0) {
+                val a = size.width * (loop.first.toFloat() / duration)
+                val b = size.width * (loop.second.toFloat() / duration)
+                drawLine(accent.copy(alpha = 0.45f), Offset(a, y), Offset(b, y), strokeWidth = thickness, cap = StrokeCap.Butt)
+                drawLine(accent, Offset(a, y - 11), Offset(a, y + 11), strokeWidth = 4f, cap = StrokeCap.Round)
+                drawLine(accent, Offset(b, y - 11), Offset(b, y + 11), strokeWidth = 4f, cap = StrokeCap.Round)
             }
             drawLine(fg, Offset(0f, y), Offset(p, y), strokeWidth = thickness, cap = StrokeCap.Round)
         }

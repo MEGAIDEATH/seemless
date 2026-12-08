@@ -60,7 +60,7 @@ data class TrackEntity(
     val lastPlayedAt: Long? = null,
     val preferredLyricsSource: String? = null,
     val lastScannedAt: Long = 0,
-    /** The user marked this track to always play to its end (never repeated). */
+    /** The user marked this track to always play to its end (never looped). */
     @ColumnInfo(defaultValue = "0") val unloopable: Boolean = false,
 ) {
     val displayArtist: String get() = artist?.takeIf { it.isNotBlank() } ?: "Unknown Artist"
@@ -73,7 +73,7 @@ data class TrackEntity(
 }
 
 @Entity(
-    tableName = "transition_analysis",
+    tableName = "loop_analysis",
     foreignKeys = [ForeignKey(entity = TrackEntity::class, parentColumns = ["id"], childColumns = ["trackId"], onDelete = ForeignKey.CASCADE)],
     indices = [Index("status")],
 )
@@ -81,15 +81,6 @@ data class LoopAnalysisEntity(
     @PrimaryKey val trackId: Long,
     /** [com.seemless.core.scan.AnalysisStatus] name. */
     val status: String,
-    /** [com.seemless.loopengine.TransitionOutcome] name for full-song results. */
-    val outcome: String? = null,
-    val introStartFrame: Long? = null,
-    val contentEndFrame: Long? = null,
-    val fadeOutStartFrame: Long? = null,
-    val fadeInEndFrame: Long? = null,
-    val introTempoBpm: Double? = null,
-    val introKey: String? = null,
-    val endingKey: String? = null,
     val algorithmVersion: Int? = null,
     val analyzedAt: Long? = null,
     val fileUri: String? = null,
@@ -110,70 +101,56 @@ data class LoopAnalysisEntity(
 ) {
     override fun equals(other: Any?) = other is LoopAnalysisEntity && other.trackId == trackId && other.status == status && other.updatedAt == updatedAt
     override fun hashCode() = (trackId * 31 + updatedAt).hashCode()
-
-    /** Every row of this table describes the end-to-start transition analysis (version 1.1+). */
-    val isFullSong: Boolean get() = true
 }
 
-/** One recommended end → beginning transition for a track (rank 0 is the best). */
 @Entity(
-    tableName = "transition_candidates",
+    tableName = "loop_candidates",
     foreignKeys = [ForeignKey(entity = TrackEntity::class, parentColumns = ["id"], childColumns = ["trackId"], onDelete = ForeignKey.CASCADE)],
     indices = [Index(value = ["trackId", "rank"], unique = true)],
 )
-data class TransitionCandidateEntity(
+data class LoopCandidateEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val trackId: Long,
     val rank: Int,
+    val startFrame: Long,
+    val endFrame: Long,
     val sampleRate: Int,
-    /** Where the ending starts to give way (frames). */
-    val outStartFrame: Long,
-    /** Where the introduction enters on repetitions (frames). */
-    val inStartFrame: Long,
-    val crossfadeFrames: Int,
-    /** [com.seemless.loopengine.FadeShape] name. */
-    val shape: String,
-    val correlation: Double,
-    val quality: Double,
-    val confidence: Double,
-    val beatMatched: Boolean,
+    val score: Double,
     val timbre: Double,
     val harmony: Double,
-    val loudness: Double,
-    val rhythm: Double,
-    val transients: Double,
-    val completeness: Double,
-    val stereo: Double,
-    val clarity: Double,
-    val rendered: Double,
-    val skippedEndSeconds: Double,
-    val skippedIntroSeconds: Double,
+    val energy: Double,
+    val seam: Double,
+    val beat: Double,
+    val lengthScore: Double,
+    val penalty: Double,
+    val correlation: Double,
+    val crossfadeMs: Int,
+    val beats: Int?,
     val explanation: String,
     val algorithmVersion: Int,
 ) {
-    val outStartMs: Long get() = outStartFrame * 1000 / sampleRate
-    val inStartMs: Long get() = inStartFrame * 1000 / sampleRate
-    val crossfadeMs: Long get() = crossfadeFrames.toLong() * 1000 / sampleRate
+    val startMs: Long get() = startFrame * 1000 / sampleRate
+    val endMs: Long get() = endFrame * 1000 / sampleRate
+    val durationMs: Long get() = endMs - startMs
 }
 
 /**
- * The transition the user chose or made for a track (or their choice of plain repeat). Source of
- * truth for playback; automatic analysis never overwrites it.
+ * The loop the user chose (or created) for a track. This is the source of truth for playback and
+ * is never overwritten by automatic analysis when the type is MANUAL.
  */
 @Entity(
-    tableName = "transition_selections",
+    tableName = "loop_selections",
     foreignKeys = [ForeignKey(entity = TrackEntity::class, parentColumns = ["id"], childColumns = ["trackId"], onDelete = ForeignKey.CASCADE)],
 )
-data class TransitionSelectionEntity(
+data class LoopSelectionEntity(
     @PrimaryKey val trackId: Long,
-    /** [com.seemless.core.identity.LoopSelectionType] name: MANUAL, AUTO_SELECTED or PLAIN_REPEAT. */
+    /** [com.seemless.core.identity.LoopSelectionType] name. */
     val selectionType: String,
     val candidateRank: Int?,
+    val startFrame: Long,
+    val endFrame: Long,
     val sampleRate: Int,
-    val outStartFrame: Long,
-    val inStartFrame: Long,
-    val crossfadeFrames: Int,
-    val shape: String,
+    val crossfadeMs: Int,
     val correlation: Double,
     val createdAt: Long,
     val algorithmVersion: Int?,
@@ -182,20 +159,18 @@ data class TransitionSelectionEntity(
     val fileModified: Long,
     val fileHash: String?,
     val trackDurationMs: Long,
-    /** Loudness fingerprints around the ending point and the introduction point. */
-    @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val signatureOut: ByteArray?,
-    @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val signatureIn: ByteArray?,
-    /** False when the file changed and the transition could not be verified; it is then not applied. */
+    @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val signatureA: ByteArray?,
+    @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val signatureB: ByteArray?,
+    /** False when the file changed and the loop could not be verified; it is then not applied. */
     val valid: Boolean = true,
 ) {
-    val outStartMs: Long get() = outStartFrame * 1000 / sampleRate
-    val inStartMs: Long get() = inStartFrame * 1000 / sampleRate
-    val crossfadeMs: Long get() = crossfadeFrames.toLong() * 1000 / sampleRate
+    val startMs: Long get() = startFrame * 1000 / sampleRate
+    val endMs: Long get() = endFrame * 1000 / sampleRate
+    val durationMs: Long get() = endMs - startMs
 
-    override fun equals(other: Any?) = other is TransitionSelectionEntity && other.trackId == trackId && other.outStartFrame == outStartFrame &&
-        other.inStartFrame == inStartFrame && other.crossfadeFrames == crossfadeFrames && other.selectionType == selectionType &&
-        other.valid == valid && other.createdAt == createdAt
-    override fun hashCode() = (trackId * 31 + outStartFrame * 17 + inStartFrame).hashCode()
+    override fun equals(other: Any?) = other is LoopSelectionEntity && other.trackId == trackId && other.startFrame == startFrame &&
+        other.endFrame == endFrame && other.selectionType == selectionType && other.valid == valid && other.createdAt == createdAt
+    override fun hashCode() = (trackId * 31 + startFrame * 17 + endFrame).hashCode()
 }
 
 @Entity(tableName = "scan_jobs")

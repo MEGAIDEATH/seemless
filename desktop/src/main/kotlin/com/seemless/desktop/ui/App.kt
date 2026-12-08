@@ -119,6 +119,9 @@ fun Artwork(t: DTrack?, size: Dp, corner: Dp = 6.dp) {
 
 fun fmt(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
 
+/** m:ss.mmm, for loop points. */
+fun fmtPrecise(ms: Long): String = "%d:%02d.%03d".format(ms / 60_000, (ms / 1000) % 60, ms % 1000)
+
 @Composable
 fun SeemlessApp(services: AppServices, dark: Boolean, section: Section, onSection: (Section) -> Unit) {
     MaterialTheme(colorScheme = SeemlessColors.scheme(dark)) {
@@ -177,8 +180,7 @@ fun PlayerBar(onOpen: () -> Unit) {
                 Text(t?.title ?: "Not playing", maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                 Text(t?.displayArtist ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (t != null) Text(when (st.behavior) {
-                    EndBehavior.SEAMLESS_LOOP -> "∞ Seamless repeat" + if (st.transitionsHeard > 0) " · ${st.transitionsHeard} passes" else ""
-                    EndBehavior.PLAIN_REPEAT -> "Plain repeat"
+                    EndBehavior.SEAMLESS_LOOP -> "∞ Seamless loop" + if (st.loopsHeard > 0) " · ${st.loopsHeard} passes" else ""
                     else -> if (t.unloopable) "Unloopable: plays to its end" else ""
                 }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }
