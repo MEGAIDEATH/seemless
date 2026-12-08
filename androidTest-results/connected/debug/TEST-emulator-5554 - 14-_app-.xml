@@ -1,101 +1,49 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuite name="com.seemless.app.ArtworkTest" tests="41" failures="2" errors="0" skipped="0" time="371.183" timestamp="2026-12-08T22:35:28" hostname="localhost">
+<testsuite name="com.seemless.app.ArtworkTest" tests="41" failures="0" errors="0" skipped="0" time="380.837" timestamp="2026-12-08T23:01:36" hostname="localhost">
   <properties>
     <property name="device" value="emulator-5554 - 14" />
     <property name="flavor" value="" />
     <property name="project" value=":app" />
   </properties>
-  <testcase name="songsOfOneAlbumKeepTheirOwnCovers" classname="com.seemless.app.ArtworkTest" time="0.035" />
-  <testcase name="seekingIsSampleAccurateAcrossDecoders" classname="com.seemless.app.DecodingTest" time="4.937" />
-  <testcase name="decodesEveryFormat" classname="com.seemless.app.DecodingTest" time="11.919" />
+  <testcase name="songsOfOneAlbumKeepTheirOwnCovers" classname="com.seemless.app.ArtworkTest" time="0.054" />
+  <testcase name="seekingIsSampleAccurateAcrossDecoders" classname="com.seemless.app.DecodingTest" time="7.393" />
+  <testcase name="decodesEveryFormat" classname="com.seemless.app.DecodingTest" time="13.243" />
   <testcase name="embeddedLyricsFromFlac" classname="com.seemless.app.DecodingTest" time="0.001" />
-  <testcase name="corruptFilesFailGracefully" classname="com.seemless.app.DecodingTest" time="0.095" />
-  <testcase name="metadataAndTechnicalInfo" classname="com.seemless.app.DecodingTest" time="0.051" />
-  <testcase name="alacPlaysThroughTheProductionDecoderBitExactly" classname="com.seemless.app.FeaturesTest" time="4.14" />
-  <testcase name="androidAutoBrowsesTheLibraryAndPlaysInTheBackground" classname="com.seemless.app.FeaturesTest" time="3.488" />
-  <testcase name="normalisationGainIsStoredAndUsedForPlayback" classname="com.seemless.app.FeaturesTest" time="2.509" />
-  <testcase name="nextWhileLoopingLetsTheSongFinishThenMovesOn" classname="com.seemless.app.FeaturesTest" time="9.504" />
-  <testcase name="scrobblesAreQueuedOfflineAndSentOnceToBothServices" classname="com.seemless.app.FeaturesTest" time="0.302" />
-  <testcase name="exportAndImportMoveLoopsAndFlagsToAnotherLibrary" classname="com.seemless.app.FeaturesTest" time="0.302" />
-  <testcase name="alacSongGetsTheSameLoopAndLoudnessAsItsFlac" classname="com.seemless.app.FeaturesTest" time="8.805" />
-  <testcase name="gaplessPlaybackJoinsTwoTracksSampleExactly" classname="com.seemless.app.FeaturesTest" time="9.257" />
-  <testcase name="loopableShuffleOnlyUsesSongsWithValidLoops" classname="com.seemless.app.FeaturesTest" time="1.66" />
-  <testcase name="recapsAchievementsAndYearlyArchives" classname="com.seemless.app.FeaturesTest" time="26.429" />
-  <testcase name="unloopableTrackPlaysToItsEndAndTheQueueMovesOnEvenWithRepeatOne" classname="com.seemless.app.FeaturesTest" time="4.815" />
-  <testcase name="normalisationTargetAndManualCorrectionPersist" classname="com.seemless.app.FeaturesTest" time="2.411" />
-  <testcase name="normalisationBringsQuietAndLoudVersionsToTheSameLoudness" classname="com.seemless.app.FeaturesTest" time="3.635" />
-  <testcase name="detectsPhraseLoopsInEncodedAudio" classname="com.seemless.app.LoopPipelineTest" time="9.936">
-    <failure>java.lang.AssertionError: song.mp3 loop ends in outro
-at org.junit.Assert.fail(Assert.java:89)
-at org.junit.Assert.assertTrue(Assert.java:42)
-at com.seemless.app.LoopPipelineTest.detectsPhraseLoopsInEncodedAudio(LoopPipelineTest.kt:47)
-</failure>
-  </testcase>
-  <testcase name="engineLoopsThroughAudioTrackAndNeverEnds" classname="com.seemless.app.LoopPipelineTest" time="58.757" />
-  <testcase name="seamsAreContinuousThroughRealDecoders" classname="com.seemless.app.LoopPipelineTest" time="59.456" />
-  <testcase name="nonRepeatingAudioHasNoLoop" classname="com.seemless.app.LoopPipelineTest" time="1.357" />
-  <testcase name="browseTreeAndPlaybackThroughSession" classname="com.seemless.app.MediaSessionTest" time="8.253" />
-  <testcase name="launchPageSettingsAndSearchState" classname="com.seemless.app.NavigationTest" time="5.854" />
-  <testcase name="currentSchemaOpensFromVersionOne" classname="com.seemless.app.PersistenceTest" time="0.08" />
-  <testcase name="migrationFromOneOneKeepsSavedLoopsAndAppliesTheSeventyPercentRule" classname="com.seemless.app.PersistenceTest" time="0.345" />
-  <testcase name="unloopableFlagPersistsAcrossRestart" classname="com.seemless.app.PersistenceTest" time="0.08" />
-  <testcase name="skipCountsPersistAndReset" classname="com.seemless.app.PersistenceTest" time="0.049" />
-  <testcase name="modifiedFileInvalidatesLoopInsteadOfApplyingOldTimestamps" classname="com.seemless.app.PersistenceTest" time="0.427" />
-  <testcase name="movedFileReconnectsSavedLoop" classname="com.seemless.app.PersistenceTest" time="0.125" />
-  <testcase name="migrationFromOneZeroKeepsLoopsAndHistory" classname="com.seemless.app.PersistenceTest" time="0.1" />
-  <testcase name="missingFilesAreMarkedNotDeleted" classname="com.seemless.app.PersistenceTest" time="0.001" />
-  <testcase name="manualLoopIsSavedRestoredAndNeverOverwrittenByAnalysis" classname="com.seemless.app.PersistenceTest" time="4.465" />
-  <testcase name="priorityChosenCandidateThenDefaultThenNone" classname="com.seemless.app.PersistenceTest" time="4.441" />
-  <testcase name="migrationFromTwoZeroKeepsSectionLoopsAndDropsFullSongData" classname="com.seemless.app.PersistenceTest" time="0.123" />
-  <testcase name="playlistsCreateEditReorder" classname="com.seemless.app.PersistenceTest" time="0.026" />
-  <testcase name="touchedButIdenticalFileKeepsLoop" classname="com.seemless.app.PersistenceTest" time="0.127" />
-  <testcase name="scansSelectedTracksSkipsValidAnalysisAndClassifiesOutcomes" classname="com.seemless.app.ScanWorkerTest" time="7.426" />
-  <testcase name="pauseResumeCancelAndRecoveryAfterInterruption" classname="com.seemless.app.ScanWorkerTest" time="24.796" />
-  <testcase name="tourOfMainScreens" classname="com.seemless.app.UiTourTest" time="89.608">
-    <failure>androidx.compose.ui.test.junit4.android.ComposeNotIdleException: Idling resource timed out: possibly due to compose being busy.
-IdlingResourceRegistry has the following idling resources registered:
-- [busy] ComposeIdlingResource is busy due to pending recompositions.
-- Note: Timeout on pending recomposition means that there are most likely infinite re-compositions happening in the tested code.
-- Debug: hadRecomposerChanges = true, hadSnapshotChanges = false, hadAwaitersOnMainClock = false
-All registered idling resources: Compose-Espresso link
-at androidx.compose.ui.test.EspressoLink_androidKt.rethrowWithMoreInfo(EspressoLink.android.kt:136)
-at androidx.compose.ui.test.EspressoLink_androidKt.runEspressoOnIdle(EspressoLink.android.kt:110)
-at androidx.compose.ui.test.EspressoLink.runUntilIdle(EspressoLink.android.kt:79)
-at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.waitForIdle(ComposeUiTest.android.kt:346)
-at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$waitForIdle(ComposeUiTest.android.kt:219)
-at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidTestOwner.getRoots(ComposeUiTest.android.kt:543)
-at androidx.compose.ui.test.TestContext.getAllSemanticsNodes$ui_test_release(TestOwner.kt:86)
-at androidx.compose.ui.test.TestContext.getAllSemanticsNodes$ui_test_release$default(TestOwner.kt:81)
-at androidx.compose.ui.test.SemanticsNodeInteractionCollection.fetchSemanticsNodes(SemanticsNodeInteraction.kt:256)
-at androidx.compose.ui.test.SemanticsNodeInteractionCollection.fetchSemanticsNodes$default(SemanticsNodeInteraction.kt:249)
-at com.seemless.app.UiTourTest.tour$lambda$13(UiTourTest.kt:132)
-at com.seemless.app.UiTourTest.$r8$lambda$iibnOzXS1DfO4FytvWfc4Wks0hM(Unknown Source:0)
-at com.seemless.app.UiTourTest$$ExternalSyntheticLambda8.invoke(D8$$SyntheticClass:0)
-at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:434)
-at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:306)
-at com.seemless.app.UiTourTest.tour(UiTourTest.kt:132)
-at com.seemless.app.UiTourTest.tourOfMainScreens(UiTourTest.kt:79)
-... 56 trimmed
-Caused by: androidx.test.espresso.IdlingResourceTimeoutException: Wait for [Compose-Espresso link] to become idle timed out
-at androidx.test.espresso.IdlingPolicy.handleTimeout(IdlingPolicy.java:4)
-at androidx.test.espresso.base.UiControllerImpl$5.resourcesHaveTimedOut(UiControllerImpl.java:1)
-at androidx.test.espresso.base.IdlingResourceRegistry$Dispatcher.handleTimeout(IdlingResourceRegistry.java:4)
-at androidx.test.espresso.base.IdlingResourceRegistry$Dispatcher.handleMessage(IdlingResourceRegistry.java:6)
-at android.os.Handler.dispatchMessage(Handler.java:102)
-at androidx.test.espresso.base.Interrogator.loopAndInterrogate(Interrogator.java:14)
-at androidx.test.espresso.base.UiControllerImpl.loopUntil(UiControllerImpl.java:8)
-at androidx.test.espresso.base.UiControllerImpl.loopMainThreadUntilIdle(UiControllerImpl.java:16)
-at androidx.test.espresso.Espresso$1.run(Espresso.java:1)
-at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
-at java.util.concurrent.FutureTask.run(FutureTask.java:264)
-at android.os.Handler.handleCallback(Handler.java:958)
-at android.os.Handler.dispatchMessage(Handler.java:99)
-at android.os.Looper.loopOnce(Looper.java:205)
-at android.os.Looper.loop(Looper.java:294)
-at android.app.ActivityThread.main(ActivityThread.java:8177)
-at java.lang.reflect.Method.invoke(Native Method)
-at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
-at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
-</failure>
-  </testcase>
+  <testcase name="corruptFilesFailGracefully" classname="com.seemless.app.DecodingTest" time="0.101" />
+  <testcase name="metadataAndTechnicalInfo" classname="com.seemless.app.DecodingTest" time="0.104" />
+  <testcase name="alacPlaysThroughTheProductionDecoderBitExactly" classname="com.seemless.app.FeaturesTest" time="5.345" />
+  <testcase name="androidAutoBrowsesTheLibraryAndPlaysInTheBackground" classname="com.seemless.app.FeaturesTest" time="3.468" />
+  <testcase name="normalisationGainIsStoredAndUsedForPlayback" classname="com.seemless.app.FeaturesTest" time="2.411" />
+  <testcase name="nextWhileLoopingLetsTheSongFinishThenMovesOn" classname="com.seemless.app.FeaturesTest" time="9.537" />
+  <testcase name="scrobblesAreQueuedOfflineAndSentOnceToBothServices" classname="com.seemless.app.FeaturesTest" time="0.358" />
+  <testcase name="exportAndImportMoveLoopsAndFlagsToAnotherLibrary" classname="com.seemless.app.FeaturesTest" time="0.382" />
+  <testcase name="alacSongGetsTheSameLoopAndLoudnessAsItsFlac" classname="com.seemless.app.FeaturesTest" time="10.534" />
+  <testcase name="gaplessPlaybackJoinsTwoTracksSampleExactly" classname="com.seemless.app.FeaturesTest" time="9.937" />
+  <testcase name="loopableShuffleOnlyUsesSongsWithValidLoops" classname="com.seemless.app.FeaturesTest" time="1.812" />
+  <testcase name="recapsAchievementsAndYearlyArchives" classname="com.seemless.app.FeaturesTest" time="31.009" />
+  <testcase name="unloopableTrackPlaysToItsEndAndTheQueueMovesOnEvenWithRepeatOne" classname="com.seemless.app.FeaturesTest" time="5.044" />
+  <testcase name="normalisationTargetAndManualCorrectionPersist" classname="com.seemless.app.FeaturesTest" time="2.236" />
+  <testcase name="normalisationBringsQuietAndLoudVersionsToTheSameLoudness" classname="com.seemless.app.FeaturesTest" time="3.289" />
+  <testcase name="detectsPhraseLoopsInEncodedAudio" classname="com.seemless.app.LoopPipelineTest" time="28.999" />
+  <testcase name="engineLoopsThroughAudioTrackAndNeverEnds" classname="com.seemless.app.LoopPipelineTest" time="58.784" />
+  <testcase name="seamsAreContinuousThroughRealDecoders" classname="com.seemless.app.LoopPipelineTest" time="69.817" />
+  <testcase name="nonRepeatingAudioHasNoLoop" classname="com.seemless.app.LoopPipelineTest" time="1.156" />
+  <testcase name="browseTreeAndPlaybackThroughSession" classname="com.seemless.app.MediaSessionTest" time="8.259" />
+  <testcase name="launchPageSettingsAndSearchState" classname="com.seemless.app.NavigationTest" time="7.322" />
+  <testcase name="currentSchemaOpensFromVersionOne" classname="com.seemless.app.PersistenceTest" time="0.111" />
+  <testcase name="migrationFromOneOneKeepsSavedLoopsAndAppliesTheSeventyPercentRule" classname="com.seemless.app.PersistenceTest" time="0.43" />
+  <testcase name="unloopableFlagPersistsAcrossRestart" classname="com.seemless.app.PersistenceTest" time="0.033" />
+  <testcase name="skipCountsPersistAndReset" classname="com.seemless.app.PersistenceTest" time="0.05" />
+  <testcase name="modifiedFileInvalidatesLoopInsteadOfApplyingOldTimestamps" classname="com.seemless.app.PersistenceTest" time="0.507" />
+  <testcase name="movedFileReconnectsSavedLoop" classname="com.seemless.app.PersistenceTest" time="0.308" />
+  <testcase name="migrationFromOneZeroKeepsLoopsAndHistory" classname="com.seemless.app.PersistenceTest" time="0.326" />
+  <testcase name="missingFilesAreMarkedNotDeleted" classname="com.seemless.app.PersistenceTest" time="0.026" />
+  <testcase name="manualLoopIsSavedRestoredAndNeverOverwrittenByAnalysis" classname="com.seemless.app.PersistenceTest" time="5.397" />
+  <testcase name="priorityChosenCandidateThenDefaultThenNone" classname="com.seemless.app.PersistenceTest" time="5.268" />
+  <testcase name="migrationFromTwoZeroKeepsSectionLoopsAndDropsFullSongData" classname="com.seemless.app.PersistenceTest" time="0.124" />
+  <testcase name="playlistsCreateEditReorder" classname="com.seemless.app.PersistenceTest" time="0.027" />
+  <testcase name="touchedButIdenticalFileKeepsLoop" classname="com.seemless.app.PersistenceTest" time="0.18" />
+  <testcase name="scansSelectedTracksSkipsValidAnalysisAndClassifiesOutcomes" classname="com.seemless.app.ScanWorkerTest" time="8.703" />
+  <testcase name="pauseResumeCancelAndRecoveryAfterInterruption" classname="com.seemless.app.ScanWorkerTest" time="29.167" />
+  <testcase name="tourOfMainScreens" classname="com.seemless.app.UiTourTest" time="47.662" />
 </testsuite>
