@@ -4,13 +4,12 @@ Seemless 1.1.0 is built on 1.0.0. Seamless looping works as it did in 1.0: Seeml
 
 ## Updating
 
-- From 1.0.0: every loop you saved or chose is kept and plays exactly as before. Listening history is kept.
-- From 2.0.0: section loops are kept. 2.0's whole-song transitions are removed, so those songs can be analysed for loops again.
-- This is the first release signed with the Seemless release key. 1.0.0 and 2.0.0 were signed with a test key, so Android will not install 1.1.0 over them: export your loops (1.0.0/2.0.0 › Settings), uninstall, install 1.1.0, then import. Later versions will update in place.
-- New app icon.
+- The database upgrade from 1.0.0 and 2.0.0 keeps saved loops and history (2.0's whole-song transitions are removed). It applies to builds signed with the same key; see below.
+- This is the first release signed with the Seemless release key. 1.0.0 and 2.0.0 were signed with a test key, so Android will not install 1.1.0 over them: uninstall the old version first. 1.0.0 and 2.0.0 have no loop export, so loops and history saved in them do not carry over to this install. From 1.1.0 on, updates install in place and loops can be exported and imported.
 
 ## New
 
+- New app icon.
 - Windows (MSI) and Linux (AppImage, Flatpak) apps with the same features as Android.
 - Volume normalisation (EBU R128, true-peak safe, never changes files), on by default.
 - Export and import of loops: everything, selected songs, an album or a playlist. The same file works on Android, Windows and Linux.
