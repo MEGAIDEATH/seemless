@@ -102,15 +102,44 @@ Decoded and verified by the instrumented tests on Android's own decoders: FLAC (
 - `.lrc`/`.txt` files next to a song can only be read from folders added in Settings › Library (Android 11+ storage rules).
 - File identity uses a quick hash (size + three 64 KiB samples), not the whole file. An edit that keeps the exact size and changes none of the sampled bytes is not detected. When the size or sampled bytes do change, the saved transition is checked against the audio around both points before it is used.
 - More than two channels are downmixed for analysis and playback.
+- AAC files play as encoded: Android's AAC loudness normalisation, DRC and limiter are switched off, because they altered the music and made two decodes of the same file differ. If the platform ignores these settings on a device, transitions still work but AAC playback there may include that processing.
 - Transition quality is estimated from signal measurements, not from listening: tempo, downbeat and key detection can be wrong on rubato, free-time or heavily layered music, and very different arrangements at the two ends lower the score even when a listener might accept the join. Downbeats are only trusted when one bar phase clearly wins; otherwise bar alignment counts as unknown.
 - The synthetic test songs are generated (no copyrighted recordings are used); real-world results will vary more than the test catalogue suggests.
 - All measurements below come from an emulator in CI; there are no real-device battery measurements yet.
 
-## Test results (CI, commit on `main`)
+## Test results (CI, commit `b2c225f` on `main`)
 
-- JVM: 72 tests — loop engine 30 (analysis on synthetic music at several tempos, renderer seams, crossfade, WAV/AIFF parsing, MP3 frame index, Ogg page index), core logic 40 (shuffle, listening patterns, skip tracking, lyrics, tag reading, identity, scan policy), app unit 2.
-- Android lint: no errors.
-- Instrumented, API 34 emulator, on real encoded files (FLAC 16/24-bit, WAV 16/24/float, AIFF, MP3, AAC, Vorbis, Opus, plus corrupt and truncated files): 22 tests — decoding of every format, sample-accurate seeking on every decoder (best lag 0 samples), loop detection on encoded audio, seam continuity through real decoders for FLAC, MP3, AAC, Vorbis and Opus (worst 50 ms level deviation ≤ 0.03 dB, no click), engine looping through `AudioTrack`, no loop for non-repeating audio, persistence (manual never overwritten, priority, move reconnect, modified-file invalidation, missing files, skip counts, playlists, schema), scan worker (outcomes, pause/resume/cancel, recovery after interruption), media session and Android Auto browse tree, and a UI tour with screenshots.
+Build, Android lint (no errors), 77 JVM tests and 28 instrumented tests on an Android 14 (API 34) emulator — all passing.
+
+**Full-song repetition, on the JVM** (`loopengine`, 35 tests). Eight generated songs with real structure (intro, verses, choruses that repeat, bridge, ending) and deliberately different ends: a pop song with a fade-out, a ballad with leading/trailing silence and a final chord ringing out, drums at both ends, a melodic ending, a hard stop surrounded by silence, fade-in + fade-out, a tempo *and* key clash (88 → 140 BPM, +6 semitones), and a spoken ending. Verified:
+- every recommendation starts in the ending (last 45 s, second half) and re-enters the introduction (≤ 4 s after its first sound), never at a chorus; each repetition covers the song;
+- natural joins are found seamless (5 songs), beat-matched where both ends share a tempo, tempo within 2 %; the clash and the spoken ending are **not** called seamless and come with a reason; too-short and silent files get none;
+- boundaries: leading/trailing silence to ±30/50 ms, fade-out and fade-in detected;
+- rendered through `SongRenderer`: the first pass is the song sample-for-sample from frame 0; the overlap is exactly the mix of ending and introduction; afterwards the song continues sample-for-sample through its body and repeats again; no 250 ms of silence, no click (sample steps ≤ the music's own), no loudness dip or spike against the two sides;
+- repeat off plays to the real end; switching off mid-transition finishes it cleanly; switching on late blends immediately; a grid point just past the last sample holds the beat with silence; ordinary repeat when no transition; seeks; position mapping; deterministic analysis; cancellation; a 25-minute file is analysed at both ends only (decodes < 20 % of it); manual transitions cannot become section loops.
+
+**Full-song repetition, on the emulator through Android's real decoders** (`TransitionPipelineTest`): the pop song as FLAC, WAV, MP3, AAC, Ogg Vorbis and Opus, plus every other structure in some format (MP3, AAC, Opus, WAV, Vorbis, FLAC, MP3):
+
+| File | Outcome | Ending → intro, overlap | Loudness dip / spike in the join |
+|---|---|---|---|
+| pop (FLAC, WAV) | seamless, 84 % | 0:49.49 → 0:00.00, 8.0 s, beat-matched | 0.1 / 2.6 dB |
+| pop (MP3) | seamless, 79 % | 0:51.03 → 0:00.03, 5.0 s | 0.1 / 2.7 dB |
+| pop (AAC) | seamless, 80 % | 0:51.48 → 0:00.45, 7.7 s | 0.0 / 1.7 dB |
+| pop (Vorbis) | seamless, 87 % | 0:48.50 → 0:00.01, 9.0 s | 0.1 / 1.5 dB |
+| pop (Opus) | seamless, 85 % | 0:47.99 → 0:00.00, 11.2 s | 0.0 / 2.6 dB |
+| ballad, final chord (MP3) | seamless, 82 % | 1:06.74 → 0:01.02, 10.3 s | 0.0 / 1.1 dB |
+| drums both ends (AAC) | seamless, 80 % | 0:52.00 → 0:01.38, 0.47 s | 0.0 / 0.0 dB |
+| hard stop + silences (Opus) | seamless, 81 % | 0:57.71 → 0:02.00, 0.12 s | 0.0 / 0.0 dB |
+| fade-in + fade-out (WAV) | seamless, 88 % | 0:59.36 → 0:00.00, 10.1 s | 0.5 / 0.1 dB |
+| melodic ending (Vorbis) | seamless, 70 % | 1:02.39 → 0:00.00, 4.9 s | 0.0 / 2.6 dB |
+| tempo + key clash (FLAC) | best available, 55 %, low confidence | 0:38.81 → 0:00.10, 9.8 s | 1.1 / 0.3 dB |
+| spoken ending (MP3) | best available, 53 %, low confidence | 0:50.04 → 0:00.12, 5.0 s | 2.0 / 1.3 dB |
+
+For each: the first pass equals linear decoding of the file from its first sample; after the join the song continues exactly (lossless) or with correlation ≥ 0.995 (lossy); no silence the song does not have, no click. Two decodes of the same file are identical for every format. The real engine on `AudioTrack` starts at 0:00, joins the ending into the introduction and plays on; with repeat off it reaches the end. All 13 joins are published as MP3 recordings (6 s before to 6 s after each join) in `ci-results/transitions/` with a description of each.
+
+**Persistence and scanning** (instrumented): manual and automatic transitions survive an app restart (new database connection) and are applied without new analysis; a manual transition is never overwritten by analysis; priority chosen → automatic → plain repeat; lower-confidence transitions wait for the user; manual section loops are refused; modified files invalidate the saved transition, touched/moved files keep it; migration from 1.0 keeps old section loops apart and marks old analyses for reanalysis; library scanning finds end → beginning transitions, skips valid analyses and saved transitions, pauses/resumes/cancels and recovers after an interruption. Also: decoding of every format and sample-accurate seeking, metadata, corrupt files, media session and Android Auto tree, and a UI tour with screenshots (transition sheet, editor, Now Playing with the two marked regions).
+
+What was not done: no listening by a person; the recordings are there for that.
 
 ## Performance (measured)
 
@@ -118,13 +147,13 @@ Emulator: Android 14 x86_64 (`sdk_gphone64_x86_64`, 4 GB), GitHub Actions runner
 
 | Measurement | Result |
 |---|---|
-| Cold start (`am start -W`, 3 runs per CI build, several builds) | 629–938 ms |
-| Memory after launch, idle | 106–108 MB PSS (Java heap ≈ 12 MB, native ≈ 16 MB) |
+| Cold start (`am start -W`, 3 runs per CI build, several builds) | 629–1026 ms |
+| Memory after launch, idle | 106–110 MB PSS (Java heap ≈ 12 MB, native ≈ 16 MB) |
 | CPU while idle | 0 % |
-| Engine CPU during playback (FLAC, ≈ 6.7 s) | 1.7–2.0 % of one core, 0 underruns |
-| Whole app via media session (8 s playback) | 432–563 ms CPU (5–7 % of one core, includes UI) |
+| Engine CPU during playback, including a transition (FLAC, 13 s) | 2.7 % of one core, 0 underruns |
+| Whole app via media session (8 s playback) | 432–736 ms CPU (5–9 % of one core, includes UI) |
 | Decode 60 s of audio | WAV 0.3–0.6 s · FLAC 0.8 s (24/96: 1.2 s) · MP3 1.3 s · AAC 2.0 s · Opus 2.0 s · Vorbis 2.3 s |
-| Loop analysis of a 60 s song | 1.4–2.6 s CPU (FLAC 1.4 s, MP3 1.7 s, AAC 2.5 s, Vorbis 2.6 s) |
+| Transition analysis of a 50–80 s song (decode + analysis) | 3.7–6.8 s CPU (WAV 3.9 s, FLAC 4.4 s, AAC 3.7–5.4 s, MP3 4.7–6.4 s, Opus 5.1–6.4 s, Vorbis 6.2–6.8 s); on the JVM 0.6–1.6 s for 50–150 s songs |
 
 Battery: not measured (no physical device in CI). The design keeps the cost low — one render thread that blocks while playing and sleeps while paused, `AudioTrack` power-saving mode, analysis only on demand or in a WorkManager job with charging/Battery Saver/battery-level rules — but that is a design statement, not a measurement.
 
