@@ -164,12 +164,6 @@ interface TrackDao {
     @Query("UPDATE tracks SET playCount = playCount + 1, lastPlayedAt = :at WHERE id = :id")
     suspend fun incrementPlay(id: Long, at: Long)
 
-    @Query("UPDATE tracks SET skipCount = 0 WHERE id = :id")
-    suspend fun resetSkips(id: Long)
-
-    @Query("UPDATE tracks SET skipCount = 0")
-    suspend fun resetAllSkips()
-
     @Query("UPDATE tracks SET playCount = 0, lastPlayedAt = NULL")
     suspend fun resetPlayStats()
 

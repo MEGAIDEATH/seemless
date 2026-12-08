@@ -27,6 +27,7 @@ Seemless 1.1.0 is built on 1.0.0. Seamless looping works as it did in 1.0: Seeml
 - Smart playlists, favourites, ratings and dislikes.
 - Find duplicates (nothing is ever deleted).
 - Listening calendar and a shareable recap card.
+- Optional visualizer on Now Playing.
 - Next while a song loops lets it finish first.
 - Desktop: mini player and a setting for closing the window.
 

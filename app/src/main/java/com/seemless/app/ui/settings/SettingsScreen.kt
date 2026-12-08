@@ -254,6 +254,8 @@ fun SettingsScreen(onBack: () -> Unit, onEqualizer: () -> Unit = {}, onDuplicate
         GroupCard {
             ToggleRow("Restore queue on launch", "Continue where you left off", s.restoreQueue) { v -> update { it.copy(restoreQueue = v) } }
             Separator(startPadding = 16.dp)
+            ToggleRow("Visualizer", "Frequency bars on Now Playing", s.visualizer) { v -> update { it.copy(visualizer = v) } }
+            Separator(startPadding = 16.dp)
             ToggleRow("Gapless playback", "The next song starts with no silence in between (live and continuous albums)", s.gapless) { v -> update { it.copy(gapless = v) } }
             Separator(startPadding = 16.dp)
             ToggleRow("Show audio quality", "Format, bit depth and sample rate under the song title", s.showQualityBadge) { v -> update { it.copy(showQualityBadge = v) } }

@@ -128,6 +128,7 @@ An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to fin
 - **Smart playlists**: 14 built in (favourites, most played, never played, loopable, unloopable, recently added, and more) and your own rules.
 - **Favourites, star ratings and dislike**, per-song artwork controls (replace, remove, reset), and a 20-second rule for skips: leaving a song in its first 20 seconds counts as a skip; after that, or after a loop pass, it does not.
 - **Duplicates** (Settings › Library): identical files and the same song in other formats, with the best-quality copy marked. Seemless never deletes or changes files.
+- **Visualizer** (off by default): 24 frequency bars on Now Playing, computed only while they are shown.
 - **Listening calendar** in Recap, and a **shareable recap card** (image) for weekly, monthly and yearly recaps.
 - **Open on**: choose the page Seemless opens on. Settings always opens at its top level, and the library search starts empty.
 - **Desktop**: mini player (tray menu or Ctrl+M), a setting for what closing the window does, and the media keys while the window has focus.
@@ -159,7 +160,7 @@ An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to fin
 - Loop quality depends on the music: through-composed pieces without repetition correctly get "no suitable loop", and very slow or rubato material can get lower scores than a listener would give.
 - Desktop media keys work only while the Seemless window has focus. Windows system media controls (SMTC) and Linux MPRIS are not implemented yet.
 - There is no tag editor yet: Seemless does not write to music files.
-- Audio visualisation is not implemented.
+- The visualizer is drawn from the audio as it is rendered, about a third of a second before it is heard on Android.
 - The app icon still waits for the image you choose.
 - All measurements below come from an emulator in CI; there are no real-device battery measurements yet.
 

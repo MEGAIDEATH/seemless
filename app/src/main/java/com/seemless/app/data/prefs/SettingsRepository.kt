@@ -56,6 +56,8 @@ data class AppSettings(
     val playIntroOnce: Boolean = true,
     /** The next song starts at the exact last sample of the current one. */
     val gapless: Boolean = true,
+    /** Frequency bars on Now Playing (off by default: it costs a little CPU). */
+    val visualizer: Boolean = false,
     val useDetectedLoopByDefault: Boolean = true,
     val crossfadeMode: CrossfadeMode = CrossfadeMode.AUTO,
     val analyzeOnDemand: Boolean = true,
@@ -101,6 +103,7 @@ class SettingsRepository(private val context: Context) {
         val eqOutput = stringPreferencesKey("eq_output")
         val playIntro = booleanPreferencesKey("play_intro")
         val gapless = booleanPreferencesKey("gapless")
+        val visualizer = booleanPreferencesKey("visualizer")
         val crossfade = stringPreferencesKey("crossfade")
         val useDetected = booleanPreferencesKey("use_detected")
         val analyzeOnDemand = booleanPreferencesKey("analyze_on_demand")
@@ -147,6 +150,7 @@ class SettingsRepository(private val context: Context) {
             eqOutputJson = p[K.eqOutput],
             playIntroOnce = p[K.playIntro] ?: true,
             gapless = p[K.gapless] ?: true,
+            visualizer = p[K.visualizer] ?: false,
             crossfadeMode = p[K.crossfade]?.let { runCatching { CrossfadeMode.valueOf(it) }.getOrNull() } ?: CrossfadeMode.AUTO,
             useDetectedLoopByDefault = p[K.useDetected] ?: true,
             analyzeOnDemand = p[K.analyzeOnDemand] ?: true,
@@ -199,6 +203,7 @@ class SettingsRepository(private val context: Context) {
             p[K.qualityBadge] = n.showQualityBadge
             p[K.playIntro] = n.playIntroOnce
             p[K.gapless] = n.gapless
+            p[K.visualizer] = n.visualizer
             p[K.launchPage] = n.launchPage.name
             p[K.normTarget] = n.normalizationTargetLufs
             p[K.eqEnabled] = n.eqEnabled

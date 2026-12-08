@@ -335,6 +335,19 @@ fun NowPlayingScreen() {
     Row(Modifier.fillMaxSize().padding(28.dp)) {
         Column(Modifier.width(380.dp).verticalScroll(rememberScrollState())) {
             Artwork(t, 360.dp, 14.dp)
+            if (s.db.flag("visualizer", false)) {
+                androidx.compose.runtime.DisposableEffect(Unit) { s.engine.visualize = true; onDispose { s.engine.visualize = false } }
+                var levels by remember { mutableStateOf(FloatArray(0)) }
+                LaunchedEffect(st.playing) { while (st.playing) { androidx.compose.runtime.withFrameNanos { }; s.engine.spectrumLevels()?.let { levels = it } } }
+                val barColor = MaterialTheme.colorScheme.primary
+                androidx.compose.foundation.Canvas(Modifier.width(360.dp).height(40.dp).padding(top = 8.dp)) {
+                    val n = levels.size
+                    if (n > 0) for (i in 0 until n) {
+                        val w = size.width / n; val h = (size.height * levels[i]).coerceAtLeast(2f)
+                        drawRect(barColor.copy(alpha = 0.6f), topLeft = androidx.compose.ui.geometry.Offset(i * w + w * 0.15f, size.height - h), size = androidx.compose.ui.geometry.Size(w * 0.7f, h))
+                    }
+                }
+            }
             Text(t.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
             Text(t.displayArtist + " — " + t.displayAlbum, color = MaterialTheme.colorScheme.primary)
             Text(listOfNotNull(t.codec, t.bitDepth?.let { "$it-bit" }, t.sampleRate?.let { "${it / 1000.0} kHz" }).joinToString(" · ") + " · " + s.engine.decodedFormat, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -603,6 +616,7 @@ fun AchievementsScreen() {
 
 // ---------------------------------------------------------------------- settings
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen() {
     val s = LocalServices.current
@@ -644,6 +658,7 @@ fun SettingsScreen() {
                 FilterChip(close == k, { s.db.setSetting("closeAction", k); tick++ }, { Text(label) })
         }
         Toggle("Gapless playback (the next song starts with no silence in between)", s.player.gapless) { s.player.setGapless(it); tick++ }
+        Toggle("Visualizer on Now Playing", s.db.flag("visualizer", false)) { s.db.setSetting("visualizer", it.toString()); tick++ }
         Toggle("Volume normalization (EBU R128, no compression, files never changed)", s.loops.normalizationEnabled) { s.loops.setNormalization(it); s.player.applyLoop(); tick++ }
         if (s.loops.normalizationEnabled) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Target loudness")

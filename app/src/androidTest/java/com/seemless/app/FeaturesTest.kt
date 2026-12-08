@@ -302,6 +302,7 @@ class FeaturesTest {
         val heard = FloatArray(frames * 2 + 44100)
         var count = 0
         val lock = Object()
+        engine.visualize = true
         engine.tap = { d, n -> synchronized(lock) { var k = 0; while (k < n && count < heard.size) { heard[count++] = d[k]; k += 2 } } }
         val pauses = CopyOnWriteArrayList<Boolean>()
         var player: com.seemless.app.playback.SeemlessPlayer? = null
@@ -316,11 +317,13 @@ class FeaturesTest {
         while (synchronized(lock) { count } < frames * 2 && System.currentTimeMillis() < deadline) delay(100)
         var index = -1
         onMain { index = player!!.currentMediaItemIndex }
+        val bands = engine.spectrumLevels()
         delay(800)
         onMain { player!!.stop(); player!!.release() }
         engine.release()
         assertTrue("only ${count} of ${frames * 2} frames played", count >= frames * 2)
         assertEquals("the second track is current", 1, index)
+        assertTrue("visualizer levels while playing: ${bands?.toList()}", bands != null && bands.any { it > 0.1f })
         for (i in 0 until frames * 2) {
             val expected = value(i) / 32768f
             assertTrue("frame $i: ${heard[i]} instead of $expected (gap or skipped samples at the join)", abs(heard[i] - expected) < 1e-3f)

@@ -135,9 +135,7 @@ private class LibraryCallback(private val c: AppContainer, private val scope: Co
                 (c.smart.custom.first() + com.seemless.core.library.SmartPlaylists.BUILT_IN).map { MediaItems.folder("smart:" + enc(it.id), it.name, type = MediaMetadata.MEDIA_TYPE_PLAYLIST) }
             parentId == FAVORITES -> listForParent(FAVORITES).map { trackItem(it, FAVORITES) }
             parentId.startsWith("smart:") -> listForParent(parentId).map { trackItem(it, parentId) }
-            parentId == LOOPS -> savedLoopTracks()
-        parentId == FAVORITES -> c.db.tracks().favorites().take(MAX_ITEMS)
-        parentId.startsWith("smart:") -> c.smart.get(dec(parentId.removePrefix("smart:")))?.let { c.smart.tracks(it) }.orEmpty().take(MAX_ITEMS).map { trackItem(it, LOOPS) }
+            parentId == LOOPS -> savedLoopTracks().map { trackItem(it, LOOPS) }
             parentId.startsWith("album:") -> listForParent(parentId).map { trackItem(it, parentId) }
             parentId.startsWith("artist:") -> listForParent(parentId).map { trackItem(it, parentId) }
             parentId.startsWith("playlist:") -> listForParent(parentId).map { trackItem(it, parentId) }
@@ -165,6 +163,8 @@ private class LibraryCallback(private val c: AppContainer, private val scope: Co
     private suspend fun listForParent(parentId: String): List<TrackEntity> = when {
         parentId == SONGS -> c.db.tracks().allAvailable().sortedBy { it.title.lowercase() }.take(MAX_ITEMS)
         parentId == LOOPS -> savedLoopTracks()
+        parentId == FAVORITES -> c.db.tracks().favorites().take(MAX_ITEMS)
+        parentId.startsWith("smart:") -> c.smart.get(dec(parentId.removePrefix("smart:")))?.let { c.smart.tracks(it) }.orEmpty().take(MAX_ITEMS)
         parentId.startsWith("album:") -> {
             val (album, artist) = dec(parentId.removePrefix("album:")).split(SEP, limit = 2).let { it[0] to it.getOrElse(1) { "" } }
             c.db.tracks().album(album, artist)

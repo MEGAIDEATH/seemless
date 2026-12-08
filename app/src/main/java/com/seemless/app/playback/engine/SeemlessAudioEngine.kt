@@ -164,6 +164,12 @@ class SeemlessAudioEngine(context: Context) {
     @androidx.annotation.VisibleForTesting
     @Volatile var tap: ((FloatArray, Int) -> Unit)? = null
 
+    /** Visualizer: band levels are computed only while this is on. */
+    @Volatile var visualize: Boolean = false
+    @Volatile private var spectrum: com.seemless.loopengine.SpectrumAnalyzer? = null
+    /** Current band levels (0..1), or null when nothing has been analysed. */
+    fun spectrumLevels(): FloatArray? = spectrum?.levels()
+
     private class Pending(val token: Long, val renderer: LoopRenderer, val gain: Float)
     private var next: Pending? = null
     private var nearEndSent = false
@@ -357,7 +363,14 @@ class SeemlessAudioEngine(context: Context) {
             val tok = token
             main.post { listener?.onLoopTransition(tok) }
         }
-        if (n > 0) { applyGain(n * r.channels, r.channels, r.sampleRate); applyEq(n, r.channels, r.sampleRate); write(t, n, r.channels) }
+        if (n > 0) {
+            applyGain(n * r.channels, r.channels, r.sampleRate); applyEq(n, r.channels, r.sampleRate)
+            if (visualize) {
+                val sp = spectrum?.takeIf { it.sampleRate == r.sampleRate } ?: com.seemless.loopengine.SpectrumAnalyzer(r.sampleRate).also { spectrum = it }
+                sp.feed(buf, n, r.channels)
+            }
+            write(t, n, r.channels)
+        }
         refreshWakeLock()
         if (!nearEndSent && !r.loopEnabled && r.totalFrames > 0 && r.totalFrames - r.sourcePosition < r.sampleRate.toLong() * NEAR_END_S) {
             nearEndSent = true

@@ -57,6 +57,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -188,6 +189,7 @@ fun NowPlayingScreen(vm: PlayerViewModel, onCollapse: () -> Unit, onEditLoop: ()
             if (settings?.showQualityBadge == true) track?.let { t ->
                 Text(qualityLabel(t), style = MaterialTheme.typography.labelSmall, color = fg2, modifier = Modifier.padding(top = 4.dp).clickable { actions.showInfo(t) })
             }
+            if (settings?.visualizer == true) Visualizer(s.isPlaying, fg)
             Spacer(Modifier.height(12.dp))
             ProgressBar(position, s.durationMs, loop.loop?.takeIf { loop.enabled }?.let { it.startMs to it.endMs }, fg, fg2) { vm.seekTo(it); position = it }
             Spacer(Modifier.height(8.dp))
@@ -248,6 +250,28 @@ private fun ToggleIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, la
             .clickable(onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { Icon(icon, null, tint = if (active) fg else fg2, modifier = Modifier.size(24.dp)) }
+}
+
+/** Frequency bars (computed in the engine only while this is shown). */
+@Composable
+private fun Visualizer(playing: Boolean, color: Color) {
+    val engine = LocalContainer.current.playback.engine
+    DisposableEffect(engine) { engine.visualize = true; onDispose { engine.visualize = false } }
+    var levels by remember { mutableStateOf(FloatArray(0)) }
+    LaunchedEffect(playing) {
+        if (!playing) { levels = FloatArray(levels.size); return@LaunchedEffect }
+        while (true) { androidx.compose.runtime.withFrameNanos { }; engine.spectrumLevels()?.let { levels = it } }
+    }
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(36.dp).padding(top = 10.dp).semantics { contentDescription = "Visualizer" }) {
+        val n = levels.size
+        if (n == 0) return@Canvas
+        val w = size.width / n
+        for (i in 0 until n) {
+            val h = (size.height * levels[i]).coerceAtLeast(2f)
+            drawRoundRect(color.copy(alpha = 0.55f), topLeft = androidx.compose.ui.geometry.Offset(i * w + w * 0.15f, size.height - h),
+                size = androidx.compose.ui.geometry.Size(w * 0.7f, h), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.2f))
+        }
+    }
 }
 
 @Composable

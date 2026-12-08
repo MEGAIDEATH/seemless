@@ -123,6 +123,11 @@ class DesktopEngine(private val sink: AudioSink) {
 
     companion object { const val NEAR_END_S = 8 }
 
+    /** Visualizer: band levels are computed only while this is on. */
+    @Volatile var visualize: Boolean = false
+    @Volatile private var spectrum: com.seemless.loopengine.SpectrumAnalyzer? = null
+    fun spectrumLevels(): FloatArray? = spectrum?.levels()
+
     private class Pending(val token: Long, val renderer: LoopRenderer, val gain: Float)
     private var next: Pending? = null
     private var nearEndSent = false
@@ -303,6 +308,10 @@ class DesktopEngine(private val sink: AudioSink) {
                 var e = eq
                 if (e == null || e.sampleRate != r.sampleRate || e.channels != ch) { e = com.seemless.loopengine.GraphicEqualizer(r.sampleRate, ch).apply { setProfile(p) }; eq = e }
                 e.process(buf, n)
+            }
+            if (visualize) {
+                val sp = spectrum?.takeIf { it.sampleRate == r.sampleRate } ?: com.seemless.loopengine.SpectrumAnalyzer(r.sampleRate).also { spectrum = it }
+                sp.feed(buf, n, ch)
             }
             val outCh = if (ch > 2) 2 else ch
             val data = if (ch > 2) downmix(n, ch) else buf

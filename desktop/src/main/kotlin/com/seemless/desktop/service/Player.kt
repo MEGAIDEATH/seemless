@@ -226,9 +226,9 @@ class Player(
         if (on) { originalOrder = s.queue; val q = shuffled(s.queue, cur); _state.value = s.copy(queue = q, index = 0, shuffle = true) }
         else { val q = originalOrder ?: s.queue; _state.value = s.copy(queue = q, index = q.indexOfFirst { it.id == cur.id }.coerceAtLeast(0), shuffle = false); originalOrder = null }
     }
-    fun addToQueue(t: DTrack) { withdrawNext() _state.value = _state.value.copy(queue = _state.value.queue + t); if (_state.value.index < 0) jumpTo(0) }
-    fun playNext(t: DTrack) { withdrawNext() val s = _state.value; val q = s.queue.toMutableList(); q.add((s.index + 1).coerceAtMost(q.size), t); _state.value = s.copy(queue = q); if (s.index < 0) jumpTo(0) }
-    fun removeFromQueue(i: Int) { withdrawNext() val s = _state.value; if (i == s.index || i !in s.queue.indices) return; _state.value = s.copy(queue = s.queue.filterIndexed { k, _ -> k != i }, index = if (i < s.index) s.index - 1 else s.index) }
+    fun addToQueue(t: DTrack) { withdrawNext(); _state.value = _state.value.copy(queue = _state.value.queue + t); if (_state.value.index < 0) jumpTo(0) }
+    fun playNext(t: DTrack) { withdrawNext(); val s = _state.value; val q = s.queue.toMutableList(); q.add((s.index + 1).coerceAtMost(q.size), t); _state.value = s.copy(queue = q); if (s.index < 0) jumpTo(0) }
+    fun removeFromQueue(i: Int) { withdrawNext(); val s = _state.value; if (i == s.index || i !in s.queue.indices) return; _state.value = s.copy(queue = s.queue.filterIndexed { k, _ -> k != i }, index = if (i < s.index) s.index - 1 else s.index) }
 
     fun setUnloopable(t: DTrack, v: Boolean) { db.setUnloopable(t.id, v); if (t.id == _state.value.current?.id) applyLoop() }
 

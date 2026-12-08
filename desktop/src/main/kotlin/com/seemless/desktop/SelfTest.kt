@@ -8,6 +8,7 @@ import com.seemless.core.recap.ListenRecord
 import com.seemless.core.recap.RecapPeriod
 import com.seemless.core.scrobble.ScrobbleService
 import com.seemless.desktop.audio.Decoders
+import com.seemless.desktop.audio.DesktopEngine
 import com.seemless.desktop.audio.JavaSoundSink
 import com.seemless.desktop.audio.NullSink
 import com.seemless.desktop.data.DTrack
@@ -173,14 +174,17 @@ class SelfTest(private val fixtures: File, private val report: File, private val
                 override fun onGaplessAdvance(from: Long, to: Long) { advanced = from to to }
                 override fun onEnded(token: Long) { ended = true }
             }
+            e.visualize = true
             e.load(1, Decoders.factory(a), 0, true, 1f)
             val deadline = System.currentTimeMillis() + 15_000
             while (!ended && System.currentTimeMillis() < deadline) Thread.sleep(20)
+            val bands = e.spectrumLevels()
             e.release()
+            ensure(bands != null && bands.any { it > 0.1f }) { "visualizer levels: ${bands?.toList()}" }
             ensure(advanced == (1L to 2L)) { "no gapless advance ($advanced)" }
             ensure(count >= frames * 2) { "only $count of ${frames * 2} frames" }
             for (i in 0 until frames * 2) ensure(kotlin.math.abs(heard[i] - value(i) / 32768f) < 1e-3f) { "frame $i: ${heard[i]} instead of ${value(i) / 32768f} (gap or lost samples at the join)" }
-            "${frames * 2} frames, no gap at frame $frames"
+            "${frames * 2} frames, no gap at frame $frames; visualizer bands active"
         }
         check("equalizer: preset applied to playback and saved") {
             val rock = com.seemless.loopengine.EqProfile.PRESETS.first { it.name == "Rock" }
