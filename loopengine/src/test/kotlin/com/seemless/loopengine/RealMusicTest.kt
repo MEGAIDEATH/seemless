@@ -29,27 +29,35 @@ class RealMusicTest {
         assumeTrue("SEEMLESS_REAL_AUDIO not set", dir != null && dir.isDirectory)
         val files = dir!!.listFiles { f -> f.name.endsWith(".wav") }!!.sortedBy { it.name }
         assumeTrue(files.isNotEmpty())
-        val report = StringBuilder("file | seconds | outcome | tempo | best loop (s) | score | crossfade ms | analysis ms\n")
+        val json = StringBuilder("[\n")
+        val report = StringBuilder("file | seconds | usable s | outcome | tempo | best loop (s) | coverage | score | confidence | crossfade ms | analysis ms\n")
         for (f in files) {
             val factory = PcmSourceFactory { RawPcmSource.open(FileChannelInput.open(f)) }
             val r = LoopAnalyzer().analyze(factory)
             val best = r.candidates.firstOrNull()
             val sr = r.sampleRate.toDouble()
-            report.append("${f.name} | %.1f | ${r.outcome} | ${r.tempoBpm?.toInt() ?: "-"} | %s | %s | %s | ${r.analysisMillis}\n".format(
-                r.totalFrames / sr,
+            report.append(f.name + " | %.1f | %.1f | ".format(r.totalFrames / sr, r.usableFrames / sr) + "${r.outcome} | ${r.tempoBpm?.toInt() ?: "-"} | %s | %s | %s | %s | %s | ${r.analysisMillis}\n".format(
                 best?.let { "%.2f-%.2f".format(it.startFrame / sr, it.endFrame / sr) } ?: "-",
+                best?.let { "%.0f%%".format(it.coverage * 100) } ?: "-",
                 best?.let { "%.2f".format(it.score) } ?: "-",
+                best?.let { "%.2f".format(it.confidence) } ?: "-",
                 best?.crossfadeMs ?: "-"))
+            for (c in r.candidates.drop(1)) report.append("    also %.2f-%.2f, %.0f%%, score %.2f\n".format(c.startFrame / sr, c.endFrame / sr, c.coverage * 100, c.score))
             for (c in r.candidates) {
                 assertTrue("${f.name}: loop outside the song", c.startFrame >= 0 && c.endFrame <= r.totalFrames)
-                assertTrue("${f.name}: loop too short", (c.endFrame - c.startFrame) / sr >= 7.9)
+                assertTrue("${f.name}: loop shorter than 70 %", c.coverage >= MIN_LOOP_COVERAGE)
             }
             if (r.outcome == LoopAnalysisOutcome.FOUND) assertNoGap(f, factory, best!!)
+            if (json.length > 2) json.append(",\n")
+            json.append("  {\"file\": \"${f.name}\", \"seconds\": %.3f, \"usable\": %.3f, \"outcome\": \"${r.outcome}\", \"ms\": ${r.analysisMillis}, \"loops\": [".format(r.totalFrames / sr, r.usableFrames / sr))
+            json.append(r.candidates.joinToString(", ") { "{\"start\": %.4f, \"end\": %.4f, \"coverage\": %.4f, \"score\": %.4f}".format(it.startFrame / sr, it.endFrame / sr, it.coverage, it.score) })
+            json.append("]}")
             val lufs = r.loudness!!.integratedLufs
             FFMPEG_LUFS.entries.firstOrNull { f.name.startsWith(it.key) }?.let { assertEquals("${f.name} LUFS", it.value, lufs, 0.5) }
             report.append("    loudness %.1f LUFS, true peak %.1f dBTP, normalisation gain %+.1f dB\n".format(lufs, r.loudness!!.truePeakDb, LoudnessNormalization.gainDb(r.loudness!!)))
         }
         File(dir, "results.txt").writeText(report.toString())
+        File(dir, "seemless-loops.json").writeText(json.append("\n]\n").toString())
         println(report)
     }
 

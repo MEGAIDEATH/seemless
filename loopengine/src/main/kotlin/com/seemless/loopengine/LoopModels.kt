@@ -1,7 +1,8 @@
 package com.seemless.loopengine
 
 /** Version of the detection algorithm. Stored with every analysis so stale results can be found. */
-const val LOOP_ALGORITHM_VERSION = 1
+/** Version 2: Smart Loop (long loops of at least 70 % of the song). Version 1 was the 1.0 section-loop detector. */
+const val LOOP_ALGORITHM_VERSION = 2
 
 /** Per-component scores, each 0..1. */
 data class ScoreBreakdown(
@@ -35,6 +36,10 @@ data class LoopCandidate(
     /** Musical length in beats when a reliable tempo exists, otherwise null. */
     val beats: Int?,
     val explanation: String,
+    /** Share of the usable song the loop repeats (0..1); at least [MIN_LOOP_COVERAGE] for every recommendation. */
+    val coverage: Double = 0.0,
+    /** How sure the analysis is that the score reflects what is heard (0..1). */
+    val confidence: Double = 0.0,
 ) {
     val startMs: Long get() = startFrame * 1000 / sampleRate
     val endMs: Long get() = endFrame * 1000 / sampleRate
@@ -62,6 +67,10 @@ data class LoopAnalysisResult(
     val truncated: Boolean = false,
     /** Integrated loudness and true peak of the whole file (null when only part of it was decoded). */
     val loudness: LoudnessResult? = null,
+    /** Song length used for the 70 % rule: up to the last audible sound (trailing silence excluded). */
+    val usableFrames: Long = totalFrames,
+    /** True when the thorough search (every frame, not only beats) was used. */
+    val exhaustive: Boolean = false,
 )
 
 /** A loop region ready for playback. */
