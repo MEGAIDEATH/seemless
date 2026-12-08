@@ -36,6 +36,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -338,8 +339,18 @@ fun NowPlayingScreen() {
             Text(t.displayArtist + " — " + t.displayAlbum, color = MaterialTheme.colorScheme.primary)
             Text(listOfNotNull(t.codec, t.bitDepth?.let { "$it-bit" }, t.sampleRate?.let { "${it / 1000.0} kHz" }).joinToString(" · ") + " · " + s.engine.decodedFormat, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Output: " + s.engine.outputDescription, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            s.loops.loudness(t.id)?.let { l -> Text("Loudness %.1f LUFS · peak %.1f dBTP · gain %+.1f dB%s".format(l.integratedLufs, l.truePeakDb,
-                com.seemless.loopengine.LoudnessNormalization.gainDb(l), if (s.loops.normalizationEnabled) "" else " (normalization off)"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            var gainTick by remember { mutableStateOf(0) }
+            key(gainTick, t.id) {
+                val d = s.loops.decision(t.id)
+                s.loops.loudness(t.id)?.let { l -> Text("Loudness %.1f LUFS · true peak %.1f dBTP".format(l.integratedLufs, l.truePeakDb), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Text(if (!s.loops.normalizationEnabled) "Normalization off" else "Gain: automatic %+.1f dB, your correction %+.1f dB, applied %+.1f dB%s".format(d.automaticDb, d.manualDb, d.appliedDb, if (d.peakLimited) " (true-peak limited)" else ""),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { s.loops.setManual(t.id, (s.loops.manualDb(t.id) ?: 0.0) - 0.5); gainTick++ }) { Text("−0.5 dB") }
+                    TextButton(onClick = { s.loops.setManual(t.id, (s.loops.manualDb(t.id) ?: 0.0) + 0.5); gainTick++ }) { Text("+0.5 dB") }
+                    if (s.loops.manualDb(t.id) != null) TextButton(onClick = { s.loops.resetManual(t.id); gainTick++ }) { Text("Reset to automatic") }
+                }
+            }
             Spacer(Modifier.height(16.dp))
             Text("Seamless Loop", style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically) { Text("On", modifier = Modifier.weight(1f)); Switch(st.seamless, { s.player.setSeamless(it) }) }
@@ -611,6 +622,11 @@ fun SettingsScreen() {
         Row { Button(onClick = { chooseFolder()?.let { s.db.addFolder(it.absolutePath); tick++; scanAsync(s) } }) { Text("Add folder") }; TextButton(onClick = { scanAsync(s) }) { Text("Scan now") } }
         Section("Playback")
         Toggle("Volume normalization (EBU R128, no compression, files never changed)", s.loops.normalizationEnabled) { s.loops.setNormalization(it); s.player.applyLoop(); tick++ }
+        if (s.loops.normalizationEnabled) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Target loudness")
+            for (v in com.seemless.loopengine.LoudnessNormalization.TARGETS)
+                FilterChip(s.loops.targetLufs == v, { s.loops.setTarget(v); s.player.state.value.current?.let { c -> s.loops.onChanged(c.id) }; tick++ }, { Text("%.0f LUFS".format(v)) })
+        }
         Section("Seamless loops")
         Toggle("Seamless loop", s.player.state.collectAsState().value.seamless) { s.player.setSeamless(it) }
         Toggle("Play the intro first (let the song develop once before it starts looping)", s.loops.playIntroOnce) { s.loops.savePlayIntroOnce(it); tick++ }

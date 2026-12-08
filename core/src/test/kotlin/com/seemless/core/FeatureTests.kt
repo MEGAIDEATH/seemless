@@ -447,3 +447,38 @@ class ListenTrackerTest {
         assertNull(t.close(com.seemless.core.stats.EndReason.STOPPED))
     }
 }
+
+class SmartPlaylistTest {
+    private val now = 1_800_000_000_000L
+    private fun t(id: Long, artist: String, fmt: String, plays: Int = 0, skips: Int = 0, rating: Int = 0, fav: Boolean = false, loop: com.seemless.core.library.LoopState = com.seemless.core.library.LoopState.AWAITING, addedDaysAgo: Long = 100, lyrics: Boolean? = false) =
+        com.seemless.core.library.TrackFacts(id, "Song $id", artist, "Album", null, "Rock", fmt, 44100, 16, rating, fav, false, plays, skips, now - addedDaysAgo * 86_400_000L, null, loop, lyrics, true)
+
+    @Test
+    fun builtInsAndAndOrRules() {
+        val S = com.seemless.core.library.SmartPlaylists
+        val lib = listOf(
+            t(1, "Björk", "FLAC", plays = 5, rating = 5, fav = true, loop = com.seemless.core.library.LoopState.LOOPABLE),
+            t(2, "Bjork", "ALAC", skips = 4, loop = com.seemless.core.library.LoopState.UNLOOPABLE, addedDaysAgo = 3),
+            t(3, "Other", "MP3", plays = 1, lyrics = true),
+            t(4, "Other", "FLAC", lyrics = null),
+        )
+        fun ids(id: String) = S.evaluate(S.BUILT_IN.first { it.id == id }, lib, now).map { it.id }
+        assertEquals(listOf(1L), ids("b:loopable")); assertEquals(listOf(2L), ids("b:unloopable"))
+        assertEquals(listOf(3L, 4L), ids("b:awaiting").sorted())
+        assertEquals(listOf(2L, 4L), ids("b:never").sorted())
+        assertEquals(listOf(2L), ids("b:recent")); assertEquals(listOf(1L, 3L), ids("b:most"))
+        assertEquals(listOf(2L), ids("b:skipped")); assertEquals(listOf(1L), ids("b:fav")); assertEquals(listOf(1L), ids("b:rated"))
+        assertEquals(listOf(1L, 4L), ids("b:flac").sorted()); assertEquals(listOf(2L), ids("b:alac"))
+        // "without lyrics" only lists songs known to have none (4 is not known yet)
+        assertEquals(listOf(1L, 2L), ids("b:nolyrics").sorted())
+        // OR and AND, accents and case folded for text
+        val or = com.seemless.core.library.SmartPlaylist("c", "x", false, listOf(
+            com.seemless.core.library.SmartRule(com.seemless.core.library.SmartField.ARTIST, com.seemless.core.library.SmartOp.IS, "bjork"),
+            com.seemless.core.library.SmartRule(com.seemless.core.library.SmartField.FORMAT, com.seemless.core.library.SmartOp.IS, "mp3")))
+        assertEquals(listOf(1L, 2L, 3L), S.evaluate(or, lib, now).map { it.id }.sorted())
+        val and = or.copy(matchAll = true)
+        assertTrue(S.evaluate(and, lib, now).isEmpty())
+        // stored and read back
+        assertEquals(or.copy(id = "z"), S.fromJson("z", S.toJson(or)))
+    }
+}

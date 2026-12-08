@@ -98,6 +98,17 @@ data class TrackLoudnessEntity(
     val measuredAt: Long,
 )
 
+/** The user's own gain correction for a track (dB, added to the automatic one). Kept until reset. */
+@Entity(
+    tableName = "track_gain",
+    foreignKeys = [ForeignKey(entity = TrackEntity::class, parentColumns = ["id"], childColumns = ["trackId"], onDelete = ForeignKey.CASCADE)],
+)
+data class TrackGainEntity(
+    @PrimaryKey val trackId: Long,
+    val manualDb: Double,
+    val updatedAt: Long,
+)
+
 data class DayTotal(val localDate: String, val ms: Long)
 
 data class DayCount(val localDate: String, val n: Int)
@@ -264,6 +275,15 @@ interface LoudnessDao {
 
     @Query("SELECT t.id FROM tracks t LEFT JOIN track_loudness l ON l.trackId = t.id WHERE t.available = 1 AND t.playable = 1 AND (l.trackId IS NULL OR l.fileSize != t.sizeBytes OR l.fileModified != t.dateModified OR l.version < :version)")
     suspend fun unmeasured(version: Int): List<Long>
+
+    @Upsert
+    suspend fun setManual(g: TrackGainEntity)
+
+    @Query("DELETE FROM track_gain WHERE trackId = :trackId")
+    suspend fun clearManual(trackId: Long)
+
+    @Query("SELECT * FROM track_gain")
+    suspend fun allManual(): List<TrackGainEntity>
 }
 
 @Suppress("unused") private val colInfoUsed = ColumnInfo.BLOB

@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,7 +107,9 @@ fun Artwork(
     allowOnline: Boolean = false,
 ) {
     val c = LocalContainer.current
-    val file by produceState<File?>(null, track?.albumKey, allowOnline) {
+    val version by c.artwork.version.collectAsState()
+    // keyed by the track (never the album): songs of one album can have different covers
+    val file by produceState<File?>(null, track?.id, track?.dateModified, allowOnline, version) {
         value = track?.let { c.artwork.fileFor(it) ?: if (allowOnline) c.artwork.fetchOnlineIfAllowed(it) else null }
     }
     ArtworkBox(file, modifier, size, corner)
@@ -115,7 +118,8 @@ fun Artwork(
 @Composable
 fun ArtworkById(trackId: Long, modifier: Modifier = Modifier, size: Dp = 48.dp, corner: Dp = 6.dp) {
     val c = LocalContainer.current
-    val file by produceState<File?>(null, trackId) {
+    val version by c.artwork.version.collectAsState()
+    val file by produceState<File?>(null, trackId, version) {
         value = c.db.tracks().byId(trackId)?.let { c.artwork.fileFor(it) }
     }
     ArtworkBox(file, modifier, size, corner)

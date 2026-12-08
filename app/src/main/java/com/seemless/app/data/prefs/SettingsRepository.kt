@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -21,6 +22,11 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** Where Seemless opens. */
+enum class LaunchPage(val label: String) {
+    HOME("Home"), LIBRARY("Library"), ALBUMS("Albums"), ARTISTS("Artists"), PLAYLISTS("Playlists"), RECAP("Listening Recap"), ACHIEVEMENTS("Achievements"),
+}
+
 enum class CrossfadeMode(val label: String, val fixedMs: Int?) {
     AUTO("Automatic (recommended)", null),
     SHORT("Short (40 ms)", 40),
@@ -37,6 +43,9 @@ data class AppSettings(
     val shuffle: ShuffleSettings = ShuffleSettings(),
     val historyEnabled: Boolean = true,
     val seamlessEnabled: Boolean = false,
+    val launchPage: LaunchPage = LaunchPage.HOME,
+    /** Normalisation target, LUFS. */
+    val normalizationTargetLufs: Double = -18.0,
     val playIntroOnce: Boolean = true,
     val useDetectedLoopByDefault: Boolean = true,
     val crossfadeMode: CrossfadeMode = CrossfadeMode.AUTO,
@@ -74,6 +83,8 @@ class SettingsRepository(private val context: Context) {
         val deprioritizeRecent = booleanPreferencesKey("deprioritize_recent")
         val history = booleanPreferencesKey("history")
         val seamless = booleanPreferencesKey("seamless")
+        val launchPage = stringPreferencesKey("launch_page")
+        val normTarget = doublePreferencesKey("norm_target")
         val playIntro = booleanPreferencesKey("play_intro")
         val crossfade = stringPreferencesKey("crossfade")
         val useDetected = booleanPreferencesKey("use_detected")
@@ -111,6 +122,9 @@ class SettingsRepository(private val context: Context) {
             ),
             historyEnabled = p[K.history] ?: true,
             seamlessEnabled = p[K.seamless] ?: false,
+            // an unknown saved value (e.g. a page that no longer exists) falls back to Home
+            launchPage = p[K.launchPage]?.let { v -> LaunchPage.entries.firstOrNull { it.name == v } } ?: LaunchPage.HOME,
+            normalizationTargetLufs = p[K.normTarget] ?: -18.0,
             playIntroOnce = p[K.playIntro] ?: true,
             crossfadeMode = p[K.crossfade]?.let { runCatching { CrossfadeMode.valueOf(it) }.getOrNull() } ?: CrossfadeMode.AUTO,
             useDetectedLoopByDefault = p[K.useDetected] ?: true,
@@ -163,6 +177,8 @@ class SettingsRepository(private val context: Context) {
             p[K.restoreQueue] = n.restoreQueue
             p[K.qualityBadge] = n.showQualityBadge
             p[K.playIntro] = n.playIntroOnce
+            p[K.launchPage] = n.launchPage.name
+            p[K.normTarget] = n.normalizationTargetLufs
             p[K.crossfade] = n.crossfadeMode.name
             p[K.normalization] = n.normalizationEnabled
             p[K.lastFm] = n.lastFmEnabled

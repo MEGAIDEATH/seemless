@@ -107,7 +107,7 @@ class MediaSessionTest {
             val root = onMain { browser.getLibraryRoot(null) }.get(10, TimeUnit.SECONDS)
             val rootId = root.value!!.mediaId
             val sections = onMain { browser.getChildren(rootId, 0, 50, null) }.get(10, TimeUnit.SECONDS).value!!
-            assertEquals(listOf("Songs", "Albums", "Artists", "Playlists", "Saved loops"), sections.map { it.mediaMetadata.title.toString() })
+            assertEquals(listOf("Songs", "Albums", "Artists", "Playlists", "Favourites", "Loopable songs"), sections.map { it.mediaMetadata.title.toString() })
             assertTrue(sections.all { it.mediaMetadata.isBrowsable == true })
             val songs = onMain { browser.getChildren("songs", 0, 500, null) }.get(10, TimeUnit.SECONDS).value!!
             val item = songs.first { it.mediaId.startsWith("t:$id:") }

@@ -57,13 +57,15 @@ import com.seemless.app.ui.theme.LocalSeemlessColors
 import kotlinx.coroutines.launch
 
 @Composable
-fun PlaylistsScreen(onOpen: (Long) -> Unit) {
+fun PlaylistsScreen(onOpen: (Long) -> Unit, onOpenSmart: (String) -> Unit = {}) {
     val c = LocalContainer.current
     val scope = rememberCoroutineScope()
     val playlists by remember { c.db.playlists().observePlaylists() }.collectAsState(initial = emptyList())
     var creating by remember { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 140.dp)) {
         item { LargeTitle("Playlists") { IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, "New playlist") } } }
+        item { SmartPlaylistList(onOpenSmart) }
+        item { Text("My Playlists", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp)) }
         if (playlists.isEmpty()) item {
             EmptyState("No playlists yet", "Create a playlist, then add songs from any track's menu.") {
                 TextButton(onClick = { creating = true }) { Text("New Playlist") }

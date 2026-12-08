@@ -88,9 +88,9 @@ sealed interface LibraryDest {
 }
 
 @Composable
-fun LibraryScreen(onOpen: (LibraryDest) -> Unit, onSettings: () -> Unit, empty: @Composable () -> Unit, onOpenPlaylist: (Long) -> Unit = {}, onSearch: () -> Unit = {}) {
+fun LibraryScreen(onOpen: (LibraryDest) -> Unit, onSettings: () -> Unit, empty: @Composable () -> Unit, onOpenPlaylist: (Long) -> Unit = {}, onSearch: () -> Unit = {}, initialTab: LibraryTab = LibraryTab.SONGS, onOpenSmart: (String) -> Unit = {}) {
     val c = LocalContainer.current
-    var tab by rememberSaveable { mutableStateOf(LibraryTab.SONGS) }
+    var tab by rememberSaveable { mutableStateOf(initialTab) }
     val count by remember { c.db.tracks().observeCount() }.collectAsState(initial = -1)
     Column(Modifier.fillMaxSize()) {
         LargeTitle("Library") {
@@ -105,7 +105,7 @@ fun LibraryScreen(onOpen: (LibraryDest) -> Unit, onSettings: () -> Unit, empty: 
             LibraryTab.SONGS -> SongsList()
             LibraryTab.ALBUMS -> AlbumsGrid(onOpen)
             LibraryTab.ARTISTS -> SimpleList(remember { c.db.tracks().observeArtists() }, { it.artist }, { "${it.albumCount} albums · ${it.trackCount} songs" }, { it.firstTrackId }) { onOpen(LibraryDest.Artist(it.artist)) }
-            LibraryTab.PLAYLISTS -> com.seemless.app.ui.playlists.PlaylistsScreen(onOpen = onOpenPlaylist)
+            LibraryTab.PLAYLISTS -> com.seemless.app.ui.playlists.PlaylistsScreen(onOpen = onOpenPlaylist, onOpenSmart = onOpenSmart)
             LibraryTab.GENRES -> SimpleList(remember { c.db.tracks().observeGenres() }, { it.genre }, { "${it.trackCount} songs" }, { it.firstTrackId }) { onOpen(LibraryDest.Genre(it.genre)) }
             LibraryTab.FOLDERS -> SimpleList(remember { c.db.tracks().observeFolders() }, { it.folder.trimEnd('/').ifEmpty { "(root)" } }, { "${it.trackCount} songs" }, { null }) { onOpen(LibraryDest.Folder(it.folder)) }
         }

@@ -150,6 +150,17 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             ensure(abs(a - b) < 0.5) { "after gain %.2f vs %.2f LUFS".format(a, b) }
             "%.1f and %.1f LUFS both play at %.1f LUFS".format(loud.integratedLufs, quiet.integratedLufs, a)
         }
+        check("normalization target and per-track correction") {
+            val t = s.db.tracks().first { it.file.name == "song_quiet.flac" }
+            s.loops.analyzeNow(t)
+            val before = s.loops.decision(t.id)
+            s.loops.setManual(t.id, -2.0)
+            val after = s.loops.decision(t.id)
+            ensure(abs(after.manualDb + 2.0) < 1e-9 && (after.appliedDb <= before.appliedDb - 1.99 || after.peakLimited || before.peakLimited)) { "$before -> $after" }
+            s.loops.setTarget(-14.0); val louder = s.loops.decision(t.id); s.loops.setTarget(-18.0)
+            ensure(abs(louder.automaticDb - before.automaticDb - 4.0) < 1e-6) { "target change ${louder.automaticDb} vs ${before.automaticDb}" }
+            "automatic %+.1f dB, with correction %+.1f dB".format(before.appliedDb, after.appliedDb)
+        }
 
         check("playback engine: seamless loop on the real player") {
             val t = pop!!
@@ -171,19 +182,25 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             val after = s.db.tracks().first { it.file.name == "short.flac" }
             s.player.setSeamless(true)
             s.player.play(listOf(s.db.track(t.id)!!, after), 0)
-            Thread.sleep(500)
-            val res = s.player.state.value.resolved ?: error("no loop")
+            var deadline = System.currentTimeMillis() + 5_000
+            while ((s.player.state.value.current?.id != t.id || s.player.state.value.resolved == null) && System.currentTimeMillis() < deadline) Thread.sleep(50)
+            fun st() = s.player.state.value.let { "on ${it.current?.title}, behavior ${it.behavior}, finishing ${it.finishing}, loops ${it.loopsHeard}, at ${s.player.positionMs()} ms, loop ${it.resolved?.startMs}-${it.resolved?.endMs}" }
+            val res = s.player.state.value.resolved ?: error("no loop: ${st()}")
+            ensure(s.player.state.value.behavior == EndBehavior.SEAMLESS_LOOP) { st() }
+            val before = s.player.state.value.loopsHeard
             s.player.seek(res.endMs - 1500)
-            var deadline = System.currentTimeMillis() + 15_000
-            while (s.player.state.value.loopsHeard < 1 && System.currentTimeMillis() < deadline) Thread.sleep(50)
-            ensure(s.player.state.value.loopsHeard >= 1) { "did not loop" }
-            s.player.userNext(); Thread.sleep(300)
-            ensure(s.player.state.value.current?.id == t.id && s.player.state.value.finishing) { "Next cut the song off" }
-            ensure(s.player.state.value.behavior == EndBehavior.PLAY_THROUGH) { "${s.player.state.value.behavior}" }
+            deadline = System.currentTimeMillis() + 15_000
+            while (s.player.state.value.loopsHeard <= before && System.currentTimeMillis() < deadline) Thread.sleep(50)
+            ensure(s.player.state.value.loopsHeard > before) { "did not loop: ${st()}" }
+            s.player.userNext()
+            ensure(s.player.state.value.current?.id == t.id && s.player.state.value.finishing) { "Next cut the song off: ${st()}" }
+            ensure(s.player.state.value.behavior == EndBehavior.PLAY_THROUGH) { st() }
+            Thread.sleep(300)
+            ensure(s.player.state.value.current?.id == t.id) { "moved on too early: ${st()}" }
             s.player.seek(s.player.durationMs() - 1500)
             deadline = System.currentTimeMillis() + 15_000
             while (s.player.state.value.current?.id != after.id && System.currentTimeMillis() < deadline) Thread.sleep(50)
-            ensure(s.player.state.value.current?.id == after.id && !s.player.state.value.finishing) { "did not move on" }
+            ensure(s.player.state.value.current?.id == after.id && !s.player.state.value.finishing) { "did not move on: ${st()}" }
             s.player.stop()
             "finished the song, then moved on"
         }
@@ -313,6 +330,10 @@ class SelfTest(private val fixtures: File, private val report: File, private val
                 ensure(s.db.one("SELECT COUNT(*) FROM yearly_recaps") { it.getInt(1) }!! >= 2) { "archives lost" }
                 ensure(s.history.achievements().count { it.unlocked } > 5) { "achievements lost" }
                 "$n listens, archives and achievements kept"
+            }
+            check("per-track gain correction survives a restart") {
+                val t = s.db.tracks().first { it.file.name == "song_quiet.flac" }
+                ensure(s.loops.manualDb(t.id) == -2.0) { "correction ${s.loops.manualDb(t.id)}" }; "-2.0 dB kept"
             }
             check("loudness measurements are cached") { val t = s.db.tracks().first { it.file.name == "song.flac" }; ensure(s.loops.isMeasured(t.id)) { "not cached" }; "no re-measurement needed" }
         }

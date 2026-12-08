@@ -24,6 +24,9 @@ data class LoudnessResult(
     val isSilent: Boolean get() = integratedLufs <= LoudnessMeter.ABSOLUTE_GATE
 }
 
+/** How a track's gain was decided (for display). */
+data class GainDecision(val automaticDb: Double, val manualDb: Double, val appliedDb: Double, val peakLimited: Boolean)
+
 /**
  * Playback gain for loudness normalisation. The track is brought to [TARGET_LUFS] (the ReplayGain
  * 2.0 reference, which leaves headroom so quiet masters can be raised without limiting), but never
@@ -37,11 +40,23 @@ object LoudnessNormalization {
     const val MAX_CUT_DB = -24.0
     const val VERSION = 1
 
-    fun gainDb(r: LoudnessResult): Double {
-        if (r.isSilent) return 0.0
-        val wanted = TARGET_LUFS - r.integratedLufs
-        val peakLimit = PEAK_CEILING_DB - r.truePeakDb
-        return min(wanted, peakLimit).coerceIn(MAX_CUT_DB, MAX_BOOST_DB)
+    fun gainDb(r: LoudnessResult, targetLufs: Double = TARGET_LUFS): Double = decide(r, targetLufs, 0.0).appliedDb
+
+    /** Choices offered for the target loudness. */
+    val TARGETS = listOf(-23.0, -18.0, -16.0, -14.0)
+    const val MANUAL_RANGE_DB = 12.0
+
+    /**
+     * One fixed gain for the whole track: the automatic correction towards [targetLufs], plus the
+     * user's own correction for this track, limited only so the true peak stays under
+     * [PEAK_CEILING_DB] (no limiter or compressor; the music's dynamics are untouched).
+     */
+    fun decide(r: LoudnessResult?, targetLufs: Double, manualDb: Double): GainDecision {
+        val auto = if (r == null || r.isSilent) 0.0 else (targetLufs - r.integratedLufs).coerceIn(MAX_CUT_DB, MAX_BOOST_DB)
+        val wanted = auto + manualDb
+        val peakLimit = if (r == null || r.isSilent) Double.POSITIVE_INFINITY else PEAK_CEILING_DB - r.truePeakDb
+        val applied = min(wanted, peakLimit).coerceIn(MAX_CUT_DB - MANUAL_RANGE_DB, MAX_BOOST_DB + MANUAL_RANGE_DB)
+        return GainDecision(auto, manualDb, applied, peakLimited = applied < wanted - 1e-9)
     }
 
     fun linear(gainDb: Double): Float = 10.0.pow(gainDb / 20.0).toFloat()

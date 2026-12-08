@@ -124,6 +124,26 @@ private fun AppShell(c: AppContainer, settings: AppSettings, destination: Mutabl
     val onboarded by c.settings.onboarded.collectAsState(initial = true)
 
     LaunchedEffect(Unit) { c.playback.failures.collect { snackbar.showSnackbar(it) } }
+    // the chosen launch page, once per app start (not again after rotation or returning to the app)
+    var launched by rememberSaveable { mutableStateOf(false) }
+    var libraryStartTab by rememberSaveable { mutableStateOf(com.seemless.app.ui.library.LibraryTab.SONGS) }
+    LaunchedEffect(onboarded) {
+        if (launched || !onboarded) return@LaunchedEffect
+        launched = true
+        val route = when (settings.launchPage) {
+            com.seemless.app.data.prefs.LaunchPage.HOME -> null
+            com.seemless.app.data.prefs.LaunchPage.LIBRARY -> "library"
+            com.seemless.app.data.prefs.LaunchPage.ALBUMS -> { libraryStartTab = com.seemless.app.ui.library.LibraryTab.ALBUMS; "library" }
+            com.seemless.app.data.prefs.LaunchPage.ARTISTS -> { libraryStartTab = com.seemless.app.ui.library.LibraryTab.ARTISTS; "library" }
+            com.seemless.app.data.prefs.LaunchPage.PLAYLISTS -> { libraryStartTab = com.seemless.app.ui.library.LibraryTab.PLAYLISTS; "library" }
+            com.seemless.app.data.prefs.LaunchPage.RECAP -> "recap"
+            com.seemless.app.data.prefs.LaunchPage.ACHIEVEMENTS -> "achievements"
+        }
+        if (route != null) runCatching {
+            if (route == "achievements") { nav.navigate("recap") { popUpTo("home") { saveState = true }; launchSingleTop = true }; nav.navigate("achievements") }
+            else nav.navigate(route) { popUpTo("home") { saveState = true }; launchSingleTop = true }
+        }
+    }
     LaunchedEffect(Unit) {
         c.library.watchMediaStore(c.appScope)
         if (c.library.hasAudioPermission() || settings.libraryFolders.isNotEmpty()) c.library.scan()
@@ -176,11 +196,13 @@ private fun AppShell(c: AppContainer, settings: AppSettings, destination: Mutabl
                             composable("home") { HomeScreen(onOpenScan = { nav.navigate("loops") { launchSingleTop = true } }, onSettings = { nav.navigate("settings") }, empty = empty) }
                             composable("library") {
                                 LibraryScreen(openDest, onSettings = { nav.navigate("settings") }, empty = empty,
-                                    onOpenPlaylist = { nav.navigate("playlist/$it") }, onSearch = { nav.navigate("search") { launchSingleTop = true } })
+                                    onOpenPlaylist = { nav.navigate("playlist/$it") }, onSearch = { nav.navigate("search") { launchSingleTop = true } },
+                                    initialTab = libraryStartTab, onOpenSmart = { nav.navigate("smart/${Uri.encode(it)}") })
                             }
                             composable("recap") { com.seemless.app.ui.recap.RecapScreen(onAchievements = { nav.navigate("achievements") }) }
                             composable("achievements") { com.seemless.app.ui.recap.AchievementsScreen(onBack = { nav.popBackStack() }) }
-                            composable("playlists") { PlaylistsScreen(onOpen = { nav.navigate("playlist/$it") }) }
+                            composable("playlists") { PlaylistsScreen(onOpen = { nav.navigate("playlist/$it") }, onOpenSmart = { nav.navigate("smart/${Uri.encode(it)}") }) }
+                            composable("smart/{id}") { e -> com.seemless.app.ui.playlists.SmartPlaylistScreen(Uri.decode(e.arguments?.getString("id").orEmpty()), onBack = { nav.popBackStack() }) }
                             composable("playlist/{id}") { e -> PlaylistDetailScreen(e.arguments?.getString("id")?.toLongOrNull() ?: 0, onBack = { nav.popBackStack() }) }
                             composable("loops") { ScanScreen() }
                             composable("search") { SearchScreen(openDest) }
@@ -222,10 +244,14 @@ private fun BottomBar(nav: NavHostController) {
             NavigationBarItem(
                 selected = route == t.route,
                 onClick = {
+                    // Settings is never restored when coming back to a tab: leaving it closes it
+                    while (nav.currentBackStackEntry?.destination?.route == "settings") nav.popBackStack()
+                    // a search is transient: leaving it clears it, and the Search tab always opens empty
+                    val leavingSearch = nav.currentBackStackEntry?.destination?.route == "search"
                     nav.navigate(t.route) {
-                        popUpTo("home") { saveState = true }
+                        popUpTo("home") { saveState = !leavingSearch }
                         launchSingleTop = true
-                        restoreState = true
+                        restoreState = t.route != "search"
                     }
                 },
                 icon = { Icon(t.icon, null) },

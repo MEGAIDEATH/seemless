@@ -118,6 +118,11 @@ fun SettingsScreen(onBack: () -> Unit) {
             Text("Settings", style = MaterialTheme.typography.headlineSmall)
         }
 
+        Section("General")
+        GroupCard {
+            ChoiceRow("Open Seemless on", com.seemless.app.data.prefs.LaunchPage.entries, s.launchPage, { it.label }) { v -> update { it.copy(launchPage = v) } }
+        }
+
         Section("Appearance")
         GroupCard {
             Column(Modifier.padding(16.dp)) {
@@ -246,6 +251,12 @@ fun SettingsScreen(onBack: () -> Unit) {
             Separator(startPadding = 16.dp)
             ToggleRow("Volume normalization", "Plays every song at a similar loudness (EBU R128, no compression; files are never changed)", s.normalizationEnabled) { v ->
                 update { it.copy(normalizationEnabled = v) }
+            }
+            if (s.normalizationEnabled) {
+                Separator(startPadding = 16.dp)
+                ChoiceRow("Target loudness", com.seemless.loopengine.LoudnessNormalization.TARGETS, s.normalizationTargetLufs, { "%.0f LUFS".format(it) + if (it == -18.0) " (recommended)" else "" }) { v ->
+                    update { it.copy(normalizationTargetLufs = v) }
+                }
             }
         }
 

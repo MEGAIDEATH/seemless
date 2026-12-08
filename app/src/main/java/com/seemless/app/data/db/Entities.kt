@@ -62,6 +62,12 @@ data class TrackEntity(
     val lastScannedAt: Long = 0,
     /** The user marked this track to always play to its end (never looped). */
     @ColumnInfo(defaultValue = "0") val unloopable: Boolean = false,
+    /** Personal marks: favourite, 0-5 stars (0 = not rated), disliked. */
+    @ColumnInfo(defaultValue = "0") val favorite: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val rating: Int = 0,
+    @ColumnInfo(defaultValue = "0") val disliked: Boolean = false,
+    /** Embedded lyrics present (null: not known yet, e.g. tracks scanned before 1.1). */
+    val hasLyrics: Boolean? = null,
 ) {
     val displayArtist: String get() = artist?.takeIf { it.isNotBlank() } ?: "Unknown Artist"
     val displayAlbum: String get() = album?.takeIf { it.isNotBlank() } ?: "Unknown Album"
@@ -207,6 +213,14 @@ data class ScanQueueEntity(
     /** PENDING, RUNNING, DONE. */
     val state: String,
     val attempts: Int = 0,
+)
+
+/** A user-made smart playlist (rules as JSON, see SmartPlaylists). Built-in ones live in code. */
+@Entity(tableName = "smart_playlists")
+data class SmartPlaylistEntity(
+    @PrimaryKey val id: String,
+    val json: String,
+    val updatedAt: Long,
 )
 
 @Entity(tableName = "playlists")

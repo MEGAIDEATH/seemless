@@ -49,7 +49,7 @@ class UiTourTest {
             val c = (Fixtures.targetContext.applicationContext as SeemlessApp).container
             runBlocking {
                 c.settings.setOnboarded()
-                c.settings.update { it.copy(themeMode = ThemeMode.LIGHT, seamlessEnabled = false) }
+                c.settings.update { it.copy(themeMode = ThemeMode.LIGHT, seamlessEnabled = false, launchPage = com.seemless.app.data.prefs.LaunchPage.HOME) }
             }
         }
     }

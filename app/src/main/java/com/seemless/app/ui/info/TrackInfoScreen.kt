@@ -1,5 +1,8 @@
 package com.seemless.app.ui.info
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -86,12 +89,64 @@ fun TrackInfoScreen(trackId: Long, onBack: () -> Unit) {
             InfoRow("Folder", t.folder.ifEmpty { "—" }); Separator(startPadding = 16.dp)
             InfoRow("Playable here", if (t.playable) "Yes" else (t.unsupportedReason ?: "No")); Separator(startPadding = 16.dp)
             val loud by produceState<String?>(null, t.id) {
-                value = c.db.loudness().forTrack(t.id)?.let { l ->
-                    "%.1f LUFS · peak %.1f dBTP · gain %+.1f dB".format(l.integratedLufs, l.truePeakDb,
-                        com.seemless.loopengine.LoudnessNormalization.gainDb(com.seemless.loopengine.LoudnessResult(l.integratedLufs, l.truePeakDb, l.samplePeakDb, 0, 0, 0.0)))
-                } ?: "Not measured yet"
+                value = c.db.loudness().forTrack(t.id)?.let { l -> "%.1f LUFS · true peak %.1f dBTP".format(l.integratedLufs, l.truePeakDb) } ?: "Not measured yet"
             }
             InfoRow("Loudness", loud ?: "…")
+        }
+        Header("Your marks")
+        GroupCard {
+            val scope = rememberCoroutineScope()
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { scope.launch { c.db.tracks().setFavorite(t.id, !t.favorite) } }) {
+                    Icon(if (t.favorite) androidx.compose.material.icons.Icons.Filled.Favorite else androidx.compose.material.icons.Icons.Filled.FavoriteBorder,
+                        if (t.favorite) "Remove from favourites" else "Add to favourites", tint = colors.accentText)
+                }
+                for (n in 1..5) IconButton(onClick = { scope.launch { c.db.tracks().setRating(t.id, if (t.rating == n) 0 else n) } }, modifier = Modifier.padding(0.dp)) {
+                    Icon(if (t.rating >= n) androidx.compose.material.icons.Icons.Filled.Star else androidx.compose.material.icons.Icons.Filled.StarBorder, "$n stars", tint = colors.accentText)
+                }
+            }
+            Separator(startPadding = 16.dp)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Disliked", Modifier.weight(1f))
+                androidx.compose.material3.Switch(t.disliked, { v -> scope.launch { c.db.tracks().setDisliked(t.id, v) } })
+            }
+            Separator(startPadding = 16.dp)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Plays ${t.playCount} · skips ${t.skipCount}", Modifier.weight(1f))
+                if (t.skipCount > 0) TextButton(onClick = { scope.launch { c.db.tracks().resetSkips(t.id) } }) { Text("Reset skips") }
+            }
+        }
+        Header("Artwork")
+        GroupCard {
+            val scope = rememberCoroutineScope()
+            val version by c.artwork.version.collectAsState()
+            val art by produceState<com.seemless.app.artwork.ArtworkRepository.Resolved?>(null, t.id, version) { value = c.artwork.resolve(t) }
+            val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+                if (uri != null) scope.launch { c.artwork.setManualForTrack(t, uri) }
+            }
+            InfoRow("Source", art?.source?.label ?: "…"); Separator(startPadding = 16.dp)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                TextButton(onClick = { pick.launch("image/*") }) { Text("Replace for this song") }
+                if (art?.source != com.seemless.app.artwork.ArtworkRepository.Source.REMOVED) TextButton(onClick = { scope.launch { c.artwork.removeForTrack(t) } }) { Text("Remove") }
+                TextButton(onClick = { scope.launch { c.artwork.resetTrack(t) } }) { Text(if (art?.source == com.seemless.app.artwork.ArtworkRepository.Source.TRACK_MANUAL || art?.source == com.seemless.app.artwork.ArtworkRepository.Source.REMOVED) "Reset" else "Refresh") }
+            }
+        }
+        Header("Volume normalisation")
+        GroupCard {
+            val scope = rememberCoroutineScope()
+            var tick by remember { mutableStateOf(0) }
+            val enabled by c.loudness.enabledFlow.collectAsState()
+            val d = remember(t.id, tick, enabled) { c.loudness.decision(t.id) }
+            val manual = remember(t.id, tick) { c.loudness.manualDb(t.id) }
+            InfoRow("Automatic gain", if (c.loudness.isMeasured(t.id)) "%+.1f dB".format(d.automaticDb) else "Not measured yet"); Separator(startPadding = 16.dp)
+            InfoRow("Your correction", manual?.let { "%+.1f dB".format(it) } ?: "None"); Separator(startPadding = 16.dp)
+            InfoRow("Applied", if (!enabled) "Off (normalisation is switched off)" else "%+.1f dB%s".format(d.appliedDb, if (d.peakLimited) ", limited to keep the true peak under -1 dBTP" else "")); Separator(startPadding = 16.dp)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Correction", Modifier.weight(1f))
+                TextButton(onClick = { scope.launch { c.loudness.setManual(t.id, (manual ?: 0.0) - 0.5); tick++ } }) { Text("−0.5 dB") }
+                TextButton(onClick = { scope.launch { c.loudness.setManual(t.id, (manual ?: 0.0) + 0.5); tick++ } }) { Text("+0.5 dB") }
+            }
+            if (manual != null) TextButton(onClick = { scope.launch { c.loudness.resetManual(t.id); tick++ } }, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Reset to automatic") }
         }
         Header("Output on this device")
         GroupCard {

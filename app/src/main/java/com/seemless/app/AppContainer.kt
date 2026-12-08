@@ -35,6 +35,7 @@ class AppContainer(private val context: Context) {
     val scrobbles by lazy { com.seemless.app.scrobble.ScrobbleRepository(context, db, settings) }
     val listening by lazy { ListeningRepository(db, settings, appScope, recaps, scrobbles) }
     val portability by lazy { com.seemless.app.portable.LoopPortability(context, db, loops) }
+    val smart by lazy { com.seemless.app.smart.SmartPlaylistRepository(context, db, settings) }
     private val playbackLazy = lazy { PlaybackCore(context, this) }
     /** Created on the main thread on first access (the player is bound to the main looper). */
     val playback by playbackLazy

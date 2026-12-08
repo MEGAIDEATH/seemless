@@ -57,6 +57,10 @@ data class AnalysisInfo(val status: String, val message: String?, val algorithmV
 class Loops(private val db: Database) {
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "SeemlessAnalysis").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
     private val gains = ConcurrentHashMap<Long, Float>()
+    private val measured = ConcurrentHashMap<Long, LoudnessResult>()
+    private val manual = ConcurrentHashMap<Long, Double>()
+    @Volatile var targetLufs: Double = db.setting("normTarget")?.toDoubleOrNull() ?: LoudnessNormalization.TARGET_LUFS
+        private set
     @Volatile var normalizationEnabled = db.flag("normalization", true)
     @Volatile var useAutomatic = db.flag("useDetectedLoop", true)
     @Volatile var playIntroOnce = db.flag("playIntroOnce", true)
@@ -67,11 +71,28 @@ class Loops(private val db: Database) {
     init {
         db.query("SELECT l.trackId, l.lufs, l.truePeak, l.samplePeak FROM loudness l JOIN tracks t ON t.id = l.trackId WHERE l.fileSize = t.size AND l.fileModified = t.modified AND l.version = ?",
             LoudnessNormalization.VERSION) { it.getLong(1) to LoudnessResult(it.getDouble(2), it.getDouble(3), it.getDouble(4), 0, 0, 0.0) }
-            .forEach { (id, r) -> gains[id] = LoudnessNormalization.linear(LoudnessNormalization.gainDb(r)) }
+            .forEach { (id, r) -> measured[id] = r }
+        db.query("SELECT trackId, manualDb FROM gain_manual") { it.getLong(1) to it.getDouble(2) }.forEach { (id, m) -> manual[id] = m }
+        (measured.keys + manual.keys).toSet().forEach(::recompute)
     }
 
+    private fun recompute(id: Long) {
+        val r = measured[id]; val m = manual[id]
+        if (r == null && m == null) { gains.remove(id); return }
+        gains[id] = LoudnessNormalization.linear(LoudnessNormalization.decide(r, targetLufs, m ?: 0.0).appliedDb)
+    }
+
+    fun decision(id: Long) = LoudnessNormalization.decide(measured[id], targetLufs, manual[id] ?: 0.0)
+    fun manualDb(id: Long): Double? = manual[id]
+    fun setTarget(lufs: Double) { targetLufs = lufs; db.setSetting("normTarget", lufs.toString()); (measured.keys + manual.keys).toSet().forEach(::recompute) }
+    fun setManual(id: Long, dbValue: Double) {
+        val v = dbValue.coerceIn(-LoudnessNormalization.MANUAL_RANGE_DB, LoudnessNormalization.MANUAL_RANGE_DB)
+        db.update("INSERT OR REPLACE INTO gain_manual(trackId, manualDb) VALUES (?,?)", id, v); manual[id] = v; recompute(id); onChanged(id)
+    }
+    fun resetManual(id: Long) { db.update("DELETE FROM gain_manual WHERE trackId = ?", id); manual.remove(id); recompute(id); onChanged(id) }
+
     fun gainFor(id: Long): Float = if (normalizationEnabled) gains[id] ?: 1f else 1f
-    fun isMeasured(id: Long) = gains.containsKey(id)
+    fun isMeasured(id: Long) = measured.containsKey(id)
     fun setNormalization(on: Boolean) { normalizationEnabled = on; db.setSetting("normalization", on.toString()) }
     fun saveUseAutomatic(on: Boolean) { useAutomatic = on; db.setSetting("useDetectedLoop", on.toString()) }
     fun savePlayIntroOnce(on: Boolean) { playIntroOnce = on; db.setSetting("playIntroOnce", on.toString()) }
@@ -80,14 +101,14 @@ class Loops(private val db: Database) {
     fun storeLoudness(t: DTrack, r: LoudnessResult) {
         db.update("INSERT OR REPLACE INTO loudness(trackId, lufs, truePeak, samplePeak, version, fileSize, fileModified) VALUES (?,?,?,?,?,?,?)",
             t.id, r.integratedLufs, r.truePeakDb, r.samplePeakDb, LoudnessNormalization.VERSION, t.size, t.modified)
-        gains[t.id] = LoudnessNormalization.linear(LoudnessNormalization.gainDb(r))
+        measured[t.id] = r; recompute(t.id)
         onChanged(t.id)
     }
 
     fun loudness(id: Long): LoudnessResult? = db.one("SELECT lufs, truePeak, samplePeak FROM loudness WHERE trackId = ?", id) { LoudnessResult(it.getDouble(1), it.getDouble(2), it.getDouble(3), 0, 0, 0.0) }
 
     fun measureIfNeeded(t: DTrack) {
-        if (gains.containsKey(t.id) || !t.playable) return
+        if (measured.containsKey(t.id) || !t.playable) return
         worker.submit { runCatching { Decoders.open(t.file).use { storeLoudness(t, LoudnessMeter.measure(it)) } } }
     }
 

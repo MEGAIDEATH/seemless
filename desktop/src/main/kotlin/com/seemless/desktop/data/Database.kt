@@ -64,6 +64,7 @@ class Database(val file: File) : AutoCloseable {
                playable INTEGER NOT NULL DEFAULT 1, available INTEGER NOT NULL DEFAULT 1, unloopable INTEGER NOT NULL DEFAULT 0,
                playCount INTEGER NOT NULL DEFAULT 0, skipCount INTEGER NOT NULL DEFAULT 0, lastPlayedAt INTEGER)""",
             "CREATE INDEX IF NOT EXISTS tracks_hash ON tracks(size, hash)",
+            "CREATE TABLE IF NOT EXISTS gain_manual (trackId INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE, manualDb REAL NOT NULL)",
             """CREATE TABLE IF NOT EXISTS loop_analysis (trackId INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE, status TEXT NOT NULL,
                message TEXT, algorithmVersion INTEGER, sampleRate INTEGER, totalFrames INTEGER, fileSize INTEGER, fileModified INTEGER,
                tempo REAL, waveform BLOB, waveformHop REAL, analyzedAt INTEGER, millis INTEGER)""",

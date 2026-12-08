@@ -2,6 +2,7 @@ package com.seemless.desktop.audio
 
 import com.seemless.loopengine.AlacPcmSource
 import com.seemless.loopengine.FileChannelInput
+import com.seemless.loopengine.Mp3FrameIndex
 import com.seemless.loopengine.Mp4Reader
 import com.seemless.loopengine.PcmSource
 import com.seemless.loopengine.PcmSourceFactory
@@ -96,6 +97,14 @@ class FfmpegPcmSource(private val file: File) : PcmSource {
     private var discardUntil = -1L
     private var outPtr = FloatPointer(1L)
     private var closed = false
+    /**
+     * MP3: FFmpeg's demuxer seeks by estimated byte position, which is not sample-exact. Like the
+     * Android player, Seemless indexes every MP3 frame and feeds the decoder itself, numbering the
+     * output by counting samples from the frame where feeding began.
+     */
+    private var mp3: Mp3FrameIndex? = null
+    private var mp3Input: FileChannelInput? = null
+    private var mp3Next = 0
 
     init {
         avutil.av_log_set_level(avutil.AV_LOG_ERROR)
@@ -110,11 +119,17 @@ class FfmpegPcmSource(private val file: File) : PcmSource {
         codecCtx = avcodec.avcodec_alloc_context3(codec)
         avcodec.avcodec_parameters_to_context(codecCtx, par)
         if (avcodec.avcodec_open2(codecCtx, codec, null as AVDictionary?) < 0) fail("Cannot open the decoder for ${file.name}")
+        if (par.codec_id() == avcodec.AV_CODEC_ID_MP3) {
+            val inp = FileChannelInput.open(file)
+            val idx = runCatching { Mp3FrameIndex.build(inp) }.getOrNull()
+            if (idx != null && idx.frameCount > 0) { mp3 = idx; mp3Input = inp } else inp.close()
+        }
         sampleRate = codecCtx.sample_rate()
         channels = codecCtx.ch_layout().nb_channels().coerceAtLeast(1)
         tbNum = st.time_base().num(); tbDen = st.time_base().den()
         startTime = if (st.start_time() != avutil.AV_NOPTS_VALUE) st.start_time() else 0L
         totalFrames = when {
+            mp3 != null && mp3!!.sampleRate == codecCtx.sample_rate() -> mp3!!.totalSamples
             st.duration() > 0 -> st.duration() * tbNum * sampleRate / tbDen
             fmt.duration() > 0 -> fmt.duration() * sampleRate / avutil.AV_TIME_BASE
             else -> -1L
@@ -132,6 +147,16 @@ class FfmpegPcmSource(private val file: File) : PcmSource {
 
     override fun seekTo(frame: Long) {
         val target = frame.coerceAtLeast(0)
+        mp3?.let { index ->
+            // exact: start ~10 frames early so the bit reservoir and decoder state are primed
+            mp3Next = ((target / index.samplesPerFrame) - 10).coerceIn(0, index.frameCount.toLong()).toInt()
+            avcodec.avcodec_flush_buffers(codecCtx)
+            bufFrames = 0; bufOffset = 0; eof = false
+            nextExpected = mp3Next.toLong() * index.samplesPerFrame
+            discardUntil = target
+            position = target
+            return
+        }
         val tsFrame = target + origin
         // lossy codecs need the frames before the target to rebuild their state (MDCT overlap, MP3 bit
         // reservoir, Opus pre-roll): start decoding 200 ms early and discard up to the target, so a
@@ -153,6 +178,18 @@ class FfmpegPcmSource(private val file: File) : PcmSource {
             if (r == 0) { convert(); return true }
             if (r == avutil.AVERROR_EOF()) return false
             if (eof) return false
+            mp3?.let { index ->
+                if (mp3Next >= index.frameCount) { eof = true; avcodec.avcodec_send_packet(codecCtx, null as AVPacket?); return@let }
+                val bytes = mp3Input!!.readFully(index.offset(mp3Next), index.size(mp3Next))
+                mp3Next++
+                avcodec.av_packet_unref(packet)
+                if (avcodec.av_new_packet(packet, bytes.size) == 0) {
+                    packet.data().position(0).put(bytes, 0, bytes.size)
+                    avcodec.avcodec_send_packet(codecCtx, packet)
+                    avcodec.av_packet_unref(packet)
+                }
+            }
+            if (mp3 != null) continue
             val rr = avformat.av_read_frame(fmt, packet)
             if (rr < 0) { eof = true; avcodec.avcodec_send_packet(codecCtx, null as AVPacket?); continue }
             if (packet.stream_index() == stream) avcodec.avcodec_send_packet(codecCtx, packet)
@@ -163,7 +200,8 @@ class FfmpegPcmSource(private val file: File) : PcmSource {
     private fun convert() {
         val n = frame.nb_samples()
         val ts = frame.best_effort_timestamp()
-        var start = if (ts != avutil.AV_NOPTS_VALUE) (ts - startTime) * tbNum * sampleRate / tbDen else if (nextExpected >= 0) nextExpected else 0L
+        var start = if (mp3 != null) nextExpected.coerceAtLeast(0)
+            else if (ts != avutil.AV_NOPTS_VALUE) (ts - startTime) * tbNum * sampleRate / tbDen else if (nextExpected >= 0) nextExpected else 0L
         // timestamps of consecutive frames can be rounded; keep counting once the stream is followed
         if (nextExpected >= 0 && kotlin.math.abs(start - nextExpected) <= 2) start = nextExpected
         val cap = swresample.swr_get_out_samples(swr, n).coerceAtLeast(n)
@@ -197,6 +235,7 @@ class FfmpegPcmSource(private val file: File) : PcmSource {
     override fun close() {
         if (closed) return
         closed = true
+        runCatching { mp3Input?.close() }
         swresample.swr_free(swr)
         avcodec.av_packet_free(packet)
         avutil.av_frame_free(frame)

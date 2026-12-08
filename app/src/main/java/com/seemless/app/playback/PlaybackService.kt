@@ -1,5 +1,6 @@
 package com.seemless.app.playback
 
+import kotlinx.coroutines.flow.first
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
@@ -123,14 +124,20 @@ private class LibraryCallback(private val c: AppContainer, private val scope: Co
                 MediaItems.folder(ALBUMS, "Albums", type = MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS, extras = gridExtras),
                 MediaItems.folder(ARTISTS, "Artists", type = MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS),
                 MediaItems.folder(PLAYLISTS, "Playlists", type = MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS),
-                MediaItems.folder(LOOPS, "Saved loops", type = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
+                MediaItems.folder(FAVORITES, "Favourites", type = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
+                MediaItems.folder(LOOPS, "Loopable songs", type = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
             )
             parentId == SONGS -> tracks.allAvailable().sortedBy { it.title.lowercase() }.take(MAX_ITEMS).map { trackItem(it, SONGS) }
             parentId == ALBUMS -> albumsList()
             parentId == ARTISTS -> tracks.allAvailable().mapNotNull { it.artist }.distinct().sortedBy { it.lowercase() }.take(MAX_ITEMS)
                 .map { MediaItems.folder("artist:" + enc(it), it, type = MediaMetadata.MEDIA_TYPE_ARTIST) }
-            parentId == PLAYLISTS -> c.db.playlists().playlists().map { MediaItems.folder("playlist:${it.id}", it.name, type = MediaMetadata.MEDIA_TYPE_PLAYLIST) }
-            parentId == LOOPS -> savedLoopTracks().map { trackItem(it, LOOPS) }
+            parentId == PLAYLISTS -> c.db.playlists().playlists().map { MediaItems.folder("playlist:${it.id}", it.name, type = MediaMetadata.MEDIA_TYPE_PLAYLIST) } +
+                (c.smart.custom.first() + com.seemless.core.library.SmartPlaylists.BUILT_IN).map { MediaItems.folder("smart:" + enc(it.id), it.name, type = MediaMetadata.MEDIA_TYPE_PLAYLIST) }
+            parentId == FAVORITES -> listForParent(FAVORITES).map { trackItem(it, FAVORITES) }
+            parentId.startsWith("smart:") -> listForParent(parentId).map { trackItem(it, parentId) }
+            parentId == LOOPS -> savedLoopTracks()
+        parentId == FAVORITES -> c.db.tracks().favorites().take(MAX_ITEMS)
+        parentId.startsWith("smart:") -> c.smart.get(dec(parentId.removePrefix("smart:")))?.let { c.smart.tracks(it) }.orEmpty().take(MAX_ITEMS).map { trackItem(it, LOOPS) }
             parentId.startsWith("album:") -> listForParent(parentId).map { trackItem(it, parentId) }
             parentId.startsWith("artist:") -> listForParent(parentId).map { trackItem(it, parentId) }
             parentId.startsWith("playlist:") -> listForParent(parentId).map { trackItem(it, parentId) }
@@ -148,10 +155,11 @@ private class LibraryCallback(private val c: AppContainer, private val scope: Co
             }
     }
 
+    /** Songs that loop seamlessly now (saved or automatic loop, unchanged file, not unloopable). */
     private suspend fun savedLoopTracks(): List<TrackEntity> {
         val all = c.db.tracks().allAvailable()
-        val withLoops = all.filter { c.db.loops().selection(it.id)?.valid == true }
-        return withLoops.sortedBy { it.title.lowercase() }.take(MAX_ITEMS)
+        val ids = c.db.loops().loopableTrackIds(com.seemless.loopengine.LOOP_ALGORITHM_VERSION, c.settings.current().useDetectedLoopByDefault).toHashSet()
+        return all.filter { it.id in ids && !it.unloopable }.sortedBy { it.title.lowercase() }.take(MAX_ITEMS)
     }
 
     private suspend fun listForParent(parentId: String): List<TrackEntity> = when {
@@ -233,6 +241,7 @@ private class LibraryCallback(private val c: AppContainer, private val scope: Co
         const val ARTISTS = "artists"
         const val PLAYLISTS = "playlists"
         const val LOOPS = "loops"
+        const val FAVORITES = "favorites"
         const val SEP = "\u001f"
         const val MAX_ITEMS = 500
     }

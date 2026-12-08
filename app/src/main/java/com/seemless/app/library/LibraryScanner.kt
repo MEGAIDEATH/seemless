@@ -172,6 +172,8 @@ class LibraryScanner(
                 val entity = buildEntity(f, meta, old.id, newHash, now).copy(
                     skipCount = old.skipCount, playCount = old.playCount, lastPlayedAt = old.lastPlayedAt,
                     preferredLyricsSource = old.preferredLyricsSource, dateAdded = old.dateAdded,
+                    // the user's own marks are never reset by a rescan
+                    unloopable = old.unloopable, favorite = old.favorite, rating = old.rating, disliked = old.disliked,
                 )
                 batch += { db.tracks().update(entity) }
                 if (contentChanged) batch += { loops.onFileContentChanged(old.id, newHash) }
@@ -183,6 +185,7 @@ class LibraryScanner(
                     val entity = buildEntity(f, meta, moved.id, moved.quickHash ?: quickHash(f.uri), now).copy(
                         skipCount = moved.skipCount, playCount = moved.playCount, lastPlayedAt = moved.lastPlayedAt,
                         preferredLyricsSource = moved.preferredLyricsSource, dateAdded = moved.dateAdded,
+                        unloopable = moved.unloopable, favorite = moved.favorite, rating = moved.rating, disliked = moved.disliked,
                     )
                     batch += { db.tracks().update(entity); loops.onFileMoved(moved.id, f.uri) }
                     reconnected++
@@ -248,6 +251,7 @@ class LibraryScanner(
             bitrate = m.bitrate,
             quickHash = hash,
             hasEmbeddedArt = t.hasPicture,
+            hasLyrics = t.lyrics.isNotEmpty(),
             playable = m.playable,
             unsupportedReason = m.unsupportedReason,
             source = f.source,

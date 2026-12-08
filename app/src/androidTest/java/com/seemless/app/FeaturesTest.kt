@@ -203,6 +203,26 @@ class FeaturesTest {
     }
 
     @Test
+    fun normalisationTargetAndManualCorrectionPersist() = runBlocking {
+        val c = app.container
+        val t = c.db.tracks().byId(c.db.tracks().insert(Fixtures.trackWithPlainUri("song_quiet.flac", "Quiet").copy(uri = Fixtures.uri("song_quiet.flac").toString() + "?gain=" + System.nanoTime())))!!
+        c.loudness.measureIfNeeded(t)
+        val auto = c.loudness.decision(t.id)
+        c.loudness.setManual(t.id, -1.5)
+        val withManual = c.loudness.decision(t.id)
+        assertEquals(-1.5, withManual.manualDb, 1e-9)
+        assertEquals(auto.appliedDb - 1.5, withManual.appliedDb, 1e-6)
+        assertEquals(-1.5, c.db.loudness().allManual().first { it.trackId == t.id }.manualDb, 1e-9)
+        c.settings.update { it.copy(normalizationTargetLufs = -14.0) }
+        delay(500)
+        assertEquals(auto.automaticDb + 4.0, c.loudness.decision(t.id).automaticDb, 1e-6)
+        c.settings.update { it.copy(normalizationTargetLufs = -18.0) }
+        c.loudness.resetManual(t.id)
+        assertNull(c.loudness.manualDb(t.id))
+        assertTrue(c.db.loudness().allManual().none { it.trackId == t.id })
+    }
+
+    @Test
     fun nextWhileLoopingLetsTheSongFinishThenMovesOn() = runBlocking {
         val c = app.container
         onMain { c.playback }
@@ -211,7 +231,8 @@ class FeaturesTest {
         val b = c.db.tracks().byId(c.db.tracks().insert(fresh("song.flac", "Following")))!!
         c.loops.saveManual(a, 22_050L, 110_250L, 44100) // 0.5 s → 2.5 s
         c.settings.update { it.copy(seamlessEnabled = true, playIntroOnce = true) }
-        onMain { c.playback.play(listOf(a, c.db.tracks().byId(b.id)!!), 0) }
+        val queue = listOf(c.db.tracks().byId(a.id)!!, c.db.tracks().byId(b.id)!!)
+        onMain { c.playback.play(queue, 0) }
         // wait until it has looped at least once
         for (i in 0 until 40) { delay(250); if (c.playback.loops.state.value.transitions >= 1) break }
         assertTrue("looped", c.playback.loops.state.value.transitions >= 1)

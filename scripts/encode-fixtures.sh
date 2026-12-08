@@ -28,6 +28,15 @@ q -f lavfi -i "aevalsrc='0.3*sin(2*PI*100*t)|0.3*sin(2*PI*200*t)|0.3*sin(2*PI*30
 q -stream_loop 2 -i song.wav -t 190 -c:a alac -metadata title="ALAC long" song_alac_long.m4a
 # the same music 10 dB quieter (normalisation must bring both to the same loudness)
 q -i song.wav -af volume=-10dB -c:a flac song_quiet.flac
+# three songs of one album: two with different embedded covers, one without (artwork must stay per track)
+q -f lavfi -i "color=c=0x1E6FD9:s=300x300" -frames:v 1 cover_blue.png
+q -f lavfi -i "color=c=0x2FB344:s=300x300" -frames:v 1 cover_green.png
+for x in "a blue 1" "b green 2"; do set -- $x
+  q -i short.wav -i cover_$2.png -map 0:a -map 1:v -c:a flac -c:v png -disposition:v attached_pic \
+    -metadata title="Cover $1" -metadata artist="Art Tests" -metadata album="Two Covers" -metadata album_artist="Art Tests" -metadata track=$3 art_$1.flac
+done
+q -i short.wav -c:a flac -metadata title="Cover none" -metadata artist="Art Tests" -metadata album="Two Covers" -metadata album_artist="Art Tests" -metadata track=3 art_none.flac
+rm -f cover_blue.png cover_green.png
 # keep only WAVs that are tested as WAV
 rm -f short.wav
 head -c 300000 /dev/urandom > corrupt.mp3

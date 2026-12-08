@@ -44,44 +44,101 @@ class ArtworkRepository(
     private val settings: SettingsRepository,
 ) {
     private val cacheDir = File(context.cacheDir, "artwork").apply { mkdirs() }
+    /** Extracted embedded pictures, named by the SHA-1 of the picture data (shared by identical covers only). */
+    private val imgDir = File(cacheDir, "img").apply { mkdirs() }
+    /** One small file per track file version (uri, size, mtime): the hash of its embedded picture, or empty. */
+    private val refDir = File(cacheDir, "refs").apply { mkdirs() }
     private val manualDir = File(context.filesDir, "artwork").apply { mkdirs() }
-    private val memo = LruCache<String, String>(512) // albumKey -> path ("" = none)
+    private val memo = LruCache<Long, Resolved>(1024) // trackId -> what is shown
     private val onlineMutex = Mutex()
     private var lastOnlineRequest = 0L
 
-    fun providerUri(trackId: Long): Uri = "content://${context.packageName}.artwork/track/$trackId".toUri()
-
-    fun invalidate(albumKey: String) = memo.remove(albumKey)
-
-    /** Returns a local image file for the track's album, extracting embedded art if needed. */
-    suspend fun fileFor(track: TrackEntity): File? = withContext(Dispatchers.IO) { fileForBlocking(track) }
-
-    fun fileForBlocking(track: TrackEntity): File? {
-        val key = track.albumKey
-        memo.get(key)?.let { return if (it.isEmpty()) null else File(it).takeIf { f -> f.exists() } }
-        val override = runBlocking { db.artwork().get(key) }
-        if (override?.filePath != null && File(override.filePath).exists()) {
-            memo.put(key, override.filePath); return File(override.filePath)
-        }
-        val cached = File(cacheDir, hash(key) + ".jpg")
-        if (cached.exists()) { memo.put(key, cached.path); return cached }
-        if (track.hasEmbeddedArt) {
-            val ok = runCatching { extractEmbedded(track, cached) }.getOrDefault(false)
-            if (ok) { memo.put(key, cached.path); return cached }
-        }
-        // remember "no local art" only for this process; online lookup is a separate, explicit step
-        memo.put(key, "")
-        return null
+    /** Where a track's picture comes from, for display. */
+    enum class Source(val label: String) {
+        TRACK_MANUAL("Your image for this song"),
+        ALBUM_MANUAL("Your image for this album"),
+        EMBEDDED("Embedded in this file"),
+        ALBUM_FALLBACK("Embedded in another song of this album"),
+        ONLINE("Cover Art Archive (online)"),
+        REMOVED("Removed by you"),
+        NONE("No artwork"),
     }
 
-    private fun extractEmbedded(track: TrackEntity, out: File): Boolean {
-        val pic = ContentInput.open(context, track.uri.toUri()).use { TagReader.read(it, includePicture = true).picture } ?: return false
+    data class Resolved(val file: File?, val source: Source)
+
+    private val _version = kotlinx.coroutines.flow.MutableStateFlow(0)
+    /** Bumped whenever a choice changes what some track shows (screens reload their artwork). */
+    val version: kotlinx.coroutines.flow.StateFlow<Int> = _version
+    private fun changed() { _version.value++ }
+
+    fun providerUri(trackId: Long): Uri = "content://${context.packageName}.artwork/track/$trackId".toUri()
+
+    fun invalidate(albumKey: String) = memo.evictAll()
+    fun invalidateTrack(trackId: Long) = memo.remove(trackId)
+
+    /** The image file shown for this track, extracting its embedded art if needed. */
+    suspend fun fileFor(track: TrackEntity): File? = withContext(Dispatchers.IO) { fileForBlocking(track) }
+
+    fun fileForBlocking(track: TrackEntity): File? = resolveBlocking(track).file
+
+    suspend fun resolve(track: TrackEntity): Resolved = withContext(Dispatchers.IO) { resolveBlocking(track) }
+
+    /**
+     * Per track, in this order: the user's image for this song, the user's image for the album, the
+     * picture embedded in this file, a picture embedded in another song of the same album (only for
+     * songs without their own), then online artwork. Songs of one album with different embedded
+     * covers each keep their own.
+     */
+    fun resolveBlocking(track: TrackEntity): Resolved {
+        memo.get(track.id)?.let { r -> if (r.file == null || r.file.exists()) return r }
+        val r = compute(track)
+        memo.put(track.id, r)
+        return r
+    }
+
+    private fun compute(track: TrackEntity): Resolved {
+        val own = runBlocking { db.artwork().get(trackKey(track.id)) }
+        if (own != null) {
+            if (own.source == "REMOVED") return Resolved(null, Source.REMOVED)
+            if (own.source == "MANUAL" && own.filePath != null && File(own.filePath).exists()) return Resolved(File(own.filePath), Source.TRACK_MANUAL)
+        }
+        val album = runBlocking { db.artwork().get(track.albumKey) }
+        if (album?.source == "MANUAL" && album.filePath != null && File(album.filePath).exists()) return Resolved(File(album.filePath), Source.ALBUM_MANUAL)
+        embedded(track)?.let { return Resolved(it, Source.EMBEDDED) }
+        if (!track.album.isNullOrBlank()) {
+            val siblings = runBlocking { db.tracks().withEmbeddedArtInAlbum(track.album!!) }.filter { it.id != track.id && it.albumKey == track.albumKey }
+            for (sib in siblings.take(3)) embedded(sib)?.let { return Resolved(it, Source.ALBUM_FALLBACK) }
+        }
+        if (album?.source == "ONLINE" && album.filePath != null && File(album.filePath).exists()) return Resolved(File(album.filePath), Source.ONLINE)
+        if (own?.source == "ONLINE" && own.filePath != null && File(own.filePath).exists()) return Resolved(File(own.filePath), Source.ONLINE)
+        return Resolved(null, Source.NONE)
+    }
+
+    /** This file's own embedded picture (cached by picture content, looked up per file version). */
+    private fun embedded(track: TrackEntity): File? {
+        if (!track.hasEmbeddedArt) return null
+        val ref = File(refDir, hash("${track.uri}|${track.sizeBytes}|${track.dateModified}"))
+        if (ref.exists()) {
+            val h = ref.readText()
+            if (h.isEmpty()) return null
+            File(imgDir, "$h.jpg").takeIf { it.exists() }?.let { return it }
+        }
+        val pic = runCatching { ContentInput.open(context, track.uri.toUri()).use { TagReader.read(it, includePicture = true).picture } }.getOrNull()
+        if (pic == null) { ref.writeText(""); return null }
+        val h = MessageDigest.getInstance("SHA-1").digest(pic.data).joinToString("") { "%02x".format(it) }
+        val out = File(imgDir, "$h.jpg")
+        if (!out.exists() && !runCatching { writeScaled(pic.data, out) }.getOrDefault(false)) { ref.writeText(""); return null }
+        ref.writeText(h)
+        return out
+    }
+
+    private fun writeScaled(data: ByteArray, out: File): Boolean {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(pic.data, 0, pic.data.size, bounds)
+        BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
         if (bounds.outWidth <= 0) return false
         var sample = 1
         while (bounds.outWidth / (sample * 2) >= MAX_PX && bounds.outHeight / (sample * 2) >= MAX_PX) sample *= 2
-        val bmp = BitmapFactory.decodeByteArray(pic.data, 0, pic.data.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return false
+        val bmp = BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return false
         val scaled = if (bmp.width > MAX_PX) bmp.scale(MAX_PX, (bmp.height * MAX_PX.toFloat() / bmp.width).toInt().coerceAtLeast(1)) else bmp
         val tmp = File(out.path + ".tmp")
         tmp.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, 90, it) }
@@ -90,16 +147,24 @@ class ArtworkRepository(
         return tmp.renameTo(out)
     }
 
-    /** Uses an image picked by the user for the whole album. */
-    suspend fun setManual(track: TrackEntity, image: Uri): Boolean = withContext(Dispatchers.IO) {
-        val bytes = context.contentResolver.openInputStream(image)?.use { it.readBytes() } ?: return@withContext false
-        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withContext false
+    private fun trackKey(id: Long) = "track:$id"
+
+    private fun saveManualImage(image: Uri, name: String): File? {
+        val bytes = context.contentResolver.openInputStream(image)?.use { it.readBytes() } ?: return null
+        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
         val scaled = if (bmp.width > MAX_PX) bmp.scale(MAX_PX, (bmp.height * MAX_PX.toFloat() / bmp.width).toInt().coerceAtLeast(1)) else bmp
-        val file = File(manualDir, hash(track.albumKey) + "-" + System.currentTimeMillis() + ".jpg")
+        val file = File(manualDir, hash(name) + "-" + System.currentTimeMillis() + ".jpg")
         file.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        return file
+    }
+
+    /** Uses an image picked by the user for the whole album (songs with their own manual image keep it). */
+    suspend fun setManual(track: TrackEntity, image: Uri): Boolean = withContext(Dispatchers.IO) {
+        val file = saveManualImage(image, track.albumKey) ?: return@withContext false
         db.artwork().get(track.albumKey)?.filePath?.let { old -> if (old.startsWith(manualDir.path)) File(old).delete() }
         db.artwork().upsert(ArtworkEntity(track.albumKey, file.path, "MANUAL", System.currentTimeMillis()))
-        memo.remove(track.albumKey)
+        memo.evictAll()
+        changed()
         true
     }
 
@@ -108,29 +173,86 @@ class ArtworkRepository(
             e.filePath?.let { if (it.startsWith(manualDir.path)) File(it).delete() }
             db.artwork().upsert(e.copy(filePath = null, source = "CLEARED", updatedAt = System.currentTimeMillis()))
         }
-        memo.remove(track.albumKey)
+        memo.evictAll()
+        changed()
+    }
+
+    /** Uses an image picked by the user for this song only. */
+    suspend fun setManualForTrack(track: TrackEntity, image: Uri): Boolean = withContext(Dispatchers.IO) {
+        val file = saveManualImage(image, trackKey(track.id)) ?: return@withContext false
+        db.artwork().get(trackKey(track.id))?.filePath?.let { old -> if (old.startsWith(manualDir.path)) File(old).delete() }
+        db.artwork().upsert(ArtworkEntity(trackKey(track.id), file.path, "MANUAL", System.currentTimeMillis()))
+        memo.remove(track.id)
+        changed()
+        true
+    }
+
+    /** Shows no artwork for this song (until reset). */
+    suspend fun removeForTrack(track: TrackEntity) = withContext(Dispatchers.IO) {
+        db.artwork().get(trackKey(track.id))?.filePath?.let { if (it.startsWith(manualDir.path)) File(it).delete() }
+        db.artwork().upsert(ArtworkEntity(trackKey(track.id), null, "REMOVED", System.currentTimeMillis()))
+        memo.remove(track.id)
+        changed()
+    }
+
+    /** Forgets this song's own choice (manual image or removal) and re-reads its embedded art. */
+    suspend fun resetTrack(track: TrackEntity) = withContext(Dispatchers.IO) {
+        db.artwork().get(trackKey(track.id))?.filePath?.let { if (it.startsWith(manualDir.path)) File(it).delete() }
+        db.artwork().delete(trackKey(track.id))
+        File(refDir, hash("${track.uri}|${track.sizeBytes}|${track.dateModified}")).delete()
+        memo.remove(track.id)
+        changed()
     }
 
     /**
      * On-demand online lookup for a track without local artwork. No-op unless the user enabled
-     * online artwork; each album is searched at most once (hits and misses are stored).
+     * online artwork. Searches by album and artist, or by title and artist when there is no album;
+     * each album is searched at most once (hits and misses are stored).
      */
     suspend fun fetchOnlineIfAllowed(track: TrackEntity): File? = withContext(Dispatchers.IO) {
         if (!settings.current().onlineArtwork) return@withContext null
-        val album = track.album?.takeIf { it.isNotBlank() } ?: return@withContext null
         val artist = (track.albumArtist ?: track.artist)?.takeIf { it.isNotBlank() } ?: return@withContext null
-        if (fileForBlocking(track) != null) return@withContext null
-        val key = track.albumKey
+        val r = resolveBlocking(track)
+        if (r.file != null || r.source == Source.REMOVED) return@withContext null
+        val album = track.album?.takeIf { it.isNotBlank() }
+        val key = album?.let { track.albumKey } ?: trackKey(track.id)
         if (db.artwork().get(key) != null) return@withContext null // already tried (hit, miss or cleared)
         onlineMutex.withLock {
             val wait = 1100 - (System.currentTimeMillis() - lastOnlineRequest) // MusicBrainz: max 1 request/s
             if (wait > 0) kotlinx.coroutines.delay(wait)
             lastOnlineRequest = System.currentTimeMillis()
-            val file = runCatching { searchCoverArt(album, artist, File(cacheDir, hash(key) + "-online.jpg")) }.getOrNull()
+            val out = File(cacheDir, hash(key) + "-online.jpg")
+            val file = runCatching {
+                if (album != null) searchCoverArt(album, artist, out) else searchByRecording(track.title, (track.artist ?: artist), out)
+            }.getOrNull()
             db.artwork().upsert(ArtworkEntity(key, file?.path, if (file != null) "ONLINE" else "ONLINE_MISS", System.currentTimeMillis()))
-            memo.remove(key)
+            memo.remove(track.id)
+            if (file != null) changed()
             file
         }
+    }
+
+    /** A recording search (title and artist) for songs without album information. */
+    private fun searchByRecording(title: String, artist: String, out: File): File? {
+        val q = "recording:\"${title.replace("\"", "")}\" AND artist:\"${artist.replace("\"", "")}\""
+        val url = URL("https://musicbrainz.org/ws/2/recording/?fmt=json&limit=5&query=" + URLEncoder.encode(q, "UTF-8"))
+        val json = http(url)?.let { String(it) } ?: return null
+        val recs = JSONObject(json).optJSONArray("recordings") ?: return null
+        for (i in 0 until recs.length()) {
+            val r = recs.getJSONObject(i)
+            if (r.optInt("score", 0) < 90 || !r.optString("title").equals(title, ignoreCase = true)) continue
+            val releases = r.optJSONArray("releases") ?: continue
+            for (j in 0 until minOf(3, releases.length())) {
+                val id = releases.getJSONObject(j).optString("id").takeIf { it.isNotBlank() } ?: continue
+                val img = http(URL("https://coverartarchive.org/release/$id/front-500")) ?: continue
+                out.writeBytes(img)
+                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(out.path, opts)
+                if (opts.outWidth > 0) return out
+                out.delete()
+            }
+        }
+        return null
     }
 
     private fun searchCoverArt(album: String, artist: String, out: File): File? {
@@ -177,6 +299,7 @@ class ArtworkRepository(
         db.artwork().clearOnline()
         cacheDir.listFiles()?.filter { it.name.endsWith("-online.jpg") }?.forEach { it.delete() }
         memo.evictAll()
+        changed()
     }
 
     private fun hash(s: String): String = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }

@@ -36,8 +36,33 @@ data class TrackWithStatus(
 
 @Dao
 interface TrackDao {
+    @Query("SELECT * FROM tracks WHERE album = :album AND hasEmbeddedArt = 1 AND available = 1 ORDER BY discNumber, trackNumber LIMIT 20")
+    suspend fun withEmbeddedArtInAlbum(album: String): List<TrackEntity>
+
     @Query("SELECT COUNT(*) FROM tracks WHERE available = 1 AND playable = 1")
     suspend fun countPlayable(): Int
+
+    @Query("UPDATE tracks SET hasLyrics = :has WHERE id = :id")
+    suspend fun setHasLyrics(id: Long, has: Boolean)
+
+    @Query("SELECT * FROM tracks WHERE favorite = 1 AND available = 1 ORDER BY artist, album, discNumber, trackNumber")
+    suspend fun favorites(): List<TrackEntity>
+
+    @Query("UPDATE tracks SET favorite = :favorite WHERE id = :id")
+    suspend fun setFavorite(id: Long, favorite: Boolean)
+
+    /** 0 clears the rating. */
+    @Query("UPDATE tracks SET rating = :rating WHERE id = :id")
+    suspend fun setRating(id: Long, rating: Int)
+
+    @Query("UPDATE tracks SET disliked = :disliked WHERE id = :id")
+    suspend fun setDisliked(id: Long, disliked: Boolean)
+
+    @Query("UPDATE tracks SET skipCount = 0 WHERE id = :id")
+    suspend fun resetSkips(id: Long)
+
+    @Query("UPDATE tracks SET skipCount = 0")
+    suspend fun resetAllSkips()
 
     @Query("UPDATE tracks SET unloopable = :unloopable WHERE id = :id")
     suspend fun setUnloopable(id: Long, unloopable: Boolean)
@@ -234,6 +259,9 @@ interface LoopDao {
     )
     suspend fun loopableTrackIds(version: Int, includeAuto: Boolean): List<Long>
 
+    @Query("SELECT trackId, status FROM loop_analysis")
+    suspend fun statuses(): List<AnalysisStatusRow>
+
     /** When each track first got a seamless loop (automatic result or a saved choice). */
     @Query(
         "SELECT trackId, MIN(at) AS at FROM (SELECT trackId, analyzedAt AS at FROM loop_analysis WHERE status = 'COMPLETED' AND analyzedAt IS NOT NULL " +
@@ -409,6 +437,23 @@ interface QueueDao {
 }
 
 @Dao
+interface SmartPlaylistDao {
+    @Query("SELECT * FROM smart_playlists ORDER BY updatedAt")
+    fun observeAll(): Flow<List<SmartPlaylistEntity>>
+
+    @Query("SELECT * FROM smart_playlists WHERE id = :id")
+    suspend fun get(id: String): SmartPlaylistEntity?
+
+    @Upsert
+    suspend fun upsert(p: SmartPlaylistEntity)
+
+    @Query("DELETE FROM smart_playlists WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
+data class AnalysisStatusRow(val trackId: Long, val status: String)
+
+@Dao
 interface ArtworkDao {
     @Query("SELECT * FROM artwork WHERE albumKey = :key")
     suspend fun get(key: String): ArtworkEntity?
@@ -421,6 +466,9 @@ interface ArtworkDao {
 
     @Query("DELETE FROM artwork WHERE source IN ('ONLINE', 'ONLINE_MISS')")
     suspend fun clearOnline()
+
+    @Query("DELETE FROM artwork WHERE albumKey = :key")
+    suspend fun delete(key: String)
 
     @Query("SELECT * FROM artwork")
     suspend fun all(): List<ArtworkEntity>

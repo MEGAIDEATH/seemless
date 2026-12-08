@@ -32,6 +32,8 @@ import java.util.UUID
         AchievementEntity::class,
         ScrobbleQueueEntity::class,
         TrackLoudnessEntity::class,
+        TrackGainEntity::class,
+        SmartPlaylistEntity::class,
     ],
     version = SeemlessDatabase.VERSION,
     exportSchema = true,
@@ -48,6 +50,7 @@ abstract class SeemlessDatabase : RoomDatabase() {
     abstract fun achievements(): AchievementDao
     abstract fun scrobbles(): ScrobbleDao
     abstract fun loudness(): LoudnessDao
+    abstract fun smart(): SmartPlaylistDao
 
     companion object {
         /**
@@ -69,6 +72,14 @@ abstract class SeemlessDatabase : RoomDatabase() {
 
 /** Tables shared by both migrations to version 3. */
 internal object Schema3 {
+    fun addTrackMarks(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `tracks` ADD COLUMN `hasLyrics` INTEGER")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `smart_playlists` (`id` TEXT NOT NULL, `json` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+        db.execSQL("ALTER TABLE `tracks` ADD COLUMN `favorite` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `tracks` ADD COLUMN `rating` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `tracks` ADD COLUMN `disliked` INTEGER NOT NULL DEFAULT 0")
+    }
+
     fun createHistoryTables(db: SupportSQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `listens` (`id` TEXT NOT NULL, `trackId` INTEGER, `trackKey` TEXT NOT NULL, `title` TEXT NOT NULL, " +
@@ -96,6 +107,10 @@ internal object Schema3 {
             "CREATE TABLE IF NOT EXISTS `track_loudness` (`trackId` INTEGER NOT NULL, `integratedLufs` REAL NOT NULL, `truePeakDb` REAL NOT NULL, " +
                 "`samplePeakDb` REAL NOT NULL, `version` INTEGER NOT NULL, `fileSize` INTEGER NOT NULL, `fileModified` INTEGER NOT NULL, " +
                 "`measuredAt` INTEGER NOT NULL, PRIMARY KEY(`trackId`), FOREIGN KEY(`trackId`) REFERENCES `tracks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `track_gain` (`trackId` INTEGER NOT NULL, `manualDb` REAL NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`trackId`), FOREIGN KEY(`trackId`) REFERENCES `tracks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         )
     }
 
@@ -141,6 +156,7 @@ internal object Schema3 {
 val MIGRATION_1_3 = object : Migration(1, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `tracks` ADD COLUMN `unloopable` INTEGER NOT NULL DEFAULT 0")
+        Schema3.addTrackMarks(db)
         Schema3.createHistoryTables(db)
         Schema3.moveListeningEvents(db)
     }
@@ -154,6 +170,7 @@ val MIGRATION_1_3 = object : Migration(1, 3) {
 val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `tracks` ADD COLUMN `unloopable` INTEGER NOT NULL DEFAULT 0")
+        Schema3.addTrackMarks(db)
         db.execSQL("DROP TABLE IF EXISTS `transition_candidates`")
         db.execSQL("DROP TABLE IF EXISTS `transition_selections`")
         db.execSQL(

@@ -28,6 +28,9 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class LoudnessRepository(private val context: Context, private val db: SeemlessDatabase, settings: SettingsRepository, scope: CoroutineScope) {
     private val gains = ConcurrentHashMap<Long, Float>()
+    private val measured = ConcurrentHashMap<Long, LoudnessResult>()
+    private val manual = ConcurrentHashMap<Long, Double>()
+    @Volatile private var targetLufs = LoudnessNormalization.TARGET_LUFS
     private val inFlight = ConcurrentHashMap.newKeySet<Long>()
     @Volatile var enabled: Boolean = true
         private set
@@ -39,38 +42,67 @@ class LoudnessRepository(private val context: Context, private val db: SeemlessD
     init {
         scope.launch {
             settings.settings.collect { s ->
-                if (s.normalizationEnabled != enabled) { enabled = s.normalizationEnabled; _enabledFlow.value = enabled; onGainChanged?.invoke(null) }
+                var changed = false
+                if (s.normalizationEnabled != enabled) { enabled = s.normalizationEnabled; _enabledFlow.value = enabled; changed = true }
+                if (s.normalizationTargetLufs != targetLufs) { targetLufs = s.normalizationTargetLufs; recomputeAll(); changed = true }
+                if (changed) onGainChanged?.invoke(null)
             }
         }
         scope.launch(Dispatchers.IO) {
-            runCatching { db.loudness().valid(LoudnessNormalization.VERSION) }.getOrDefault(emptyList()).forEach { gains[it.trackId] = gainOf(it) }
+            runCatching { db.loudness().allManual() }.getOrDefault(emptyList()).forEach { manual[it.trackId] = it.manualDb }
+            runCatching { db.loudness().valid(LoudnessNormalization.VERSION) }.getOrDefault(emptyList()).forEach { measured[it.trackId] = resultOf(it) }
+            recomputeAll()
+            onGainChanged?.invoke(null)
         }
     }
 
-    private fun gainOf(e: TrackLoudnessEntity) = LoudnessNormalization.linear(
-        LoudnessNormalization.gainDb(LoudnessResult(e.integratedLufs, e.truePeakDb, e.samplePeakDb, 0, 0, 0.0)),
-    )
+    private fun resultOf(e: TrackLoudnessEntity) = LoudnessResult(e.integratedLufs, e.truePeakDb, e.samplePeakDb, 0, 0, 0.0)
+
+    private fun recompute(id: Long) {
+        val r = measured[id]; val m = manual[id]
+        if (r == null && m == null) { gains.remove(id); return }
+        gains[id] = LoudnessNormalization.linear(LoudnessNormalization.decide(r, targetLufs, m ?: 0.0).appliedDb)
+    }
+
+    private fun recomputeAll() { (measured.keys + manual.keys).toSet().forEach(::recompute) }
+
+    /** How [trackId]'s gain is made up (automatic, the user's correction, applied). */
+    fun decision(trackId: Long) = LoudnessNormalization.decide(measured[trackId], targetLufs, manual[trackId] ?: 0.0)
+    fun manualDb(trackId: Long): Double? = manual[trackId]
+
+    /** The user's own correction for one track (dB); kept until [resetManual]. */
+    suspend fun setManual(trackId: Long, db: Double) = withContext(Dispatchers.IO) {
+        val v = db.coerceIn(-LoudnessNormalization.MANUAL_RANGE_DB, LoudnessNormalization.MANUAL_RANGE_DB)
+        this@LoudnessRepository.db.loudness().setManual(com.seemless.app.data.db.TrackGainEntity(trackId, v, System.currentTimeMillis()))
+        manual[trackId] = v; recompute(trackId); onGainChanged?.invoke(trackId)
+    }
+
+    /** Back to the automatically calculated gain. */
+    suspend fun resetManual(trackId: Long) = withContext(Dispatchers.IO) {
+        db.loudness().clearManual(trackId)
+        manual.remove(trackId); recompute(trackId); onGainChanged?.invoke(trackId)
+    }
 
     /** Linear gain to apply to [trackId] now (1 when normalisation is off or not yet measured). */
     fun gainFor(trackId: Long): Float = if (!enabled) 1f else gains[trackId] ?: 1f
 
-    fun isMeasured(trackId: Long) = gains.containsKey(trackId)
+    fun isMeasured(trackId: Long) = measured.containsKey(trackId)
 
     /** Stores a measurement made elsewhere (the loop analysis measures loudness in the same pass). */
     suspend fun store(track: TrackEntity, r: LoudnessResult) = withContext(Dispatchers.IO) {
         val e = TrackLoudnessEntity(track.id, r.integratedLufs, r.truePeakDb, r.samplePeakDb, LoudnessNormalization.VERSION, track.sizeBytes, track.dateModified, System.currentTimeMillis())
         db.loudness().upsert(e)
-        gains[track.id] = gainOf(e)
+        measured[track.id] = resultOf(e); recompute(track.id)
         onGainChanged?.invoke(track.id)
     }
 
     /** Measures [track] if it has no current measurement (decodes the whole file once). */
     suspend fun measureIfNeeded(track: TrackEntity, cancel: CancellationSignal = CancellationSignal.NONE): Float? {
-        if (gains.containsKey(track.id) || !track.playable || !inFlight.add(track.id)) return null
+        if (measured.containsKey(track.id) || !track.playable || !inFlight.add(track.id)) return null
         try {
             val existing = db.loudness().forTrack(track.id)
             if (existing != null && existing.fileSize == track.sizeBytes && existing.fileModified == track.dateModified && existing.version == LoudnessNormalization.VERSION) {
-                gains[track.id] = gainOf(existing); onGainChanged?.invoke(track.id); return gains[track.id]
+                measured[track.id] = resultOf(existing); recompute(track.id); onGainChanged?.invoke(track.id); return gains[track.id]
             }
             val t0 = System.currentTimeMillis()
             val r = PcmSources.open(context, track.uri.toUri()).use { LoudnessMeter.measure(it, cancel) }
@@ -83,5 +115,5 @@ class LoudnessRepository(private val context: Context, private val db: SeemlessD
         } finally { inFlight.remove(track.id) }
     }
 
-    suspend fun measuredCount(): Int = gains.size
+    suspend fun measuredCount(): Int = measured.size
 }

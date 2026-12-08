@@ -70,4 +70,37 @@ class LoudnessTest {
         assertEquals(12.0, LoudnessNormalization.gainDb(veryQuiet), 1e-9)
         assertEquals(0.0, LoudnessNormalization.gainDb(LoudnessResult(-120.0, -120.0, -120.0, 48000, 2, 1.0)), 0.0)
     }
+
+    @Test
+    fun targetAndManualCorrectionAreOneFixedGain() {
+        val r = LoudnessResult(-20.0, -8.0, -8.0, 48000, 2, 100.0)
+        // automatic towards -16: +4 dB; the user adds -1.5 dB
+        val d = LoudnessNormalization.decide(r, -16.0, -1.5)
+        assertEquals(4.0, d.automaticDb, 1e-9); assertEquals(-1.5, d.manualDb, 1e-9); assertEquals(2.5, d.appliedDb, 1e-9)
+        assertEquals(false, d.peakLimited)
+        // a manual boost is still limited by the true-peak ceiling (-8 dBTP + 7 dB = -1 dBTP), and says so
+        val boosted = LoudnessNormalization.decide(r, -16.0, 6.0)
+        assertEquals(7.0, boosted.appliedDb, 1e-9); assertEquals(true, boosted.peakLimited)
+        // not measured yet: only the manual correction
+        assertEquals(-3.0, LoudnessNormalization.decide(null, -18.0, -3.0).appliedDb, 1e-9)
+    }
+
+    /**
+     * A quiet verse and a loud chorus in one track: the gain is one number for the whole track, so
+     * the chorus stays exactly as much louder than the verse as the artist made it.
+     */
+    @Test
+    fun loudChorusKeepsItsDynamics() {
+        val sr = 48000
+        fun raw(amp: Double, seconds: Double) = FloatArray((sr * seconds).toInt() * 2) { i -> (amp * sin(2 * PI * 440.0 * (i / 2) / sr)).toFloat() }
+        val verse = raw(0.05, 20.0); val chorus = raw(0.5, 10.0)
+        val song = verse + chorus
+        val r = LoudnessMeter(sr, 2).apply { process(song, song.size / 2) }.result()
+        val g = LoudnessNormalization.linear(LoudnessNormalization.gainDb(r))
+        val out = FloatArray(song.size) { song[it] * g }
+        fun rms(a: FloatArray, from: Int, to: Int): Double { var e = 0.0; for (i in from until to) e += a[i] * a[i]; return kotlin.math.sqrt(e / (to - from)) }
+        val vIn = rms(song, 0, verse.size); val cIn = rms(song, verse.size, song.size)
+        val vOut = rms(out, 0, verse.size); val cOut = rms(out, verse.size, song.size)
+        assertEquals(cIn / vIn, cOut / vOut, 1e-6)
+    }
 }

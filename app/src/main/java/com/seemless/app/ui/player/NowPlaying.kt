@@ -1,5 +1,10 @@
 package com.seemless.app.ui.player
 
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
@@ -92,7 +97,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun rememberArtworkPalette(track: TrackEntity?, enabled: Boolean): Pair<Color, Color>? {
     val c = LocalContainer.current
-    val pair by produceState<Pair<Color, Color>?>(null, track?.albumKey, enabled) {
+    val pair by produceState<Pair<Color, Color>?>(null, track?.id, enabled) {
         if (!enabled || track == null) { value = null; return@produceState }
         value = withContext(Dispatchers.IO) {
             val file = c.artwork.fileFor(track) ?: return@withContext null
@@ -171,6 +176,13 @@ fun NowPlayingScreen(vm: PlayerViewModel, onCollapse: () -> Unit, onEditLoop: ()
                 Column(Modifier.weight(1f)) {
                     Text(s.title, style = MaterialTheme.typography.titleLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(s.artist.ifBlank { null }, s.album).joinToString(" — "), style = MaterialTheme.typography.bodyLarge, color = fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                val live by remember(track?.id) { track?.let { c.db.tracks().observeById(it.id) } ?: kotlinx.coroutines.flow.flowOf(null) }.collectAsState(initial = track)
+                live?.let { t ->
+                    val heartScope = rememberCoroutineScope()
+                    IconButton(onClick = { heartScope.launch { c.db.tracks().setFavorite(t.id, !t.favorite) } }) {
+                        Icon(if (t.favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, if (t.favorite) "Remove from favourites" else "Add to favourites", tint = fg)
+                    }
                 }
             }
             if (settings?.showQualityBadge == true) track?.let { t ->
