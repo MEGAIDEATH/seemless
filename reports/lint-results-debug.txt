@@ -1,0 +1,98 @@
+/home/runner/work/seemless/seemless/app/src/main/java/com/seemless/app/ui/player/PlayerPanels.kt:172: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var reload by remember { mutableStateOf(0) }
+                             ~~~~~~~~~~~~~~
+/home/runner/work/seemless/seemless/app/src/main/java/com/seemless/app/ui/recap/RecapScreens.kt:93: Information: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var anchor by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
+                                     ~~~~~~~~~~~~~~
+/home/runner/work/seemless/seemless/app/src/main/java/com/seemless/app/ui/recap/RecapScreens.kt:397: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var a by rememberSaveable { mutableStateOf(years[1]) }
+                                ~~~~~~~~~~~~~~
+/home/runner/work/seemless/seemless/app/src/main/java/com/seemless/app/ui/recap/RecapScreens.kt:398: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var b by rememberSaveable { mutableStateOf(years[0]) }
+                                ~~~~~~~~~~~~~~
+/home/runner/work/seemless/seemless/app/src/main/java/com/seemless/app/ui/info/TrackInfoScreen.kt:141: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+            var tick by remember { mutableStateOf(0) }
+                                   ~~~~~~~~~~~~~~
+
+   Explanation for issues of type "AutoboxingStateCreation":
+   Calling mutableStateOf<T>() when T is either backed by a primitive type on
+   the JVM or is a value class results in a state implementation that requires
+   all state values to be boxed. This usually causes an additional allocation
+   for each state write, and adds some additional work to auto-unbox values
+   when reading the value of the state. Instead, prefer to use a specialized
+   primitive state implementation for Int, Long, Float, and Double when the
+   state does not need to track null values and does not override the default
+   SnapshotMutationPolicy. See mutableIntStateOf(), mutableLongStateOf(),
+   mutableFloatStateOf(), and mutableDoubleStateOf() for more information.
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.runtime
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/home/runner/work/seemless/seemless/app/src/main/java/com/seemless/app/recap/RecapCard.kt:31: Warning: Use the KTX function createBitmap instead? [UseKtx]
+        val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
+                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/seemless/seemless/app/src/main/java/com/seemless/app/scrobble/ScrobbleRepository.kt:62: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        if (value == null) { prefs.edit().remove(name).apply(); return }
+                             ~~~~~~~~~~~~
+/home/runner/work/seemless/seemless/app/src/main/java/com/seemless/app/scrobble/ScrobbleRepository.kt:65: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putString(name, Base64.encodeToString(c.iv + enc, Base64.NO_WRAP)).apply()
+        ~~~~~~~~~~~~
+/home/runner/work/seemless/seemless/app/src/main/java/com/seemless/app/ui/settings/SettingsScreen.kt:456: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+                        c.scrobbles.startLastFmAuth().onSuccess { url -> ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                                                                                                                      ~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UseKtx":
+   The Android KTX libraries decorates the Android platform SDK as well as
+   various libraries with more convenient extension functions available from
+   Kotlin, allowing you to use default parameters, named parameters, and
+   more.
+
+   Available options:
+
+   **remove-defaults** (default is true):
+   Whether to skip arguments that match the defaults provided by the extension.
+
+   Extensions often provide default values for some of the parameters. For example:
+   ```kotlin
+   fun Path.readLines(charset: Charset = Charsets.UTF_8): List<String> { return Files.readAllLines(this, charset) }
+   ```
+   This lint check will by default automatically omit parameters that match the default, so if your code was calling ```kotlin
+   Files.readAllLines(file, Charset.UTF_8)
+   ```
+   lint would replace this with
+   ```kotlin
+   file.readLines()
+   ```
+   rather than
+   ```kotlin
+   file.readLines(Charset.UTF_8
+   ```
+   You can turn this behavior off using this option.
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="remove-defaults" value="true" />
+       </issue>
+   </lint>
+   ```
+
+   **require-present** (default is true):
+   Whether to only offer extensions already available.
+
+   This option lets you only have lint suggest extension replacements if those extensions are already available on the class path (in other words, you're already depending on the library containing the extension method.)
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="require-present" value="true" />
+       </issue>
+   </lint>
+   ```
+
+0 errors, 4 warnings

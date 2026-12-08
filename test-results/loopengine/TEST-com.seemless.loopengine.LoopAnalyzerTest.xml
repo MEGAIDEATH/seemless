@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.seemless.loopengine.LoopAnalyzerTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-08T19:19:19.095Z" hostname="runnervm5g69j" time="11.977">
+  <properties/>
+  <testcase name="reportsNoLoopForNonRepeatingAudio" classname="com.seemless.loopengine.LoopAnalyzerTest" time="1.281"/>
+  <testcase name="findsPhraseAlignedLoopsInStructuredMusic" classname="com.seemless.loopengine.LoopAnalyzerTest" time="2.123"/>
+  <testcase name="detectedLoopPlaysBackSeamlessly" classname="com.seemless.loopengine.LoopAnalyzerTest" time="2.134"/>
+  <testcase name="tooShortTrackHasNoLoop" classname="com.seemless.loopengine.LoopAnalyzerTest" time="0.053"/>
+  <testcase name="seamSignatureDetectsReplacedAudio" classname="com.seemless.loopengine.LoopAnalyzerTest" time="0.884"/>
+  <testcase name="analysisCanBeCancelled" classname="com.seemless.loopengine.LoopAnalyzerTest" time="0.881"/>
+  <testcase name="analysisIsDeterministic" classname="com.seemless.loopengine.LoopAnalyzerTest" time="2.088"/>
+  <testcase name="worksAcrossTempos" classname="com.seemless.loopengine.LoopAnalyzerTest" time="2.207"/>
+  <testcase name="loopsStationaryAmbienceAsTexture" classname="com.seemless.loopengine.LoopAnalyzerTest" time="0.321"/>
+  <system-out><![CDATA[Non-repeating: outcome=NO_SUITABLE_LOOP message=The closest match scored 48%, below the 55% needed for a seamless loop. You can still set a loop manually.
+Structured song (80s): analysis 995 ms, tempo 119.8402973405741
+  19988..67988 score=0.923 beats=96 xf=26 :: Spans 24 bars (96 beats) at about 120 BPM. Sound and timbre match 83%, harmony match 100%. Waveforms line up at the seam (correlation 0.99). Loudness changes by 0.1 dB across the jump.
+  15995..47995 score=0.920 beats=64 xf=28 :: Spans 16 bars (64 beats) at about 120 BPM. Sound and timbre match 87%, harmony match 100%. Waveforms line up at the seam (correlation 0.98). Loudness changes by 0.0 dB across the jump.
+  33503..65503 score=0.920 beats=64 xf=28 :: Spans 16 bars (64 beats) at about 120 BPM. Sound and timbre match 87%, harmony match 100%. Waveforms line up at the seam (correlation 0.98). Loudness changes by 0.0 dB across the jump.
+bpm 92.0 -> tempo 92.08480230287137 best 19082..50387 (48 beats) score 0.907
+bpm 141.0 -> tempo 141.54560704067234 best 19902..47136 (64 beats) score 0.901
+Ambience: [1043-39659 0.68 xf=150, 4460-36501 0.67 xf=145, 12556-30720 0.66 xf=149]
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

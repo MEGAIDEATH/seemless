@@ -1,0 +1,306 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :loopengine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:processResources NO-SOURCE
+> Task :core:processTestResources NO-SOURCE
+> Task :loopengine:processResources NO-SOURCE
+> Task :loopengine:processTestResources
+> Task :loopengine:compileKotlin
+> Task :loopengine:compileJava NO-SOURCE
+> Task :loopengine:classes UP-TO-DATE
+> Task :loopengine:jar
+> Task :loopengine:compileTestKotlin
+> Task :loopengine:compileTestJava NO-SOURCE
+> Task :loopengine:testClasses
+
+> Task :loopengine:test
+
+AlacTest > aacInM4aIsNotTakenForAlac PASSED
+
+AlacTest > seeksToTheExactSample PASSED
+
+AlacTest > containerReportsTheRealCodec PASSED
+
+AlacTest > decodesBitExactly PASSED
+
+CrossfadeTest > negativeCorrelationIsClampedToEqualPower PASSED
+
+CrossfadeTest > recommendedLengthShrinksWithCorrelation PASSED
+
+CrossfadeTest > powerIsConstantForAnyCorrelation PASSED
+
+CrossfadeTest > uncorrelatedFadeIsEqualPower PASSED
+
+CrossfadeTest > fullyCorrelatedFadeIsEqualGain PASSED
+
+EqualizerTest > flatIsTransparentAndBandsHitTheirTargets PASSED
+
+EqualizerTest > clippingProtectionLowersByTheLargestBoost PASSED
+
+LoopAnalyzerTest > reportsNoLoopForNonRepeatingAudio STANDARD_OUT
+    Non-repeating: outcome=NO_SUITABLE_LOOP message=The closest match scored 48%, below the 55% needed for a seamless loop. You can still set a loop manually.
+
+LoopAnalyzerTest > reportsNoLoopForNonRepeatingAudio PASSED
+
+LoopAnalyzerTest > findsPhraseAlignedLoopsInStructuredMusic STANDARD_OUT
+    Structured song (80s): analysis 995 ms, tempo 119.8402973405741
+      19988..67988 score=0.923 beats=96 xf=26 :: Spans 24 bars (96 beats) at about 120 BPM. Sound and timbre match 83%, harmony match 100%. Waveforms line up at the seam (correlation 0.99). Loudness changes by 0.1 dB across the jump.
+      15995..47995 score=0.920 beats=64 xf=28 :: Spans 16 bars (64 beats) at about 120 BPM. Sound and timbre match 87%, harmony match 100%. Waveforms line up at the seam (correlation 0.98). Loudness changes by 0.0 dB across the jump.
+      33503..65503 score=0.920 beats=64 xf=28 :: Spans 16 bars (64 beats) at about 120 BPM. Sound and timbre match 87%, harmony match 100%. Waveforms line up at the seam (correlation 0.98). Loudness changes by 0.0 dB across the jump.
+
+LoopAnalyzerTest > findsPhraseAlignedLoopsInStructuredMusic PASSED
+
+> Task :core:compileKotlin
+> Task :core:compileJava NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar
+
+> Task :loopengine:test
+
+LoopAnalyzerTest > detectedLoopPlaysBackSeamlessly PASSED
+
+LoopAnalyzerTest > tooShortTrackHasNoLoop PASSED
+
+LoopAnalyzerTest > seamSignatureDetectsReplacedAudio PASSED
+
+LoopAnalyzerTest > analysisCanBeCancelled PASSED
+
+> Task :core:compileTestKotlin
+> Task :core:compileTestJava NO-SOURCE
+> Task :core:testClasses UP-TO-DATE
+
+> Task :loopengine:test
+
+LoopAnalyzerTest > analysisIsDeterministic PASSED
+
+> Task :core:test
+
+AchievementTest > unlocksWhenCrossedAndStaysUnlocked PASSED
+
+AchievementTest > duplicateArtistSpellingsCountOnce PASSED
+
+DuplicatesTest > copiesOfOneFileAreNotAlsoReportedAsTheSameSong PASSED
+
+DuplicatesTest > identicalFilesAndSameSongAreFoundAndTheBestCopyIsKept PASSED
+
+IdentityTest > quickHashChangesWithContentAndIgnoresNothingSampled PASSED
+
+IdentityTest > matcher PASSED
+
+IdentityTest > loopValidityAndPriority PASSED
+
+JsonAndTextKeyTest > namesNormalise PASSED
+
+JsonAndTextKeyTest > jsonRoundTrip PASSED
+
+ListenTrackerTest > timeOnlyCountsWhilePlayingAndEachLoopPassIsAListen PASSED
+
+ListeningCalendarTest > monthGridStartsOnMondayAndScalesLevels PASSED
+
+ListeningPatternTest > singleDayBingeIsNotAHabit PASSED
+
+ListeningPatternTest > detectsLateNightHabit PASSED
+
+ListeningPatternTest > skipsDoNotBuildPatterns PASSED
+
+ListeningPatternTest > coldStartReportsInsufficientData PASSED
+
+LoopArchiveTest > rejectsOtherFilesAndNewerFormats PASSED
+
+LoopArchiveTest > importMatchesByContentThenMetadataAndNeverByPath PASSED
+
+LoopArchiveTest > positionsAreRescaledAndValidated PASSED
+
+LoopArchiveTest > zipRoundTripKeepsEverything PASSED
+
+LoopArchiveTest > manualLoopsAreKeptUnlessReplacing PASSED
+
+LyricsTest > hoursAndThreeDigitMillis PASSED
+
+LyricsTest > parsesLrcWithMultipleTagsOffsetAndMetadata PASSED
+
+LyricsTest > plainTextFallback PASSED
+
+LyricsTest > arabicIsDetectedAsRtlAndPreserved PASSED
+
+LyricsTest > decodesSylt PASSED
+
+LyricsTest > sourcePriority PASSED
+
+PlaybackSessionTrackerTest > previousAndManualSelectionAreNotSkips PASSED
+
+PlaybackSessionTrackerTest > loopedTrackIsNotSkippedWhenAdvancing PASSED
+
+PlaybackSessionTrackerTest > naturalCompletionIsNotSkip PASSED
+
+PlaybackSessionTrackerTest > duplicateCallbacksCountOnce PASSED
+
+PlaybackSessionTrackerTest > startingNextTrackClosesPreviousWithReason PASSED
+
+PlaybackSessionTrackerTest > userNextEarlyIsSkip PASSED
+
+PlaybackSessionTrackerTest > pauseAndInterruptionsAreNotSkipsAndAreExcludedFromListenTime PASSED
+
+RecapTest > noListeningMeansNoStatistics PASSED
+
+RecapTest > discoveriesAndYearComparison PASSED
+
+RecapTest > dayUsesTheOffsetAtListeningTime PASSED
+
+RecapTest > dailyWeeklyMonthlyAndYearlyNeverDoubleCount PASSED
+
+RepeatPolicyTest > unloopableAlwaysPlaysThrough PASSED
+
+RepeatPolicyTest > loopableShuffleOnlyTakesTracksWithLoops PASSED
+
+ScanPolicyTest > countsAndEstimate PASSED
+
+ScanPolicyTest > throttleRespectsBatteryPlaybackAndPreferences PASSED
+
+ScanPolicyTest > defaultScanSkipsValidAnalysis PASSED
+
+ScrobbleTest > listenBrainzProtocolAgainstALocalServer PASSED
+
+ScrobbleTest > eligibility PASSED
+
+ScrobbleTest > lastFmProtocolAgainstALocalServer PASSED
+
+ScrobbleTest > queueRetriesWithoutLosingOrDuplicating PASSED
+
+ShuffleEngineTest > producesCompleteUniquePermutation PASSED
+
+ShuffleEngineTest > reshuffleKeepsCurrentTrack PASSED
+
+ShuffleEngineTest > skippedTracksTendToComeLaterButAreNeverExcluded PASSED
+
+ShuffleEngineTest > diversityAvoidsSameArtistBackToBack PASSED
+
+ShuffleEngineTest > isActuallyRandomised PASSED
+
+ShuffleEngineTest > startsWithChosenTrack PASSED
+
+ShuffleEngineTest > recentlyPlayedIsDeprioritised PASSED
+
+ShuffleEngineTest > disablingSkipAwarenessRemovesBias PASSED
+
+SkipRuleTest > onlyNextWithinTwentySecondsIsASkip PASSED
+
+SmartPlaylistTest > builtInsAndAndOrRules PASSED
+
+TagReaderTest > id3v24Utf8AndLyrics PASSED
+
+TagReaderTest > id3v23Utf16 PASSED
+
+TagReaderTest > id3v1Fallback PASSED
+
+TagReaderTest > mp4Atoms PASSED
+
+TagReaderTest > flacWithLeadingId3 PASSED
+
+TagReaderTest > flacStreamInfoCommentsAndPicture PASSED
+
+TagReaderTest > opusTags PASSED
+
+TagReaderTest > oggVorbisCommentsSpanningPagesWithPicture PASSED
+
+TagReaderTest > corruptDataNeverThrows PASSED
+
+> Task :loopengine:test
+
+LoopAnalyzerTest > worksAcrossTempos STANDARD_OUT
+    bpm 92.0 -> tempo 92.08480230287137 best 19082..50387 (48 beats) score 0.907
+    bpm 141.0 -> tempo 141.54560704067234 best 19902..47136 (64 beats) score 0.901
+
+LoopAnalyzerTest > worksAcrossTempos PASSED
+
+LoopAnalyzerTest > loopsStationaryAmbienceAsTexture STANDARD_OUT
+    Ambience: [1043-39659 0.68 xf=150, 4460-36501 0.67 xf=145, 12556-30720 0.66 xf=149]
+
+LoopAnalyzerTest > loopsStationaryAmbienceAsTexture PASSED
+
+LoopRendererTest > periodicSignalLoopsWithoutAnyDeviation PASSED
+
+LoopRendererTest > reportsJumpAtCrossfadeMidpoint PASSED
+
+LoopRendererTest > disablingLoopExitsToNaturalEnd PASSED
+
+LoopRendererTest > neverReachesEndWhileLooping PASSED
+
+LoopRendererTest > lateEngagementFadesBackToLoopStart PASSED
+
+LoopRendererTest > uncorrelatedSeamKeepsLoudnessConstant PASSED
+
+LoopRendererTest > seekResetsTransitionsAndPosition PASSED
+
+LoopRendererTest > changingRegionMidPlaybackIsHonoured PASSED
+
+LoudnessTest > gainRespectsThePeakCeiling PASSED
+
+LoudnessTest > ebuStereoSineReadsItsLevel PASSED
+
+LoudnessTest > targetAndManualCorrectionAreOneFixedGain PASSED
+
+LoudnessTest > truePeakFindsInterSamplePeaks PASSED
+
+LoudnessTest > matchesFfmpegEbur128 PASSED
+
+LoudnessTest > loudChorusKeepsItsDynamics PASSED
+
+LoudnessTest > gatingIgnoresSilence PASSED
+
+Mp3FrameIndexTest > indexesFramesAfterId3AndIgnoresTrailingTag PASSED
+
+Mp3FrameIndexTest > rejectsNonMp3 PASSED
+
+OggPageIndexTest > packetsAndGranulesMatchReference PASSED
+
+OggPageIndexTest > readerFromSeekPageStartsAtPacketBoundary PASSED
+
+RawPcmTest > compressedWavIsRejectedNotMisread PASSED
+
+RawPcmTest > garbageIsRejected PASSED
+
+RawPcmTest > aiff24BitBigEndianIsDecoded PASSED
+
+RawPcmTest > wav16RoundTrip PASSED
+
+RealMusicTest > realRecordings STANDARD_OUT
+    file | seconds | outcome | tempo | best loop (s) | score | crossfade ms | analysis ms
+    147793__setuniman__sweet-waltz.wav | 49.2 | FOUND | 150 | 9.61-38.41 | 0.60 | 89 | 368
+        loudness -21.1 LUFS, true peak -3.3 dBTP, normalisation gain +2.3 dB
+    442789__lena-orsa__happy-music.wav | 70.8 | FOUND | 145 | 21.34-48.07 | 0.67 | 93 | 533
+        loudness -15.4 LUFS, true peak -0.7 dBTP, normalisation gain -2.6 dB
+    Hungarian_Dance_number_5_-_All.wav | 45.8 | FOUND | 154 | 1.39-35.78 | 0.56 | 138 | 397
+        loudness -18.5 LUFS, true peak -2.1 dBTP, normalisation gain +0.5 dB
+    Karissa_Hobbs_-_Lets_Go_Fishin.wav | 133.0 | FOUND | 177 | 41.22-94.11 | 0.76 | 86 | 981
+        loudness -14.0 LUFS, true peak -0.3 dBTP, normalisation gain -4.0 dB
+    Kevin_MacLeod_-_P_I_Tchaikovsk.wav | 119.9 | FOUND | 108 | 51.58-60.16 | 0.69 | 60 | 893
+        loudness -18.5 LUFS, true peak -0.5 dBTP, normalisation gain -0.5 dB
+    Kevin_MacLeod_-_Vibe_Ace.wav | 61.5 | FOUND | 130 | 18.95-33.72 | 0.75 | 51 | 462
+        loudness -17.2 LUFS, true peak -0.4 dBTP, normalisation gain -0.8 dB
+    admiralbob77_-_Choice_-_Drum-b.wav | 25.0 | FOUND | 67 | 4.41-18.53 | 0.61 | 116 | 208
+        loudness -25.5 LUFS, true peak -7.6 dBTP, normalisation gain +6.6 dB
+    drese-midi.wav | 32.5 | FOUND | - | 6.35-26.61 | 0.66 | 55 | 424
+        loudness -13.7 LUFS, true peak -5.1 dBTP, normalisation gain -4.3 dB
+    pibble.wav | 47.0 | NO_SUITABLE_LOOP | - | - | - | - | 405
+        loudness -34.8 LUFS, true peak -13.7 dBTP, normalisation gain +12.0 dB
+
+
+RealMusicTest > realRecordings PASSED
+
+SpectrumTest > silenceIsZero PASSED
+
+SpectrumTest > aToneLightsItsOwnBand PASSED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/jvm-1796757520651.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/seemless/seemless/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 1s
+9 actionable tasks: 9 executed
