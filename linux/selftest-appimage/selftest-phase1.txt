@@ -1,0 +1,45 @@
+Seemless 1.1.0 self-test phase 1 on Linux amd64, Java 17.0.21.1
+PASS  library scan (344 ms): 23 files, 23 added, 1 unplayable in 334 ms
+PASS  decode song_alac_24_96.m4a (834 ms): ALAC, 96000 Hz, 2 ch, 5760000 frames, Apple Lossless 24-bit, decoded by Seemless
+PASS  decode song_alac_long.m4a (1009 ms): ALAC, 44100 Hz, 2 ch, 7938000 frames, Apple Lossless 16-bit, decoded by Seemless
+PASS  decode song_alac_mono.m4a (86 ms): ALAC, 22050 Hz, 1 ch, 1323000 frames, Apple Lossless 16-bit, decoded by Seemless
+PASS  decode art_a.flac (8 ms): FFMPEG, 44100 Hz, 2 ch, 220500 frames, flac via FFmpeg 7.1.1
+PASS  decode art_b.flac (7 ms): FFMPEG, 44100 Hz, 2 ch, 220500 frames, flac via FFmpeg 7.1.1
+PASS  decode art_none.flac (7 ms): FFMPEG, 44100 Hz, 2 ch, 220500 frames, flac via FFmpeg 7.1.1
+PASS  decode song_alac.m4a (307 ms): ALAC, 44100 Hz, 2 ch, 2646000 frames, Apple Lossless 16-bit, decoded by Seemless
+PASS  decode song.flac (90 ms): FFMPEG, 44100 Hz, 2 ch, 2646000 frames, flac via FFmpeg 7.1.1
+PASS  decode truncated.flac (8 ms): FFMPEG, 44100 Hz, 2 ch, 290304 frames, flac via FFmpeg 7.1.1
+PASS  decode song_24_96.flac (185 ms): FFMPEG, 96000 Hz, 2 ch, 5760000 frames, flac via FFmpeg 7.1.1
+PASS  decode song.m4a (64 ms): FFMPEG, 44100 Hz, 2 ch, 2646016 frames, aac via FFmpeg 7.1.1
+PASS  decode song.mp3 (99 ms): FFMPEG, 44100 Hz, 2 ch, 2648448 frames, mp3float via FFmpeg 7.1.1
+PASS  decode song.opus (205 ms): FFMPEG, 48000 Hz, 2 ch, 2880000 frames, opus via FFmpeg 7.1.1
+PASS  decode song.ogg (78 ms): FFMPEG, 44100 Hz, 2 ch, 2646000 frames, vorbis via FFmpeg 7.1.1
+PASS  decode nonrepeating.flac (37 ms): FFMPEG, 44100 Hz, 1 ch, 1764000 frames, flac via FFmpeg 7.1.1
+PASS  decode short.flac (6 ms): FFMPEG, 44100 Hz, 2 ch, 220500 frames, flac via FFmpeg 7.1.1
+PASS  decode song.wav (57 ms): RAW_PCM, 44100 Hz, 2 ch, 2646000 frames, 16-bit PCM, read directly by Seemless
+PASS  decode song.aiff (24 ms): RAW_PCM, 44100 Hz, 2 ch, 2646000 frames, 16-bit PCM, read directly by Seemless
+PASS  decode song_24.wav (35 ms): RAW_PCM, 44100 Hz, 2 ch, 2646000 frames, 24-bit PCM, read directly by Seemless
+PASS  decode song_alac_51.m4a (124 ms): ALAC, 48000 Hz, 6 ch, 384000 frames, Apple Lossless 24-bit, decoded by Seemless
+PASS  decode song_f32.wav (42 ms): RAW_PCM, 44100 Hz, 2 ch, 2646000 frames, 32-bit float PCM, read directly by Seemless
+PASS  decode song_quiet.flac (88 ms): FFMPEG, 44100 Hz, 2 ch, 2646000 frames, flac via FFmpeg 7.1.1
+INFO  not playable: corrupt.mp3 (null)
+PASS  ALAC bit-exact through the production decoder (290 ms): identical to the source WAV (2646000 frames); tags, artwork and synced lyrics read
+PASS  AAC in M4A is not taken for ALAC (0 ms): FFmpeg path
+PASS  loop analysis (FLAC via FFmpeg) (861 ms): A 9981 ms → B 41981 ms, 26 ms crossfade, score 0.92, 848 ms
+PASS  rendered loop: intro untouched, then repeats of the loop without a gap (185 ms): 2 seamless jumps, no gap
+PASS  ALAC song gets the same loop as its FLAC (894 ms): same loop points
+PASS  volume normalization (612 ms): -18.1 and -28.1 LUFS both play at -18.0 LUFS
+PASS  gapless: two tracks join sample-exactly (77 ms): 264600 frames, no gap at frame 132300; visualizer bands active
+PASS  equalizer: preset applied to playback and saved (724 ms): Rock preset active, playback running
+PASS  normalization target and per-track correction (640 ms): automatic +10.1 dB, with correction +8.1 dB
+PASS  playback engine: seamless loop on the real player (1307 ms): loop passes 4, frames written 18378752, position 40573 ms
+PASS  Next while looping lets the song finish, then moves on (232 ms): finished the song (1817331 frames after Next, tail 794637), then moved on
+PASS  unloopable song plays through and the queue moves on (repeat-one) (61 ms): moved on to Fixture Song
+PASS  loopable-only shuffle (9 ms): 3 of 22 songs can loop seamlessly (18 without a loop, 1 marked unloopable left out).
+PASS  manual loop is saved (20 ms): manual saved, 25 ms crossfade
+PASS  export loops (60 ms): 4 songs exported (2878 bytes)
+PASS  import into another library (paths differ, identity by content) (61 ms): applied 1, flags 1, unmatched 2
+PASS  recaps, yearly archive, comparison and achievements (3611 ms): month 206 min, years [2026, 2025, 2024], 17 achievements
+PASS  Last.fm and ListenBrainz against local services, offline queue (702 ms): queued offline, sent once to each service; credentials via encrypted file (user-only permissions)
+PASS  audio output device (12 ms): no audio device on this machine (No audio output device is available); playback was tested through the engine with a null sink
+ALL CHECKS PASSED
