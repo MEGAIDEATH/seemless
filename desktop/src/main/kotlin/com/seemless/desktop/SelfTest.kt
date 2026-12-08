@@ -203,8 +203,9 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             s.loops.setManual(t.id, -2.0)
             val after = s.loops.decision(t.id)
             ensure(abs(after.manualDb + 2.0) < 1e-9 && (after.appliedDb <= before.appliedDb - 1.99 || after.peakLimited || before.peakLimited)) { "$before -> $after" }
-            s.loops.setTarget(-14.0); val louder = s.loops.decision(t.id); s.loops.setTarget(-18.0)
-            ensure(abs(louder.automaticDb - before.automaticDb - 4.0) < 1e-6) { "target change ${louder.automaticDb} vs ${before.automaticDb}" }
+            // a quiet file sits near the +12 dB boost limit, so test the target with a quieter target
+            s.loops.setTarget(-23.0); val quieter = s.loops.decision(t.id); s.loops.setTarget(-18.0)
+            ensure(abs(quieter.automaticDb - before.automaticDb + 5.0) < 1e-6) { "target change ${quieter.automaticDb} vs ${before.automaticDb}" }
             "automatic %+.1f dB, with correction %+.1f dB".format(before.appliedDb, after.appliedDb)
         }
 
@@ -238,17 +239,21 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             deadline = System.currentTimeMillis() + 15_000
             while (s.player.state.value.loopsHeard <= before && System.currentTimeMillis() < deadline) Thread.sleep(50)
             ensure(s.player.state.value.loopsHeard > before) { "did not loop: ${st()}" }
+            // the test sink renders faster than real time, so "finished" is measured in frames: after Next the
+            // rest of the song (at least everything after the loop's end) must still be rendered before the next one
+            val writtenAtNext = sink.written
+            val rate = (s.db.track(t.id)?.sampleRate ?: 44100).toLong()
+            val tail = (s.player.durationMs() - res.endMs) * rate / 1000
             s.player.userNext()
             ensure(s.player.state.value.current?.id == t.id && s.player.state.value.finishing) { "Next cut the song off: ${st()}" }
             ensure(s.player.state.value.behavior == EndBehavior.PLAY_THROUGH) { st() }
-            Thread.sleep(300)
-            ensure(s.player.state.value.current?.id == t.id) { "moved on too early: ${st()}" }
-            s.player.seek(s.player.durationMs() - 1500)
             deadline = System.currentTimeMillis() + 15_000
-            while (s.player.state.value.current?.id != after.id && System.currentTimeMillis() < deadline) Thread.sleep(50)
+            while (s.player.state.value.current?.id != after.id && System.currentTimeMillis() < deadline) Thread.sleep(20)
+            val rendered = sink.written - writtenAtNext
             ensure(s.player.state.value.current?.id == after.id && !s.player.state.value.finishing) { "did not move on: ${st()}" }
+            ensure(rendered >= tail * 95 / 100) { "only $rendered frames after Next; the song's last ${tail} frames (after the loop) were cut" }
             s.player.stop()
-            "finished the song, then moved on"
+            "finished the song ($rendered frames after Next, tail $tail), then moved on"
         }
         check("unloopable song plays through and the queue moves on (repeat-one)") {
             val short = s.db.tracks().first { it.file.name == "short.flac" }
