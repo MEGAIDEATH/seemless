@@ -1,10 +1,17 @@
 # Seemless
 
-A local Android music player built around an **intelligent seamless loop engine**: it finds sections of a song whose end flows naturally back into its beginning, remembers the loop you choose forever, and can analyse your whole library in advance.
+A local music player for Android, Windows and Linux built around an **intelligent seamless loop engine**: it finds sections of a song whose end flows naturally back into its beginning, remembers the loop you choose forever, and can analyse your whole library in advance.
 
-- Package: `com.seemless.app` · Version 1.0.0 (versionCode 1) · minSdk 26 (Android 8.0) · targetSdk 35
-- Kotlin · Jetpack Compose (Material 3, custom design) · Media3 session · Room · DataStore · WorkManager · Coroutines/Flow
-- Everything runs on the device. No account, no cloud, no uploads. The only network access is the optional, consent-gated artwork lookup.
+- Package: `com.seemless.app` · Version 1.1.0 (versionCode 3) · minSdk 26 (Android 8.0) · targetSdk 35
+- Desktop: Windows (MSI) and Linux (AppImage, Flatpak `io.github.megaideath.Seemless`), same engine and data format
+- Kotlin · Jetpack Compose (Material 3, custom design) · Media3 session · Room · DataStore · WorkManager · Coroutines/Flow · Compose Multiplatform on desktop
+- Everything runs on the device. No account, no cloud, no uploads. Network access happens only for the optional artwork lookup and for the scrobbling services you connect.
+
+## Version history
+
+- **1.0.0** (`release/1.0.0`, commit `94e064c`): the loop engine described below.
+- **2.0.0** (`backup/2.0.0`, withdrawn): replaced section loops with whole-song repetition. Not continued.
+- **1.1.0** (this branch): 1.0's loop engine and loop behaviour, unchanged, plus the additions listed under *What is new in 1.1.0*. Loops saved in 1.0 keep playing after the update (the loop tables are not changed); from 2.0, its section loops are kept and its whole-song data is dropped. versionCode 3 is higher than both published builds, so 1.1.0 installs over either.
 
 ## Building
 
@@ -15,10 +22,15 @@ Requirements: JDK 17, Android SDK with platform 35 (Android Studio Ladybug or ne
 ./gradlew :loopengine:test :core:test     # pure-Kotlin engine/logic tests (no Android needed)
 ./gradlew :app:testDebugUnitTest :app:lintDebug
 ./gradlew :loopengine:generateFixtures && scripts/encode-fixtures.sh app/src/androidTest/fixtures   # needs ffmpeg
-./gradlew :app:connectedDebugAndroidTest  # emulator/device: decoding, loop pipeline, DB, scan worker, session, UI tour
+./gradlew :app:connectedDebugAndroidTest  # emulator/device: decoding, loop pipeline, DB, scan worker, session, features, UI tour
+./gradlew :desktop:run                    # desktop app (JDK 17)
+./gradlew :desktop:packageMsi             # Windows installer (on Windows)
+./gradlew :desktop:createDistributable    # Linux app image (AppImage/Flatpak are built from it in CI)
 ```
 
-CI (`.github/workflows/android.yml`) runs all of the above on every push, including the instrumented suite on an API 34 emulator, and publishes logs, test reports, screenshots and the APK to the `ci-results` branch.
+CI runs all of the above on every push. `.github/workflows/android.yml` builds and tests Android (instrumented suite on an API 34 emulator) and publishes logs, reports, screenshots and the APK to `ci-results-*`. `.github/workflows/desktop.yml` builds Linux (distributable, AppImage, Flatpak) and Windows (MSI), installs each package, runs the packaged app's `--self-test` (every feature, then again after a restart) and opens the real window for a screenshot, publishing everything to `ci-results-desktop-*`.
+
+Last.fm needs an API key and secret. They are never in the repository: add them as repository secrets `LASTFM_API_KEY` and `LASTFM_API_SECRET` (CI passes them into the build), or enter your own key in Settings › Scrobbling. ListenBrainz needs only your user token.
 
 ## Architecture
 
@@ -31,20 +43,31 @@ loopengine/   pure Kotlin, no Android — the loop engine
   LoopAnalyzer.kt   candidate search, refinement, scoring, seam alignment, top-3 selection
   Crossfade.kt      correlation-adaptive constant-power crossfade, seam signatures
   LoopRenderer.kt   dual-decoder sample-accurate looping renderer
-core/         pure Kotlin, no Android — app logic that must be correct
+  Loudness.kt       ITU-R BS.1770-4 / EBU R128 integrated loudness and 4× true peak
+  Alac.kt, Mp4.kt   Apple Lossless decoder and MP4 reader (finds the real codec inside .m4a)
+core/         pure Kotlin, no Android — app logic shared by Android and desktop
   shuffle/          weighted (skip-aware) shuffle with diversity pass
   stats/            skip/listen session tracking, time-of-day pattern analysis
   lyrics/           LRC/SYLT parsing, RTL detection, source priority
   metadata/         ID3v2/ID3v1, FLAC, Ogg Vorbis/Opus, MP4, RIFF/AIFF tag reader
   identity/         quick content hash, move/modify detection, loop validity, selection priority
   scan/             scan planning, progress maths, battery/playback-aware throttle
+  playback/         repeat policy (unloopable), loopable-only shuffle
+  portable/         loop export/import format and import planner
+  recap/            listen tracking, daily/weekly/monthly/yearly recaps, achievements
+  scrobble/         Last.fm and ListenBrainz clients, offline queue rules
 app/          Android
   playback/engine   MediaCodecPcmSource, PcmSources (decoder choice), SeemlessAudioEngine (AudioTrack)
   playback/         SeemlessPlayer (Media3 SimpleBasePlayer), PlaybackService (MediaLibraryService + Android Auto tree), PlaybackCore
   loop/             LoopRepository (persistence + priority + validation), LoopAnalysisRunner, LoopCoordinator
   scan/             ScanManager (persistent queue), LoopScanWorker (WorkManager)
   library/          LibraryScanner (MediaStore + SAF, incremental, move detection), MetadataExtractor
-  lyrics/ artwork/ stats/ data/db data/prefs ui/
+  lyrics/ artwork/ stats/ recap/ scrobble/ loudness/ portable/ data/db data/prefs ui/
+desktop/      Windows and Linux (Compose Multiplatform)
+  audio/            Decoders (WAV/AIFF and ALAC by Seemless, everything else by FFmpeg), DesktopEngine (Java Sound)
+  data/             SQLite storage
+  service/          Library, Loops, Player, History, Scrobbles, Portability
+  ui/               sidebar layout: Home, Songs, Albums, Artists, Playlists, Queue, Now Playing, Recap, Achievements, Settings
 ```
 
 The loop engine has no Android dependency, so it is developed and tested on the JVM independently of the UI; the app feeds it decoded PCM through the `PcmSource` interface.
@@ -70,7 +93,35 @@ Loops are stored in Room (`loop_selections`) with file URI, size, modification t
 
 ## Formats
 
-Decoded and verified by the instrumented tests on Android's own decoders: FLAC (16-bit and 24-bit/96 kHz), WAV (16/24-bit, 32-bit float), AIFF, MP3, AAC/M4A, Ogg Vorbis, Opus. WAV/AIFF use Seemless's own PCM reader (Android's extractor does not handle AIFF or high-bit-depth WAV). Other formats play when the device has a decoder (ALAC, AC-3 on many devices); the library scan checks for a decoder and marks files it cannot play instead of assuming they work.
+Only formats that are decoded, looped and checked by the automated tests are listed as supported.
+
+| Format | Android | Windows / Linux | How it is decoded | Tested |
+|---|---|---|---|---|
+| FLAC 16-bit, 24-bit/96 kHz | yes | yes | Android MediaCodec · FFmpeg | decode, seek, loop seam |
+| WAV 16/24-bit, 32-bit float | yes | yes | Seemless's own reader | decode, seek, loop seam |
+| AIFF | yes | yes | Seemless's own reader | decode, seek |
+| MP3 | yes | yes | MediaCodec with Seemless's frame index · FFmpeg | decode, seek, loop seam |
+| AAC in M4A | yes | yes | MediaCodec · FFmpeg | decode, seek, loop seam |
+| **ALAC in M4A** (16/24-bit, 22–96 kHz, mono, stereo, 5.1) | yes | yes | Seemless's own decoder on every platform | bit-exact against the source WAV, seek, tags, artwork, lyrics, loops, a 190 s file |
+| Ogg Vorbis | yes | yes | MediaCodec with Seemless's page index · FFmpeg | decode, seek, loop seam |
+| Opus | yes | yes | MediaCodec · FFmpeg | decode, seek, loop seam |
+
+An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to find which, and Track info shows the real codec. Other files play on Android when the device has a decoder; the library checks and marks files it cannot play. On the desktop, FFmpeg comes from the LGPL build of `org.bytedeco:ffmpeg` (dynamically linked); no GPL component is bundled. See `LICENSE-THIRD-PARTY.txt`.
+
+## What is new in 1.1.0
+
+- **Volume normalisation** (on by default, switch in Settings): integrated loudness (BS.1770-4 / EBU R128) and 4× oversampled true peak are measured once per file, in the same decoding pass as loop analysis, and stored. Playback applies a gain towards −18 LUFS that never pushes the true peak above −1 dBTP (range +12 / −24 dB, no limiter, no compression). Files are never changed. Gain changes glide over 0.75 s; a loop's two sides are the same file, so the gain is identical across every crossfade.
+- **Export and import of loops**: everything, selected songs, an album or a playlist, as a ZIP with versioned JSON (`seemless-loops`, schema 1): file identity by content (hash, size, codec, sample rate, frames), metadata, loop points in frames and milliseconds, crossfade, selection type, algorithm version, audio signatures, unloopable flags and loudness. Import shows a preview (will import / already saved / your manual kept / not in library / not valid here), never matches by path, checks the audio when a file was matched only by title, artist and length, and keeps your manual loops unless you choose to replace them. The same file moves between Android, Windows and Linux.
+- **Windows and Linux apps** with the same engine, loops, normalisation, recaps, achievements, scrobbling and export/import.
+- **Android Auto**: the existing media library service, tested through a MediaBrowser client (browse, play in the background).
+- **ALAC** (see *Formats*).
+- **Mark as unloopable**: the song always plays to its end and the queue moves on, even with repeat-one and with seamless looping on. Stored, survives restarts, travels with exports.
+- **Shuffle loopable**: shuffles only songs with a valid loop for the unchanged file, never unanalysed or unloopable ones; shows how many qualify and explains when there are not enough.
+- **Simpler loop menu**: on/off, unloopable, the recommendations and actions; explanations are behind *Read description*.
+- **Listening Recap**: daily, weekly, monthly and yearly, with permanent yearly archives and a year comparison. Time counts only while audio actually plays (pauses, buffering and seeking add nothing); each loop pass counts as a listen; days use the local date at the time of listening, so time zones and DST are handled. History can be cleared, with or without archives.
+- **Last.fm and ListenBrainz**: opt-in per service, offline queue, each listen sent once, credentials encrypted with the Android Keystore (DPAPI on Windows, Secret Service on Linux).
+- **Achievements**: 33 original achievements (time, artists, songs, albums, genres, days, streaks, recaps, loops), each unlocked once with its date.
+- **Navigation**: a Recap tab (Achievements from there); Playlists moved into Library.
 
 ## What is implemented
 
@@ -122,6 +173,5 @@ Battery: not measured (no physical device in CI). The design keeps the cost low 
 
 Suggestions only, outside the requested scope:
 
-1. Replay-gain / loudness normalisation across tracks.
-2. Export and import of saved loops (for moving to a new phone).
-3. A home-screen widget with the loop toggle.
+1. A home-screen widget with the loop toggle.
+2. Album-mode normalisation (one gain per album instead of per song).

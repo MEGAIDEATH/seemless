@@ -192,7 +192,13 @@ jobs:
             echo "windows: ${{ needs.windows.result }}"
             find . -maxdepth 2 -name '*.AppImage' -o -maxdepth 2 -name '*.msi' -o -maxdepth 2 -name '*.flatpak' | xargs ls -la 2>/dev/null
           } > SUMMARY.txt
-          cat SUMMARY.txt
+          # git hosting refuses files over 100 MB: packages are stored in 90 MB parts with checksums
+          # (rejoin with: cat NAME.part-* > NAME)
+          for f in $(find . -maxdepth 2 \( -name '*.AppImage' -o -name '*.msi' -o -name '*.flatpak' \)); do
+            sha256sum "$f" | sed 's#  \./.*/#  #' >> SHA256SUMS.txt
+            split -b 90m -d "$f" "$f.part-" && rm "$f"
+          done
+          cat SUMMARY.txt SHA256SUMS.txt
           BR="ci-results-desktop"; [ "$GITHUB_REF_NAME" != main ] && BR="ci-results-desktop-$(echo "$GITHUB_REF_NAME" | tr / -)"
           git init -q; git config user.name seemless-ci; git config user.email ci@users.noreply.github.com
           git checkout -q -b "$BR"; git add -A; git commit -q -m "Desktop CI results for $GITHUB_SHA"
