@@ -85,7 +85,13 @@ class UiTourTest {
 
     private fun tour() {
         waitFor("Listen Now", 30_000)
-        // the library scan of the pushed fixtures finishes in the background
+        // the library scan of the pushed fixtures finishes in the background; if the emulator's
+        // media index is not ready, add the fixtures directly (the tour is about the screens)
+        runCatching { compose.waitUntil(20_000) { runBlocking { c.db.tracks().allAvailable().isNotEmpty() } } }
+        if (runBlocking { c.db.tracks().allAvailable().isEmpty() }) runBlocking {
+            c.db.tracks().insert(Fixtures.trackWithPlainUri("song.flac", "Fixture Song"))
+            c.db.tracks().insert(Fixtures.trackWithPlainUri("t_pop_fade_out.flac", "t_pop_fade_out").copy(displayName = "t_pop_fade_out.flac", durationMs = 60_000))
+        }
         compose.waitUntil(30_000) { runBlocking { c.db.tracks().allAvailable().isNotEmpty() } }
         waitFor("Scan Library for Transitions")
         shot("01-listen-now")

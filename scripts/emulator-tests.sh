@@ -17,6 +17,7 @@ for i in $(seq 1 30); do
   sleep 2
 done
 echo "MediaStore audio rows visible: ${n:-0}"
+adb shell content query --uri content://media/external/audio/media --projection _display_name 2>&1 | head -5
 
 ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest > ci-out/logs/connected-tests.log 2>&1
 echo $? > ci-out/logs/connected-tests.exit

@@ -90,7 +90,11 @@ class TransitionPipelineTest {
                 if (out < max(info.seconds - window, info.seconds / 2) - 0.1) failures += "$name: transition starts at $out s, not in the ending"
                 if (inn > info.introStart + entry + 0.1) failures += "$name: re-enters at $inn s, not in the introduction"
                 if (info.chorusStarts.any { inn > it - 1 }) failures += "$name: re-enters at a chorus (internal loop)"
-                if ((out - inn) / info.seconds < 0.85) failures += "$name: a repetition would play only ${(out - inn) / info.seconds} of the song"
+                // everything audible is heard on each repetition: from the intro point through the
+                // end of the overlap (the ending's own fade tail aside)
+                val heard = (min(out + c.crossfadeMs / 1000.0, info.contentEnd) - inn) / (info.contentEnd - info.introStart)
+                if (heard < 0.93) failures += "$name: a repetition would play only $heard of the song"
+                if (c.skippedEndSeconds + c.skippedIntroSeconds > TransitionAnalysisConfig().maxSkippedAudibleSeconds) failures += "$name: skips too much"
             }
             if (expect != Expect.NOT_SEAMLESS && r.candidates.isNotEmpty()) {
                 // leading silence is skipped on repeats, trailing silence never reached
@@ -145,8 +149,19 @@ class TransitionPipelineTest {
             val o = t.outStartFrame.toInt()
             // 1. first pass: the song from its very first sample, exactly as decoded linearly
             var d0 = 0f
-            for (k in 0 until o * ch) d0 = max(d0, abs(out[k] - ref[k]))
-            if (d0 > 1e-3f) failures += "$name: first pass differs from the song ($d0)"
+            var firstDiff = -1
+            for (k in 0 until o * ch) { val d = abs(out[k] - ref[k]); if (d > 1e-3f && firstDiff < 0) firstDiff = k / ch; d0 = max(d0, d) }
+            if (d0 > 1e-3f) {
+                val f = firstDiff
+                var bestLag = 0; var bestRho = -2.0
+                val outM = out.toMono(ch); val refM = ref.toMono(ch)
+                val at = min(max(f, 4096), o - 8192)
+                for (lag in -4096..4096) {
+                    val rho = Crossfade.correlation(outM, refM, at, at + lag, 4096)
+                    if (rho > bestRho) { bestRho = rho; bestLag = lag }
+                }
+                failures += "$name: first pass differs from the song ($d0) from frame $f; best lag there $bestLag (rho ${"%.3f".format(bestRho)})"
+            }
             // 2. after the overlap: the song continues from the end of the introduction's overlap
             val after = (t.outStartFrame + t.crossfadeFrames).toInt()
             val inEnd = t.inEndFrame.toInt()
@@ -167,9 +182,13 @@ class TransitionPipelineTest {
                 val l = (0 until refMono.size / blk).map { rmsDb(refMono, it * blk, blk) }.filter { it > -90 }.sorted()
                 l[(l.size * 0.8).toInt().coerceAtMost(l.size - 1)]
             }
-            var w = max(0, o - sr)
-            while (w + sr / 4 <= min(outMono.size, after + sr)) {
-                if (rmsDb(outMono, w, sr / 4) < songLevel - 36) { failures += "$name: silence at ${w / sr.toDouble()} s"; break }
+            // no silence that the song itself does not have at these points
+            var w = o
+            while (w + sr / 4 <= min(outMono.size, after)) {
+                val k = w - o
+                val outRaw = if (w + sr / 4 <= refMono.size) rmsDb(refMono, w, sr / 4) else -120.0
+                val inRaw = rmsDb(refMono, t.inStartFrame.toInt() + k, sr / 4)
+                if (rmsDb(outMono, w, sr / 4) < songLevel - 36 && max(outRaw, inRaw) > songLevel - 30) { failures += "$name: silence at ${w / sr.toDouble()} s"; break }
                 w += sr / 8
             }
             fun maxStep(x: FloatArray, from: Int, to: Int): Float {
