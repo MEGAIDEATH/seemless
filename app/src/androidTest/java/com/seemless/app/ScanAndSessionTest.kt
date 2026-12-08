@@ -60,7 +60,7 @@ class ScanWorkerTest {
             assertTrue("starts in the ending", cand.outStartMs / 1000.0 > info.seconds / 2)
             assertTrue("enters the introduction", cand.inStartMs / 1000.0 < info.introStart + 4.1)
         }
-        assertEquals(LoopAnalysisEntity.KIND_FULL_SONG, c.db.loops().analysis(good)!!.kind)
+        assertEquals(AnalysisStatus.COMPLETED.name, c.db.loops().analysis(good)!!.status)
         assertEquals(AnalysisStatus.FAILED, status(broken))
         val analysedAt = c.db.loops().analysis(good)!!.analyzedAt
         // A default scan of the same tracks only re-queues the failed one.

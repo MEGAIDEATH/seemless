@@ -107,6 +107,13 @@ class UiTourTest {
         tabs[lowest].performClick()
         waitFor("Scan Library for Transitions"); shot("04-seamless-scan")
         click("Search"); shot("05-search")
+        click("Recap"); waitFor("Listening Recap"); shot("05b-recap-daily")
+        click("Yearly"); shot("05c-recap-yearly")
+        compose.onAllNodes(hasContentDescription("Achievements")).onFirst().performClick()
+        waitFor("Achievements"); compose.waitUntil(10_000) { compose.onAllNodes(hasText("First Hour")).fetchSemanticsNodes().isNotEmpty() }
+        shot("05d-achievements")
+        pressBack()
+        click("Library"); click("Playlists"); shot("05e-library-playlists")
 
         val tracks = runBlocking { c.db.tracks().allAvailable().sortedBy { it.title } }
         val flac = tracks.indexOfFirst { it.displayName.startsWith("t_pop_fade_out") }.coerceAtLeast(0)
@@ -121,11 +128,14 @@ class UiTourTest {
         compose.onAllNodes(hasContentDescription("Seamless repeat options")).onFirst().performClick()
         waitFor("Seamless Repeat")
         if (compose.onAllNodes(hasText("Find transitions")).fetchSemanticsNodes().isNotEmpty()) click("Find transitions")
-        compose.waitUntil(60_000) { compose.onAllNodes(hasText("Recommended transitions")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(60_000) { compose.onAllNodes(hasText("Recommended")).fetchSemanticsNodes().isNotEmpty() }
         shot("08-transition-sheet")
-        click("Use this transition")
+        click("Use")
         compose.waitUntil(15_000) { compose.onAllNodes(hasText("In use")).fetchSemanticsNodes().isNotEmpty() }
         shot("09-transition-selected")
+        compose.onAllNodes(hasText("Read description")).onFirst().performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Seemless plays the whole song", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        shot("09a-read-description")
         assertTrue("selection must be saved", runBlocking { c.db.loops().selection(tracks[flac].id) != null })
         compose.onAllNodes(hasText("Edit transition")).onFirst().performScrollTo().performClick()
         waitFor("Edit Transition")

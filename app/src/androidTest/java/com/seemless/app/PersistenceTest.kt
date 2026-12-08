@@ -102,7 +102,7 @@ class PersistenceTest {
             val r = LoopRepository(ctx, d2, SettingsRepository(ctx)).resolveForPlayback(t2)!!
             assertEquals(LoopSelectionType.AUTO_DEFAULT, r.type)
             assertEquals(expected, r.transition!!.outStartFrame)
-            assertEquals(LoopAnalysisEntity.KIND_FULL_SONG, d2.loops().analysis(t2.id)!!.kind)
+            assertEquals(AnalysisStatus.COMPLETED.name, d2.loops().analysis(t2.id)!!.status)
         }
     }
 
@@ -234,32 +234,81 @@ class PersistenceTest {
     }
 
     /**
-     * Upgrading from Seemless 1.0: old section-loop data is kept but never read as a transition,
-     * old analyses are marked for a new (full-song) analysis, and the schema validates.
+     * Upgrading from Seemless 1.0 (schema 1): section loops are never read as transitions (their
+     * tables are retired to legacy_*), every song starts unanalysed, listening history moves to the
+     * new listens table with its local day, and the schema validates.
      */
     @Test
-    fun migrationFromSectionLoopsKeepsThemApartFromTransitions() {
-        val name = "migration-test"
+    fun migrationFromOneZeroRetiresSectionLoopsAndKeepsHistory() {
+        val name = "migration-1-3"
         ctx.deleteDatabase(name)
         migrations.createDatabase(name, 1).apply {
-            execSQL("INSERT INTO tracks (id, uri, displayName, folder, title, durationMs, sizeBytes, dateModified, dateAdded, hasEmbeddedArt, playable, source, available, skipCount, playCount, lastScannedAt) " +
-                "VALUES (1, 'file:///x.flac', 'x.flac', '', 'X', 60000, 1, 1, 1, 0, 1, 'TEST', 1, 0, 0, 0)")
+            execSQL("INSERT INTO tracks (id, uri, displayName, folder, title, artist, album, durationMs, sizeBytes, dateModified, dateAdded, hasEmbeddedArt, playable, source, available, skipCount, playCount, lastScannedAt) " +
+                "VALUES (1, 'file:///x.flac', 'x.flac', '', 'X', 'Artist', 'Album', 200000, 1, 1, 1, 0, 1, 'TEST', 1, 0, 0, 0)")
             execSQL("INSERT INTO loop_analysis (trackId, status, algorithmVersion, truncated, updatedAt) VALUES (1, 'COMPLETED', 1, 0, 0)")
             execSQL("INSERT INTO loop_selections (trackId, selectionType, startFrame, endFrame, sampleRate, crossfadeMs, correlation, createdAt, fileUri, fileSize, fileModified, trackDurationMs, valid) " +
-                "VALUES (1, 'MANUAL', 441000, 1146600, 44100, 60, 0.5, 0, 'file:///x.flac', 1, 1, 60000, 1)")
+                "VALUES (1, 'MANUAL', 441000, 1146600, 44100, 60, 0.5, 0, 'file:///x.flac', 1, 1, 200000, 1)")
+            execSQL("INSERT INTO listening_events (trackId, startedAt, endedAt, listenedMs, durationMs, completed, skipped, meaningful, localHour, dayOfWeek) " +
+                "VALUES (1, 1767225600000, 1767225800000, 200000, 200000, 1, 0, 1, 12, 4)")
             close()
         }
-        migrations.runMigrationsAndValidate(name, 2, true, *SeemlessDatabase.MIGRATIONS).close()
+        val v3 = migrations.runMigrationsAndValidate(name, 3, true, *SeemlessDatabase.MIGRATIONS)
+        v3.query("SELECT COUNT(*) FROM legacy_loop_selections").use { it.moveToFirst(); assertEquals("the old section loop is kept apart", 1, it.getInt(0)) }
+        v3.query("SELECT COUNT(*) FROM transition_selections").use { it.moveToFirst(); assertEquals("and never becomes a transition", 0, it.getInt(0)) }
+        v3.query("SELECT unloopable FROM tracks WHERE id = 1").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        v3.close()
         Room.databaseBuilder(ctx, SeemlessDatabase::class.java, name).addMigrations(*SeemlessDatabase.MIGRATIONS).build().useDb { d ->
             runBlocking {
-                val a = d.loops().analysis(1)!!
-                assertEquals(LoopAnalysisEntity.KIND_LEGACY_SECTION, a.kind)
-                assertEquals(AnalysisStatus.NEEDS_REANALYSIS.name, a.status)
-                assertNotNull("the old section loop is kept", d.loops().legacySelection(1))
-                assertNull("but it is not a transition", d.loops().selection(1))
-                val t = d.tracks().byId(1)!!
-                assertNull("nothing is played from the old data", LoopRepository(ctx, d, SettingsRepository(ctx)).resolveForPlayback(t))
+                assertNull("no analysis carried over", d.loops().analysis(1))
+                assertNull(d.loops().selection(1))
+                assertNull("nothing is played from the old data", LoopRepository(ctx, d, SettingsRepository(ctx)).resolveForPlayback(d.tracks().byId(1)!!))
+                val l = d.listens().all().single()
+                assertEquals("X", l.title); assertEquals("Artist", l.artist); assertEquals(200000L, l.listenedMs)
+                assertEquals(java.time.Instant.ofEpochMilli(1767225600000).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString(), l.localDate)
             }
+        }
+    }
+
+    /**
+     * Upgrading from the withdrawn 2.0 (schema 2): its automatic analyses (made with the beat
+     * tracker that failed on real recordings) are dropped for re-analysis; transitions the user made
+     * by hand and plain-repeat choices are kept and still play.
+     */
+    @Test
+    fun migrationFromTwoZeroKeepsManualChoicesOnly() {
+        val name = "migration-2-3"
+        ctx.deleteDatabase(name)
+        migrations.createDatabase(name, 2).apply {
+            for (id in 1..3) execSQL("INSERT INTO tracks (id, uri, displayName, folder, title, durationMs, sizeBytes, dateModified, dateAdded, hasEmbeddedArt, playable, source, available, skipCount, playCount, lastScannedAt) " +
+                "VALUES ($id, 'file:///x$id.flac', 'x$id.flac', '', 'X$id', 200000, 1, 1, 1, 0, 1, 'TEST', 1, 0, 0, 0)")
+            execSQL("INSERT INTO loop_analysis (trackId, status, kind, outcome, algorithmVersion, truncated, updatedAt) VALUES (1, 'COMPLETED', 'FULL_SONG', 'SEAMLESS', 2, 0, 0)")
+            execSQL("INSERT INTO transition_candidates (trackId, rank, sampleRate, outStartFrame, inStartFrame, crossfadeFrames, shape, correlation, quality, confidence, beatMatched, timbre, harmony, loudness, rhythm, transients, completeness, stereo, clarity, rendered, skippedEndSeconds, skippedIntroSeconds, explanation, algorithmVersion) " +
+                "VALUES (1, 0, 44100, 8000000, 0, 44100, 'EQUAL_POWER', 0.1, 0.8, 0.8, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 'x', 2)")
+            for ((id, type) in listOf(1 to "AUTO_SELECTED", 2 to "MANUAL", 3 to "PLAIN_REPEAT")) execSQL(
+                "INSERT INTO transition_selections (trackId, selectionType, sampleRate, outStartFrame, inStartFrame, crossfadeFrames, shape, correlation, createdAt, fileUri, fileSize, fileModified, trackDurationMs, valid) " +
+                    "VALUES ($id, '$type', 44100, 8000000, 4410, 88200, 'EQUAL_POWER', 0.0, 0, 'file:///x$id.flac', 1, 1, 200000, 1)")
+            close()
+        }
+        migrations.runMigrationsAndValidate(name, 3, true, *SeemlessDatabase.MIGRATIONS).close()
+        Room.databaseBuilder(ctx, SeemlessDatabase::class.java, name).addMigrations(*SeemlessDatabase.MIGRATIONS).build().useDb { d ->
+            runBlocking {
+                assertNull("2.0 automatic choice dropped", d.loops().selection(1))
+                assertTrue("2.0 candidates dropped", d.loops().candidates(1).isEmpty())
+                assertEquals(LoopSelectionType.MANUAL.name, d.loops().selection(2)!!.selectionType)
+                assertEquals(LoopSelectionType.PLAIN_REPEAT.name, d.loops().selection(3)!!.selectionType)
+                assertNull("re-analysis needed", d.loops().analysis(1))
+            }
+        }
+    }
+
+    @Test
+    fun unloopableFlagPersistsAcrossRestart() = runBlocking {
+        val file = File(ctx.cacheDir, "restart-unloopable.db").apply { delete() }
+        Room.databaseBuilder(ctx, SeemlessDatabase::class.java, file.absolutePath).build().useDb { d1 ->
+            val id = d1.tracks().insert(songTrack()); d1.tracks().setUnloopable(id, true)
+        }
+        Room.databaseBuilder(ctx, SeemlessDatabase::class.java, file.absolutePath).build().useDb { d2 ->
+            assertTrue(d2.tracks().allAvailable().first().unloopable)
         }
     }
 

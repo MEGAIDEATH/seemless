@@ -4,7 +4,6 @@ import com.seemless.core.portable.Json
 import com.seemless.core.portable.JsonObj
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
 import kotlin.math.min
@@ -58,7 +57,7 @@ interface HttpTransport {
 /** java.net based transport (works on Android and desktop JVMs). */
 class UrlConnectionTransport(private val timeoutMs: Int = 15_000, private val userAgent: String = "Seemless") : HttpTransport {
     override fun request(method: String, url: String, headers: Map<String, String>, body: ByteArray?, contentType: String?): HttpResult {
-        val c = URL(url).openConnection() as HttpURLConnection
+        val c = java.net.URI(url).toURL().openConnection() as HttpURLConnection
         try {
             c.requestMethod = method
             c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
