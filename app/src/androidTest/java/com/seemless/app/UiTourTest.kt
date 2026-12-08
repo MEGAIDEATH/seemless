@@ -91,7 +91,8 @@ class UiTourTest {
         // media index is not ready, add the fixtures directly (the tour is about the screens)
         runCatching { compose.waitUntil(20_000) { runBlocking { c.db.tracks().allAvailable().isNotEmpty() } } }
         if (runBlocking { c.db.tracks().allAvailable().isEmpty() }) runBlocking {
-            c.db.tracks().insert(Fixtures.trackWithPlainUri("song.flac", "Fixture Song"))
+            // another test may have left this file in the table as unavailable: use a URI of its own
+            c.db.tracks().insert(Fixtures.trackWithPlainUri("song.flac", "Fixture Song").let { it.copy(uri = it.uri + "?tour=" + System.nanoTime()) })
         }
         waitFor("Scan Library for Loops")
         shot("01-listen-now")
