@@ -194,15 +194,16 @@ fun SettingsScreen(onBack: () -> Unit, onEqualizer: () -> Unit = {}, onDuplicate
             }
         }
 
-        Section("Seamless loops")
+        Section("Smart Loop")
         GroupCard {
             ToggleRow("Play the intro first", "Let the song develop once before it starts looping", s.playIntroOnce) { v -> update { it.copy(playIntroOnce = v) } }
             Separator(startPadding = 16.dp)
             ToggleRow("Use the best detected loop", "When you haven't chosen a loop, use the top recommendation", s.useDetectedLoopByDefault) { v -> update { it.copy(useDetectedLoopByDefault = v) } }
             Separator(startPadding = 16.dp)
-            ToggleRow("Analyse when needed", "Find loops for a song the first time you turn looping on for it", s.analyzeOnDemand) { v -> update { it.copy(analyzeOnDemand = v) } }
+            ToggleRow("Automatic loop detection", if (s.analyzeOnDemand) "Finds a loop the first time a song plays with Smart Loop on" else "Off: only loops already found or saved are used; nothing is deleted", s.analyzeOnDemand) { v -> update { it.copy(analyzeOnDemand = v) } }
             Separator(startPadding = 16.dp)
             ChoiceRow("Transition crossfade", CrossfadeMode.entries, s.crossfadeMode, { it.label }) { v -> update { it.copy(crossfadeMode = v) } }
+            Text("Smart Loop only uses loops that repeat at least 70 % of a song, so the song keeps its shape: the intro plays once, the long loop repeats, and when looping stops the outro plays.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(16.dp))
         }
 
         Section("Loop library scanning")

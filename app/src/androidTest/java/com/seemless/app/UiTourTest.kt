@@ -118,13 +118,13 @@ class UiTourTest {
         compose.onAllNodes(hasContentDescription("Open player", substring = true)).onFirst().performClick()
         compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription("Loop settings")).fetchSemanticsNodes().isNotEmpty() }
         // the gear sits right beside the loop button (same row, within a few dp)
-        val chip = compose.onAllNodes(hasContentDescription("Seamless loop:", substring = true)).onFirst().fetchSemanticsNode().boundsInRoot
+        val chip = compose.onAllNodes(hasContentDescription("Smart Loop button:", substring = true)).onFirst().fetchSemanticsNode().boundsInRoot
         val gear = compose.onAllNodes(hasContentDescription("Loop settings")).onFirst().fetchSemanticsNode().boundsInRoot
         org.junit.Assert.assertTrue("gear $gear beside loop button $chip", kotlin.math.abs(gear.center.y - chip.center.y) < 8f && gear.left >= chip.right - 1f && gear.left - chip.right < 40f)
         shot("07-now-playing")
 
         compose.onAllNodes(hasContentDescription("Loop settings")).onFirst().performClick()
-        waitFor("Seamless Loop")
+        waitFor("Loop settings")
         if (compose.onAllNodes(hasText("Find loops")).fetchSemanticsNodes().isNotEmpty()) click("Find loops")
         compose.waitUntil(60_000) { compose.onAllNodes(hasText("Recommended loops")).fetchSemanticsNodes().isNotEmpty() }
         shot("08-loop-sheet")
@@ -134,6 +134,12 @@ class UiTourTest {
         compose.onAllNodes(hasText("Read description")).onFirst().performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Hide description")).fetchSemanticsNodes().isNotEmpty() }
         shot("09a-read-description")
+        pressBack()
+        // with a loop in use the progress bar becomes the infinity indicator
+        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Smart Loop progress:", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        shot("09b-infinity-progress")
+        compose.onAllNodes(hasContentDescription("Loop settings")).onFirst().performClick()
+        waitFor("Loop settings")
         assertTrue("selection must be saved", runBlocking { c.db.loops().selection(tracks[flac].id) != null })
         pressBack()
 

@@ -40,14 +40,15 @@ data class Resolved(
 }
 
 data class Candidate(val rank: Int, val sampleRate: Int, val startFrame: Long, val endFrame: Long, val crossfadeMs: Int, val correlation: Double,
-                     val score: Double, val beats: Int?, val explanation: String) {
+                     val score: Double, val beats: Int?, val explanation: String, val coverage: Double = 0.0, val confidence: Double = 0.0) {
     val startMs get() = startFrame * 1000 / sampleRate
     val endMs get() = endFrame * 1000 / sampleRate
     val durationMs get() = endMs - startMs
 }
 
 data class AnalysisInfo(val status: String, val message: String?, val algorithmVersion: Int?, val sampleRate: Int?, val totalFrames: Long?,
-                        val fileSize: Long?, val fileModified: Long?, val waveform: ByteArray?, val waveformHop: Double?, val tempo: Double?)
+                        val fileSize: Long?, val fileModified: Long?, val waveform: ByteArray?, val waveformHop: Double?, val tempo: Double?,
+                        val usableFrames: Long? = null, val exhaustive: Boolean = false)
 
 /**
  * Seamless loops and loudness on the desktop: background analysis (one low-priority thread, so
@@ -118,22 +119,22 @@ class Loops(private val db: Database) {
     val busy: Boolean get() = running.isNotEmpty()
 
     /** Analyses [t] in the background (loops + loudness in one decoding pass). */
-    fun analyze(t: DTrack, done: (LoopAnalysisResult?) -> Unit = {}) {
+    fun analyze(t: DTrack, thorough: Boolean = false, done: (LoopAnalysisResult?) -> Unit = {}) {
         if (running.containsKey(t.id)) return
         val cancel = AtomicBoolean(false)
         running[t.id] = cancel
         setStatus(t.id, "ANALYZING", null)
         worker.submit {
             try {
-                done(analyzeNow(t, CancellationSignal { cancel.get() }))
+                done(analyzeNow(t, CancellationSignal { cancel.get() }, thorough))
             } catch (e: AnalysisCancelledException) { setStatus(t.id, "WAITING", null); done(null) }
             catch (e: Throwable) { setStatus(t.id, "FAILED", e.message ?: e.javaClass.simpleName); done(null) }
             finally { running.remove(t.id); onChanged(t.id) }
         }
     }
 
-    fun analyzeNow(t: DTrack, cancel: CancellationSignal = CancellationSignal.NONE): LoopAnalysisResult {
-        val r = LoopAnalyzer().analyze(Decoders.factory(t.file), cancel)
+    fun analyzeNow(t: DTrack, cancel: CancellationSignal = CancellationSignal.NONE, thorough: Boolean = false): LoopAnalysisResult {
+        val r = LoopAnalyzer(com.seemless.loopengine.LoopAnalysisConfig(exhaustive = thorough)).analyze(Decoders.factory(t.file), cancel)
         store(t, r)
         r.loudness?.let { storeLoudness(t, it) }
         return r
@@ -146,21 +147,32 @@ class Loops(private val db: Database) {
 
     fun store(t: DTrack, r: LoopAnalysisResult) = db.transaction {
         db.update("DELETE FROM loop_candidates WHERE trackId = ?", t.id)
-        db.update("INSERT OR REPLACE INTO loop_analysis(trackId, status, message, algorithmVersion, sampleRate, totalFrames, fileSize, fileModified, tempo, waveform, waveformHop, analyzedAt, millis) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        db.update("INSERT OR REPLACE INTO loop_analysis(trackId, status, message, algorithmVersion, sampleRate, totalFrames, fileSize, fileModified, tempo, waveform, waveformHop, analyzedAt, millis, usableFrames, exhaustive) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             t.id, if (r.outcome == LoopAnalysisOutcome.FOUND) "COMPLETED" else "NO_LOOP", r.message, r.algorithmVersion, r.sampleRate, r.totalFrames,
-            t.size, t.modified, r.tempoBpm, r.waveform, r.waveformHopSeconds, System.currentTimeMillis(), r.analysisMillis)
+            t.size, t.modified, r.tempoBpm, r.waveform, r.waveformHopSeconds, System.currentTimeMillis(), r.analysisMillis, r.usableFrames, if (r.exhaustive) 1 else 0)
         r.candidates.forEachIndexed { i, c ->
-            db.update("INSERT INTO loop_candidates(trackId, rank, sampleRate, startFrame, endFrame, crossfadeMs, correlation, score, beats, explanation) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                t.id, i, c.sampleRate, c.startFrame, c.endFrame, c.crossfadeMs, c.seamCorrelation, c.score, c.beats, c.explanation)
+            db.update("INSERT INTO loop_candidates(trackId, rank, sampleRate, startFrame, endFrame, crossfadeMs, correlation, score, beats, explanation, coverage, confidence) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                t.id, i, c.sampleRate, c.startFrame, c.endFrame, c.crossfadeMs, c.seamCorrelation, c.score, c.beats, c.explanation, c.coverage, c.confidence)
         }
     }
 
-    fun analysis(id: Long): AnalysisInfo? = db.one("SELECT status, message, algorithmVersion, sampleRate, totalFrames, fileSize, fileModified, waveform, waveformHop, tempo FROM loop_analysis WHERE trackId = ?", id) {
-        AnalysisInfo(it.getString(1), it.getString(2), it.getInt(3), it.getInt(4), it.getLong(5), it.getLong(6), it.getLong(7), it.getBytes(8), it.getDouble(9), it.getDouble(10).takeIf { v -> v > 0 })
+    fun analysis(id: Long): AnalysisInfo? = db.one("SELECT status, message, algorithmVersion, sampleRate, totalFrames, fileSize, fileModified, waveform, waveformHop, tempo, usableFrames, exhaustive FROM loop_analysis WHERE trackId = ?", id) {
+        AnalysisInfo(it.getString(1), it.getString(2), it.getInt(3), it.getInt(4), it.getLong(5), it.getLong(6), it.getLong(7), it.getBytes(8), it.getDouble(9), it.getDouble(10).takeIf { v -> v > 0 },
+            it.getLong(11).takeIf { _ -> !it.wasNull() }, it.getInt(12) == 1)
     }
 
-    fun candidates(id: Long): List<Candidate> = db.query("SELECT rank, sampleRate, startFrame, endFrame, crossfadeMs, correlation, score, beats, explanation FROM loop_candidates WHERE trackId = ? ORDER BY rank", id) {
-        Candidate(it.getInt(1), it.getInt(2), it.getLong(3), it.getLong(4), it.getInt(5), it.getDouble(6), it.getDouble(7), it.getInt(8).takeIf { _ -> !it.wasNull() }, it.getString(9))
+    /** Song length for the 70 % rule, in frames at [rate]: the analysed usable length, else the duration. */
+    fun usableFrames(t: DTrack, rate: Int): Long {
+        val a = analysis(t.id)
+        if (a?.usableFrames != null && (a.sampleRate ?: 0) > 0) return a.usableFrames * rate / a.sampleRate!!
+        return t.durationMs * rate / 1000
+    }
+
+    fun coverage(t: DTrack, start: Long, end: Long, rate: Int) = com.seemless.loopengine.SmartLoopRules.coverage(start, end, usableFrames(t, rate))
+
+    fun candidates(id: Long): List<Candidate> = db.query("SELECT rank, sampleRate, startFrame, endFrame, crossfadeMs, correlation, score, beats, explanation, coverage, confidence FROM loop_candidates WHERE trackId = ? ORDER BY rank", id) {
+        Candidate(it.getInt(1), it.getInt(2), it.getLong(3), it.getLong(4), it.getInt(5), it.getDouble(6), it.getDouble(7), it.getInt(8).takeIf { _ -> !it.wasNull() }, it.getString(9),
+            it.getDouble(10), it.getDouble(11))
     }
 
     // ------------------------------------------------------------------ resolution
@@ -178,6 +190,8 @@ class Loops(private val db: Database) {
     /** What loops for [t] now: a valid saved choice, else the best automatic loop (if allowed), else null. */
     fun resolve(t: DTrack): Resolved? {
         val sel = selection(t.id)
+        // a loop saved before the 70 % rule stays in the database but Smart Loop does not play it
+        if (sel != null && sel.valid && coverage(t, sel.startFrame, sel.endFrame, sel.sampleRate) < com.seemless.loopengine.MIN_LOOP_COVERAGE - 1e-9) return null
         if (sel != null && sel.valid) {
             val same = sel.fileSize == t.size && sel.fileModified == t.modified ||
                 (sel.hash != null && sel.hash == runCatching { FileChannelInput.open(t.file).use { FileIdentity.quickHash(it) } }.getOrNull())
@@ -189,7 +203,7 @@ class Loops(private val db: Database) {
         val a = analysis(t.id) ?: return null
         if (a.status != "COMPLETED" || (a.algorithmVersion ?: 0) < LOOP_ALGORITHM_VERSION) return null
         if (a.fileSize != t.size || a.fileModified != t.modified) { setStatus(t.id, "NEEDS_REANALYSIS", "The file changed since it was analysed."); return null }
-        val best = candidates(t.id).firstOrNull() ?: return null
+        val best = candidates(t.id).firstOrNull { it.coverage >= com.seemless.loopengine.MIN_LOOP_COVERAGE - 1e-9 } ?: return null
         return Resolved(t.id, best.startFrame, best.endFrame, best.sampleRate, best.crossfadeMs, best.correlation, LoopSelectionType.AUTO_DEFAULT, best.rank, false)
     }
 
@@ -205,8 +219,9 @@ class Loops(private val db: Database) {
     /** Loopable = a valid saved loop, or a current automatic one when automatic loops are used, for the unchanged file. */
     fun loopableIds(): Set<Long> = db.query(
         "SELECT t.id FROM tracks t LEFT JOIN loop_selections s ON s.trackId = t.id AND s.valid = 1 AND s.fileSize = t.size AND s.fileModified = t.modified " +
+            "AND (s.coverage >= 0.6999 OR (s.coverage IS NULL AND (s.endFrame - s.startFrame) * 1000.0 / s.sampleRate >= 0.6999 * t.durationMs)) " +
             "LEFT JOIN loop_analysis a ON a.trackId = t.id AND ? = 1 AND a.status = 'COMPLETED' AND a.algorithmVersion >= ? AND a.fileSize = t.size AND a.fileModified = t.modified " +
-            "WHERE t.available = 1 AND t.playable = 1 AND (s.trackId IS NOT NULL OR a.trackId IS NOT NULL)", if (useAutomatic) 1 else 0, LOOP_ALGORITHM_VERSION) { it.getLong(1) }.toSet()
+            "WHERE t.available = 1 AND t.playable = 1 AND t.unloopable = 0 AND (s.trackId IS NOT NULL OR a.trackId IS NOT NULL)", if (useAutomatic) 1 else 0, LOOP_ALGORITHM_VERSION) { it.getLong(1) }.toSet()
 
     // ------------------------------------------------------------------ choices
 
@@ -218,8 +233,8 @@ class Loops(private val db: Database) {
                     if (src.totalFrames > 0) src.totalFrames * 1000 / src.sampleRate else t.durationMs)
             }
         }.getOrElse { Triple(null, null, t.durationMs) }
-        db.update("INSERT OR REPLACE INTO loop_selections(trackId, type, rank, sampleRate, startFrame, endFrame, crossfadeMs, correlation, algorithmVersion, fileSize, fileModified, hash, signatureA, signatureB, durationMs, createdAt, valid) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)",
-            t.id, type.name, rank, rate, start, end, xfMs, rho, algo, t.size, t.modified, t.hash, sa, sb, dur, System.currentTimeMillis())
+        db.update("INSERT OR REPLACE INTO loop_selections(trackId, type, rank, sampleRate, startFrame, endFrame, crossfadeMs, correlation, algorithmVersion, fileSize, fileModified, hash, signatureA, signatureB, durationMs, createdAt, valid, coverage) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)",
+            t.id, type.name, rank, rate, start, end, xfMs, rho, algo, t.size, t.modified, t.hash, sa, sb, dur, System.currentTimeMillis(), coverage(t, start, end, rate))
         onChanged(t.id)
         return Resolved(t.id, start, end, rate, xfMs, rho, type, rank, true)
     }
@@ -231,6 +246,8 @@ class Loops(private val db: Database) {
     /** Saves a manual loop; the seam is measured so the crossfade adapts to this choice. */
     fun saveManual(t: DTrack, start: Long, end: Long, rate: Int): Resolved {
         require(start >= 0 && end > start) { "B must be after A" }
+        val cov = coverage(t, start, end, rate)
+        require(cov >= com.seemless.loopengine.MIN_LOOP_COVERAGE - 1e-9) { "This loop covers ${(cov * 100).toInt()} % of the song. Smart Loop needs at least 70 %." }
         val rho = runCatching {
             Decoders.open(t.file).use { src ->
                 val k = src.sampleRate.toDouble() / rate

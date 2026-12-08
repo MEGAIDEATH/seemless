@@ -106,6 +106,16 @@ class LoopCoordinator(
         val t = track ?: return false
         if (finishingTrackId == t.id) return false
         if (_state.value.behavior != EndBehavior.SEAMLESS_LOOP) return false
+        return playCurrentOnce()
+    }
+
+    /**
+     * Play once: the current song plays through to its end one time (no Smart Loop, no repeat-one),
+     * then the queue continues and the chosen mode applies again to the next song.
+     */
+    fun playCurrentOnce(): Boolean {
+        val t = track ?: return false
+        if (finishingTrackId == t.id) return false
         finishingTrackId = t.id
         _state.update { it.copy(finishing = true) }
         apply(_state.value.loop, jumpToStart = false)
@@ -142,7 +152,7 @@ class LoopCoordinator(
         if (_state.value.loop != null) return
         val st = repo.state(t.id).status
         when (st) {
-            AnalysisStatus.NO_LOOP -> _state.update { it.copy(message = "No seamless loop was found in this track. You can create one manually.") }
+            AnalysisStatus.NO_LOOP -> _state.update { it.copy(message = LoopAnalyzerMessages.NONE) }
             AnalysisStatus.COMPLETED -> Unit
             AnalysisStatus.ANALYZING, AnalysisStatus.WAITING -> if (analysisJob?.isActive != true && prefs.analyzeOnDemand) analyzeCurrent()
             else -> if (prefs.analyzeOnDemand) analyzeCurrent()
@@ -150,20 +160,23 @@ class LoopCoordinator(
         }
     }
 
-    /** Runs (or re-runs) loop detection for the current track. Manual loops stay in charge. */
-    fun analyzeCurrent() {
+    /**
+     * Runs (or re-runs) loop detection for the current track. Manual loops stay in charge.
+     * [thorough] searches every analysis frame instead of beats only (slower).
+     */
+    fun analyzeCurrent(thorough: Boolean = false) {
         val t = track ?: return
         val tok = token
         analysisJob?.cancel()
         analysisJob = scope.launch {
             _state.update { it.copy(analyzing = true, progress = 0f, message = null) }
-            val outcome = runner.analyze(t.id) { p -> _state.update { s -> if (s.trackId == t.id) s.copy(progress = p) else s } }
+            val outcome = runner.analyze(t.id, thorough) { p -> _state.update { s -> if (s.trackId == t.id) s.copy(progress = p) else s } }
             if (token != tok) return@launch
             _state.update {
                 it.copy(
                     analyzing = false,
                     message = when (outcome) {
-                        is AnalysisOutcome.NoLoop -> outcome.message ?: "No seamless loop was found in this track."
+                        is AnalysisOutcome.NoLoop -> outcome.message ?: LoopAnalyzerMessages.NONE
                         is AnalysisOutcome.Failed -> outcome.message
                         else -> null
                     },
@@ -187,7 +200,10 @@ class LoopCoordinator(
     fun saveManual(startFrame: Long, endFrame: Long, sampleRate: Int, onSaved: () -> Unit = {}) {
         val t = track ?: return
         scope.launch {
-            repo.saveManual(t, startFrame, endFrame, sampleRate)
+            try { repo.saveManual(t, startFrame, endFrame, sampleRate) } catch (e: LoopTooShortException) {
+                _state.update { it.copy(message = e.message) }
+                return@launch
+            }
             if (!prefs.seamlessEnabled) settings.update { it.copy(seamlessEnabled = true) }
             _state.update { it.copy(previewing = null) }
             resolveAndApply(jumpToStart = false)
@@ -257,4 +273,8 @@ class LoopCoordinator(
         val on = behavior == EndBehavior.SEAMLESS_LOOP
         engine.setLoop(token, loop?.let { l -> { rate: Int -> l.toRegion(rate, override) } }, on, jumpToStart && on)
     }
+}
+
+object LoopAnalyzerMessages {
+    const val NONE = com.seemless.loopengine.LoopAnalyzer.NO_LONG_LOOP_MESSAGE
 }

@@ -50,14 +50,14 @@ class PersistenceTest {
         val track = db.tracks().byId(id)!!
         db.loops().ensureRow(id)
         val sr = 44100
-        loops.saveManual(track, 10L * sr, 26L * sr, sr)
+        loops.saveManual(track, 4L * sr, 54L * sr, sr) // over 70 % of the song
         // automatic analysis afterwards produces candidates but must not replace the manual loop
         val result = LoopAnalyzer().analyze(PcmSources.factory(ctx, android.net.Uri.parse(track.uri)))
         loops.storeAnalysis(track, result, "hash")
         val resolved = loops.resolveForPlayback(db.tracks().byId(id)!!)!!
         assertEquals(LoopSelectionType.MANUAL, resolved.type)
-        assertEquals(10L * sr, resolved.startFrame)
-        assertEquals(26L * sr, resolved.endFrame)
+        assertEquals(4L * sr, resolved.startFrame)
+        assertEquals(54L * sr, resolved.endFrame)
         assertTrue(resolved.saved)
         val sel = db.loops().selection(id)!!
         assertNotNull(sel.signatureA); assertNotNull(sel.signatureB)
@@ -95,7 +95,7 @@ class PersistenceTest {
         Fixtures.file("song.flac").copyTo(f, overwrite = true)
         val id = db.tracks().insert(Fixtures.trackWithPlainUri("song.flac").copy(uri = android.net.Uri.fromFile(f).toString(), sizeBytes = f.length(), dateModified = f.lastModified()))
         var t = db.tracks().byId(id)!!
-        loops.saveManual(t, 44100L * 10, 44100L * 26, 44100)
+        loops.saveManual(t, 44100L * 4, 44100L * 54, 44100)
         Fixtures.file("nonrepeating.flac").copyTo(f, overwrite = true)
         t = t.copy(sizeBytes = f.length(), dateModified = f.lastModified() + 1000)
         db.tracks().update(t)
@@ -110,7 +110,7 @@ class PersistenceTest {
         Fixtures.file("song.flac").copyTo(f, overwrite = true)
         val id = db.tracks().insert(Fixtures.trackWithPlainUri("song.flac").copy(uri = android.net.Uri.fromFile(f).toString(), sizeBytes = f.length(), dateModified = 1000))
         var t = db.tracks().byId(id)!!
-        loops.saveManual(t, 44100L * 10, 44100L * 26, 44100)
+        loops.saveManual(t, 44100L * 4, 44100L * 54, 44100)
         t = t.copy(dateModified = 999_999) // e.g. a copy that changed the timestamp only
         db.tracks().update(t)
         assertNotNull(loops.resolveForPlayback(t))
@@ -120,7 +120,7 @@ class PersistenceTest {
     fun movedFileReconnectsSavedLoop() = runBlocking {
         val id = db.tracks().insert(Fixtures.trackWithPlainUri("song.flac"))
         val t = db.tracks().byId(id)!!
-        loops.saveManual(t, 44100L * 10, 44100L * 26, 44100)
+        loops.saveManual(t, 44100L * 4, 44100L * 54, 44100)
         val moved = File(ctx.cacheDir, "moved/renamed.flac").apply { parentFile!!.mkdirs() }
         Fixtures.file("song.flac").copyTo(moved, overwrite = true)
         val t2 = t.copy(uri = android.net.Uri.fromFile(moved).toString(), dateModified = moved.lastModified())
@@ -180,7 +180,7 @@ class PersistenceTest {
                 "VALUES (1, 'file:///x.flac', 'x.flac', '', 'X', 'Artist', 'Album', 200000, 1, 1, 1, 0, 1, 'TEST', 1, 0, 0, 0)")
             execSQL("INSERT INTO loop_analysis (trackId, status, algorithmVersion, truncated, updatedAt) VALUES (1, 'COMPLETED', 1, 0, 0)")
             execSQL("INSERT INTO loop_selections (trackId, selectionType, startFrame, endFrame, sampleRate, crossfadeMs, correlation, createdAt, fileUri, fileSize, fileModified, trackDurationMs, valid) " +
-                "VALUES (1, 'MANUAL', 441000, 1146600, 44100, 60, 0.5, 0, 'file:///x.flac', 1, 1, 200000, 1)")
+                "VALUES (1, 'MANUAL', 441000, 7938000, 44100, 60, 0.5, 0, 'file:///x.flac', 1, 1, 200000, 1)") // 10 s → 180 s
             execSQL("INSERT INTO listening_events (trackId, startedAt, endedAt, listenedMs, durationMs, completed, skipped, meaningful, localHour, dayOfWeek) " +
                 "VALUES (1, 1767225600000, 1767225800000, 200000, 200000, 1, 0, 1, 12, 4)")
             close()
@@ -192,8 +192,9 @@ class PersistenceTest {
             runBlocking {
                 val loop = LoopRepository(ctx, d, SettingsRepository(ctx)).resolveForPlayback(d.tracks().byId(1)!!)
                 assertNotNull("the 1.0 loop still plays", loop)
-                assertEquals(441000L, loop!!.startFrame); assertEquals(1146600L, loop.endFrame); assertEquals(LoopSelectionType.MANUAL, loop.type)
-                assertEquals(AnalysisStatus.COMPLETED.name, d.loops().analysis(1)!!.status)
+                assertEquals(441000L, loop!!.startFrame); assertEquals(7938000L, loop.endFrame); assertEquals(LoopSelectionType.MANUAL, loop.type)
+                // the 1.0 analysis is redone with the Smart Loop rules
+                assertEquals(AnalysisStatus.NEEDS_REANALYSIS.name, d.loops().analysis(1)!!.status)
                 val l = d.listens().all().single()
                 assertEquals("X", l.title); assertEquals("Artist", l.artist); assertEquals(200000L, l.listenedMs)
                 assertEquals(java.time.Instant.ofEpochMilli(1767225600000).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString(), l.localDate)
@@ -215,7 +216,7 @@ class PersistenceTest {
             // track 1: a 1.0 section loop kept by 2.0; track 2: a 2.0 full-song transition
             execSQL("INSERT INTO loop_analysis (trackId, status, kind, algorithmVersion, truncated, updatedAt) VALUES (1, 'COMPLETED', 'LEGACY_SECTION', 1, 0, 0)")
             execSQL("INSERT INTO loop_selections (trackId, selectionType, startFrame, endFrame, sampleRate, crossfadeMs, correlation, createdAt, fileUri, fileSize, fileModified, trackDurationMs, valid) " +
-                "VALUES (1, 'AUTO_SELECTED', 441000, 1146600, 44100, 60, 0.5, 0, 'file:///x1.flac', 1, 1, 200000, 1)")
+                "VALUES (1, 'AUTO_SELECTED', 441000, 7938000, 44100, 60, 0.5, 0, 'file:///x1.flac', 1, 1, 200000, 1)")
             execSQL("INSERT INTO loop_analysis (trackId, status, kind, outcome, algorithmVersion, truncated, updatedAt) VALUES (2, 'COMPLETED', 'FULL_SONG', 'SEAMLESS', 2, 0, 0)")
             execSQL("INSERT INTO transition_selections (trackId, selectionType, sampleRate, outStartFrame, inStartFrame, crossfadeFrames, shape, correlation, createdAt, fileUri, fileSize, fileModified, trackDurationMs, valid) " +
                 "VALUES (2, 'MANUAL', 44100, 8000000, 4410, 88200, 'EQUAL_POWER', 0.0, 0, 'file:///x2.flac', 1, 1, 200000, 1)")
@@ -230,6 +231,45 @@ class PersistenceTest {
                 assertNull("full-song analysis dropped", d.loops().analysis(2))
                 assertNull("a transition never becomes a loop", d.loops().selection(2))
                 assertNull(repo.resolveForPlayback(d.tracks().byId(2)!!))
+            }
+        }
+    }
+
+    /**
+     * Upgrading from 1.1 (schema 3) to 1.2: a saved loop shorter than 70 % of the song is kept in the
+     * database but no longer played; a long one keeps playing; 1.1 analyses are marked for reanalysis
+     * and their old recommendations removed.
+     */
+    @Test
+    fun migrationFromOneOneKeepsSavedLoopsAndAppliesTheSeventyPercentRule() {
+        val name = "migration-3-4"
+        ctx.deleteDatabase(name)
+        migrations.createDatabase(name, 3).apply {
+            for (id in 1..2) execSQL("INSERT INTO tracks (id, uri, displayName, folder, title, durationMs, sizeBytes, dateModified, dateAdded, hasEmbeddedArt, playable, source, available, skipCount, playCount, lastScannedAt, unloopable, favorite, rating, disliked) " +
+                "VALUES ($id, 'file:///y$id.flac', 'y$id.flac', '', 'Y$id', 100000, 1, 1, 1, 0, 1, 'TEST', 1, 0, 0, 0, 0, 0, 0, 0)")
+            execSQL("INSERT INTO loop_analysis (trackId, status, algorithmVersion, truncated, updatedAt) VALUES (1, 'COMPLETED', 1, 0, 0)")
+            execSQL("INSERT INTO loop_candidates (trackId, rank, startFrame, endFrame, sampleRate, score, timbre, harmony, energy, seam, beat, lengthScore, penalty, correlation, crossfadeMs, beats, explanation, algorithmVersion) " +
+                "VALUES (1, 0, 441000, 882000, 44100, 0.9, 1, 1, 1, 1, 1, 1, 1, 0.9, 30, 16, 'old', 1)")
+            // track 1: a 10 s loop of a 100 s song (1.1 allowed it); track 2: an 80 s loop
+            execSQL("INSERT INTO loop_selections (trackId, selectionType, startFrame, endFrame, sampleRate, crossfadeMs, correlation, createdAt, fileUri, fileSize, fileModified, trackDurationMs, valid) " +
+                "VALUES (1, 'MANUAL', 441000, 882000, 44100, 30, 0.9, 0, 'file:///y1.flac', 1, 1, 100000, 1)")
+            execSQL("INSERT INTO loop_selections (trackId, selectionType, startFrame, endFrame, sampleRate, crossfadeMs, correlation, createdAt, fileUri, fileSize, fileModified, trackDurationMs, valid) " +
+                "VALUES (2, 'MANUAL', 220500, 3748500, 44100, 30, 0.9, 0, 'file:///y2.flac', 1, 1, 100000, 1)")
+            close()
+        }
+        migrations.runMigrationsAndValidate(name, 4, true, *SeemlessDatabase.MIGRATIONS).close()
+        Room.databaseBuilder(ctx, SeemlessDatabase::class.java, name).addMigrations(*SeemlessDatabase.MIGRATIONS).build().useDb { d ->
+            runBlocking {
+                val repo = LoopRepository(ctx, d, SettingsRepository(ctx))
+                assertNotNull("the short loop is kept", d.loops().selection(1))
+                assertNull("but not played", repo.resolveForPlayback(d.tracks().byId(1)!!))
+                assertTrue(repo.state(1).selectionTooShort)
+                val long = repo.resolveForPlayback(d.tracks().byId(2)!!)
+                assertNotNull("an 80 % loop keeps playing", long); assertEquals(220500L, long!!.startFrame)
+                assertEquals(AnalysisStatus.NEEDS_REANALYSIS.name, d.loops().analysis(1)!!.status)
+                assertTrue("old recommendations removed", d.loops().candidates(1).isEmpty())
+                assertFalse(1L in d.loops().loopableTrackIds(com.seemless.loopengine.LOOP_ALGORITHM_VERSION, true))
+                assertTrue(2L in d.loops().loopableTrackIds(com.seemless.loopengine.LOOP_ALGORITHM_VERSION, true))
             }
         }
     }

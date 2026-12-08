@@ -2,6 +2,7 @@ package com.seemless.loopengine
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.log10
@@ -125,6 +126,8 @@ class FeatureExtractor(
 
     private val bandEdges: IntArray
     private val chromaBin: IntArray
+    /** Octave weighting of the chroma: a Gaussian over log-frequency centred near C5 (two octaves wide), so bass rumble and hiss count little. */
+    private val chromaWeight: DoubleArray
 
     private val rms = FloatList()
     private val peaks = FloatList()
@@ -142,6 +145,10 @@ class FeatureExtractor(
             (f / nyq * bins).roundToInt().coerceIn(1, bins)
         }
         for (b in 1..bandCount) if (bandEdges[b] <= bandEdges[b - 1]) bandEdges[b] = min(bins, bandEdges[b - 1] + 1)
+        chromaWeight = DoubleArray(bins + 1) { k ->
+            val f = k * nyq / bins
+            if (f <= 0) 0.0 else exp(-0.5 * (ln(f / 523.25) / ln(2.0) / 2.0).pow(2))
+        }
         chromaBin = IntArray(bins + 1) { k ->
             val f = k * nyq / bins
             if (f < 55.0 || f > 5000.0) -1
@@ -215,7 +222,7 @@ class FeatureExtractor(
             }
             prevLogMag[k] = logMag
             val c = chromaBin[k]
-            if (c >= 0) chroma[c] += mag
+            if (c >= 0) chroma[c] += mag * chromaWeight[k]
         }
         onsets.add(if (hasPrev) flux.toFloat() else 0f)
         hasPrev = true

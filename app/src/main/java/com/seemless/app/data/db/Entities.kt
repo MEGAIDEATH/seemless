@@ -66,6 +66,11 @@ data class TrackEntity(
     @ColumnInfo(defaultValue = "0") val favorite: Boolean = false,
     @ColumnInfo(defaultValue = "0") val rating: Int = 0,
     @ColumnInfo(defaultValue = "0") val disliked: Boolean = false,
+    /** ReplayGain tags read from the file (dB), used when present instead of Seemless's own measurement if the user chooses. */
+    val rgTrackGain: Double? = null,
+    val rgAlbumGain: Double? = null,
+    val rgTrackPeak: Double? = null,
+    val rgAlbumPeak: Double? = null,
     /** Embedded lyrics present (null: not known yet, e.g. tracks scanned before 1.1). */
     val hasLyrics: Boolean? = null,
 ) {
@@ -104,6 +109,10 @@ data class LoopAnalysisEntity(
     val analysisMillis: Long? = null,
     val truncated: Boolean = false,
     val updatedAt: Long = System.currentTimeMillis(),
+    /** Song length for the 70 % rule, in frames at [sampleRate] (trailing silence excluded). */
+    val usableFrames: Long? = null,
+    /** The thorough search was used. */
+    @ColumnInfo(defaultValue = "0") val exhaustive: Boolean = false,
 ) {
     override fun equals(other: Any?) = other is LoopAnalysisEntity && other.trackId == trackId && other.status == status && other.updatedAt == updatedAt
     override fun hashCode() = (trackId * 31 + updatedAt).hashCode()
@@ -134,6 +143,9 @@ data class LoopCandidateEntity(
     val beats: Int?,
     val explanation: String,
     val algorithmVersion: Int,
+    /** Share of the usable song (0..1). */
+    @ColumnInfo(defaultValue = "0") val coverage: Double = 0.0,
+    @ColumnInfo(defaultValue = "0") val confidence: Double = 0.0,
 ) {
     val startMs: Long get() = startFrame * 1000 / sampleRate
     val endMs: Long get() = endFrame * 1000 / sampleRate
@@ -169,6 +181,8 @@ data class LoopSelectionEntity(
     @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val signatureB: ByteArray?,
     /** False when the file changed and the loop could not be verified; it is then not applied. */
     val valid: Boolean = true,
+    /** Share of the usable song when saved (null for loops saved before 1.2). Below 70 % the loop is kept but not played. */
+    val coverage: Double? = null,
 ) {
     val startMs: Long get() = startFrame * 1000 / sampleRate
     val endMs: Long get() = endFrame * 1000 / sampleRate
@@ -267,4 +281,43 @@ data class ArtworkEntity(
     /** EMBEDDED, MANUAL, ONLINE, ONLINE_MISS. */
     val source: String,
     val updatedAt: Long,
+)
+
+/** A favourite artist or album (songs keep their own flag in [TrackEntity.favorite]). */
+@Entity(tableName = "favorite_groups", primaryKeys = ["kind", "key"])
+data class FavoriteGroupEntity(
+    /** ARTIST or ALBUM. */
+    val kind: String,
+    /** Normalised artist name or album key. */
+    val key: String,
+    val createdAt: Long,
+)
+
+/** Cached AutoMix analysis of one track (tempo, beat grid, sections), reused until the file changes. */
+@Entity(
+    tableName = "mix_analysis",
+    foreignKeys = [ForeignKey(entity = TrackEntity::class, parentColumns = ["id"], childColumns = ["trackId"], onDelete = ForeignKey.CASCADE)],
+)
+data class MixAnalysisEntity(
+    @PrimaryKey val trackId: Long,
+    val algorithmVersion: Int,
+    val fileSize: Long,
+    val fileModified: Long,
+    val json: String,
+    val analyzedAt: Long,
+)
+
+/** A copy of a music file taken before Seemless edited its tags, so the edit can be undone. */
+@Entity(tableName = "tag_backups")
+data class TagBackupEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val trackId: Long,
+    val uri: String,
+    /** Absolute path of the copy in the app's private storage. */
+    val backupPath: String,
+    /** JSON of the fields that were changed: old and new values. */
+    val changes: String,
+    val createdAt: Long,
+    /** Set when the edit was undone. */
+    val restoredAt: Long? = null,
 )

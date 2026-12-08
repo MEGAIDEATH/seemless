@@ -66,19 +66,27 @@ fun LoopSheet(vm: PlayerViewModel, track: TrackEntity?, onEdit: () -> Unit, onOp
     val c = LocalContainer.current
     val colors = LocalSeemlessColors.current
     val loop by vm.loop.collectAsStateWithLifecycle()
+    val player by vm.state.collectAsStateWithLifecycle()
     val ui by remember(track?.id) { track?.let { c.loops.observe(it.id) } ?: flowOf(null) }.collectAsState(initial = null)
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.AllInclusive, null, tint = colors.accentText, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Seamless Loop", style = MaterialTheme.typography.titleLarge)
-                Text(
-                    if (loop.enabled) "The track keeps playing by repeating its loop" else "Off — the track plays to its end",
-                    style = MaterialTheme.typography.bodySmall, color = colors.secondaryText,
-                )
-            }
-            Switch(checked = loop.enabled, onCheckedChange = vm::setSeamless)
+            Text("Loop settings", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+        }
+        // how songs play: one mode at a time, always visible
+        val mode = com.seemless.app.ui.player.SongMode.of(loop.enabled, player.repeatMode)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            for (m in com.seemless.app.ui.player.SongMode.entries) androidx.compose.material3.FilterChip(
+                selected = mode == m, onClick = { vm.setSongMode(m) }, label = { Text(m.label, maxLines = 1, softWrap = false) },
+            )
+        }
+        Text(
+            if (loop.finishing) "Playing this song once to its end; ${mode.label} applies again from the next song" else mode.description,
+            style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(top = 4.dp),
+        )
+        if (!loop.finishing) TextButton(onClick = { vm.playOnce() }, enabled = track != null, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp)) {
+            Text("Play this song once")
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
             Column(Modifier.weight(1f)) {
@@ -106,6 +114,10 @@ fun LoopSheet(vm: PlayerViewModel, track: TrackEntity?, onEdit: () -> Unit, onOp
             Card {
                 Text(label, style = MaterialTheme.typography.titleSmall)
                 Text("${formatPrecise(active.startMs)} → ${formatPrecise(active.endMs)}  ·  ${formatDuration(active.durationMs)}", style = MaterialTheme.typography.bodyMedium)
+                ui?.selectionCoverage?.takeIf { active.saved }?.let { Text("Repeats ${(it * 100).toInt()} % of the song", style = MaterialTheme.typography.bodySmall) }
+                    ?: ui?.candidates?.firstOrNull { it.startFrame == active.startFrame && it.endFrame == active.endFrame }?.let {
+                        Text("Repeats ${(it.coverage * 100).toInt()} % of the song", style = MaterialTheme.typography.bodySmall)
+                    }
                 Text(
                     if (active.saved) "Saved — used automatically every time this song plays" else "Not saved yet — choose it below to keep it",
                     style = MaterialTheme.typography.bodySmall, color = if (active.saved) colors.accentText else colors.secondaryText,
@@ -118,9 +130,11 @@ fun LoopSheet(vm: PlayerViewModel, track: TrackEntity?, onEdit: () -> Unit, onOp
         when {
             state == null -> Unit
             status == AnalysisStatus.NO_LOOP -> Card {
-                Text("No suitable loop found", style = MaterialTheme.typography.titleSmall)
-                Text(state.analysis?.message ?: "Nothing in this track repeats closely enough for an inaudible loop. You can still set one by hand.",
+                Text("No suitable long loop found", style = MaterialTheme.typography.titleSmall)
+                Text("Smart Loop only uses loops that repeat at least 70 % of the song, so the song keeps its character. " +
+                    "Nothing that long repeats closely enough here." + if (state.analysis?.exhaustive == true) " A thorough search was already done." else "",
                     style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+                if (state.analysis?.exhaustive != true) OutlinedButton(onClick = vm::reanalyzeThorough, enabled = !loop.analyzing) { Text("Search thoroughly (slower)") }
             }
             status == AnalysisStatus.FAILED -> Card {
                 Text("Analysis failed", style = MaterialTheme.typography.titleSmall)
@@ -140,6 +154,11 @@ fun LoopSheet(vm: PlayerViewModel, track: TrackEntity?, onEdit: () -> Unit, onOp
             }
         }
 
+        if (state?.selectionTooShort == true) Card {
+            Text("Saved loop not used", style = MaterialTheme.typography.titleSmall)
+            Text("Your saved loop repeats ${((state.selectionCoverage ?: 0.0) * 100).toInt()} % of the song. Smart Loop needs at least 70 %, " +
+                "so it is kept but not played. Choose a recommendation or set a longer loop.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+        }
         if (!state?.candidates.isNullOrEmpty()) {
             Text("Recommended loops", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
             state!!.candidates.forEach { cand ->
@@ -203,7 +222,8 @@ private fun CandidateCard(c: LoopCandidateEntity, chosen: Boolean, previewing: B
             Text("${formatPrecise(c.startMs)} → ${formatPrecise(c.endMs)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             if (chosen) Icon(Icons.Filled.CheckCircle, "Selected", tint = colors.accentText)
         }
-        Text("Length ${formatDuration(c.durationMs)}  ·  Compatibility ${(c.score * 100).toInt()}%  ·  ${c.crossfadeMs} ms blend", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+        Text("Length ${formatDuration(c.durationMs)}  ·  repeats ${(c.coverage * 100).toInt()} % of the song", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+        Text("Compatibility ${(c.score * 100).toInt()} %  ·  confidence ${(c.confidence * 100).toInt()} %", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
         ReadDescription { Text(c.explanation, style = MaterialTheme.typography.bodySmall) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
             OutlinedButton(onClick = onPreview) {
@@ -224,7 +244,7 @@ private fun SavedDetails(state: LoopUiState) {
     Card {
         Text("Saved loop details", style = MaterialTheme.typography.titleSmall)
         Text("Type: ${if (s.selectionType == LoopSelectionType.MANUAL.name) "Manual" else "Chosen recommendation #${(s.candidateRank ?: 0) + 1}"}", style = MaterialTheme.typography.bodySmall)
-        Text("A ${formatPrecise(s.startMs)}  ·  B ${formatPrecise(s.endMs)}  ·  ${formatDuration(s.durationMs)}", style = MaterialTheme.typography.bodySmall)
+        Text("A ${formatPrecise(s.startMs)}  ·  B ${formatPrecise(s.endMs)}  ·  ${formatDuration(s.durationMs)}" + (state.selectionCoverage?.let { "  ·  ${(it * 100).toInt()} % of the song" } ?: ""), style = MaterialTheme.typography.bodySmall)
         Text("Saved ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(s.createdAt))}", style = MaterialTheme.typography.bodySmall)
         Text("Frames ${s.startFrame}–${s.endFrame} @ ${s.sampleRate} Hz · crossfade ${s.crossfadeMs} ms (seam correlation ${"%.2f".format(s.correlation)})", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
         Text("Algorithm v${s.algorithmVersion ?: "–"} · file ${s.fileHash?.take(12) ?: "not hashed"} · ${if (s.valid) "verified" else "invalid — needs a new loop"}", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)

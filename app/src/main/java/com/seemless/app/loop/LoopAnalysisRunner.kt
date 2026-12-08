@@ -47,7 +47,7 @@ class LoopAnalysisRunner(
         }, "SeemlessAnalysis-${counter.incrementAndGet()}")
     }.asCoroutineDispatcher()
 
-    suspend fun analyze(trackId: Long, onProgress: (Float) -> Unit = {}): AnalysisOutcome = withContext(dispatcher) {
+    suspend fun analyze(trackId: Long, thorough: Boolean = false, onProgress: (Float) -> Unit = {}): AnalysisOutcome = withContext(dispatcher) {
         val track = db.tracks().byId(trackId) ?: return@withContext AnalysisOutcome.Failed("Track no longer exists")
         if (!track.available) {
             loops.setStatus(trackId, AnalysisStatus.FAILED, "The file could not be found.")
@@ -64,7 +64,7 @@ class LoopAnalysisRunner(
         try {
             val uri = track.uri.toUri()
             val hash = runCatching { ContentInput.open(context, uri).use { FileIdentity.quickHash(it) } }.getOrNull()
-            val result = LoopAnalyzer().analyze(PcmSources.factory(context, uri), cancel) { onProgress(it) }
+            val result = LoopAnalyzer(com.seemless.loopengine.LoopAnalysisConfig(exhaustive = thorough)).analyze(PcmSources.factory(context, uri), cancel) { onProgress(it) }
             loops.storeAnalysis(track, result, hash)
             // loudness was measured in the same decoding pass: normalisation needs no second decode
             result.loudness?.let { loudness.store(track, it) }

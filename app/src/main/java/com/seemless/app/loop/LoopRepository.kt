@@ -26,6 +26,8 @@ import com.seemless.loopengine.LoopAnalysisResult
 import com.seemless.loopengine.LoopRegion
 import com.seemless.loopengine.PcmSource
 import com.seemless.loopengine.SeamSignature
+import com.seemless.loopengine.SmartLoopRules
+import com.seemless.loopengine.MIN_LOOP_COVERAGE
 import com.seemless.loopengine.readRegion
 import com.seemless.loopengine.toMono
 import kotlinx.coroutines.Dispatchers
@@ -63,9 +65,27 @@ data class LoopUiState(
     val analysis: LoopAnalysisEntity?,
     val candidates: List<LoopCandidateEntity>,
     val selection: LoopSelectionEntity?,
+    /** Song length for the 70 % rule in frames at [usableRate] (null until known). */
+    val usableFrames: Long? = null,
+    val usableRate: Int = 44100,
 ) {
     val status: AnalysisStatus get() = analysis?.status?.let { runCatching { AnalysisStatus.valueOf(it) }.getOrNull() } ?: AnalysisStatus.NOT_ANALYZED
+
+    /** Share of the song the saved loop covers, or null when unknown. */
+    val selectionCoverage: Double? get() {
+        val s = selection ?: return null
+        s.coverage?.let { return it }
+        val u = usableFrames ?: return null
+        return SmartLoopRules.coverage(s.startFrame * usableRate / s.sampleRate, s.endFrame * usableRate / s.sampleRate, u)
+    }
+
+    /** The saved loop is kept but too short for Smart Loop (it was made before the 70 % rule). */
+    val selectionTooShort: Boolean get() = selectionCoverage?.let { it < MIN_LOOP_COVERAGE - 1e-9 } == true
 }
+
+/** Raised when a loop covers less than 70 % of the song. */
+class LoopTooShortException(val coverage: Double) :
+    IllegalArgumentException("This loop covers ${(coverage * 100).toInt()} % of the song. Smart Loop needs at least 70 %.")
 
 /**
  * Persistence and priority logic for loops. The database is the source of truth.
@@ -82,18 +102,39 @@ class LoopRepository(
     private val dao get() = db.loops()
 
     fun observe(trackId: Long): Flow<LoopUiState> = combine(
-        dao.observeAnalysis(trackId), dao.observeCandidates(trackId), dao.observeSelection(trackId),
-    ) { a, c, s -> LoopUiState(a, c, s) }
+        dao.observeAnalysis(trackId), dao.observeCandidates(trackId), dao.observeSelection(trackId), db.tracks().observeById(trackId),
+    ) { a, c, s, t -> withUsable(LoopUiState(a, c.filter { it.algorithmVersion >= LOOP_ALGORITHM_VERSION }, s), t) }
 
-    suspend fun state(trackId: Long) = LoopUiState(dao.analysis(trackId), dao.candidates(trackId), dao.selection(trackId))
+    suspend fun state(trackId: Long) = withUsable(
+        LoopUiState(dao.analysis(trackId), dao.candidates(trackId).filter { it.algorithmVersion >= LOOP_ALGORITHM_VERSION }, dao.selection(trackId)),
+        db.tracks().byId(trackId),
+    )
+
+    private fun withUsable(s: LoopUiState, t: TrackEntity?): LoopUiState {
+        val a = s.analysis
+        return if (a?.usableFrames != null && a.sampleRate != null) s.copy(usableFrames = a.usableFrames, usableRate = a.sampleRate)
+        else if (t != null && t.durationMs > 0) s.copy(usableFrames = t.durationMs * 44100 / 1000, usableRate = 44100)
+        else s
+    }
+
+    /** Song length for the 70 % rule, in frames at [rate]. */
+    suspend fun usableFrames(track: TrackEntity, rate: Int): Long {
+        val a = dao.analysis(track.id)
+        if (a?.usableFrames != null && a.sampleRate != null && a.sampleRate > 0) return a.usableFrames * rate / a.sampleRate
+        return track.durationMs * rate / 1000
+    }
 
     // ------------------------------------------------------------ playback resolution
 
     suspend fun resolveForPlayback(track: TrackEntity): ResolvedLoop? = withContext(Dispatchers.IO) {
         val sel = dao.selection(track.id)
         if (sel != null && sel.valid) {
-            val ok = verifySelection(track, sel)
-            if (ok != null) return@withContext ok
+            // a loop saved before the 70 % rule is kept, but Smart Loop does not play it
+            val cov = sel.coverage ?: SmartLoopRules.coverage(sel.startFrame, sel.endFrame, usableFrames(track, sel.sampleRate))
+            if (cov >= MIN_LOOP_COVERAGE - 1e-9) {
+                val ok = verifySelection(track, sel)
+                if (ok != null) return@withContext ok
+            } else return@withContext null
         }
         if (!settings.current().useDetectedLoopByDefault) return@withContext null
         val a = dao.analysis(track.id) ?: return@withContext null
@@ -103,7 +144,7 @@ class LoopRepository(
             dao.setStatus(track.id, AnalysisStatus.NEEDS_REANALYSIS.name, "The file changed since it was analysed.")
             return@withContext null
         }
-        val best = dao.candidates(track.id).firstOrNull() ?: return@withContext null
+        val best = dao.candidates(track.id).firstOrNull { it.algorithmVersion >= LOOP_ALGORITHM_VERSION && it.coverage >= MIN_LOOP_COVERAGE - 1e-9 } ?: return@withContext null
         ResolvedLoop(track.id, best.startFrame, best.endFrame, best.sampleRate, best.crossfadeMs, best.correlation, LoopSelectionType.AUTO_DEFAULT, best.rank, saved = false)
     }
 
@@ -166,6 +207,8 @@ class LoopRepository(
     /** Saves a manual loop. Manual loops are never replaced by automatic analysis. */
     suspend fun saveManual(track: TrackEntity, startFrame: Long, endFrame: Long, sampleRate: Int): ResolvedLoop? = withContext(Dispatchers.IO) {
         require(endFrame > startFrame) { "B must be after A" }
+        val cov = SmartLoopRules.coverage(startFrame, endFrame, usableFrames(track, sampleRate))
+        if (cov < MIN_LOOP_COVERAGE - 1e-9) throw LoopTooShortException(cov)
         // measure the seam so the crossfade adapts to this particular choice
         val rho = runCatching {
             PcmSources.open(context, track.uri.toUri()).use { src ->
@@ -200,6 +243,7 @@ class LoopRepository(
             crossfadeMs = xfMs, correlation = rho, createdAt = System.currentTimeMillis(), algorithmVersion = algo,
             fileUri = track.uri, fileSize = track.sizeBytes, fileModified = track.dateModified, fileHash = hash,
             trackDurationMs = durationMs, signatureA = sigA, signatureB = sigB, valid = true,
+            coverage = SmartLoopRules.coverage(start, end, usableFrames(track, rate)),
         )
         dao.upsertSelection(entity)
         return ResolvedLoop(track.id, start, end, rate, xfMs, rho, type, rank, saved = true)
@@ -212,6 +256,7 @@ class LoopRepository(
     suspend fun saveImported(track: TrackEntity, type: LoopSelectionType, startFrame: Long, endFrame: Long, sampleRate: Int, crossfadeMs: Int, correlation: Double, algo: Int?): ResolvedLoop =
         withContext(Dispatchers.IO) {
             require(startFrame >= 0 && endFrame > startFrame) { "The saved loop points are not valid" }
+            // loops imported from 1.1 exports may be shorter than 70 %: they are kept (not played) like any older loop
             save(track, if (type == LoopSelectionType.AUTO_DEFAULT) LoopSelectionType.AUTO_SELECTED else type, null, startFrame, endFrame, sampleRate, crossfadeMs, correlation, algo)
         }
 
@@ -227,7 +272,7 @@ class LoopRepository(
             fileUri = track.uri, fileSize = track.sizeBytes, fileModified = track.dateModified, fileHash = fileHash,
             sampleRate = r.sampleRate, channels = r.channels, totalFrames = r.totalFrames, tempoBpm = r.tempoBpm,
             tempoConfidence = r.tempoConfidence, message = r.message, waveform = r.waveform, waveformHopSeconds = r.waveformHopSeconds,
-            analysisMillis = r.analysisMillis, truncated = r.truncated,
+            analysisMillis = r.analysisMillis, truncated = r.truncated, usableFrames = r.usableFrames, exhaustive = r.exhaustive,
         )
         val cands = r.candidates.mapIndexed { i, c ->
             LoopCandidateEntity(
@@ -235,6 +280,7 @@ class LoopRepository(
                 timbre = c.breakdown.timbre, harmony = c.breakdown.harmony, energy = c.breakdown.energy, seam = c.breakdown.seam,
                 beat = c.breakdown.beat, lengthScore = c.breakdown.length, penalty = c.breakdown.penalty, correlation = c.seamCorrelation,
                 crossfadeMs = c.crossfadeMs, beats = c.beats, explanation = c.explanation, algorithmVersion = r.algorithmVersion,
+                coverage = c.coverage, confidence = c.confidence,
             )
         }
         dao.replaceAnalysis(a, cands)

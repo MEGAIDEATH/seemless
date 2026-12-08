@@ -178,7 +178,7 @@ fun TrackInfoScreen(trackId: Long, onBack: () -> Unit) {
             InfoRow("Last played", t.lastPlayedAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) } ?: "—")
             TextButton(onClick = { scope.launch { c.listening.resetSkips(t.id) } }, enabled = t.skipCount > 0, modifier = Modifier.padding(start = 8.dp)) { Text("Reset skip count") }
         }
-        Header("Seamless loop")
+        Header("Smart Loop")
         GroupCard {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

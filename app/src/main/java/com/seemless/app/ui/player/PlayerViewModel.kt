@@ -96,7 +96,22 @@ class PlayerViewModel(private val c: AppContainer) : ViewModel() {
             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
             else -> Player.REPEAT_MODE_OFF
         }
+        // repeating the whole song and Smart Loop are separate modes: one at a time
+        if (player.repeatMode == Player.REPEAT_MODE_ONE && loop.value.enabled) c.playback.loops.setEnabled(false)
     }
+
+    /** How the current song plays: Smart Loop, repeat the whole song, or normally (once, then the queue). */
+    fun setSongMode(mode: SongMode) {
+        when (mode) {
+            SongMode.SMART_LOOP -> { if (player.repeatMode == Player.REPEAT_MODE_ONE) player.repeatMode = Player.REPEAT_MODE_OFF; c.playback.loops.setEnabled(true) }
+            SongMode.REPEAT_TRACK -> { c.playback.loops.setEnabled(false); player.repeatMode = Player.REPEAT_MODE_ONE }
+            SongMode.NORMAL -> { c.playback.loops.setEnabled(false); if (player.repeatMode == Player.REPEAT_MODE_ONE) player.repeatMode = Player.REPEAT_MODE_OFF }
+        }
+    }
+
+    /** Plays the current song through once, whatever the mode; the mode applies again from the next song. */
+    fun playOnce() = c.playback.loops.playCurrentOnce()
+    fun reanalyzeThorough() = c.playback.loops.analyzeCurrent(thorough = true)
     fun playQueueIndex(i: Int) { player.seekTo(i, 0); player.play() }
     fun removeFromQueue(i: Int) = player.removeMediaItem(i)
     fun moveInQueue(from: Int, to: Int) = player.moveMediaItem(from, to)
@@ -107,7 +122,10 @@ class PlayerViewModel(private val c: AppContainer) : ViewModel() {
     fun clearQueue() = player.clearMediaItems()
 
     // loops
-    fun setSeamless(enabled: Boolean) = c.playback.loops.setEnabled(enabled)
+    fun setSeamless(enabled: Boolean) {
+        if (enabled && player.repeatMode == Player.REPEAT_MODE_ONE) player.repeatMode = Player.REPEAT_MODE_OFF
+        c.playback.loops.setEnabled(enabled)
+    }
     fun selectCandidate(rank: Int) = c.playback.loops.selectCandidate(rank)
     fun previewCandidate(rank: Int) = c.playback.loops.previewCandidate(rank)
     fun stopPreview() = c.playback.loops.stopPreview()
@@ -119,3 +137,18 @@ class PlayerViewModel(private val c: AppContainer) : ViewModel() {
         player.removeListener(listener)
     }
 }
+
+enum class SongMode(val label: String, val description: String) {
+    SMART_LOOP("Smart Loop", "The intro plays once, then the long loop repeats seamlessly"),
+    REPEAT_TRACK("Repeat song", "The whole song plays and starts again from the beginning"),
+    NORMAL("Normal", "The whole song plays once, then the next song"),
+    ;
+    companion object {
+        fun of(smartLoop: Boolean, repeatMode: Int) = when {
+            smartLoop -> SMART_LOOP
+            repeatMode == Player.REPEAT_MODE_ONE -> REPEAT_TRACK
+            else -> NORMAL
+        }
+    }
+}
+

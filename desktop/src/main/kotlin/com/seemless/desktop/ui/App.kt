@@ -69,6 +69,7 @@ import com.seemless.core.playback.EndBehavior
 import com.seemless.desktop.AppServices
 import com.seemless.desktop.data.DTrack
 import com.seemless.desktop.service.RepeatMode
+import com.seemless.desktop.service.SongMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -180,9 +181,9 @@ fun PlayerBar(onOpen: () -> Unit) {
                 Text(t?.title ?: "Not playing", maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                 Text(t?.displayArtist ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (t != null) Text(when (st.behavior) {
-                    EndBehavior.SEAMLESS_LOOP -> "∞ Seamless loop" + if (st.loopsHeard > 0) " · ${st.loopsHeard} passes" else ""
+                    EndBehavior.SEAMLESS_LOOP -> "∞ Smart Loop" + if (st.loopsHeard > 0) " · ${st.loopsHeard} passes" else ""
                     else -> when {
-                        st.finishing -> "Looping paused: this song plays to its end, looping resumes on the next"
+                        st.finishing -> "Plays once to its end, then ${SongMode.of(st.seamless, st.repeat).label} again"
                         t.unloopable -> "Unloopable: plays to its end"
                         else -> ""
                     }
@@ -198,10 +199,14 @@ fun PlayerBar(onOpen: () -> Unit) {
                 IconButton(onClick = { s.player.setRepeat(when (st.repeat) { RepeatMode.OFF -> RepeatMode.ALL; RepeatMode.ALL -> RepeatMode.ONE; RepeatMode.ONE -> RepeatMode.OFF }) }) {
                     Icon(if (st.repeat == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Repeat", tint = if (st.repeat != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = { s.player.setSeamless(!st.seamless) }) { Icon(Icons.Filled.AllInclusive, "Seamless repeat", tint = if (st.seamless) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
+                IconButton(onClick = { s.player.setSeamless(!st.seamless) }) { Icon(Icons.Filled.AllInclusive, "Smart Loop", tint = if (st.seamless) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
+                // loop settings, right beside the Smart Loop button
+                IconButton(onClick = onOpen, enabled = t != null) { Icon(Icons.Filled.Settings, "Loop settings", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             val dur = s.player.durationMs().coerceAtLeast(1)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val loopRegion = st.resolved?.takeIf { st.behavior == EndBehavior.SEAMLESS_LOOP }
+            if (loopRegion != null) InfinityProgress(pos, loopRegion.startMs, loopRegion.endMs, st.loopsHeard, 480.dp) { s.player.seek(it) }
+            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(fmt(pos), style = MaterialTheme.typography.labelSmall)
                 Slider(value = dragging ?: (pos.toFloat() / dur).coerceIn(0f, 1f), onValueChange = { dragging = it },
                     onValueChangeFinished = { dragging?.let { s.player.seek((it * dur).toLong()) }; dragging = null }, modifier = Modifier.width(420.dp))

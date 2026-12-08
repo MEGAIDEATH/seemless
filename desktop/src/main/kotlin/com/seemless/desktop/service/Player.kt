@@ -20,6 +20,16 @@ import kotlinx.coroutines.flow.StateFlow
 
 enum class RepeatMode { OFF, ALL, ONE }
 
+enum class SongMode(val label: String, val description: String) {
+    SMART_LOOP("Smart Loop", "The intro plays once, then the long loop repeats seamlessly"),
+    REPEAT_TRACK("Repeat song", "The whole song plays and starts again from the beginning"),
+    NORMAL("Normal", "The whole song plays once, then the next song"),
+    ;
+    companion object {
+        fun of(seamless: Boolean, repeat: RepeatMode) = when { seamless -> SMART_LOOP; repeat == RepeatMode.ONE -> REPEAT_TRACK; else -> NORMAL }
+    }
+}
+
 data class PlayerState(
     val queue: List<DTrack> = emptyList(),
     val index: Int = -1,
@@ -217,8 +227,27 @@ class Player(
     fun positionMs() = engine.positionMs()
     fun durationMs() = engine.durationMs().takeIf { it > 0 } ?: (_state.value.current?.durationMs ?: 0)
 
-    fun setRepeat(r: RepeatMode) { _state.value = _state.value.copy(repeat = r); withdrawNext() }
-    fun setSeamless(on: Boolean) { db.setSetting("seamless", on.toString()); _state.value = _state.value.copy(seamless = on, finishing = if (on) false else _state.value.finishing); applyLoop() }
+    fun setRepeat(r: RepeatMode) {
+        _state.value = _state.value.copy(repeat = r); withdrawNext()
+        // repeating the whole song and Smart Loop are separate modes: one at a time
+        if (r == RepeatMode.ONE && _state.value.seamless) setSeamless(false)
+    }
+    fun setSeamless(on: Boolean) {
+        db.setSetting("seamless", on.toString())
+        _state.value = _state.value.copy(seamless = on, finishing = if (on) false else _state.value.finishing,
+            repeat = if (on && _state.value.repeat == RepeatMode.ONE) RepeatMode.OFF else _state.value.repeat)
+        applyLoop()
+    }
+
+    /** How songs play: Smart Loop, repeat the whole song, or normally (once, then the queue). */
+    fun setSongMode(mode: SongMode) = when (mode) {
+        SongMode.SMART_LOOP -> setSeamless(true)
+        SongMode.REPEAT_TRACK -> { setSeamless(false); setRepeat(RepeatMode.ONE) }
+        SongMode.NORMAL -> { setSeamless(false); if (_state.value.repeat == RepeatMode.ONE) setRepeat(RepeatMode.OFF) }
+    }
+
+    /** Plays the current song through once, whatever the mode; the mode applies again from the next song. */
+    fun playOnce() { if (!_state.value.finishing) { _state.value = _state.value.copy(finishing = true); withdrawNext(); applyLoop() } }
     fun setShuffle(on: Boolean) {
         withdrawNext()
         val s = _state.value

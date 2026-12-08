@@ -96,7 +96,25 @@ class Database(val file: File) : AutoCloseable {
             "CREATE TABLE IF NOT EXISTS folders (path TEXT PRIMARY KEY)",
             "PRAGMA user_version = 1",
         )
-        // future schema changes: if (v < 2) exec(..., "PRAGMA user_version = 2")
+        // 2 = Seemless 1.2: Smart Loop's 70 % rule (old analyses are redone, saved loops kept), favourites,
+        // ratings, AutoMix cache, tag-edit backups
+        if (version < 2) exec(
+            "ALTER TABLE loop_analysis ADD COLUMN usableFrames INTEGER",
+            "ALTER TABLE loop_analysis ADD COLUMN exhaustive INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE loop_candidates ADD COLUMN coverage REAL NOT NULL DEFAULT 0",
+            "ALTER TABLE loop_candidates ADD COLUMN confidence REAL NOT NULL DEFAULT 0",
+            "ALTER TABLE loop_selections ADD COLUMN coverage REAL",
+            "DELETE FROM loop_candidates WHERE trackId IN (SELECT trackId FROM loop_analysis WHERE IFNULL(algorithmVersion, 0) < 2)",
+            "UPDATE loop_analysis SET status = 'NEEDS_REANALYSIS', message = 'Smart Loop now looks for loops of at least 70 % of the song.' WHERE IFNULL(algorithmVersion, 0) < 2 AND status IN ('COMPLETED', 'NO_LOOP')",
+            "ALTER TABLE tracks ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE tracks ADD COLUMN rating INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE tracks ADD COLUMN disliked INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE tracks ADD COLUMN composer TEXT",
+            "CREATE TABLE IF NOT EXISTS favorite_groups (kind TEXT NOT NULL, key TEXT NOT NULL, createdAt INTEGER NOT NULL, PRIMARY KEY(kind, key))",
+            "CREATE TABLE IF NOT EXISTS mix_analysis (trackId INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE, algorithmVersion INTEGER NOT NULL, fileSize INTEGER NOT NULL, fileModified INTEGER NOT NULL, json TEXT NOT NULL, analyzedAt INTEGER NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS tag_backups (id INTEGER PRIMARY KEY AUTOINCREMENT, trackId INTEGER NOT NULL, path TEXT NOT NULL, backupPath TEXT NOT NULL, changes TEXT NOT NULL, createdAt INTEGER NOT NULL, restoredAt INTEGER)",
+            "PRAGMA user_version = 2",
+        )
     }
 
     fun exec(vararg sql: String) = conn.createStatement().use { s -> sql.forEach { s.execute(it.trimIndent()) } }

@@ -151,7 +151,7 @@ class FeaturesTest {
         val loops1 = LoopRepository(ctx, db1, settings)
         val id1 = db1.tracks().insert(Fixtures.trackWithPlainUri("song.flac", "Pop"))
         val t1 = db1.tracks().byId(id1)!!
-        val manualA = 8L * 44100; val manualB = 40L * 44100
+        val manualA = 4L * 44100; val manualB = 54L * 44100
         loops1.saveManual(t1, manualA, manualB, 44100)
         val id2 = db1.tracks().insert(Fixtures.trackWithPlainUri("short.flac", "Short").copy(durationMs = 5_000))
         db1.tracks().setUnloopable(id2, true)
@@ -230,7 +230,7 @@ class FeaturesTest {
         fun fresh(name: String, title: String) = Fixtures.trackWithPlainUri(name, title).copy(uri = Fixtures.uri(name).toString() + "?next=" + System.nanoTime())
         val a = c.db.tracks().byId(c.db.tracks().insert(fresh("short.flac", "Looping").copy(durationMs = 5_000)))!!
         val b = c.db.tracks().byId(c.db.tracks().insert(fresh("song.flac", "Following")))!!
-        c.loops.saveManual(a, 22_050L, 110_250L, 44100) // 0.5 s → 2.5 s
+        c.loops.saveManual(a, 13_230L, 185_220L, 44100) // 0.3 s → 4.2 s of 5 s (Smart Loop needs at least 70 %)
         c.settings.update { it.copy(seamlessEnabled = true, playIntroOnce = true) }
         val queue = listOf(c.db.tracks().byId(a.id)!!, c.db.tracks().byId(b.id)!!)
         onMain { c.playback.play(queue, 0) }
@@ -259,11 +259,11 @@ class FeaturesTest {
         onMain { c.playback }
         fun fresh(name: String, title: String) = Fixtures.trackWithPlainUri(name, title).copy(uri = Fixtures.uri(name).toString() + "?shuffle=" + System.nanoTime())
         val withT = c.db.tracks().byId(c.db.tracks().insert(fresh("song.flac", "Loops")))!!
-        c.loops.saveManual(withT, 8L * 44100, 40L * 44100, 44100)
+        c.loops.saveManual(withT, 4L * 44100, 54L * 44100, 44100)
         val second = c.db.tracks().byId(c.db.tracks().insert(fresh("song.mp3", "Loops too")))!!
-        c.loops.saveManual(second, 8L * 44100, 40L * 44100, 44100)
+        c.loops.saveManual(second, 4L * 44100, 54L * 44100, 44100)
         val unloopable = c.db.tracks().byId(c.db.tracks().insert(fresh("song.ogg", "Marked")))!!
-        c.loops.saveManual(unloopable, 8L * 44100, 40L * 44100, 44100)
+        c.loops.saveManual(unloopable, 4L * 44100, 54L * 44100, 44100)
         c.db.tracks().setUnloopable(unloopable.id, true)
         val unanalysed = c.db.tracks().byId(c.db.tracks().insert(fresh("song.opus", "Never analysed")))!!
         val all = listOf(withT, second, c.db.tracks().byId(unloopable.id)!!, unanalysed)

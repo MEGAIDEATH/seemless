@@ -18,7 +18,7 @@ data class LoopAnalysisConfig(
     /** Shortest loop, as a share of the usable track length. Never lowered automatically. */
     val minCoverage: Double = MIN_LOOP_COVERAGE,
     /** Candidates below this compatibility are not recommended. */
-    val minAcceptableScore: Double = 0.62,
+    val minAcceptableScore: Double = 0.70,
     val maxCandidates: Int = 3,
     /**
      * Thorough search: every analysis frame is a possible A or B instead of beats and onsets only.
@@ -41,18 +41,19 @@ data class LoopAnalysisConfig(
  *     normalisation is measured in the same pass.
  *  2. Usable length T: the song up to its last audible sound (trailing silence of 0.3 s or more is
  *     not counted; the intro and quiet passages inside the song always count).
- *  3. Possible loop points: tracked beats plus onset peaks (thorough search: every frame).
- *  4. Every pair (A, B) with B − A ≥ 70 % of T is considered; pairs whose harmony or level at the two
- *     points clearly differ are dropped. Nothing shorter is ever generated, so nothing shorter can be
- *     recommended.
+ *  3. Possible loop points: tracked beats, onset peaks and a ~90 ms grid (thorough search: every frame).
+ *  4. Every pair (A, B) with B − A ≥ 70 % of T is considered; the two points must be the same musical
+ *     moment (near-identical pitch-class profile, level within 3.5 dB). Nothing shorter is ever
+ *     generated, so nothing shorter can be recommended.
  *  5. Scoring: what follows A against what follows B and what precedes A against what precedes B
  *     (weighted toward the boundary; chroma, band energies, onset pattern), loudness jumps over 0.2 s
  *     and 1 s, rhythmic fit of the loop length to the beat grid.
  *  6. The best pairs are refined to the sample on re-decoded audio: waveform cross-correlation, then a
  *     joint search of A and B (±5 ms) minimising the step and slope change at the jump in every
  *     channel. Residual clicks lower the score.
- *  7. Up to three distinct loops above [LoopAnalysisConfig.minAcceptableScore], longer loops preferred
- *     among near-equal scores. If none qualifies: "No suitable long loop found."
+ *  7. Up to three distinct loops whose harmony around A and B is clearly alike (not just the same key)
+ *     and whose score reaches [LoopAnalysisConfig.minAcceptableScore], longer loops preferred among
+ *     near-equal scores. If none qualifies: "No suitable long loop found."
  */
 class LoopAnalyzer(private val config: LoopAnalysisConfig = LoopAnalysisConfig()) {
 
@@ -170,7 +171,7 @@ class LoopAnalyzer(private val config: LoopAnalysisConfig = LoopAnalysisConfig()
                 )
                 progress.onProgress(0.85f + 0.15f * (i + 1) / top.size)
             }
-            val chosen = select(finals)
+            val chosen = select(finals.filter { it.breakdown.harmony >= MIN_CONTEXT_HARMONY })
             val accepted = chosen.filter { it.score >= config.minAcceptableScore && it.coverage >= config.minCoverage - 1e-9 }
             return if (accepted.isEmpty()) result(LoopAnalysisOutcome.NO_SUITABLE_LOOP, emptyList(), grid, NO_LONG_LOOP_MESSAGE)
             else result(LoopAnalysisOutcome.FOUND, accepted, grid, null)
@@ -266,6 +267,16 @@ internal class ScoredPair(
 )
 
 /** Candidate generation and frame-level scoring of loop pairs. */
+/** Cosine equivalent of a chroma distance of 15 % (unit vectors: |a−b|² = 2 − 2cos). */
+internal const val POINT_COS = 1.0 - 0.15 * 0.15 / 2
+
+/**
+ * The harmony around A and B (best direction, weighted toward the jump) must be at least this alike.
+ * Two different sections in the same key (a verse and a chorus) reach about 0.75–0.8; a real repeat of
+ * the same music is well above 0.85.
+ */
+internal const val MIN_CONTEXT_HARMONY = 0.82
+
 internal class PairSearch(
     private val f: AudioFeatures,
     private val grid: BeatGrid,
@@ -299,6 +310,12 @@ internal class PairSearch(
         }
         val set = java.util.TreeSet<Int>()
         for (b in grid.beats) if (b in 0 until end) set += b
+        // a regular grid (~90 ms) so music without a clear beat still gets candidates; only the first
+        // 30 % (possible A) and the last part (possible B) can ever form a long loop
+        val gridStep = max(2, (0.09 / f.hopSeconds).roundToInt())
+        val aMax = end - minLen
+        var g = 0
+        while (g < end) { if (g <= aMax || g >= minLen) set += g; g += gridStep }
         // onset peaks: local maxima above the median, at least ~70 ms apart
         val sorted = f.onset.copyOf().also { it.sort() }
         val median = sorted[sorted.size / 2]
@@ -321,18 +338,36 @@ internal class PairSearch(
         return d
     }
 
+    /** Cosine similarity of the pitch-class profiles (silence matches only silence). */
     private fun harmonySim(i: Int, j: Int): Double {
         val si = silent(i); val sj = silent(j)
         if (si && sj) return 1.0
         if (si || sj) return 0.0
-        return ((chromaDot(i, j) - 0.6) / 0.4).coerceIn(0.0, 1.0)
+        return chromaDot(i, j).coerceIn(0.0, 1.0)
+    }
+
+    /** Band energies smoothed over ~0.12 s, so single transients do not dominate the comparison of sound colour. */
+    private val smoothBands: FloatArray = run {
+        val w = max(1, (0.06 / f.hopSeconds).roundToInt())
+        val out = FloatArray(f.frames * nb)
+        for (b in 0 until nb) {
+            var sum = 0.0; var cnt = 0
+            for (i in 0 until min(f.frames, w + 1)) { sum += max(f.bandsDb[i * nb + b], bandFloor); cnt++ }
+            for (i in 0 until f.frames) {
+                out[i * nb + b] = (sum / cnt).toFloat()
+                val add = i + w + 1; val rem = i - w
+                if (add < f.frames) { sum += max(f.bandsDb[add * nb + b], bandFloor); cnt++ }
+                if (rem >= 0) { sum -= max(f.bandsDb[rem * nb + b], bandFloor); cnt-- }
+            }
+        }
+        out
     }
 
     private fun timbreSim(i: Int, j: Int): Double {
         var d = 0.0
         val bi = i * nb; val bj = j * nb
-        for (b in 0 until nb) d += abs(max(f.bandsDb[bi + b], bandFloor) - max(f.bandsDb[bj + b], bandFloor))
-        return exp(-(d / nb) / 6.0)
+        for (b in 0 until nb) d += abs(smoothBands[bi + b] - smoothBands[bj + b])
+        return exp(-(d / nb) / 10.0)
     }
 
     /** Weighted similarity of the frames following (dir = +1) or preceding (dir = −1) two loop points. */
@@ -367,7 +402,7 @@ internal class PairSearch(
         val pos = positions()
         if (minLen <= 0 || pos.isEmpty()) return emptyList()
         // 1. pairs long enough, prefiltered on the harmony and level at the two points
-        val keep = if (config.exhaustive) 6000 else 20000
+        val keep = if (config.exhaustive) 30000 else 15000
         val heap = java.util.PriorityQueue<LongArray>(compareByDescending { Double.fromBits(it[2]) })
         var considered = 0L
         for ((ia, a) in pos.withIndex()) {
@@ -379,8 +414,10 @@ internal class PairSearch(
                 if (b - a < minLen) break
                 if (b >= f.frames || silent(b)) continue
                 considered++
+                // the two points must be the same musical moment: near-identical pitch-class profile
+                // (distance at most 15 % of the vector, cosine ≥ ~0.989) and level within 3.5 dB
                 val cd = chromaDot(a, b)
-                if (cd < 0.9) continue
+                if (cd < POINT_COS) continue
                 val ld = abs(f.rmsDb[a] - f.rmsDb[b])
                 if (ld > 3.5) continue
                 val cost = (1.0 - cd) * 10 + ld / 3.5
@@ -403,8 +440,8 @@ internal class PairSearch(
             // loudness jump just after and just before the two points (0.2 s)
             val post = run { val x = meanDb(a, a + bw); val y = meanDb(b, b + bw); if (x != null && y != null) abs(x - y) else null }
             val pre = run { val x = meanDb(a - bw, a); val y = meanDb(b - bw, b); if (x != null && y != null) abs(x - y) else null }
-            val aheadScore = max(0.0, 0.55 * ahead[0] + 0.35 * ahead[1] + 0.10 * ahead[2] - quadPenalty(post ?: pre ?: 0.0, 0.08, 3.5))
-            val behindScore = max(0.0, 0.55 * behind[0] + 0.35 * behind[1] + 0.10 * behind[2] - quadPenalty(pre ?: post ?: 0.0, 0.08, 3.5))
+            val aheadScore = max(0.0, 0.75 * ahead[0] + 0.20 * ahead[1] + 0.05 * ahead[2] - quadPenalty(post ?: pre ?: 0.0, 0.08, 3.5))
+            val behindScore = max(0.0, 0.75 * behind[0] + 0.20 * behind[1] + 0.05 * behind[2] - quadPenalty(pre ?: post ?: 0.0, 0.08, 3.5))
             val best = max(aheadScore, behindScore); val other = min(aheadScore, behindScore)
             // the heard transition is "before B" → "after A": a loud body falling into a quiet start is a cliff
             val cliff = run {

@@ -241,15 +241,18 @@ interface LoopDao {
     fun observeTracksWithSavedLoops(): Flow<List<Long>>
 
     /**
-     * Tracks that can loop seamlessly now: a valid saved loop or an automatic result from the
-     * current algorithm (when automatic loops are used), both for the unchanged file.
+     * Tracks that can play with Smart Loop now: not marked unloopable, and either a valid saved loop
+     * covering at least 70 % of the song or an automatic result from the current algorithm (when
+     * automatic loops are used), both for the unchanged file. Loops saved before the 70 % rule that
+     * are shorter, songs awaiting analysis and songs with no long loop are excluded.
      */
     @Query(
         "SELECT t.id FROM tracks t " +
             "LEFT JOIN loop_selections s ON s.trackId = t.id AND s.valid = 1 AND s.fileSize = t.sizeBytes AND s.fileModified = t.dateModified " +
+            "AND (s.coverage >= 0.6999 OR (s.coverage IS NULL AND (s.endFrame - s.startFrame) * 1000.0 / s.sampleRate >= 0.6999 * t.durationMs)) " +
             "LEFT JOIN loop_analysis a ON a.trackId = t.id AND :includeAuto = 1 AND a.status = 'COMPLETED' AND a.algorithmVersion >= :version " +
             "AND a.fileSize = t.sizeBytes AND a.fileModified = t.dateModified " +
-            "WHERE t.available = 1 AND t.playable = 1 AND (s.trackId IS NOT NULL OR a.trackId IS NOT NULL)",
+            "WHERE t.available = 1 AND t.playable = 1 AND t.unloopable = 0 AND (s.trackId IS NOT NULL OR a.trackId IS NOT NULL)",
     )
     suspend fun loopableTrackIds(version: Int, includeAuto: Boolean): List<Long>
 

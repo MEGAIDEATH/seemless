@@ -365,8 +365,13 @@ fun NowPlayingScreen() {
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text("Seamless Loop", style = MaterialTheme.typography.titleMedium)
-            Row(verticalAlignment = Alignment.CenterVertically) { Text("On", modifier = Modifier.weight(1f)); Switch(st.seamless, { s.player.setSeamless(it) }) }
+            Text("Loop settings", style = MaterialTheme.typography.titleMedium)
+            val mode = com.seemless.desktop.service.SongMode.of(st.seamless, st.repeat)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (m in com.seemless.desktop.service.SongMode.entries) FilterChip(mode == m, { s.player.setSongMode(m) }, { Text(m.label) })
+            }
+            Text(if (st.finishing) "Playing this song once to its end; ${mode.label} applies again from the next song" else mode.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!st.finishing) TextButton(onClick = { s.player.playOnce() }) { Text("Play this song once") }
             Row(verticalAlignment = Alignment.CenterVertically) { Text("Mark as unloopable", modifier = Modifier.weight(1f)); Switch(t.unloopable, { s.player.setUnloopable(t, it); Refresh.bump() }) }
             st.resolved?.let { r ->
                 val label = when (r.type) {
@@ -374,19 +379,23 @@ fun NowPlayingScreen() {
                     com.seemless.core.identity.LoopSelectionType.AUTO_SELECTED -> "Recommendation #${(r.rank ?: 0) + 1}, chosen by you"
                     com.seemless.core.identity.LoopSelectionType.AUTO_DEFAULT -> "Best automatic recommendation"
                 }
-                Text("$label: ${fmtPrecise(r.startMs)} → ${fmtPrecise(r.endMs)} · ${fmt(r.durationMs)}", style = MaterialTheme.typography.bodySmall)
+                Text("$label: ${fmtPrecise(r.startMs)} → ${fmtPrecise(r.endMs)} · ${fmt(r.durationMs)} · repeats ${(s.loops.coverage(t, r.startFrame, r.endFrame, r.sampleRate) * 100).toInt()} % of the song", style = MaterialTheme.typography.bodySmall)
             }
             when (analysis?.status) {
                 null, "WAITING", "NEEDS_REANALYSIS" -> OutlinedButton(onClick = { s.loops.analyze(t) { s.player.applyLoop() } }) { Text("Find loops") }
                 "ANALYZING" -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                "NO_LOOP" -> Text(analysis?.message ?: "No suitable loop found. You can still set one by hand.", style = MaterialTheme.typography.bodySmall)
+                "NO_LOOP" -> Column {
+                    Text("No suitable long loop found. Smart Loop only uses loops that repeat at least 70 % of the song." + if (analysis?.exhaustive == true) " A thorough search was already done." else "", style = MaterialTheme.typography.bodySmall)
+                    if (analysis?.exhaustive != true) OutlinedButton(onClick = { s.loops.analyze(t, thorough = true) { s.player.applyLoop() } }) { Text("Search thoroughly (slower)") }
+                }
                 "FAILED" -> Text("Analysis failed: ${analysis?.message}", style = MaterialTheme.typography.bodySmall)
                 else -> Unit
             }
             if (cands.isNotEmpty()) Text("Recommended loops", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
             cands.forEach { c ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(10.dp)) {
-                    Text("#${c.rank + 1}  ${fmtPrecise(c.startMs)} → ${fmtPrecise(c.endMs)} · ${fmt(c.durationMs)} · ${(c.score * 100).toInt()}% · ${c.crossfadeMs} ms blend", style = MaterialTheme.typography.bodySmall)
+                    Text("#${c.rank + 1}  ${fmtPrecise(c.startMs)} → ${fmtPrecise(c.endMs)} · ${fmt(c.durationMs)} · repeats ${(c.coverage * 100).toInt()} % of the song", style = MaterialTheme.typography.bodySmall)
+                    Text("Compatibility ${(c.score * 100).toInt()} % · confidence ${(c.confidence * 100).toInt()} % · ${c.crossfadeMs} ms blend", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row {
                         TextButton(onClick = { s.player.preview(c.startFrame, c.endFrame, c.sampleRate, c.crossfadeMs, c.correlation) }) { Text("Preview seam") }
                         TextButton(onClick = { s.loops.selectCandidate(t, c.rank); s.player.applyLoop() }) { Text("Use this loop") }
@@ -400,8 +409,9 @@ fun NowPlayingScreen() {
             }
             TextButton(onClick = { showDesc = !showDesc }) { Text(if (showDesc) "Hide description" else "Read description") }
             if (showDesc) {
-                Text("With Seamless Loop on, the song plays until the loop end (B) and continues from the loop start (A) so smoothly that the repeat is not heard. " +
-                    "Loop points are found by comparing timbre, harmony, loudness and beat at every candidate pair, then aligned to the sample and joined with an adaptive crossfade.",
+                Text("With Smart Loop on, the intro plays once, then the song plays until the loop end (B) and continues from the loop start (A) so smoothly that the repeat is not heard. " +
+                    "Every loop repeats at least 70 % of the song. When looping stops, the current pass finishes and the outro plays. " +
+                    "Loop points are found by comparing harmony, sound and beat around every candidate pair, then aligned to the sample.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 analysis?.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 cands.forEach { Text("#${it.rank + 1}: ${it.explanation}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -436,9 +446,10 @@ private fun LoopEditor(t: DTrack, a: com.seemless.desktop.service.AnalysisInfo, 
     val s = LocalServices.current
     val rate = a.sampleRate ?: return
     val total = a.totalFrames ?: return
-    val minLen = rate.toLong() // a loop of at least one second
-    var la by remember { mutableStateOf(start?.let { it.first.first * rate / it.second } ?: (total / 4)) }
-    var lb by remember { mutableStateOf(start?.let { it.first.second * rate / it.second } ?: (total * 3 / 4)) }
+    // Smart Loop rule: at least 70 % of the song (manual loops too)
+    val minLen = com.seemless.loopengine.SmartLoopRules.minimumFrames(a.usableFrames ?: total).coerceAtMost(total)
+    var la by remember { mutableStateOf(start?.let { it.first.first * rate / it.second } ?: (total / 20)) }
+    var lb by remember { mutableStateOf(start?.let { it.first.second * rate / it.second } ?: (total / 20 + total * 9 / 10)) }
     var msg by remember { mutableStateOf<String?>(null) }
     val wave = a.waveform!!
     val aa = la.coerceIn(0, total - minLen)
@@ -463,7 +474,7 @@ private fun LoopEditor(t: DTrack, a: com.seemless.desktop.service.AnalysisInfo, 
             for ((label, d) in listOf("-1s" to -rate.toLong(), "-100ms" to -rate / 10L, "-10ms" to -rate / 100L, "+10ms" to rate / 100L, "+100ms" to rate / 10L, "+1s" to rate.toLong()))
                 TextButton(onClick = { la = (aa + d).coerceIn(0, total - minLen) }) { Text(label) }
         }
-        Text("Loop end (B) ${fmtPrecise(bb * 1000 / rate)} · length ${fmt((bb - aa) * 1000 / rate)}")
+        Text("Loop end (B) ${fmtPrecise(bb * 1000 / rate)} · length ${fmt((bb - aa) * 1000 / rate)} · ${(100 * (bb - aa) / (a.usableFrames ?: total).coerceAtLeast(1))} % of the song (at least 70 %)")
         Slider(bb.toFloat() / total, { lb = (it * total).toLong() })
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for ((label, d) in listOf("-1s" to -rate.toLong(), "-100ms" to -rate / 10L, "-10ms" to -rate / 100L, "+10ms" to rate / 100L, "+100ms" to rate / 10L, "+1s" to rate.toLong()))

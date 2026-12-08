@@ -34,6 +34,9 @@ import java.util.UUID
         TrackLoudnessEntity::class,
         TrackGainEntity::class,
         SmartPlaylistEntity::class,
+        FavoriteGroupEntity::class,
+        MixAnalysisEntity::class,
+        TagBackupEntity::class,
     ],
     version = SeemlessDatabase.VERSION,
     exportSchema = true,
@@ -56,11 +59,12 @@ abstract class SeemlessDatabase : RoomDatabase() {
         /**
          * 1 = Seemless 1.0, 2 = Seemless 2.0 (withdrawn), 3 = Seemless 1.1 (1.0's section loops).
          * Both earlier schemas migrate to 3; nothing is ever rebuilt destructively.
+         * 4 = Seemless 1.2 (Smart Loop with the 70 % rule, AutoMix cache, favourite artists/albums, tag backups).
          */
-        const val VERSION = 3
+        const val VERSION = 4
         const val NAME = "seemless.db"
 
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_3, MIGRATION_2_3)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_3, MIGRATION_2_3, MIGRATION_3_4)
 
         fun build(context: Context): SeemlessDatabase =
             Room.databaseBuilder(context, SeemlessDatabase::class.java, NAME)
@@ -189,5 +193,40 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_loop_analysis_status` ON `loop_analysis` (`status`)")
         Schema3.createHistoryTables(db)
         Schema3.moveListeningEvents(db)
+    }
+}
+
+/**
+ * 1.1 → 1.2. Smart Loop (algorithm 2) only accepts loops of at least 70 % of the song, so the 1.0/1.1
+ * analyses are marked for reanalysis and their cached recommendations removed (they are recomputed).
+ * Loops the user saved or chose are kept untouched; the app does not play one that covers less than
+ * 70 % of the song, but it stays in the database.
+ */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `loop_analysis` ADD COLUMN `usableFrames` INTEGER")
+        db.execSQL("ALTER TABLE `loop_analysis` ADD COLUMN `exhaustive` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `loop_candidates` ADD COLUMN `coverage` REAL NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `loop_candidates` ADD COLUMN `confidence` REAL NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `loop_selections` ADD COLUMN `coverage` REAL")
+        db.execSQL("DELETE FROM `loop_candidates` WHERE `algorithmVersion` < 2")
+        db.execSQL(
+            "UPDATE `loop_analysis` SET `status` = 'NEEDS_REANALYSIS', `message` = 'Smart Loop now looks for loops of at least 70 % of the song.' " +
+                "WHERE IFNULL(`algorithmVersion`, 0) < 2 AND `status` IN ('COMPLETED', 'NO_LOOP')",
+        )
+        db.execSQL("ALTER TABLE `tracks` ADD COLUMN `rgTrackGain` REAL")
+        db.execSQL("ALTER TABLE `tracks` ADD COLUMN `rgAlbumGain` REAL")
+        db.execSQL("ALTER TABLE `tracks` ADD COLUMN `rgTrackPeak` REAL")
+        db.execSQL("ALTER TABLE `tracks` ADD COLUMN `rgAlbumPeak` REAL")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `favorite_groups` (`kind` TEXT NOT NULL, `key` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`kind`, `key`))")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `mix_analysis` (`trackId` INTEGER NOT NULL, `algorithmVersion` INTEGER NOT NULL, `fileSize` INTEGER NOT NULL, " +
+                "`fileModified` INTEGER NOT NULL, `json` TEXT NOT NULL, `analyzedAt` INTEGER NOT NULL, PRIMARY KEY(`trackId`), " +
+                "FOREIGN KEY(`trackId`) REFERENCES `tracks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `tag_backups` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `trackId` INTEGER NOT NULL, `uri` TEXT NOT NULL, " +
+                "`backupPath` TEXT NOT NULL, `changes` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `restoredAt` INTEGER)",
+        )
     }
 }

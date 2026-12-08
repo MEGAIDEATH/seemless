@@ -118,7 +118,8 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             ensure(r.outcome == LoopAnalysisOutcome.FOUND) { "outcome ${r.outcome}: ${r.message}" }
             val c = r.candidates.first()
             ensure(r.loudness != null) { "no loudness from the analysis pass" }
-            "A ${c.startMs} ms → B ${c.endMs} ms, ${c.crossfadeMs} ms crossfade, score ${"%.2f".format(c.score)}, ${r.analysisMillis} ms"
+            ensure(r.candidates.all { it.coverage >= com.seemless.loopengine.MIN_LOOP_COVERAGE }) { "a recommendation under 70 %" }
+            "A ${c.startMs} ms → B ${c.endMs} ms (${(c.coverage * 100).toInt()} % of the song), ${c.crossfadeMs} ms crossfade, score ${"%.2f".format(c.score)}, ${r.analysisMillis} ms"
         }
         check("rendered loop: intro untouched, then repeats of the loop without a gap") {
             val t = pop!!; val res = s.loops.resolve(t)!!
@@ -272,10 +273,16 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             ensure(sel.eligible.isNotEmpty() && s.db.tracks().first { it.file.name == "short.flac" }.id !in sel.eligible) { sel.summary }
             sel.summary
         }
+        check("Smart Loop refuses a manual loop under 70 % of the song") {
+            val t = s.db.tracks().first { it.file.name == "song.flac" }
+            val refused = runCatching { s.loops.saveManual(t, 8L * 44100, 40L * 44100, 44100) }.exceptionOrNull()
+            ensure(refused != null && refused.message!!.contains("70 %")) { "a 53 % loop was accepted" }
+            "refused: ${refused!!.message}"
+        }
         check("manual loop is saved") {
             val t = pop!!
-            s.loops.saveManual(t, 8L * 44100, 40L * 44100, 44100)
-            val r = s.loops.resolve(t)!!; ensure(r.type == LoopSelectionType.MANUAL && r.startFrame == 8L * 44100) { "$r" }
+            s.loops.saveManual(t, 4L * 44100, 54L * 44100, 44100)
+            val r = s.loops.resolve(t)!!; ensure(r.type == LoopSelectionType.MANUAL && r.startFrame == 4L * 44100) { "$r" }
             "manual saved, ${r.crossfadeMs} ms crossfade"
         }
 
@@ -289,7 +296,7 @@ class SelfTest(private val fixtures: File, private val report: File, private val
                 val plan = s2.portability.plan(s2.portability.read(zip), false)
                 val applied = s2.portability.apply(plan)
                 val t = s2.db.tracks().first { it.file.name == "song.flac" }
-                ensure(s2.loops.resolve(t)?.let { it.type == LoopSelectionType.MANUAL && it.startFrame == 8L * 44100 } == true) { "manual loop not imported" }
+                ensure(s2.loops.resolve(t)?.let { it.type == LoopSelectionType.MANUAL && it.startFrame == 4L * 44100 } == true) { "manual loop not imported" }
                 ensure(s2.db.tracks().first { it.file.name == "short.flac" }.unloopable) { "unloopable flag not imported" }
                 ensure(plan.count(ImportAction.UNMATCHED) >= 1) { "files missing here must be reported" }
                 "applied ${applied.applied}, flags ${applied.flags}, unmatched ${plan.count(ImportAction.UNMATCHED)}"
@@ -373,7 +380,7 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             check("settings survive a restart") { ensure(s.db.setting("selftest-marker") == "phase1") { "marker missing" }; "ok" }
             check("manual loop survives a restart") {
                 val t = s.db.tracks().first { it.file.name == "song.flac" }
-                val r = s.loops.resolve(t)!!; ensure(r.type == LoopSelectionType.MANUAL && r.startFrame == 8L * 44100 && r.endFrame == 40L * 44100) { "$r" }; "manual, A ${r.startMs} ms, B ${r.endMs} ms"
+                val r = s.loops.resolve(t)!!; ensure(r.type == LoopSelectionType.MANUAL && r.startFrame == 4L * 44100 && r.endFrame == 54L * 44100) { "$r" }; "manual, A ${r.startMs} ms, B ${r.endMs} ms"
             }
             check("unloopable flag survives a restart") { ensure(s.db.tracks().first { it.file.name == "short.flac" }.unloopable) { "lost" }; "ok" }
             check("listening history, yearly archive and achievements survive a restart") {
