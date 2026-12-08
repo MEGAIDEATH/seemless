@@ -145,8 +145,8 @@ class History(private val db: Database, private val scrobbles: Scrobbles?, priva
     }
 
     private fun seamlessSaved(): List<LocalDate> = db.query(
-        "SELECT MIN(at) FROM (SELECT trackId, analyzedAt AS at FROM transition_analysis WHERE outcome = 'SEAMLESS' AND analyzedAt IS NOT NULL " +
-            "UNION ALL SELECT trackId, createdAt AS at FROM transition_selections WHERE valid = 1 AND type != 'PLAIN_REPEAT') GROUP BY trackId") {
+        "SELECT MIN(at) FROM (SELECT trackId, analyzedAt AS at FROM loop_analysis WHERE status = 'COMPLETED' AND analyzedAt IS NOT NULL " +
+            "UNION ALL SELECT trackId, createdAt AS at FROM loop_selections WHERE valid = 1) GROUP BY trackId") {
         Instant.ofEpochMilli(it.getLong(1)).atZone(ZoneId.systemDefault()).toLocalDate()
     }
 

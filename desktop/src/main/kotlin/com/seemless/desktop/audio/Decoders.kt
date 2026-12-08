@@ -62,6 +62,10 @@ object Decoders {
  * FFmpeg decoding to interleaved float frames with sample-accurate seeking: after a container seek
  * the decoder output is numbered from the frame timestamps and samples before the target are
  * discarded, so a seek lands on the exact frame (needed for sample-accurate loop points).
+ *
+ * Frame numbers are counted from the first sample a straight decode delivers ([origin], in
+ * timestamp frames), so encoder delay / priming (MP3, AAC, Opus) never shifts a seek against a
+ * straight read.
  */
 class FfmpegPcmSource(private val file: File) : PcmSource {
     private val fmt = AVFormatContext(null)
@@ -83,8 +87,10 @@ class FfmpegPcmSource(private val file: File) : PcmSource {
     private var buf = FloatArray(0)
     private var bufFrames = 0
     private var bufOffset = 0
-    /** Frame number of buf[0]. */
+    /** Timestamp frame of buf[0]. */
     private var bufStart = 0L
+    /** Timestamp frame of the first sample of a straight decode: public frame 0. */
+    private var origin = 0L
     private var eof = false
     private var nextExpected = 0L
     private var discardUntil = -1L
@@ -119,16 +125,20 @@ class FfmpegPcmSource(private val file: File) : PcmSource {
         if (swresample.swr_alloc_set_opts2(swr, layout, avutil.AV_SAMPLE_FMT_FLT, sampleRate, codecCtx.ch_layout(), codecCtx.sample_fmt(), sampleRate, 0, null as Pointer?) < 0 ||
             swresample.swr_init(swr) < 0) fail("Cannot convert the samples of ${file.name}")
         decodedFormat = "${codec.name()?.getString() ?: "?"} via FFmpeg ${avutil.av_version_info()?.getString() ?: ""}".trim()
+        // the first decoded frame fixes the numbering; it stays buffered, so nothing is decoded twice
+        nextExpected = -1L
+        if (decodeMore()) origin = bufStart
     }
 
     override fun seekTo(frame: Long) {
         val target = frame.coerceAtLeast(0)
-        val ts = startTime + target * tbDen / (tbNum.toLong() * sampleRate)
+        val tsFrame = target + origin
+        val ts = startTime + tsFrame * tbDen / (tbNum.toLong() * sampleRate)
         avformat.av_seek_frame(fmt, stream, ts, avformat.AVSEEK_FLAG_BACKWARD)
         avcodec.avcodec_flush_buffers(codecCtx)
         bufFrames = 0; bufOffset = 0; eof = false
         nextExpected = -1L
-        discardUntil = target
+        discardUntil = tsFrame
         position = target
     }
 
@@ -175,7 +185,7 @@ class FfmpegPcmSource(private val file: File) : PcmSource {
             val n = minOf(maxFrames - written, bufFrames - bufOffset)
             System.arraycopy(buf, bufOffset * channels, dst, written * channels, n * channels)
             bufOffset += n; written += n
-            position = bufStart + bufOffset
+            position = bufStart + bufOffset - origin
         }
         return written
     }

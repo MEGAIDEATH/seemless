@@ -1,0 +1,27 @@
+# Seemless 1.1.0
+
+Seemless 1.1.0 is built on 1.0.0. Seamless looping works as it did in 1.0: Seemless finds a section of the song (A to B) that repeats so smoothly that the repeat is not heard. You can choose from the top three recommendations or set A and B yourself.
+
+## Updating
+
+- From 1.0.0: every loop you saved or chose is kept and plays exactly as before. Listening history is kept.
+- From 2.0.0: section loops are kept. 2.0's whole-song transitions are removed, so those songs can be analysed for loops again.
+- versionCode 3 installs over both earlier builds.
+
+## New
+
+- Windows (MSI) and Linux (AppImage, Flatpak) apps with the same features as Android.
+- Volume normalisation (EBU R128, true-peak safe, never changes files), on by default.
+- Export and import of loops: everything, selected songs, an album or a playlist. The same file works on Android, Windows and Linux.
+- Apple Lossless (ALAC) playback on every platform, with tags, artwork and lyrics.
+- Mark a song as unloopable: it always plays to its end.
+- Shuffle loopable: shuffles only songs that have a loop.
+- Simpler loop menu: the explanations are behind "Read description".
+- Listening Recap: daily, weekly, monthly and yearly views, with permanent yearly archives and a year comparison.
+- Achievements.
+- Last.fm and ListenBrainz scrobbling (opt-in, works offline and sends later).
+- Android Auto: browse the library and play.
+
+## Known limitations
+
+See *Known limitations* in the README. Android Auto was tested with a media-browser client on the emulator, not on a car head unit or the Desktop Head Unit. Scrobbling was tested against a local stand-in for both services, not against real accounts. Battery use has not been measured on a physical phone.

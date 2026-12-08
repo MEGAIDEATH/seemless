@@ -140,7 +140,10 @@ An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to fin
 
 ## Known limitations
 
-- Decoding uses Android's own decoders (no bundled FFmpeg). On the test emulator (Android 14), the platform FLAC path delivers 24-bit files as 16-bit PCM; Seemless reports what it actually receives ("Decoded as" in Track info). ALAC, AC-3 and other formats play only where the device has a decoder; the library marks files it cannot play.
+- On Android, decoding uses the platform decoders (no bundled FFmpeg) except for WAV/AIFF and ALAC, which Seemless decodes itself. On the test emulator (Android 14), the platform FLAC path delivers 24-bit files as 16-bit PCM; Seemless reports what it actually receives ("Decoded as" in Track info). AC-3 and other formats play only where the device has a decoder; the library marks files it cannot play.
+- Android Auto was tested through a MediaBrowser client on the emulator (browsing, playback in the background), not on a car head unit or Google's Desktop Head Unit.
+- Last.fm and ListenBrainz were tested against a local stand-in for both services (queueing offline, sending once, retry), not against real accounts. Last.fm needs API keys (see *Building*).
+- Desktop: output goes through Java Sound in 16-bit at the file's sample rate when the device accepts it (otherwise resampled); more than two channels are downmixed to stereo. The MSI is not code-signed, so Windows SmartScreen warns on first install. The Flatpak is a bundle file, not published on Flathub.
 - `.lrc`/`.txt` files next to a song can only be read from folders added in Settings › Library (Android 11+ storage rules).
 - File identity uses a quick hash (size + three 64 KiB samples), not the whole file. An edit that keeps the exact size and changes none of the sampled bytes is not detected. When the size or sampled bytes do change, the saved loop is checked against the audio around A and B before it is used.
 - Analysis covers the first 40 minutes of a file; more than two channels are downmixed for analysis and playback.
