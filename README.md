@@ -122,6 +122,15 @@ An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to fin
 - **Last.fm and ListenBrainz**: opt-in per service, offline queue, each listen sent once, credentials encrypted with the Android Keystore (DPAPI on Windows, Secret Service on Linux).
 - **Achievements**: 33 original achievements (time, artists, songs, albums, genres, days, streaks, recaps, loops), each unlocked once with its date.
 - **Navigation**: a Recap tab (Achievements from there); Playlists moved into Library.
+- **Equalizer**: 10 bands (31 Hz–16 kHz, ±12 dB), preamp, clipping protection (lowers the level by the largest boost), 12 presets, your own presets, on/off; on Android a separate setting per output (speaker, wired, Bluetooth, USB) when you turn that on. Applied during playback only; files are never changed.
+- **Gapless playback** (on by default): the next song is opened before the current one ends and starts at its exact last sample when both share a sample rate and channel layout (otherwise there is the usual short restart). Loops are unaffected: a looping song never ends.
+- **Target loudness** for normalisation (−23, −18, −16 or −14 LUFS) and a per-song correction (±12 dB) in Track info.
+- **Smart playlists**: 14 built in (favourites, most played, never played, loopable, unloopable, recently added, and more) and your own rules.
+- **Favourites, star ratings and dislike**, per-song artwork controls (replace, remove, reset), and a 20-second rule for skips: leaving a song in its first 20 seconds counts as a skip; after that, or after a loop pass, it does not.
+- **Duplicates** (Settings › Library): identical files and the same song in other formats, with the best-quality copy marked. Seemless never deletes or changes files.
+- **Listening calendar** in Recap, and a **shareable recap card** (image) for weekly, monthly and yearly recaps.
+- **Open on**: choose the page Seemless opens on. Settings always opens at its top level, and the library search starts empty.
+- **Desktop**: mini player (tray menu or Ctrl+M), a setting for what closing the window does, and the media keys while the window has focus.
 
 ## What is implemented
 
@@ -148,6 +157,10 @@ An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to fin
 - File identity uses a quick hash (size + three 64 KiB samples), not the whole file. An edit that keeps the exact size and changes none of the sampled bytes is not detected. When the size or sampled bytes do change, the saved loop is checked against the audio around A and B before it is used.
 - Analysis covers the first 40 minutes of a file; more than two channels are downmixed for analysis and playback.
 - Loop quality depends on the music: through-composed pieces without repetition correctly get "no suitable loop", and very slow or rubato material can get lower scores than a listener would give.
+- Desktop media keys work only while the Seemless window has focus. Windows system media controls (SMTC) and Linux MPRIS are not implemented yet.
+- There is no tag editor yet: Seemless does not write to music files.
+- Audio visualisation is not implemented.
+- The app icon still waits for the image you choose.
 - All measurements below come from an emulator in CI; there are no real-device battery measurements yet.
 
 ## Test results (CI, commit on `main`)

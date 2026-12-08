@@ -78,7 +78,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onEqualizer: () -> Unit = {}, onDuplicates: () -> Unit = {}) {
     val c = LocalContainer.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -170,6 +170,13 @@ fun SettingsScreen(onBack: () -> Unit) {
                 TextButton(onClick = { pickFolder.launch(null) }) { Text("Add folder…") }
             }
             Separator(startPadding = 16.dp)
+            Row(Modifier.fillMaxWidth().clickable(onClick = onDuplicates).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Find duplicates", style = MaterialTheme.typography.bodyLarge)
+                    Text("Identical files and the same song in different formats (nothing is deleted)", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+                }
+            }
+            Separator(startPadding = 16.dp)
             Row(Modifier.fillMaxWidth().clickable { scope.launch { c.library.scan() } }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Rescan library", style = MaterialTheme.typography.bodyLarge)
@@ -247,10 +254,19 @@ fun SettingsScreen(onBack: () -> Unit) {
         GroupCard {
             ToggleRow("Restore queue on launch", "Continue where you left off", s.restoreQueue) { v -> update { it.copy(restoreQueue = v) } }
             Separator(startPadding = 16.dp)
+            ToggleRow("Gapless playback", "The next song starts with no silence in between (live and continuous albums)", s.gapless) { v -> update { it.copy(gapless = v) } }
+            Separator(startPadding = 16.dp)
             ToggleRow("Show audio quality", "Format, bit depth and sample rate under the song title", s.showQualityBadge) { v -> update { it.copy(showQualityBadge = v) } }
             Separator(startPadding = 16.dp)
             ToggleRow("Volume normalization", "Plays every song at a similar loudness (EBU R128, no compression; files are never changed)", s.normalizationEnabled) { v ->
                 update { it.copy(normalizationEnabled = v) }
+            }
+            Separator(startPadding = 16.dp)
+            Row(Modifier.fillMaxWidth().clickable(onClick = onEqualizer).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Equalizer", style = MaterialTheme.typography.bodyLarge)
+                    Text(if (s.eqEnabled) "On" else "Off", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+                }
             }
             if (s.normalizationEnabled) {
                 Separator(startPadding = 16.dp)

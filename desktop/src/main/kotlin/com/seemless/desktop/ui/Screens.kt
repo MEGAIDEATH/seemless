@@ -620,12 +620,65 @@ fun SettingsScreen() {
         Section("Music folders")
         folders.forEach { f -> Row(verticalAlignment = Alignment.CenterVertically) { Text(f, modifier = Modifier.weight(1f)); TextButton(onClick = { s.db.removeFolder(f); tick++ }) { Text("Remove") } } }
         Row { Button(onClick = { chooseFolder()?.let { s.db.addFolder(it.absolutePath); tick++; scanAsync(s) } }) { Text("Add folder") }; TextButton(onClick = { scanAsync(s) }) { Text("Scan now") } }
+        var dups by remember { mutableStateOf<List<com.seemless.core.library.DuplicateGroup>?>(null) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = {
+                dups = com.seemless.core.library.Duplicates.find(s.db.tracks().map { com.seemless.core.library.DupCandidate(it.id, it.title, it.artist, it.durationMs, it.size, it.hash, it.codec, it.sampleRate, it.bitDepth, null) })
+            }) { Text("Find duplicates") }
+            dups?.let { Text(if (it.isEmpty()) "No duplicates found" else "${it.size} sets (nothing is deleted)") }
+        }
+        dups?.let { groups ->
+            val byId = s.db.tracks().associateBy { it.id }
+            for (g in groups) {
+                Text(g.kind.label, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                for (t in g.tracks) byId[t.id]?.let { d ->
+                    Text("${d.title} · ${d.displayArtist} · ${d.codec ?: "?"}${d.bitDepth?.let { b -> " $b-bit" } ?: ""}${if (t.id == g.keep) " · best quality" else ""}\n    ${d.path}")
+                }
+            }
+        }
         Section("Playback")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Closing the window")
+            val close = s.db.setting("closeAction") ?: "tray-when-playing"
+            for ((k, label) in listOf("tray-when-playing" to "Keeps music playing in the tray", "tray" to "Always goes to the tray", "quit" to "Quits"))
+                FilterChip(close == k, { s.db.setSetting("closeAction", k); tick++ }, { Text(label) })
+        }
+        Toggle("Gapless playback (the next song starts with no silence in between)", s.player.gapless) { s.player.setGapless(it); tick++ }
         Toggle("Volume normalization (EBU R128, no compression, files never changed)", s.loops.normalizationEnabled) { s.loops.setNormalization(it); s.player.applyLoop(); tick++ }
         if (s.loops.normalizationEnabled) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Target loudness")
             for (v in com.seemless.loopengine.LoudnessNormalization.TARGETS)
                 FilterChip(s.loops.targetLufs == v, { s.loops.setTarget(v); s.player.state.value.current?.let { c -> s.loops.onChanged(c.id) }; tick++ }, { Text("%.0f LUFS".format(v)) })
+        }
+        Section("Equalizer")
+        Toggle("Equalizer (applied during playback; files are never changed)", s.equalizer.enabled) { s.equalizer.setEnabled(it); tick++ }
+        if (s.equalizer.enabled) {
+            val ep = s.equalizer.profile
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (p in com.seemless.loopengine.EqProfile.PRESETS + s.equalizer.custom)
+                    FilterChip(ep.name == p.name && ep.gainsDb == p.gainsDb, { s.equalizer.setProfile(p); tick++ }, { Text(p.name) })
+            }
+            com.seemless.loopengine.GraphicEqualizer.BANDS_HZ.forEachIndexed { i, hz ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (hz >= 1000) "${(hz / 1000).toInt()} kHz" else "${hz.toInt()} Hz", Modifier.width(70.dp))
+                    Slider(ep.gainsDb[i].toFloat(), { v -> s.equalizer.setProfile(ep.copy(name = "Custom", gainsDb = ep.gainsDb.toMutableList().also { it[i] = Math.round(v * 2) / 2.0 })); tick++ },
+                        valueRange = -12f..12f, modifier = Modifier.width(360.dp))
+                    Text("%+.1f dB".format(ep.gainsDb[i]))
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Preamp", Modifier.width(70.dp))
+                Slider(ep.preampDb.toFloat(), { v -> s.equalizer.setProfile(ep.copy(preampDb = Math.round(v * 2) / 2.0)); tick++ }, valueRange = -12f..6f, modifier = Modifier.width(360.dp))
+                Text("%+.1f dB".format(ep.preampDb))
+            }
+            Toggle("Clipping protection (lowers the level by the largest boost: %.1f dB)".format(ep.effectivePreampDb), ep.clippingProtection) { s.equalizer.setProfile(ep.copy(clippingProtection = it)); tick++ }
+            var presetName by remember { mutableStateOf("") }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(presetName, { presetName = it }, singleLine = true, label = { Text("Preset name") }, modifier = Modifier.width(220.dp))
+                TextButton(enabled = presetName.isNotBlank(), onClick = { val p = ep.copy(name = presetName.trim()); s.equalizer.savePreset(p); s.equalizer.setProfile(p); presetName = ""; tick++ }) { Text("Save as preset") }
+                if (s.equalizer.custom.any { it.name == ep.name }) TextButton(onClick = { s.equalizer.deletePreset(ep.name); tick++ }) { Text("Delete preset") }
+                TextButton(onClick = { s.equalizer.setProfile(com.seemless.loopengine.EqProfile.FLAT); tick++ }) { Text("Reset to flat") }
+            }
         }
         Section("Seamless loops")
         Toggle("Seamless loop", s.player.state.collectAsState().value.seamless) { s.player.setSeamless(it) }

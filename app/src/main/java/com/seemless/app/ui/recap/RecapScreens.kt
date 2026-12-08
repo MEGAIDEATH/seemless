@@ -2,6 +2,12 @@ package com.seemless.app.ui.recap
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,6 +92,7 @@ fun RecapScreen(onAchievements: () -> Unit) {
     var period by rememberSaveable { mutableStateOf(RecapPeriod.DAY) }
     var anchor by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
     var compare by rememberSaveable { mutableStateOf(false) }
+    var calendar by rememberSaveable { mutableStateOf(false) }
     val date = LocalDate.ofEpochDay(anchor)
     val changes by remember { c.recaps.observeChanges() }.collectAsState(initial = null)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -94,10 +101,16 @@ fun RecapScreen(onAchievements: () -> Unit) {
         }
         // scrolls sideways on narrow screens instead of squeezing the last chips
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (p in RecapPeriod.entries) FilterChip(selected = period == p && !compare, onClick = { period = p; compare = false }, label = { Text(p.title(), maxLines = 1, softWrap = false) })
-            FilterChip(selected = compare, onClick = { compare = !compare }, label = { Text("Compare") })
+            for (p in RecapPeriod.entries) FilterChip(selected = period == p && !compare && !calendar, onClick = { period = p; compare = false; calendar = false }, label = { Text(p.title(), maxLines = 1, softWrap = false) })
+            FilterChip(selected = calendar, onClick = { calendar = !calendar; compare = false }, label = { Text("Calendar") })
+            FilterChip(selected = compare, onClick = { compare = !compare; calendar = false }, label = { Text("Compare") })
         }
         if (compare) { CompareYears(); return@Column }
+        if (calendar) {
+            CalendarView(date, changes, onMonth = { anchor = it.toEpochDay() }, onDay = { anchor = it.toEpochDay(); period = RecapPeriod.DAY; calendar = false })
+            Spacer(Modifier.height(140.dp))
+            return@Column
+        }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { anchor = step(period, date, -1).toEpochDay() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Previous") }
             Text(label(period, date), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -118,6 +131,40 @@ fun RecapScreen(onAchievements: () -> Unit) {
             r?.let { if (it.hasListening) PeriodView(it) else NoListening(period) }
         }
         Spacer(Modifier.height(140.dp))
+    }
+}
+
+@Composable
+private fun CalendarView(date: LocalDate, changes: Long?, onMonth: (LocalDate) -> Unit, onDay: (LocalDate) -> Unit) {
+    val c = LocalContainer.current
+    val colors = LocalSeemlessColors.current
+    val month = java.time.YearMonth.from(date)
+    val cal by produceState<com.seemless.core.recap.CalendarMonth?>(null, month, changes) { value = c.recaps.calendar(month) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onMonth(month.minusMonths(1).atDay(1)) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Previous month") }
+        Text(month.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()) + " " + month.year, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        IconButton(onClick = { onMonth(month.plusMonths(1).atDay(1)) }, enabled = month < java.time.YearMonth.now()) { Icon(Icons.AutoMirrored.Filled.ArrowForward, "Next month") }
+    }
+    val m = cal ?: return
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Row {
+            for (d in java.time.DayOfWeek.entries) Text(d.getDisplayName(java.time.format.TextStyle.NARROW, java.util.Locale.getDefault()), Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = colors.secondaryText)
+        }
+        for (week in m.weeks) Row {
+            for (cell in week) Box(Modifier.weight(1f).aspectRatio(1f).padding(3.dp)) {
+                if (cell != null) {
+                    val accent = MaterialTheme.colorScheme.primary
+                    Box(
+                        Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp))
+                            .background(if (cell.level == 0) colors.secondaryText.copy(alpha = 0.08f) else accent.copy(alpha = 0.2f + 0.2f * cell.level))
+                            .semantics { contentDescription = "${cell.date}: ${cell.listenedMs / 60_000} minutes" }
+                            .clickable(enabled = cell.listenedMs > 0) { onDay(cell.date) },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("${cell.date.dayOfMonth}", style = MaterialTheme.typography.labelMedium, color = if (cell.level >= 3) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface) }
+                }
+            }
+        }
+        Text("${m.activeDays} days with music · ${m.totalMs / 3_600_000} h ${m.totalMs / 60_000 % 60} min", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
@@ -280,6 +327,11 @@ private fun PeriodView(r: PeriodRecap) {
     val colors = LocalSeemlessColors.current
     val heroTitle = when (r.period) { RecapPeriod.WEEK -> "Your week"; RecapPeriod.MONTH -> "Your month"; else -> "Your ${r.start.year} in music" }
     Hero(heroTitle, minutes(r.listenedMs), "minutes", "${r.plays} plays across ${r.activeDays} days" + if (r.complete) "" else " · so far")
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val accent = MaterialTheme.colorScheme.primary
+    androidx.compose.material3.TextButton(onClick = { com.seemless.app.recap.RecapCard.share(ctx, r, accent.toArgb()) }, modifier = Modifier.padding(start = 12.dp)) {
+        Icon(Icons.Filled.Share, null); Spacer(Modifier.width(8.dp)); Text("Share recap card")
+    }
     Stats(
         Triple(Icons.Filled.MusicNote, "${r.uniqueTracks}", "different songs"),
         Triple(Icons.Filled.Person, "${r.uniqueArtists}", "artists"),

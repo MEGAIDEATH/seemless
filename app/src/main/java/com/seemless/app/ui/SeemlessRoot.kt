@@ -206,7 +206,9 @@ private fun AppShell(c: AppContainer, settings: AppSettings, destination: Mutabl
                             composable("playlist/{id}") { e -> PlaylistDetailScreen(e.arguments?.getString("id")?.toLongOrNull() ?: 0, onBack = { nav.popBackStack() }) }
                             composable("loops") { ScanScreen() }
                             composable("search") { SearchScreen(openDest) }
-                            composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
+                            composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }, onEqualizer = { nav.navigate("equalizer") }, onDuplicates = { nav.navigate("duplicates") }) }
+                            composable("duplicates") { com.seemless.app.ui.library.DuplicatesScreen(onBack = { nav.popBackStack() }) }
+                            composable("equalizer") { com.seemless.app.ui.settings.EqualizerScreen(onBack = { nav.popBackStack() }) }
                             composable("album/{a}/{b}") { e ->
                                 val artist = e.arguments?.getString("b").orEmpty().let { if (it == EMPTY) "" else it }
                                 CollectionScreen(LibraryDest.Album(e.arguments?.getString("a").orEmpty(), artist), { nav.popBackStack() }, { nav.navigate("loops") })
@@ -245,7 +247,7 @@ private fun BottomBar(nav: NavHostController) {
                 selected = route == t.route,
                 onClick = {
                     // Settings is never restored when coming back to a tab: leaving it closes it
-                    while (nav.currentBackStackEntry?.destination?.route == "settings") nav.popBackStack()
+                    while (nav.currentBackStackEntry?.destination?.route in setOf("settings", "equalizer", "duplicates")) nav.popBackStack()
                     // a search is transient: leaving it clears it, and the Search tab always opens empty
                     val leavingSearch = nav.currentBackStackEntry?.destination?.route == "search"
                     nav.navigate(t.route) {

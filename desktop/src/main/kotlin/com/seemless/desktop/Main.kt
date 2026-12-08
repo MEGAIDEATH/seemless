@@ -36,6 +36,7 @@ fun main(args: Array<String>) {
     smokeDir?.let { services.db.addFolder(File(it).absolutePath); services.library.scan(); Refresh.bump() }
     application {
         var visible by remember { mutableStateOf(true) }
+        var mini by remember { mutableStateOf(false) }
         var section by remember { mutableStateOf(Section.HOME) }
         val st by services.player.state.collectAsState()
         val dark = remember { services.db.setting("theme") != "light" }
@@ -54,13 +55,25 @@ fun main(args: Array<String>) {
             menu = {
                 Item(if (st.playing) "Pause" else "Play", onClick = { services.player.toggle() })
                 Item("Next", onClick = { services.player.userNext() })
-                Item("Show Seemless", onClick = { visible = true })
+                Item("Show Seemless", onClick = { visible = true; mini = false })
+                Item(if (mini) "Close mini player" else "Mini player", onClick = { mini = !mini; if (mini) visible = false else visible = true })
                 Item("Quit", onClick = { quit() })
             },
         )
-        // closing the window while music plays keeps it playing in the background (tray); otherwise quits
+        if (mini) Window(
+            onCloseRequest = { mini = false; visible = true }, title = "Seemless", undecorated = false, resizable = false, alwaysOnTop = true,
+            state = rememberWindowState(size = DpSize(460.dp, 110.dp)), icon = painterResource("seemless.png"),
+        ) { com.seemless.desktop.ui.MiniPlayer(services, dark) { mini = false; visible = true } }
+        // what closing the main window does is a setting: keep playing in the tray (always or only while music
+        // plays) or quit
         Window(
-            onCloseRequest = { if (services.engine.isPlaying) visible = false else quit() }, visible = visible, state = state, title = "Seemless",
+            onCloseRequest = {
+                when (services.db.setting("closeAction") ?: "tray-when-playing") {
+                    "tray" -> visible = false
+                    "quit" -> quit()
+                    else -> if (services.engine.isPlaying) visible = false else quit()
+                }
+            }, visible = visible, state = state, title = "Seemless",
             icon = painterResource("seemless.png"),
             onKeyEvent = { e ->
                 if (e.type != KeyEventType.KeyDown) false else when {
@@ -69,6 +82,10 @@ fun main(args: Array<String>) {
                     e.isCtrlPressed && e.key == Key.DirectionLeft -> { services.player.previous(); true }
                     e.isCtrlPressed && e.key == Key.L -> { section = Section.NOW_PLAYING; true }
                     e.isCtrlPressed && e.key == Key.F -> { section = Section.SONGS; true }
+                    e.isCtrlPressed && e.key == Key.M -> { mini = true; visible = false; true }
+                    e.key == Key.MediaPlayPause -> { services.player.toggle(); true }
+                    e.key == Key.MediaNext -> { services.player.userNext(); true }
+                    e.key == Key.MediaPrevious -> { services.player.previous(); true }
                     else -> false
                 }
             },

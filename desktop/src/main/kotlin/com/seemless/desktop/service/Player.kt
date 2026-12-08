@@ -51,6 +51,38 @@ class Player(
     private val _state = MutableStateFlow(PlayerState(seamless = db.flag("seamless", true)))
     val state: StateFlow<PlayerState> = _state
     private var token = 0L
+    private var tokenSeq = 0L
+    /** Track offered to the engine for a gapless start: (token, queue index, track id). */
+    @Volatile private var offered: Triple<Long, Int, Long>? = null
+
+    /** The next song starts at the exact last sample of the current one. */
+    var gapless: Boolean = db.flag("gapless", true)
+        private set
+    fun setGapless(on: Boolean) { gapless = on; db.setSetting("gapless", on.toString()); if (!on) withdrawNext() }
+
+    private fun followingIndex(): Int? {
+        val s = _state.value
+        val cur = s.current ?: return null
+        return when {
+            s.repeat == RepeatMode.ONE && !s.finishing && RepeatPolicy.repeatOneAllowed(LoopStatus(cur.unloopable, false)) -> s.index
+            s.index < s.queue.size - 1 -> s.index + 1
+            s.repeat == RepeatMode.ALL && s.queue.isNotEmpty() -> 0
+            else -> null
+        }
+    }
+
+    private fun offerNext() {
+        if (!gapless) return
+        val i = followingIndex() ?: return
+        val t = _state.value.queue[i]
+        if (!t.playable) return
+        val tok = ++tokenSeq
+        offered = Triple(tok, i, t.id)
+        engine.setNext(token, tok, Decoders.factory(t.file), loops.gainFor(t.id))
+    }
+
+    /** The queue or repeat mode changed: what plays next may have too. */
+    private fun withdrawNext() { if (offered != null) { offered = null; engine.clearNext() } }
     private var originalOrder: List<DTrack>? = null
     private val shuffleEngine = ShuffleEngine()
 
@@ -66,6 +98,16 @@ class Player(
                 if (token != this@Player.token) return
                 _state.value = _state.value.copy(loopsHeard = _state.value.loopsHeard + 1)
                 history.onLoopPass()
+            }
+            override fun onNearEnd(token: Long) { if (token == this@Player.token) offerNext() }
+            override fun onGaplessAdvance(from: Long, to: Long) {
+                val o = offered
+                offered = null
+                if (from != this@Player.token || o == null || o.first != to) return
+                val s = _state.value
+                if (s.queue.getOrNull(o.second)?.id != o.third) return
+                _state.value = s.copy(index = o.second)
+                started(EndReason.COMPLETED, play = true, newToken = to)
             }
             override fun onPlayingChanged(playing: Boolean) { _state.value = _state.value.copy(playing = playing); history.onPlayingChanged(playing) }
         }
@@ -105,9 +147,17 @@ class Player(
 
     private fun load(previousEnd: EndReason, play: Boolean) {
         val t = _state.value.current ?: return
-        token++
+        val tok = ++tokenSeq
+        offered = null
+        engine.load(tok, Decoders.factory(t.file), 0, play, loops.gainFor(t.id))
+        started(previousEnd, play, tok)
+    }
+
+    /** Bookkeeping for a track that just became current (loaded, or reached gaplessly as [newToken]). */
+    private fun started(previousEnd: EndReason, play: Boolean, newToken: Long) {
+        val t = _state.value.current ?: return
+        token = newToken
         _state.value = _state.value.copy(loopsHeard = 0, resolved = null, finishing = false)
-        engine.load(token, Decoders.factory(t.file), 0, play, loops.gainFor(t.id))
         history.onTrackStarted(t, play, previousEnd)
         applyLoop(jumpToStart = !loops.playIntroOnce)
         if (!loops.isMeasured(t.id)) loops.measureIfNeeded(t)
@@ -167,17 +217,18 @@ class Player(
     fun positionMs() = engine.positionMs()
     fun durationMs() = engine.durationMs().takeIf { it > 0 } ?: (_state.value.current?.durationMs ?: 0)
 
-    fun setRepeat(r: RepeatMode) { _state.value = _state.value.copy(repeat = r) }
+    fun setRepeat(r: RepeatMode) { _state.value = _state.value.copy(repeat = r); withdrawNext() }
     fun setSeamless(on: Boolean) { db.setSetting("seamless", on.toString()); _state.value = _state.value.copy(seamless = on, finishing = if (on) false else _state.value.finishing); applyLoop() }
     fun setShuffle(on: Boolean) {
+        withdrawNext()
         val s = _state.value
         val cur = s.current ?: run { _state.value = s.copy(shuffle = on); return }
         if (on) { originalOrder = s.queue; val q = shuffled(s.queue, cur); _state.value = s.copy(queue = q, index = 0, shuffle = true) }
         else { val q = originalOrder ?: s.queue; _state.value = s.copy(queue = q, index = q.indexOfFirst { it.id == cur.id }.coerceAtLeast(0), shuffle = false); originalOrder = null }
     }
-    fun addToQueue(t: DTrack) { _state.value = _state.value.copy(queue = _state.value.queue + t); if (_state.value.index < 0) jumpTo(0) }
-    fun playNext(t: DTrack) { val s = _state.value; val q = s.queue.toMutableList(); q.add((s.index + 1).coerceAtMost(q.size), t); _state.value = s.copy(queue = q); if (s.index < 0) jumpTo(0) }
-    fun removeFromQueue(i: Int) { val s = _state.value; if (i == s.index || i !in s.queue.indices) return; _state.value = s.copy(queue = s.queue.filterIndexed { k, _ -> k != i }, index = if (i < s.index) s.index - 1 else s.index) }
+    fun addToQueue(t: DTrack) { withdrawNext() _state.value = _state.value.copy(queue = _state.value.queue + t); if (_state.value.index < 0) jumpTo(0) }
+    fun playNext(t: DTrack) { withdrawNext() val s = _state.value; val q = s.queue.toMutableList(); q.add((s.index + 1).coerceAtMost(q.size), t); _state.value = s.copy(queue = q); if (s.index < 0) jumpTo(0) }
+    fun removeFromQueue(i: Int) { withdrawNext() val s = _state.value; if (i == s.index || i !in s.queue.indices) return; _state.value = s.copy(queue = s.queue.filterIndexed { k, _ -> k != i }, index = if (i < s.index) s.index - 1 else s.index) }
 
     fun setUnloopable(t: DTrack, v: Boolean) { db.setUnloopable(t.id, v); if (t.id == _state.value.current?.id) applyLoop() }
 

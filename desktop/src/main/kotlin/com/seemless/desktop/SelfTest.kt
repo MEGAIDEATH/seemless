@@ -150,6 +150,48 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             ensure(abs(a - b) < 0.5) { "after gain %.2f vs %.2f LUFS".format(a, b) }
             "%.1f and %.1f LUFS both play at %.1f LUFS".format(loud.integratedLufs, quiet.integratedLufs, a)
         }
+        check("gapless: two tracks join sample-exactly") {
+            val frames = 44100 * 3
+            fun value(i: Int) = ((i.toLong() * 37) % 20000 - 10000).toInt()
+            fun wav(name: String, from: Int): File {
+                val f = File(report, name)
+                val data = java.nio.ByteBuffer.allocate(frames * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                for (i in from until from + frames) { val v = value(i).toShort(); data.putShort(v); data.putShort(v) }
+                val h = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                h.put("RIFF".toByteArray()).putInt(36 + frames * 4).put("WAVE".toByteArray()).put("fmt ".toByteArray()).putInt(16)
+                    .putShort(1).putShort(2).putInt(44100).putInt(44100 * 4).putShort(4).putShort(16).put("data".toByteArray()).putInt(frames * 4)
+                f.writeBytes(h.array() + data.array())
+                return f
+            }
+            val a = wav("gapless_a.wav", 0); val b = wav("gapless_b.wav", frames)
+            val heard = FloatArray(frames * 2 + 44100); var count = 0
+            val gs = NullSink(realtime = false).apply { capture = { d, n, ch -> synchronized(heard) { for (f in 0 until n) if (count < heard.size) heard[count++] = d[f * ch] } } }
+            val e = DesktopEngine(gs)
+            var advanced: Pair<Long, Long>? = null; var ended = false
+            e.listener = object : DesktopEngine.Listener {
+                override fun onNearEnd(token: Long) { if (token == 1L) e.setNext(1, 2, Decoders.factory(b), 1f) }
+                override fun onGaplessAdvance(from: Long, to: Long) { advanced = from to to }
+                override fun onEnded(token: Long) { ended = true }
+            }
+            e.load(1, Decoders.factory(a), 0, true, 1f)
+            val deadline = System.currentTimeMillis() + 15_000
+            while (!ended && System.currentTimeMillis() < deadline) Thread.sleep(20)
+            e.release()
+            ensure(advanced == (1L to 2L)) { "no gapless advance ($advanced)" }
+            ensure(count >= frames * 2) { "only $count of ${frames * 2} frames" }
+            for (i in 0 until frames * 2) ensure(kotlin.math.abs(heard[i] - value(i) / 32768f) < 1e-3f) { "frame $i: ${heard[i]} instead of ${value(i) / 32768f} (gap or lost samples at the join)" }
+            "${frames * 2} frames, no gap at frame $frames"
+        }
+        check("equalizer: preset applied to playback and saved") {
+            val rock = com.seemless.loopengine.EqProfile.PRESETS.first { it.name == "Rock" }
+            s.equalizer.setEnabled(true); s.equalizer.setProfile(rock)
+            s.player.play(listOf(s.db.tracks().first { it.file.name == "song.flac" }), 0)
+            Thread.sleep(700)
+            ensure(s.engine.eqActive) { "equalizer not active in the engine" }
+            ensure(s.engine.positionMs() > 100) { "playback stalled with the equalizer on (${s.engine.positionMs()} ms)" }
+            s.player.stop()
+            "Rock preset active, playback running"
+        }
         check("normalization target and per-track correction") {
             val t = s.db.tracks().first { it.file.name == "song_quiet.flac" }
             s.loops.analyzeNow(t)
@@ -330,6 +372,10 @@ class SelfTest(private val fixtures: File, private val report: File, private val
                 ensure(s.db.one("SELECT COUNT(*) FROM yearly_recaps") { it.getInt(1) }!! >= 2) { "archives lost" }
                 ensure(s.history.achievements().count { it.unlocked } > 5) { "achievements lost" }
                 "$n listens, archives and achievements kept"
+            }
+            check("equalizer settings survive a restart") {
+                ensure(s.equalizer.enabled && s.equalizer.profile.name == "Rock") { "${s.equalizer.enabled} ${s.equalizer.profile.name}" }
+                s.equalizer.setEnabled(false); "Rock kept"
             }
             check("per-track gain correction survives a restart") {
                 val t = s.db.tracks().first { it.file.name == "song_quiet.flac" }

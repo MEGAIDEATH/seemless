@@ -1,0 +1,72 @@
+name: Release
+
+# Pushing a branch named publish/vX.Y.Z builds and tests every platform from that commit and,
+# only when every build and test passed, creates the GitHub Release vX.Y.Z with the packages.
+on:
+  push:
+    branches: ['publish/v*']
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
+
+  desktop:
+    uses: ./.github/workflows/desktop.yml
+    secrets: inherit
+
+  release:
+    needs: [android, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: all }
+      - name: Collect the release files
+        run: |
+          set -e
+          V="${GITHUB_REF_NAME#publish/v}"
+          echo "V=$V" >> "$GITHUB_ENV"
+          mkdir -p rel
+          cp all/seemless-ci-out/apk/Seemless-$V.apk rel/
+          cp all/windows/Seemless-$V.msi all/windows/Seemless-$V-windows-portable.zip rel/
+          cp all/linux/Seemless-$V-x86_64.AppImage rel/
+          cp all/flatpak/Seemless-$V.flatpak rel/
+          (cd rel && sha256sum * > SHA256SUMS.txt)
+          cat rel/SHA256SUMS.txt
+          {
+            cat RELEASE_NOTES.md
+            echo
+            echo "## Build"
+            echo
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- Android: versionName $V, versionCode $(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts), minSdk 26, targetSdk 35; $(cat all/seemless-ci-out/logs/signing.txt 2>/dev/null)"
+            echo "- Windows: MSI (per-user install) and a portable ZIP; Linux: AppImage (x86_64) and Flatpak bundle (runtime org.freedesktop.Platform 24.08)"
+            echo "- Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "## Test summary"
+            echo
+            echo '```'
+            cat all/seemless-ci-out/SUMMARY.txt
+            echo
+            for f in all/linux/selftest-dist/selftest-phase1.txt all/windows/selftest/selftest-phase1.txt all/flatpak/selftest/selftest-phase1.txt; do
+              head -1 "$f"; grep -c "^PASS" "$f" | sed 's/$/ checks passed/'; tail -1 "$f"
+            done
+            echo '```'
+            echo
+            echo "## SHA-256"
+            echo
+            echo '```'
+            cat rel/SHA256SUMS.txt
+            echo '```'
+            echo
+            echo "The format support matrix and known limitations are in the README."
+          } > notes.md
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v$V" rel/* --target "$GITHUB_SHA" --title "Seemless $V" --notes-file notes.md

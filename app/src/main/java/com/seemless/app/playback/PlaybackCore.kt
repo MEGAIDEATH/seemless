@@ -78,13 +78,18 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
         gainFor = { id -> c.loudness.gainFor(id) },
         repeatOneAllowed = { loops.repeatOneAllowed() },
         finishInsteadOfNext = { loops.finishCurrentInsteadOfNext() },
+        gapless = { gaplessOn },
     )
+
+    @Volatile private var gaplessOn = true
 
     val loops = LoopCoordinator(
         c.db, c.settings, c.loops, c.analysisRunner, engine, scope,
         play = { player.play() },
         currentPositionMs = { player.currentPositionMsForSave() },
     )
+
+    val equalizer = com.seemless.app.eq.EqualizerController(app, c.settings, engine, scope)
 
     private val _failures = MutableSharedFlow<String>(extraBufferCapacity = 4)
     /** User-facing playback problems (e.g. an undecodable file that was skipped). */
@@ -95,6 +100,7 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
 
     init {
         player.events = this
+        scope.launch { c.settings.settings.collect { gaplessOn = it.gapless } }
         c.loudness.onGainChanged = { id ->
             scope.launch {
                 val current = player.currentTrackId ?: return@launch

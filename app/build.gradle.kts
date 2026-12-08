@@ -24,16 +24,27 @@ android {
         vectorDrawables.useSupportLibrary = true
     }
 
+    // Release signing key from CI secrets (never in the repository). Without it the release APK is
+    // signed with the debug key, which cannot update an install signed with the release key.
+    val releaseKeystore = System.getenv("SEEMLESS_KEYSTORE_FILE")?.takeIf { file(it).exists() }
+    signingConfigs {
+        if (releaseKeystore != null) create("release") {
+            storeFile = file(releaseKeystore)
+            storePassword = System.getenv("SEEMLESS_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("SEEMLESS_KEY_ALIAS") ?: "seemless"
+            keyPassword = System.getenv("SEEMLESS_KEY_PASSWORD") ?: System.getenv("SEEMLESS_KEYSTORE_PASSWORD")
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
         }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // the same code the instrumented tests run against (no shrinking that the tests did not see)
+            isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key so the release build is installable for testing.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (releaseKeystore != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 

@@ -44,9 +44,18 @@ data class AppSettings(
     val historyEnabled: Boolean = true,
     val seamlessEnabled: Boolean = false,
     val launchPage: LaunchPage = LaunchPage.HOME,
+    /** Equalizer: on/off, the profile in use (JSON), the user's saved presets (JSON list). */
+    val eqEnabled: Boolean = false,
+    val eqProfileJson: String? = null,
+    val eqCustomJson: String? = null,
+    /** Different equalizer per output (speaker, headphones, Bluetooth, USB): JSON {category: profile JSON}. */
+    val eqPerOutput: Boolean = false,
+    val eqOutputJson: String? = null,
     /** Normalisation target, LUFS. */
     val normalizationTargetLufs: Double = -18.0,
     val playIntroOnce: Boolean = true,
+    /** The next song starts at the exact last sample of the current one. */
+    val gapless: Boolean = true,
     val useDetectedLoopByDefault: Boolean = true,
     val crossfadeMode: CrossfadeMode = CrossfadeMode.AUTO,
     val analyzeOnDemand: Boolean = true,
@@ -85,7 +94,13 @@ class SettingsRepository(private val context: Context) {
         val seamless = booleanPreferencesKey("seamless")
         val launchPage = stringPreferencesKey("launch_page")
         val normTarget = doublePreferencesKey("norm_target")
+        val eqEnabled = booleanPreferencesKey("eq_enabled")
+        val eqProfile = stringPreferencesKey("eq_profile")
+        val eqCustom = stringPreferencesKey("eq_custom")
+        val eqPerOutput = booleanPreferencesKey("eq_per_output")
+        val eqOutput = stringPreferencesKey("eq_output")
         val playIntro = booleanPreferencesKey("play_intro")
+        val gapless = booleanPreferencesKey("gapless")
         val crossfade = stringPreferencesKey("crossfade")
         val useDetected = booleanPreferencesKey("use_detected")
         val analyzeOnDemand = booleanPreferencesKey("analyze_on_demand")
@@ -125,7 +140,13 @@ class SettingsRepository(private val context: Context) {
             // an unknown saved value (e.g. a page that no longer exists) falls back to Home
             launchPage = p[K.launchPage]?.let { v -> LaunchPage.entries.firstOrNull { it.name == v } } ?: LaunchPage.HOME,
             normalizationTargetLufs = p[K.normTarget] ?: -18.0,
+            eqEnabled = p[K.eqEnabled] ?: false,
+            eqProfileJson = p[K.eqProfile],
+            eqCustomJson = p[K.eqCustom],
+            eqPerOutput = p[K.eqPerOutput] ?: false,
+            eqOutputJson = p[K.eqOutput],
             playIntroOnce = p[K.playIntro] ?: true,
+            gapless = p[K.gapless] ?: true,
             crossfadeMode = p[K.crossfade]?.let { runCatching { CrossfadeMode.valueOf(it) }.getOrNull() } ?: CrossfadeMode.AUTO,
             useDetectedLoopByDefault = p[K.useDetected] ?: true,
             analyzeOnDemand = p[K.analyzeOnDemand] ?: true,
@@ -177,8 +198,14 @@ class SettingsRepository(private val context: Context) {
             p[K.restoreQueue] = n.restoreQueue
             p[K.qualityBadge] = n.showQualityBadge
             p[K.playIntro] = n.playIntroOnce
+            p[K.gapless] = n.gapless
             p[K.launchPage] = n.launchPage.name
             p[K.normTarget] = n.normalizationTargetLufs
+            p[K.eqEnabled] = n.eqEnabled
+            p[K.eqPerOutput] = n.eqPerOutput
+            n.eqProfileJson?.let { p[K.eqProfile] = it } ?: p.remove(K.eqProfile)
+            n.eqCustomJson?.let { p[K.eqCustom] = it } ?: p.remove(K.eqCustom)
+            n.eqOutputJson?.let { p[K.eqOutput] = it } ?: p.remove(K.eqOutput)
             p[K.crossfade] = n.crossfadeMode.name
             p[K.normalization] = n.normalizationEnabled
             p[K.lastFm] = n.lastFmEnabled

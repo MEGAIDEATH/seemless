@@ -65,6 +65,8 @@ class SeemlessPlayer(
      * normally. Every Next path (app, notification, headset, Bluetooth, Android Auto) lands here.
      */
     private val finishInsteadOfNext: () -> Boolean = { false },
+    /** Gapless playback: the next track starts at the exact last sample of the current one. */
+    private val gapless: () -> Boolean = { true },
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
 
     data class Entry(val uid: Long, val trackId: Long, val item: MediaItem, val durationMs: Long)
@@ -80,6 +82,9 @@ class SeemlessPlayer(
     private var shuffle = false
     private var error: PlaybackException? = null
     private var loadToken = 0L
+    private var tokenSeq = 0L
+    /** The track offered to the engine for a gapless start: (token, queue uid). */
+    private var offeredNext: Pair<Long, Long>? = null
     private var pendingPositionMs = 0L
     private var nextUid = 1L
     private var consecutiveFailures = 0
@@ -127,6 +132,25 @@ class SeemlessPlayer(
             override fun onLoopTransition(token: Long) {
                 if (token == loadToken) events?.onLoopTransition()
             }
+
+            override fun onNearEnd(token: Long) {
+                if (token == loadToken) offerNext()
+            }
+
+            override fun onGaplessAdvance(from: Long, to: Long) {
+                val o = offeredNext
+                offeredNext = null
+                if (from != loadToken || o == null || o.first != to) return
+                val i = queue.indexOfFirst { it.uid == o.second }
+                if (i < 0) return
+                consecutiveFailures = 0
+                index = i
+                loadToken = to
+                pendingPositionMs = 0
+                val e = queue[i]
+                events?.onTrackStarted(to, e.trackId, e.durationMs, true, EndReason.COMPLETED)
+                invalidateState()
+            }
         }
     }
 
@@ -144,6 +168,7 @@ class SeemlessPlayer(
         items: List<MediaItem>, startIndex: Int, startPositionMs: Long, play: Boolean, shuffled: Boolean,
         originalItems: List<MediaItem>? = null, prepare: Boolean = true,
     ) {
+        withdrawNext()
         val reason = if (queue.isNotEmpty()) EndReason.USER_SELECTED else EndReason.STOPPED
         queue.clear()
         items.forEach { queue += entryOf(it) }
@@ -253,6 +278,7 @@ class SeemlessPlayer(
     override fun handleSetMediaItems(mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long): ListenableFuture<*> {
         val start = if (startIndex == C.INDEX_UNSET) 0 else startIndex
         val pos = if (startPositionMs == C.TIME_UNSET) 0 else startPositionMs
+        withdrawNext()
         val reason = if (queue.isNotEmpty()) EndReason.USER_SELECTED else EndReason.STOPPED
         queue.clear()
         mediaItems.forEach { queue += entryOf(it) }
@@ -272,6 +298,7 @@ class SeemlessPlayer(
     }
 
     override fun handleAddMediaItems(index: Int, mediaItems: List<MediaItem>): ListenableFuture<*> {
+        withdrawNext()
         val at = index.coerceIn(0, queue.size)
         val wasEmpty = queue.isEmpty()
         val entries = mediaItems.map { entryOf(it) }
@@ -288,6 +315,7 @@ class SeemlessPlayer(
     }
 
     override fun handleRemoveMediaItems(fromIndex: Int, toIndex: Int): ListenableFuture<*> {
+        withdrawNext()
         val removingCurrent = this.index in fromIndex until toIndex
         val removed = queue.subList(fromIndex, toIndex).map { it.uid }.toSet()
         queue.subList(fromIndex, toIndex).clear()
@@ -308,6 +336,7 @@ class SeemlessPlayer(
     }
 
     override fun handleMoveMediaItems(fromIndex: Int, toIndex: Int, newIndex: Int): ListenableFuture<*> {
+        withdrawNext()
         val current = queue.getOrNull(index)
         val block = ArrayList(queue.subList(fromIndex, toIndex))
         queue.subList(fromIndex, toIndex).clear()
@@ -342,11 +371,13 @@ class SeemlessPlayer(
     }
 
     override fun handleSetRepeatMode(repeatMode: Int): ListenableFuture<*> {
+        withdrawNext()
         repeat = repeatMode
         return Futures.immediateVoidFuture()
     }
 
     override fun handleSetShuffleModeEnabled(shuffleModeEnabled: Boolean): ListenableFuture<*> {
+        withdrawNext()
         if (shuffleModeEnabled == shuffle) return Futures.immediateVoidFuture()
         shuffle = shuffleModeEnabled
         return if (shuffleModeEnabled) reshuffle(keepCurrent = true) else { unshuffle(); Futures.immediateVoidFuture() }
@@ -369,7 +400,7 @@ class SeemlessPlayer(
                 if (current != null) { newQueue += current; pool[current.trackId]?.remove(current) }
                 for (id in ordered) pool[id]?.removeFirstOrNull()?.let { newQueue += it }
                 pool.values.flatten().forEach { newQueue += it }
-                queue.clear(); queue.addAll(newQueue)
+                queue.clear(); queue.addAll(newQueue); withdrawNext()
                 index = if (current != null) 0 else index.coerceAtMost(queue.size - 1)
                 events?.onQueueChanged()
             }
@@ -385,7 +416,7 @@ class SeemlessPlayer(
         val byUid = queue.associateBy { it.uid }
         val restored = order.mapNotNull { byUid[it] }.toMutableList()
         queue.filter { it.uid !in order }.forEach { restored += it }
-        queue.clear(); queue.addAll(restored)
+        queue.clear(); queue.addAll(restored); withdrawNext()
         if (current != null) index = queue.indexOf(current).coerceAtLeast(0)
         originalOrder = null
         events?.onQueueChanged()
@@ -400,7 +431,8 @@ class SeemlessPlayer(
     private fun loadCurrent(startMs: Long, play: Boolean, previousEnd: EndReason) {
         val e = queue.getOrNull(index) ?: return
         val uri = e.item.localConfiguration?.uri ?: e.item.requestMetadata.mediaUri
-        loadToken++
+        loadToken = ++tokenSeq
+        offeredNext = null
         pendingPositionMs = startMs
         if (uri == null) {
             onTrackError(IllegalStateException("No file for this item"))
@@ -412,6 +444,32 @@ class SeemlessPlayer(
         if (play) registerNoisy(true)
         events?.onTrackStarted(loadToken, e.trackId, e.durationMs, play, previousEnd)
         invalidateState()
+    }
+
+    /** Index that plays after the current track ends on its own, or null at the end of the queue. */
+    private fun followingIndex(): Int? = when {
+        queue.isEmpty() -> null
+        repeat == Player.REPEAT_MODE_ONE && repeatOneAllowed() -> index
+        index < queue.size - 1 -> index + 1
+        repeat == Player.REPEAT_MODE_ALL -> 0
+        else -> null
+    }
+
+    private fun offerNext() {
+        if (!gapless() || error != null) return
+        val i = followingIndex() ?: return
+        val e = queue[i]
+        val uri = e.item.localConfiguration?.uri ?: e.item.requestMetadata.mediaUri ?: return
+        val tok = ++tokenSeq
+        offeredNext = tok to e.uid
+        engine.setNext(loadToken, tok, sourceFactory(uri), gainFor(e.trackId))
+    }
+
+    /** The queue or repeat mode changed: what plays next may have too. */
+    private fun withdrawNext() {
+        if (offeredNext == null) return
+        offeredNext = null
+        engine.clearNext()
     }
 
     private fun sourceFactory(uri: Uri): PcmSourceFactory {

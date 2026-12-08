@@ -280,6 +280,55 @@ class FeaturesTest {
         }
     }
 
+    // ------------------------------------------------------------------ gapless
+
+    @Test
+    fun gaplessPlaybackJoinsTwoTracksSampleExactly() = runBlocking {
+        val frames = 44100 * 3
+        fun value(i: Int) = ((i.toLong() * 37) % 20000 - 10000).toInt()
+        fun wav(name: String, from: Int): File {
+            val f = File(ctx.cacheDir, name)
+            val data = java.nio.ByteBuffer.allocate(frames * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            for (i in from until from + frames) { val v = value(i).toShort(); data.putShort(v); data.putShort(v) }
+            val h = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            h.put("RIFF".toByteArray()).putInt(36 + frames * 4).put("WAVE".toByteArray()).put("fmt ".toByteArray()).putInt(16)
+                .putShort(1).putShort(2).putInt(44100).putInt(44100 * 4).putShort(4).putShort(16).put("data".toByteArray()).putInt(frames * 4)
+            f.writeBytes(h.array() + data.array())
+            return f
+        }
+        val a = wav("gapless_a.wav", 0)
+        val b = wav("gapless_b.wav", frames)
+        val engine = com.seemless.app.playback.engine.SeemlessAudioEngine(ctx)
+        val heard = FloatArray(frames * 2 + 44100)
+        var count = 0
+        val lock = Object()
+        engine.tap = { d, n -> synchronized(lock) { var k = 0; while (k < n && count < heard.size) { heard[count++] = d[k]; k += 2 } } }
+        val pauses = CopyOnWriteArrayList<Boolean>()
+        var player: com.seemless.app.playback.SeemlessPlayer? = null
+        onMain {
+            val p = com.seemless.app.playback.SeemlessPlayer(ctx, engine, kotlinx.coroutines.MainScope(), { ids, _ -> ids })
+            p.addListener(object : Player.Listener { override fun onIsPlayingChanged(isPlaying: Boolean) { pauses += isPlaying } })
+            p.setMediaItems(listOf(androidx.media3.common.MediaItem.fromUri(Uri.fromFile(a)), androidx.media3.common.MediaItem.fromUri(Uri.fromFile(b))))
+            p.prepare(); p.play()
+            player = p
+        }
+        val deadline = System.currentTimeMillis() + 20_000
+        while (synchronized(lock) { count } < frames * 2 && System.currentTimeMillis() < deadline) delay(100)
+        var index = -1
+        onMain { index = player!!.currentMediaItemIndex }
+        delay(800)
+        onMain { player!!.stop(); player!!.release() }
+        engine.release()
+        assertTrue("only ${count} of ${frames * 2} frames played", count >= frames * 2)
+        assertEquals("the second track is current", 1, index)
+        for (i in 0 until frames * 2) {
+            val expected = value(i) / 32768f
+            assertTrue("frame $i: ${heard[i]} instead of $expected (gap or skipped samples at the join)", abs(heard[i] - expected) < 1e-3f)
+        }
+        val firstPlay = pauses.indexOf(true)
+        assertTrue("playback paused between the tracks: $pauses", firstPlay >= 0 && pauses.drop(firstPlay + 1).dropLast(1).none { !it })
+    }
+
     // ------------------------------------------------------------------ recaps and achievements
 
     @Test
@@ -317,6 +366,13 @@ class FeaturesTest {
         assertTrue("min-2500 in ${unlocked.keys}", "min-2500" in unlocked); assertTrue("streak-30 in ${unlocked.keys}", "streak-30" in unlocked)
         assertEquals("30th consecutive day", LocalDate.of(2024, 12, 30).toString(), unlocked["streak-30"]!!.unlockedDate)
         assertTrue("no duplicate unlocks", recaps.checkAchievements().isEmpty())
+        // listening calendar: every day of March 2025 has listening
+        val cal = recaps.calendar(java.time.YearMonth.of(2025, 3))
+        assertEquals(31, cal.activeDays); assertEquals(31 * 390_000L, cal.totalMs)
+        // shareable card
+        val card = com.seemless.app.recap.RecapCard.render(month, 0xFF3366CC.toInt())
+        assertEquals(1080, card.width); assertEquals(1350, card.height)
+        assertTrue("card has text", (0 until 1080 step 7).map { card.getPixel(it, 300) }.distinct().size > 3)
         db.close()
     }
 

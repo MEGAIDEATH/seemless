@@ -33,6 +33,7 @@ class AppServices(dataDir: File = Paths.dataDir(), sink: AudioSink = JavaSoundSi
     val history = History(db, scrobbles)
     val engine = DesktopEngine(sink)
     val player = Player(db, engine, loops, history)
+    val equalizer = com.seemless.desktop.service.Equalizer(db, engine)
     val portability = Portability(db, loops)
 
     override fun close() {

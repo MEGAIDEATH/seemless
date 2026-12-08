@@ -50,11 +50,16 @@ class SeemlessAudioEngine(context: Context) {
         fun onEnded(token: Long)
         fun onError(token: Long, error: Throwable)
         fun onLoopTransition(token: Long) {}
+        /** The track is about [NEAR_END_S] seconds from its end: the next one may be offered with [setNext]. */
+        fun onNearEnd(token: Long) {}
+        /** Playback moved from [from] into the track offered as [to] without a gap. */
+        fun onGaplessAdvance(from: Long, to: Long) {}
     }
 
     private sealed interface Cmd {
         data class Load(val token: Long, val factory: PcmSourceFactory, val startMs: Long, val play: Boolean, val gain: Float) : Cmd
         data class Gain(val token: Long, val gain: Float) : Cmd
+        data class Eq(val profile: com.seemless.loopengine.EqProfile?) : Cmd
         data object Play : Cmd
         data object Pause : Cmd
         data class Seek(val token: Long, val ms: Long) : Cmd
@@ -62,6 +67,8 @@ class SeemlessAudioEngine(context: Context) {
         data class Volume(val v: Float) : Cmd
         data object Stop : Cmd
         data object Release : Cmd
+        data class Next(val forToken: Long, val token: Long, val factory: PcmSourceFactory, val gain: Float) : Cmd
+        data object ClearNext : Cmd
     }
 
     private val app = context.applicationContext
@@ -94,6 +101,20 @@ class SeemlessAudioEngine(context: Context) {
     /** Normalisation gain now and where it is gliding to (render thread). */
     private var gain = 1f
     private var targetGain = 1f
+    /** Equalizer (render thread); rebuilt when the output format changes. Null profile = bypass. */
+    private var eqProfile: com.seemless.loopengine.EqProfile? = null
+    private var eq: com.seemless.loopengine.GraphicEqualizer? = null
+
+    /** Equalizer profile for everything played from now on (null or flat = bypassed, untouched audio). */
+    fun setEqualizer(p: com.seemless.loopengine.EqProfile?) = commands.put(Cmd.Eq(p?.takeUnless { it.isFlat }))
+
+    private fun applyEq(frames: Int, ch: Int, rate: Int) {
+        val p = eqProfile
+        if (p == null) { eq = null; return }
+        var e = eq
+        if (e == null || e.sampleRate != rate || e.channels != ch) { e = com.seemless.loopengine.GraphicEqualizer(rate, ch).apply { setProfile(p) }; eq = e }
+        e.process(buf, frames)
+    }
 
     /** Applies the normalisation gain; no limiter is needed because the gain respects the true peak. */
     private fun applyGain(samples: Int, ch: Int, rate: Int) {
@@ -131,11 +152,27 @@ class SeemlessAudioEngine(context: Context) {
      */
     fun setGain(token: Long, gain: Float) = commands.put(Cmd.Gain(token, gain))
 
+    /**
+     * Gapless: the track that follows the one playing as [forToken]. It is opened now and takes over
+     * at the exact last sample of the current one (same sample rate and channel layout only; otherwise
+     * the usual end-and-load happens).
+     */
+    fun setNext(forToken: Long, token: Long, factory: PcmSourceFactory, gain: Float) = commands.put(Cmd.Next(forToken, token, factory, gain))
+    fun clearNext() = commands.put(Cmd.ClearNext)
+
+    /** Tests only: receives every block of samples exactly as it goes to the AudioTrack (render thread). */
+    @androidx.annotation.VisibleForTesting
+    @Volatile var tap: ((FloatArray, Int) -> Unit)? = null
+
+    private class Pending(val token: Long, val renderer: LoopRenderer, val gain: Float)
+    private var next: Pending? = null
+    private var nearEndSent = false
+
     fun load(token: Long, factory: PcmSourceFactory, startMs: Long, play: Boolean, gain: Float = 1f) {
         this.token = token
         isLoaded = false
         ended = false
-        commands.clear()
+        commands.removeIf { it !is Cmd.Eq } // a pending equalizer change still applies to the new track
         commands.put(Cmd.Load(token, factory, startMs, play, gain))
     }
 
@@ -255,6 +292,16 @@ class SeemlessAudioEngine(context: Context) {
             }
             is Cmd.Volume -> { volume = cmd.v; track?.setVolume(cmd.v) }
             is Cmd.Gain -> if (cmd.token == token) targetGain = cmd.gain
+            is Cmd.Eq -> { eqProfile = cmd.profile; eq?.setProfile(cmd.profile); if (cmd.profile == null) eq = null }
+            is Cmd.Next -> {
+                val r = renderer
+                if (r == null || cmd.forToken != token) return
+                dropNext()
+                val n = runCatching { LoopRenderer(cmd.factory) }.getOrNull() ?: return
+                if (n.sampleRate != r.sampleRate || minOf(n.channels, 2) != minOf(r.channels, 2) || (n.channels > 2) != (r.channels > 2)) { n.close(); return }
+                next = Pending(cmd.token, n, cmd.gain)
+            }
+            Cmd.ClearNext -> { dropNext(); nearEndSent = false }
             Cmd.Stop -> {
                 wantPlay = false
                 closeRenderer()
@@ -310,9 +357,47 @@ class SeemlessAudioEngine(context: Context) {
             val tok = token
             main.post { listener?.onLoopTransition(tok) }
         }
-        if (n > 0) { applyGain(n * r.channels, r.channels, r.sampleRate); write(t, n, r.channels) }
+        if (n > 0) { applyGain(n * r.channels, r.channels, r.sampleRate); applyEq(n, r.channels, r.sampleRate); write(t, n, r.channels) }
         refreshWakeLock()
-        if (n < frames) drainAndEnd(t)
+        if (!nearEndSent && !r.loopEnabled && r.totalFrames > 0 && r.totalFrames - r.sourcePosition < r.sampleRate.toLong() * NEAR_END_S) {
+            nearEndSent = true
+            val tok = token
+            main.post { listener?.onNearEnd(tok) }
+        }
+        if (n < frames) {
+            val nx = next
+            if (nx != null && !r.loopEnabled) swapTo(r, nx) else drainAndEnd(t)
+        }
+    }
+
+    /** Continues straight into the pre-opened next track: the AudioTrack is never stopped or flushed. */
+    private fun swapTo(old: LoopRenderer, nx: Pending) {
+        val from = token
+        next = null
+        nearEndSent = false
+        synchronized(lock) {
+            // frames written to the AudioTrack (since its last flush) before the new track's first frame
+            val boundary = old.renderedFrames - outputAtFlush
+            old.close()
+            renderer = nx.renderer
+            token = nx.token
+            totalFrames = nx.renderer.totalFrames
+            outputAtFlush = nx.renderer.renderedFrames - boundary
+            anchors.clear()
+            anchors.addAll(nx.renderer.drainJumps())
+            if (anchors.isEmpty()) anchors.addLast(LoopRenderer.Jump(0, 0))
+            lastKnownPositionMs = 0
+        }
+        gain = nx.gain; targetGain = nx.gain
+        transitionsSeen = 0
+        sourceChannels = nx.renderer.channels
+        loopActive = false
+        main.post { listener?.onGaplessAdvance(from, nx.token) }
+    }
+
+    private fun dropNext() {
+        next?.renderer?.close()
+        next = null
     }
 
     private fun write(t: AudioTrack, frames: Int, ch: Int) {
@@ -324,6 +409,7 @@ class SeemlessAudioEngine(context: Context) {
             downmix(buf, ch, outBuf, frames)
             data = outBuf; count = frames * 2
         }
+        tap?.invoke(data, count)
         if (trackIsFloat) {
             var off = 0
             while (off < count) {
@@ -445,6 +531,8 @@ class SeemlessAudioEngine(context: Context) {
     }
 
     private fun closeRenderer() {
+        dropNext()
+        nearEndSent = false
         renderer?.close()
         renderer = null
         loopActive = false
@@ -469,5 +557,6 @@ class SeemlessAudioEngine(context: Context) {
         private const val TAG = "SeemlessAudio"
         const val CHUNK_FRAMES = 2048
         const val BUFFER_MS = 350
+        const val NEAR_END_S = 8
     }
 }

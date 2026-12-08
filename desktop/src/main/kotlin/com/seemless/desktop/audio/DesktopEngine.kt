@@ -101,6 +101,10 @@ class DesktopEngine(private val sink: AudioSink) {
         fun onError(token: Long, e: Throwable) {}
         fun onLoopTransition(token: Long) {}
         fun onPlayingChanged(playing: Boolean) {}
+        /** About [NEAR_END_S] seconds before the end: the next track may be offered with [setNext]. */
+        fun onNearEnd(token: Long) {}
+        /** Playback moved from [from] into the offered track [to] with no gap. */
+        fun onGaplessAdvance(from: Long, to: Long) {}
     }
 
     private sealed interface Cmd {
@@ -110,9 +114,23 @@ class DesktopEngine(private val sink: AudioSink) {
         data class Seek(val token: Long, val ms: Long) : Cmd
         data class Loop(val token: Long, val region: ((Int) -> LoopRegion)?, val enabled: Boolean, val jumpToStart: Boolean, val seekToMs: Long?) : Cmd
         data class Gain(val token: Long, val gain: Float) : Cmd
+        data class Eq(val profile: com.seemless.loopengine.EqProfile?) : Cmd
         data object Stop : Cmd
         data object Release : Cmd
+        data class Next(val forToken: Long, val token: Long, val factory: PcmSourceFactory, val gain: Float) : Cmd
+        data object ClearNext : Cmd
     }
+
+    companion object { const val NEAR_END_S = 8 }
+
+    private class Pending(val token: Long, val renderer: LoopRenderer, val gain: Float)
+    private var next: Pending? = null
+    private var nearEndSent = false
+
+    /** Gapless: the track after the one playing as [forToken], opened now and started at its exact last sample. */
+    fun setNext(forToken: Long, token: Long, factory: PcmSourceFactory, gain: Float) = commands.put(Cmd.Next(forToken, token, factory, gain))
+    fun clearNext() = commands.put(Cmd.ClearNext)
+    private fun dropNext() { next?.renderer?.close(); next = null }
 
     @Volatile var listener: Listener? = null
     @Volatile var token = 0L; private set
@@ -143,7 +161,7 @@ class DesktopEngine(private val sink: AudioSink) {
     private val thread = Thread({ loop() }, "SeemlessAudio").apply { isDaemon = true; priority = Thread.MAX_PRIORITY; start() }
 
     fun load(token: Long, factory: PcmSourceFactory, startMs: Long, play: Boolean, gain: Float) {
-        this.token = token; isLoaded = false; commands.clear(); commands.put(Cmd.Load(token, factory, startMs, play, gain))
+        this.token = token; isLoaded = false; commands.removeIf { it !is Cmd.Eq }; commands.put(Cmd.Load(token, factory, startMs, play, gain))
     }
     fun play() = commands.put(Cmd.Play)
     fun pause() = commands.put(Cmd.Pause)
@@ -155,6 +173,13 @@ class DesktopEngine(private val sink: AudioSink) {
     fun setLoop(token: Long, region: ((Int) -> LoopRegion)?, enabled: Boolean, jumpToStart: Boolean = false, seekToMs: Long? = null) =
         commands.put(Cmd.Loop(token, region, enabled, jumpToStart, seekToMs))
     fun setGain(token: Long, g: Float) = commands.put(Cmd.Gain(token, g))
+
+    /** Equalizer for everything from now on (null or flat = bypassed). */
+    fun setEqualizer(p: com.seemless.loopengine.EqProfile?) = commands.put(Cmd.Eq(p?.takeUnless { it.isFlat }))
+    private var eqProfile: com.seemless.loopengine.EqProfile? = null
+    private var eq: com.seemless.loopengine.GraphicEqualizer? = null
+    @Volatile var eqActive: Boolean = false
+        private set
     fun stop() { commands.clear(); commands.put(Cmd.Stop) }
     fun release() { commands.clear(); commands.put(Cmd.Release) }
 
@@ -189,6 +214,7 @@ class DesktopEngine(private val sink: AudioSink) {
     private fun handle(cmd: Cmd) {
         when (cmd) {
             is Cmd.Load -> {
+                dropNext(); nearEndSent = false
                 renderer?.close()
                 ended = false
                 val r = LoopRenderer(cmd.factory)
@@ -227,7 +253,17 @@ class DesktopEngine(private val sink: AudioSink) {
                 if (ended && r.loopEnabled) ended = false
             }
             is Cmd.Gain -> if (cmd.token == token) target = cmd.gain
-            Cmd.Stop -> { wantPlay = false; renderer?.close(); renderer = null; isLoaded = false; sink.flush(); setPlaying(false) }
+            is Cmd.Eq -> { eqProfile = cmd.profile; eqActive = cmd.profile != null; eq?.setProfile(cmd.profile); if (cmd.profile == null) eq = null }
+            is Cmd.Next -> {
+                val r = renderer
+                if (r == null || cmd.forToken != token) return
+                dropNext()
+                val n = runCatching { LoopRenderer(cmd.factory) }.getOrNull() ?: return
+                if (n.sampleRate != r.sampleRate || n.channels != r.channels) { n.close(); return }
+                next = Pending(cmd.token, n, cmd.gain)
+            }
+            Cmd.ClearNext -> { dropNext(); nearEndSent = false }
+            Cmd.Stop -> { wantPlay = false; dropNext(); nearEndSent = false; renderer?.close(); renderer = null; isLoaded = false; sink.flush(); setPlaying(false) }
             Cmd.Release -> { renderer?.close(); renderer = null; sink.close(); setPlaying(false); released = true }
         }
     }
@@ -263,12 +299,42 @@ class DesktopEngine(private val sink: AudioSink) {
         if (r.transitionsCompleted > transitionsSeen) { transitionsSeen = r.transitionsCompleted; listener?.onLoopTransition(token) }
         if (n > 0) {
             applyGain(n, ch, r.sampleRate)
+            eqProfile?.let { p ->
+                var e = eq
+                if (e == null || e.sampleRate != r.sampleRate || e.channels != ch) { e = com.seemless.loopengine.GraphicEqualizer(r.sampleRate, ch).apply { setProfile(p) }; eq = e }
+                e.process(buf, n)
+            }
             val outCh = if (ch > 2) 2 else ch
             val data = if (ch > 2) downmix(n, ch) else buf
             if (sinkRate != r.sampleRate) {
                 val (res, m) = resample(data, n, outCh, r.sampleRate, sinkRate)
                 sink.write(res, m, outCh)
             } else sink.write(data, n, outCh)
+        }
+        if (!nearEndSent && !r.loopEnabled && r.totalFrames > 0 && r.totalFrames - r.sourcePosition < r.sampleRate.toLong() * NEAR_END_S) {
+            nearEndSent = true
+            listener?.onNearEnd(token)
+        }
+        val nx = next
+        if (n < frames && nx != null && !r.loopEnabled) {
+            val from = token
+            next = null; nearEndSent = false
+            synchronized(lock) {
+                val boundary = r.renderedFrames - renderedAtFlush
+                r.close()
+                renderer = nx.renderer
+                token = nx.token
+                total = nx.renderer.totalFrames
+                renderedAtFlush = -boundary
+                anchors.clear()
+                anchors.addLast(LoopRenderer.Jump(boundary, 0))
+                positionFrames = 0
+            }
+            decodedFormat = nx.renderer.decodedFormat
+            gain = nx.gain; target = nx.gain
+            transitionsSeen = 0
+            listener?.onGaplessAdvance(from, nx.token)
+            return
         }
         if (n < frames) {
             sink.drain()

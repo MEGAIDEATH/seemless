@@ -21,6 +21,14 @@ Seemless 1.1.0 is built on 1.0.0. Seamless looping works as it did in 1.0: Seeml
 - Achievements.
 - Last.fm and ListenBrainz scrobbling (opt-in, works offline and sends later).
 - Android Auto: browse the library and play.
+- Equalizer with presets, your own presets, preamp and clipping protection (per output on Android).
+- Gapless playback.
+- Target loudness and a per-song volume correction.
+- Smart playlists, favourites, ratings and dislikes.
+- Find duplicates (nothing is ever deleted).
+- Listening calendar and a shareable recap card.
+- Next while a song loops lets it finish first.
+- Desktop: mini player and a setting for closing the window.
 
 ## Known limitations
 

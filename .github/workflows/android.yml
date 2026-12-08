@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, 'dev/**']
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: write
@@ -71,6 +72,21 @@ jobs:
           set -o pipefail
           ./gradlew --no-daemon --stacktrace :app:assembleDebug 2>&1 | tee ci-out/logs/assemble.log
 
+      - name: Assemble release APK
+        id: release
+        continue-on-error: true
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
+          KEYSTORE_B64: ${{ secrets.SEEMLESS_KEYSTORE_BASE64 }}
+          SEEMLESS_KEYSTORE_PASSWORD: ${{ secrets.SEEMLESS_KEYSTORE_PASSWORD }}
+        run: |
+          set -o pipefail
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"; export SEEMLESS_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"; echo "signing: release key" > ci-out/logs/signing.txt
+          else echo "signing: debug key (add SEEMLESS_KEYSTORE_BASE64 and SEEMLESS_KEYSTORE_PASSWORD secrets for a stable release key)" > ci-out/logs/signing.txt; fi
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease 2>&1 | tee ci-out/logs/assemble-release.log
+          rm -f "$RUNNER_TEMP/release.jks"
+
       - name: App unit tests
         id: unit
         if: steps.assemble.outcome == 'success'
@@ -123,6 +139,7 @@ jobs:
         run: |
           mkdir -p ci-out/apk ci-out/reports ci-out/schemas
           cp app/build/outputs/apk/debug/app-debug.apk ci-out/apk/Seemless-1.1.0-debug.apk 2>/dev/null || true
+          cp app/build/outputs/apk/release/app-release.apk ci-out/apk/Seemless-1.1.0.apk 2>/dev/null || true
           cp -r app/build/reports/lint-results-debug.* ci-out/reports/ 2>/dev/null || true
           for m in loopengine core; do mkdir -p ci-out/test-results/$m; cp -r $m/build/test-results/test/*.xml ci-out/test-results/$m/ 2>/dev/null || true; done
           mkdir -p ci-out/test-results/app-unit; cp -r app/build/test-results/testDebugUnitTest/*.xml ci-out/test-results/app-unit/ 2>/dev/null || true
@@ -132,6 +149,7 @@ jobs:
             echo "jvm-tests: ${{ steps.jvm.outcome }}"
             echo "fixtures: ${{ steps.fixtures.outcome }}"
             echo "assemble: ${{ steps.assemble.outcome }}"
+            echo "assemble-release: ${{ steps.release.outcome }} ($(cat ci-out/logs/signing.txt 2>/dev/null))"
             echo "app-unit-tests: ${{ steps.unit.outcome }}"
             echo "lint: ${{ steps.lint.outcome }}"
             echo "assemble-androidtest: ${{ steps.androidtest.outcome }}"
@@ -167,6 +185,7 @@ jobs:
         run: |
           test "${{ steps.jvm.outcome }}" = success
           test "${{ steps.assemble.outcome }}" = success
+          test "${{ steps.release.outcome }}" = success
           test "${{ steps.unit.outcome }}" = success
           test "${{ steps.lint.outcome }}" = success
           test "$(cat ci-out/logs/connected-tests.exit 2>/dev/null)" = 0

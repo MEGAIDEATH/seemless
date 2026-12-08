@@ -66,6 +66,17 @@
             android:exported="true"
             tools:ignore="ExportedContentProvider" />
 
+        <!-- Recap cards the user chooses to share (cache only, read permission granted per share). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
+
         <receiver
             android:name=".scan.ScanActionReceiver"
             android:exported="false" />

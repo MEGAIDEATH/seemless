@@ -482,3 +482,55 @@ class SmartPlaylistTest {
         assertEquals(or.copy(id = "z"), S.fromJson("z", S.toJson(or)))
     }
 }
+
+class DuplicatesTest {
+    private fun c(id: Long, title: String, artist: String?, ms: Long, size: Long = 1000, hash: String? = "h$id", codec: String? = "mp3", depth: Int? = null, rate: Int? = 44100, br: Int? = 320) =
+        com.seemless.core.library.DupCandidate(id, title, artist, ms, size, hash, codec, rate, depth, br)
+
+    @org.junit.Test
+    fun identicalFilesAndSameSongAreFoundAndTheBestCopyIsKept() {
+        val groups = com.seemless.core.library.Duplicates.find(listOf(
+            c(1, "Song", "Artist", 200_000, codec = "mp3"),
+            c(2, "Song", "Artist", 200_900, codec = "flac", depth = 24, br = 2000),
+            c(3, "Song (feat. Guest)", "artist", 201_500, codec = "aac"),
+            c(4, "Song", "Artist", 260_000), // live version: different length
+            c(5, "Other", "Artist", 100_000, size = 5, hash = "same"),
+            c(6, "Other copy", "Artist", 100_000, size = 5, hash = "same"),
+            c(7, "Unique", "Somebody", 90_000),
+        ))
+        val ident = groups.single { it.kind == com.seemless.core.library.DupKind.IDENTICAL_FILE }
+        org.junit.Assert.assertEquals(setOf(5L, 6L), ident.tracks.map { it.id }.toSet())
+        val same = groups.single { it.kind == com.seemless.core.library.DupKind.SAME_SONG }
+        org.junit.Assert.assertEquals(setOf(1L, 2L, 3L), same.tracks.map { it.id }.toSet())
+        org.junit.Assert.assertEquals(2L, same.keep)
+        org.junit.Assert.assertTrue(groups.none { g -> g.tracks.any { it.id == 4L || it.id == 7L } })
+    }
+
+    @org.junit.Test
+    fun copiesOfOneFileAreNotAlsoReportedAsTheSameSong() {
+        val groups = com.seemless.core.library.Duplicates.find(listOf(
+            c(1, "Song", "Artist", 200_000, hash = "x"), c(2, "Song", "Artist", 200_000, hash = "x"),
+        ))
+        org.junit.Assert.assertEquals(listOf(com.seemless.core.library.DupKind.IDENTICAL_FILE), groups.map { it.kind })
+    }
+}
+
+class ListeningCalendarTest {
+    @org.junit.Test
+    fun monthGridStartsOnMondayAndScalesLevels() {
+        val m = java.time.YearMonth.of(2026, 12) // 1 December 2026 is a Tuesday
+        val ms = mapOf(m.atDay(1) to 60_000L, m.atDay(2) to 4 * 60_000L, m.atDay(31) to 1L)
+        val cal = com.seemless.core.recap.ListeningCalendar.month(m, ms)
+        org.junit.Assert.assertNull(cal.weeks[0][0])
+        org.junit.Assert.assertEquals(m.atDay(1), cal.weeks[0][1]!!.date)
+        org.junit.Assert.assertTrue(cal.weeks.all { it.size == 7 })
+        org.junit.Assert.assertEquals(31, cal.weeks.flatten().count { it != null })
+        val byDate = cal.weeks.flatten().filterNotNull().associateBy { it.date }
+        org.junit.Assert.assertEquals(4, byDate[m.atDay(2)]!!.level)
+        org.junit.Assert.assertEquals(1, byDate[m.atDay(1)]!!.level)
+        org.junit.Assert.assertEquals(1, byDate[m.atDay(31)]!!.level)
+        org.junit.Assert.assertEquals(0, byDate[m.atDay(15)]!!.level)
+        org.junit.Assert.assertEquals(3, cal.activeDays)
+    }
+}
+

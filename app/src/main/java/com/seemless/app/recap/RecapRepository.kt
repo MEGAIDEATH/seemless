@@ -104,6 +104,14 @@ class RecapRepository(private val db: SeemlessDatabase) {
         db.recaps().days(date.toString(), date.toString()).firstOrNull()?.let { DayRecapBuilder.fromJson(it.json) }
     }
 
+    /** Listening time per day of [month], for the calendar. */
+    suspend fun calendar(month: java.time.YearMonth): com.seemless.core.recap.CalendarMonth = withContext(Dispatchers.IO) {
+        ensureBuilt()
+        val ms = db.recaps().days(month.atDay(1).toString(), month.atEndOfMonth().toString())
+            .associate { e -> LocalDate.parse(e.date) to DayRecapBuilder.fromJson(e.json).listenedMs }
+        com.seemless.core.recap.ListeningCalendar.month(month, ms)
+    }
+
     /** Listens of one day, newest first (for the day's track list). */
     suspend fun listensOn(date: LocalDate) = withContext(Dispatchers.IO) { db.listens().onDate(date.toString()).sortedByDescending { it.startedAt } }
 
