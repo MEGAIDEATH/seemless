@@ -81,7 +81,7 @@ class FeaturesTest {
         alac.close(); wav.close()
         // metadata, duration, artwork and lyrics as the library scanner sees them
         val meta = MetadataExtractor(ctx).extract(m4a, null)
-        assertTrue(meta.playable); assertEquals("ALAC", meta.codec); assertEquals(wav.totalFrames * 1000 / wav.sampleRate, meta.durationMs, 30.0)
+        assertTrue(meta.playable); assertEquals("ALAC", meta.codec); assertEquals((wav.totalFrames * 1000 / wav.sampleRate).toDouble(), meta.durationMs.toDouble(), 30.0)
         val tags = ContentInput.open(ctx, m4a).use { TagReader.read(it, includePicture = true) }
         assertEquals("Fixture ALAC Song", tags.title); assertEquals("Seemless Tests", tags.artist); assertEquals("ALAC Album", tags.album)
         assertNotNull("embedded artwork", tags.picture); assertTrue("embedded lyrics", tags.lyrics.isNotEmpty())

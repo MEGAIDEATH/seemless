@@ -73,8 +73,8 @@ class Loops(private val db: Database) {
     fun gainFor(id: Long): Float = if (normalizationEnabled) gains[id] ?: 1f else 1f
     fun isMeasured(id: Long) = gains.containsKey(id)
     fun setNormalization(on: Boolean) { normalizationEnabled = on; db.setSetting("normalization", on.toString()) }
-    fun setUseAutomatic(on: Boolean) { useAutomatic = on; db.setSetting("useDetectedLoop", on.toString()) }
-    fun setPlayIntroOnce(on: Boolean) { playIntroOnce = on; db.setSetting("playIntroOnce", on.toString()) }
+    fun saveUseAutomatic(on: Boolean) { useAutomatic = on; db.setSetting("useDetectedLoop", on.toString()) }
+    fun savePlayIntroOnce(on: Boolean) { playIntroOnce = on; db.setSetting("playIntroOnce", on.toString()) }
     fun setCrossfadeOverride(ms: Int?) { crossfadeOverrideMs = ms; db.setSetting("crossfadeMs", ms?.toString() ?: "") }
 
     fun storeLoudness(t: DTrack, r: LoudnessResult) {

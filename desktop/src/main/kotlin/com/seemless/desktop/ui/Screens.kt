@@ -613,8 +613,8 @@ fun SettingsScreen() {
         Toggle("Volume normalization (EBU R128, no compression, files never changed)", s.loops.normalizationEnabled) { s.loops.setNormalization(it); s.player.applyLoop(); tick++ }
         Section("Seamless loops")
         Toggle("Seamless loop", s.player.state.collectAsState().value.seamless) { s.player.setSeamless(it) }
-        Toggle("Play the intro first (let the song develop once before it starts looping)", s.loops.playIntroOnce) { s.loops.setPlayIntroOnce(it); tick++ }
-        Toggle("Use the best detected loop when you haven't chosen one", s.loops.useAutomatic) { s.loops.setUseAutomatic(it); s.player.applyLoop(); tick++ }
+        Toggle("Play the intro first (let the song develop once before it starts looping)", s.loops.playIntroOnce) { s.loops.savePlayIntroOnce(it); tick++ }
+        Toggle("Use the best detected loop when you haven't chosen one", s.loops.useAutomatic) { s.loops.saveUseAutomatic(it); s.player.applyLoop(); tick++ }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Transition crossfade")
             for ((label, ms) in listOf("Automatic" to null, "40 ms" to 40, "120 ms" to 120, "300 ms" to 300))
