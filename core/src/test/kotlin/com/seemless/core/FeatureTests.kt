@@ -17,6 +17,9 @@ import com.seemless.core.recap.Achievements
 import com.seemless.core.recap.DayRecapBuilder
 import com.seemless.core.recap.FirstHeard
 import com.seemless.core.recap.ListenRecord
+import com.seemless.core.recap.ListenTracker
+import com.seemless.core.recap.TrackSnapshot
+import com.seemless.core.stats.EndReason
 import com.seemless.core.recap.PeriodRecaps
 import com.seemless.core.recap.RecapPeriod
 import com.seemless.core.recap.YearComparison
@@ -141,6 +144,29 @@ class LoopArchiveTest {
     }
 }
 
+class SkipRuleTest {
+    private var now = 1_767_225_600_000L
+    private val t = TrackSnapshot(1, "k", "Song", "Artist", "Album", null, null, null, 200_000)
+
+    private fun listen(ms: Long, reason: EndReason): ListenRecord {
+        val tr = ListenTracker({ now }, { java.time.ZoneOffset.UTC })
+        tr.start(t, true, EndReason.STOPPED); now += ms
+        return tr.close(reason)!!.first
+    }
+
+    @Test
+    fun onlyNextWithinTwentySecondsIsASkip() {
+        assertTrue(listen(19_999, EndReason.USER_NEXT).skipped)
+        assertFalse(listen(20_000, EndReason.USER_NEXT).skipped)
+        assertFalse("previous", listen(5_000, EndReason.USER_PREVIOUS).skipped)
+        assertFalse("another song chosen", listen(5_000, EndReason.USER_SELECTED).skipped)
+        assertFalse("interrupted", listen(5_000, EndReason.STOPPED).skipped)
+        assertFalse("completed", listen(200_000, EndReason.COMPLETED).skipped)
+        // a 5 s listen is not a qualified play either
+        assertFalse(listen(5_000, EndReason.USER_NEXT).meaningful)
+    }
+}
+
 class RecapTest {
     private val riyadh = 3 * 3600
     private var n = 0
@@ -217,24 +243,33 @@ class RecapTest {
 class AchievementTest {
     @Test
     fun unlocksWhenCrossedAndStaysUnlocked() {
-        val recs = (0 until 40).map { d ->
-            ListenRecord("r$d", "t$d", "T$d", "Artist $d", "Album ${d / 4}", "Band", "G${d % 6}", LocalDate.of(2026, 1, 1).plusDays(d.toLong()).atTime(12, 0).toInstant(ZoneOffset.UTC).toEpochMilli(), 0, 180_000, 180_000, true, false)
-        }
+        // 400 days, each with 3 qualified plays of 3 minutes by 3 new artists
+        val start = LocalDate.of(2025, 1, 1)
+        val recs = (0 until 400).flatMap { d -> (0 until 3).map { k ->
+            val i = d * 3 + k
+            ListenRecord("r$i", "t$i", "T$i", "Artist $i", "Album ${i / 12}", "Band", "G${i % 30}", start.plusDays(d.toLong()).atTime(12, k).toInstant(ZoneOffset.UTC).toEpochMilli(), 0, 180_000, 180_000, true, false)
+        } }
         val first = FirstHeard.of(recs)
         val daily = recs.groupBy { it.localDate }.mapValues { e -> e.value.sumOf { it.listenedMs } }
+        val plays = recs.filter { it.meaningful }.groupBy { it.localDate }.mapValues { it.value.size }
         val today = LocalDate.of(2026, 3, 1)
-        val st = Achievements.evaluate(AchievementInputs(daily, first, emptyList(), today), emptyMap()).associateBy { it.def.id }
-        // 3 minutes a day: 60 minutes reached on day 20
-        assertEquals(LocalDate.of(2026, 1, 20), st["min-60"]!!.unlockedAt)
-        assertEquals(LocalDate.of(2026, 1, 10), st["art-10"]!!.unlockedAt)
-        assertEquals(LocalDate.of(2026, 1, 25), st["art-25"]!!.unlockedAt)
-        assertEquals(LocalDate.of(2026, 1, 30), st["streak-30"]!!.unlockedAt)
-        assertEquals(10, st["alb-10"]!!.progress)
-        assertNotNull(st["rec-week"]!!.unlockedAt); assertNotNull(st["rec-month"]!!.unlockedAt); assertNull(st["rec-year"]!!.unlockedAt)
-        assertNull(st["art-50"]!!.unlockedAt); assertEquals(40, st["art-50"]!!.progress)
+        val st = Achievements.evaluate(AchievementInputs(daily, first, listOf(start), today, plays, mapOf(start to 1000), 600), emptyMap()).associateBy { it.def.id }
+        // 9 minutes a day: 2,500 minutes reached on day 278
+        assertEquals(start.plusDays(277), st["min-2500"]!!.unlockedAt)
+        assertNull(st["min-5000"]!!.unlockedAt); assertEquals(3600, st["min-5000"]!!.progress)
+        // 3 plays a day: 250 plays on day 84 (252 plays)
+        assertEquals(start.plusDays(83), st["play-250"]!!.unlockedAt)
+        // 100 artists on day 34
+        assertEquals(start.plusDays(33), st["art-100"]!!.unlockedAt)
+        assertEquals(start.plusDays(29), st["streak-30"]!!.unlockedAt); assertEquals(start.plusDays(364), st["day-365"]!!.unlockedAt)
+        assertEquals(start.plusDays(1), st["rec-day"]!!.unlockedAt)
+        assertNotNull(st["rec-year"]!!.unlockedAt); assertNull("only one completed year", st["rec-compare"]!!.unlockedAt)
+        assertEquals(start, st["loop-1"]!!.unlockedAt); assertEquals(start, st["pass-1000"]!!.unlockedAt)
+        assertEquals(today, st["lib-500"]!!.unlockedAt); assertNull(st["lib-1000"]!!.unlockedAt)
+        assertEquals(25, st["gen-25"]!!.progress.coerceAtMost(25))
         // a stored unlock is permanent even if the history is later cleared
-        val after = Achievements.evaluate(AchievementInputs(emptyMap(), FirstHeard(), emptyList(), today), mapOf("art-10" to LocalDate.of(2026, 1, 10)))
-        assertEquals(LocalDate.of(2026, 1, 10), after.first { it.def.id == "art-10" }.unlockedAt)
+        val after = Achievements.evaluate(AchievementInputs(emptyMap(), FirstHeard(), emptyList(), today), mapOf("art-100" to start.plusDays(33)))
+        assertEquals(start.plusDays(33), after.first { it.def.id == "art-100" }.unlockedAt)
         assertTrue(Achievements.ALL.map { it.id }.toSet().size == Achievements.ALL.size)
     }
 

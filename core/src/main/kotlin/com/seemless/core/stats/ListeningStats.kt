@@ -85,7 +85,7 @@ class PlaybackSessionTracker(private val clock: () -> Long = System::currentTime
         onPlayingChanged(false)
         val listened = accumulated
         val completed = reason == EndReason.COMPLETED || (durationMs > 0 && listened >= durationMs * 0.9)
-        val skipped = reason == EndReason.USER_NEXT && !completed
+        val skipped = reason == EndReason.USER_NEXT && !completed && listened < com.seemless.core.recap.SkipRule.THRESHOLD_MS
         val meaningfulThreshold = if (durationMs > 0) min(30_000L, durationMs / 2) else 30_000L
         trackId = null
         return ListeningEvent(id, startedAt, clock(), listened, durationMs, completed, skipped, listened >= meaningfulThreshold)

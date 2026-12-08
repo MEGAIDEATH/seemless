@@ -143,7 +143,9 @@ class RecapRepository(private val db: SeemlessDatabase) {
         val daily = db.listens().dailyTotals().associate { LocalDate.parse(it.localDate) to it.ms }
         val zone = ZoneId.systemDefault()
         val seamless = db.loops().seamlessSavedDates().map { Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate() }
-        Achievements.evaluate(AchievementInputs(daily, firstHeard(), seamless, today()), stored)
+        val plays = db.listens().dailyPlays().associate { LocalDate.parse(it.localDate) to it.n }
+        val passes = db.listens().dailyLoopPasses().associate { LocalDate.parse(it.localDate) to it.n }
+        Achievements.evaluate(AchievementInputs(daily, firstHeard(), seamless, today(), plays, passes, db.tracks().countPlayable()), stored)
     }
 
     /** Stores new unlocks (insert-only, so an unlock is never duplicated or moved). */

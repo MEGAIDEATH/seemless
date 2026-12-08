@@ -30,6 +30,8 @@ data class PlayerState(
     val resolved: Resolved? = null,
     val behavior: EndBehavior = EndBehavior.PLAY_THROUGH,
     val loopsHeard: Int = 0,
+    /** Next was pressed while looping: this song plays to its end, then looping resumes on the next. */
+    val finishing: Boolean = false,
     val error: String? = null,
 ) {
     val current: DTrack? get() = queue.getOrNull(index)
@@ -104,7 +106,7 @@ class Player(
     private fun load(previousEnd: EndReason, play: Boolean) {
         val t = _state.value.current ?: return
         token++
-        _state.value = _state.value.copy(loopsHeard = 0, resolved = null)
+        _state.value = _state.value.copy(loopsHeard = 0, resolved = null, finishing = false)
         engine.load(token, Decoders.factory(t.file), 0, play, loops.gainFor(t.id))
         history.onTrackStarted(t, play, previousEnd)
         applyLoop(jumpToStart = !loops.playIntroOnce)
@@ -115,7 +117,7 @@ class Player(
     fun applyLoop(jumpToStart: Boolean = false) {
         val t = _state.value.current?.let { db.track(it.id) } ?: return
         val r = loops.resolve(t)
-        val behavior = RepeatPolicy.behavior(_state.value.seamless, LoopStatus(t.unloopable, r != null))
+        val behavior = if (_state.value.finishing) EndBehavior.PLAY_THROUGH else RepeatPolicy.behavior(_state.value.seamless, LoopStatus(t.unloopable, r != null))
         _state.value = _state.value.copy(resolved = r, behavior = behavior, queue = _state.value.queue.map { if (it.id == t.id) t else it })
         val on = behavior == EndBehavior.SEAMLESS_LOOP
         val override = loops.crossfadeOverrideMs
@@ -129,7 +131,7 @@ class Player(
         val s = _state.value
         val cur = s.current
         when {
-            s.repeat == RepeatMode.ONE && cur != null && RepeatPolicy.repeatOneAllowed(LoopStatus(cur.unloopable, false)) -> load(EndReason.COMPLETED, true)
+            s.repeat == RepeatMode.ONE && cur != null && !s.finishing && RepeatPolicy.repeatOneAllowed(LoopStatus(cur.unloopable, false)) -> load(EndReason.COMPLETED, true)
             s.index < s.queue.size - 1 -> { _state.value = s.copy(index = s.index + 1); load(EndReason.COMPLETED, true) }
             s.repeat == RepeatMode.ALL && s.queue.isNotEmpty() -> { _state.value = s.copy(index = 0); load(EndReason.COMPLETED, true) }
             else -> { history.onStopped(EndReason.COMPLETED); _state.value = s.copy(playing = false) }
@@ -139,6 +141,17 @@ class Player(
     fun toggle() { if (engine.isPlaying) engine.pause() else if (engine.isLoaded) engine.play() else load(EndReason.STOPPED, true) }
     fun pause() = engine.pause()
     fun resume() = engine.play()
+    /** User Next: while the song loops seamlessly the first press lets it finish; a second press skips. */
+    fun userNext() {
+        val s = _state.value
+        if (s.behavior == EndBehavior.SEAMLESS_LOOP && !s.finishing) {
+            _state.value = s.copy(finishing = true)
+            applyLoop()
+            return
+        }
+        next(EndReason.USER_NEXT)
+    }
+
     fun next(reason: EndReason = EndReason.USER_NEXT) {
         val s = _state.value
         if (s.index < s.queue.size - 1) { _state.value = s.copy(index = s.index + 1); load(reason, true) }
@@ -155,7 +168,7 @@ class Player(
     fun durationMs() = engine.durationMs().takeIf { it > 0 } ?: (_state.value.current?.durationMs ?: 0)
 
     fun setRepeat(r: RepeatMode) { _state.value = _state.value.copy(repeat = r) }
-    fun setSeamless(on: Boolean) { db.setSetting("seamless", on.toString()); _state.value = _state.value.copy(seamless = on); applyLoop() }
+    fun setSeamless(on: Boolean) { db.setSetting("seamless", on.toString()); _state.value = _state.value.copy(seamless = on, finishing = if (on) false else _state.value.finishing); applyLoop() }
     fun setShuffle(on: Boolean) {
         val s = _state.value
         val cur = s.current ?: run { _state.value = s.copy(shuffle = on); return }

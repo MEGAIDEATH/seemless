@@ -133,7 +133,11 @@ class FfmpegPcmSource(private val file: File) : PcmSource {
     override fun seekTo(frame: Long) {
         val target = frame.coerceAtLeast(0)
         val tsFrame = target + origin
-        val ts = startTime + tsFrame * tbDen / (tbNum.toLong() * sampleRate)
+        // lossy codecs need the frames before the target to rebuild their state (MDCT overlap, MP3 bit
+        // reservoir, Opus pre-roll): start decoding 200 ms early and discard up to the target, so a
+        // seek delivers exactly what a straight decode delivers
+        val preroll = (sampleRate / 5).toLong()
+        val ts = startTime + (tsFrame - preroll).coerceAtLeast(0) * tbDen / (tbNum.toLong() * sampleRate)
         avformat.av_seek_frame(fmt, stream, ts, avformat.AVSEEK_FLAG_BACKWARD)
         avcodec.avcodec_flush_buffers(codecCtx)
         bufFrames = 0; bufOffset = 0; eof = false

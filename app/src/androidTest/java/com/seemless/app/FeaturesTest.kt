@@ -203,6 +203,35 @@ class FeaturesTest {
     }
 
     @Test
+    fun nextWhileLoopingLetsTheSongFinishThenMovesOn() = runBlocking {
+        val c = app.container
+        onMain { c.playback }
+        fun fresh(name: String, title: String) = Fixtures.trackWithPlainUri(name, title).copy(uri = Fixtures.uri(name).toString() + "?next=" + System.nanoTime())
+        val a = c.db.tracks().byId(c.db.tracks().insert(fresh("short.flac", "Looping").copy(durationMs = 5_000)))!!
+        val b = c.db.tracks().byId(c.db.tracks().insert(fresh("song.flac", "Following")))!!
+        c.loops.saveManual(a, 22_050L, 110_250L, 44100) // 0.5 s → 2.5 s
+        c.settings.update { it.copy(seamlessEnabled = true, playIntroOnce = true) }
+        onMain { c.playback.play(listOf(a, c.db.tracks().byId(b.id)!!), 0) }
+        // wait until it has looped at least once
+        for (i in 0 until 40) { delay(250); if (c.playback.loops.state.value.transitions >= 1) break }
+        assertTrue("looped", c.playback.loops.state.value.transitions >= 1)
+        val skipsBefore = c.db.tracks().byId(a.id)!!.skipCount
+        onMain { c.playback.player.seekToNext() }
+        delay(300)
+        assertEquals("Next did not cut the song off", a.id, withContext(Dispatchers.Main) { c.playback.player.currentTrackId })
+        assertTrue("finishing shown", c.playback.loops.state.value.finishing)
+        assertEquals(com.seemless.core.playback.EndBehavior.PLAY_THROUGH, c.playback.loops.state.value.behavior)
+        // the song reaches its real end, then the next one starts with looping back on
+        var moved = false
+        for (i in 0 until 40) { delay(250); if (withContext(Dispatchers.Main) { c.playback.player.currentTrackId } == b.id) { moved = true; break } }
+        assertTrue("moved on after the song ended", moved)
+        assertFalse(c.playback.loops.state.value.finishing)
+        delay(500)
+        onMain { c.playback.player.stop() }
+        assertEquals("not counted as a skip", skipsBefore, c.db.tracks().byId(a.id)!!.skipCount)
+    }
+
+    @Test
     fun loopableShuffleOnlyUsesSongsWithValidLoops() = runBlocking {
         val c = app.container
         onMain { c.playback }
@@ -264,7 +293,7 @@ class FeaturesTest {
         assertTrue("2025 has more listening than 2024", cmp.listenedMore)
         // achievements unlock as the listens arrive, each once, with the day it was earned
         val unlocked = db.achievements().all().associateBy { it.id }
-        assertTrue("min-1000 in ${unlocked.keys}", "min-1000" in unlocked); assertTrue("streak-30 in ${unlocked.keys}", "streak-30" in unlocked)
+        assertTrue("min-2500 in ${unlocked.keys}", "min-2500" in unlocked); assertTrue("streak-30 in ${unlocked.keys}", "streak-30" in unlocked)
         assertEquals("30th consecutive day", LocalDate.of(2024, 12, 30).toString(), unlocked["streak-30"]!!.unlockedDate)
         assertTrue("no duplicate unlocks", recaps.checkAchievements().isEmpty())
         db.close()

@@ -103,7 +103,7 @@ class UiTourTest {
         click("Recap"); waitFor("Listening Recap"); shot("05b-recap-daily")
         click("Yearly"); shot("05c-recap-yearly")
         compose.onAllNodes(hasContentDescription("Achievements")).onFirst().performClick()
-        waitFor("Achievements"); compose.waitUntil(10_000) { compose.onAllNodes(hasText("First Hour")).fetchSemanticsNodes().isNotEmpty() }
+        waitFor("Achievements"); compose.waitUntil(10_000) { compose.onAllNodes(hasText("First Milestone")).fetchSemanticsNodes().isNotEmpty() }
         shot("05d-achievements")
         pressBack()
         click("Library"); click("Playlists"); shot("05e-library-playlists")
@@ -115,10 +115,14 @@ class UiTourTest {
         shot("06-mini-player")
 
         compose.onAllNodes(hasContentDescription("Open player", substring = true)).onFirst().performClick()
-        compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription("Loop options")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription("Loop settings")).fetchSemanticsNodes().isNotEmpty() }
+        // the gear sits right beside the loop button (same row, within a few dp)
+        val chip = compose.onAllNodes(hasContentDescription("Seamless loop:", substring = true)).onFirst().fetchSemanticsNode().boundsInRoot
+        val gear = compose.onAllNodes(hasContentDescription("Loop settings")).onFirst().fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertTrue("gear $gear beside loop button $chip", kotlin.math.abs(gear.center.y - chip.center.y) < 8f && gear.left >= chip.right - 1f && gear.left - chip.right < 40f)
         shot("07-now-playing")
 
-        compose.onAllNodes(hasContentDescription("Loop options")).onFirst().performClick()
+        compose.onAllNodes(hasContentDescription("Loop settings")).onFirst().performClick()
         waitFor("Seamless Loop")
         if (compose.onAllNodes(hasText("Find loops")).fetchSemanticsNodes().isNotEmpty()) click("Find loops")
         compose.waitUntil(60_000) { compose.onAllNodes(hasText("Recommended loops")).fetchSemanticsNodes().isNotEmpty() }

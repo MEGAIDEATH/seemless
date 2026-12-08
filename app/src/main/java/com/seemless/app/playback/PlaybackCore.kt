@@ -77,6 +77,7 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
         app, engine, scope, { ids, first -> shuffledOrder(ids, first) },
         gainFor = { id -> c.loudness.gainFor(id) },
         repeatOneAllowed = { loops.repeatOneAllowed() },
+        finishInsteadOfNext = { loops.finishCurrentInsteadOfNext() },
     )
 
     val loops = LoopCoordinator(

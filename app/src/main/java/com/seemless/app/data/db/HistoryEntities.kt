@@ -100,6 +100,8 @@ data class TrackLoudnessEntity(
 
 data class DayTotal(val localDate: String, val ms: Long)
 
+data class DayCount(val localDate: String, val n: Int)
+
 @Dao
 interface ListenDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -122,6 +124,17 @@ interface ListenDao {
 
     @Query("SELECT localDate, SUM(listenedMs) AS ms FROM listens GROUP BY localDate")
     suspend fun dailyTotals(): List<DayTotal>
+
+    /** Qualified plays per day: not a skip, and completed or heard for min(30 s, half the song). */
+    @Query(
+        "SELECT localDate, COUNT(*) AS n FROM listens WHERE skipped = 0 AND (completed = 1 OR listenedMs >= " +
+            "MIN(30000, CASE WHEN durationMs > 0 THEN durationMs / 2 ELSE 30000 END)) GROUP BY localDate",
+    )
+    suspend fun dailyPlays(): List<DayCount>
+
+    /** Seamless loop passes per day (each listen record after a loop jump is one pass). */
+    @Query("SELECT localDate, COUNT(*) AS n FROM listens WHERE loopPass > 0 GROUP BY localDate")
+    suspend fun dailyLoopPasses(): List<DayCount>
 
     @Query("DELETE FROM listens")
     suspend fun clear()

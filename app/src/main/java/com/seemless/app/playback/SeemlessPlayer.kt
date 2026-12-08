@@ -59,6 +59,12 @@ class SeemlessPlayer(
     private val gainFor: (trackId: Long) -> Float = { 1f },
     /** False when the current song is marked unloopable: repeat-one then moves on instead. */
     private val repeatOneAllowed: () -> Boolean = { true },
+    /**
+     * Called for Next while the current song is looping seamlessly. Returns true when it took the
+     * command (the loop is released so the song finishes, then the queue moves on); false to skip
+     * normally. Every Next path (app, notification, headset, Bluetooth, Android Auto) lands here.
+     */
+    private val finishInsteadOfNext: () -> Boolean = { false },
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
 
     data class Entry(val uid: Long, val trackId: Long, val item: MediaItem, val durationMs: Long)
@@ -314,6 +320,9 @@ class SeemlessPlayer(
 
     override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
         if (queue.isEmpty()) return Futures.immediateVoidFuture()
+        if ((seekCommand == Player.COMMAND_SEEK_TO_NEXT || seekCommand == Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) &&
+            error == null && finishInsteadOfNext()
+        ) return Futures.immediateVoidFuture()
         val target = if (mediaItemIndex == C.INDEX_UNSET) index else mediaItemIndex.coerceIn(0, queue.size - 1)
         val pos = if (positionMs == C.TIME_UNSET) 0 else positionMs
         if (target == index && playbackState != Player.STATE_IDLE && playbackState != Player.STATE_ENDED && error == null) {

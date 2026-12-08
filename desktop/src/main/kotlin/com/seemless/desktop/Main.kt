@@ -53,7 +53,7 @@ fun main(args: Array<String>) {
             onAction = { visible = true },
             menu = {
                 Item(if (st.playing) "Pause" else "Play", onClick = { services.player.toggle() })
-                Item("Next", onClick = { services.player.next() })
+                Item("Next", onClick = { services.player.userNext() })
                 Item("Show Seemless", onClick = { visible = true })
                 Item("Quit", onClick = { quit() })
             },
@@ -65,7 +65,7 @@ fun main(args: Array<String>) {
             onKeyEvent = { e ->
                 if (e.type != KeyEventType.KeyDown) false else when {
                     e.key == Key.Spacebar && !e.isCtrlPressed -> { services.player.toggle(); true }
-                    e.isCtrlPressed && e.key == Key.DirectionRight -> { services.player.next(); true }
+                    e.isCtrlPressed && e.key == Key.DirectionRight -> { services.player.userNext(); true }
                     e.isCtrlPressed && e.key == Key.DirectionLeft -> { services.player.previous(); true }
                     e.isCtrlPressed && e.key == Key.L -> { section = Section.NOW_PLAYING; true }
                     e.isCtrlPressed && e.key == Key.F -> { section = Section.SONGS; true }

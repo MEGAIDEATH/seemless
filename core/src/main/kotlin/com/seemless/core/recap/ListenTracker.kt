@@ -65,7 +65,9 @@ class ListenTracker(
         if (listened <= 0) return null
         val dur = o.track.durationMs
         val completed = reason == EndReason.COMPLETED || (dur > 0 && listened >= dur * 9 / 10)
-        val skipped = (reason == EndReason.USER_NEXT || reason == EndReason.USER_SELECTED) && !completed && listened < MeaningfulListen.thresholdMs(dur)
+        // only Next pressed within the first 20 seconds of listening abandons the song as a skip;
+        // Previous, choosing another song, pausing, seeking and interruptions never count
+        val skipped = reason == EndReason.USER_NEXT && !completed && o.loopPass == 0 && listened < SkipRule.THRESHOLD_MS
         val t = o.track
         return ListenRecord(o.id, t.trackKey, t.title, t.artist, t.album, t.albumArtist, t.genre, o.startedAt, o.offset, listened, dur, completed, skipped, t.trackId) to o.loopPass
     }
@@ -99,4 +101,9 @@ class ListenTracker(
                 o.long("startedAt")!!, o.int("offset") ?: 0, listened, dur, dur > 0 && listened >= dur * 9 / 10, false, o.long("trackId")) to (o.int("pass") ?: 0)
         }.getOrNull()
     }
+}
+
+/** When leaving a song counts as a skip (same on every platform). */
+object SkipRule {
+    const val THRESHOLD_MS = 20_000L
 }

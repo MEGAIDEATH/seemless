@@ -141,11 +141,15 @@ class PlaybackSessionTrackerTest {
     @Test
     fun userNextEarlyIsSkip() {
         tracker.onTrackStarted(1, 200_000, playing = true)
-        now += 20_000
+        now += 19_000
         val ev = tracker.close(EndReason.USER_NEXT)!!
         assertTrue(ev.skipped)
         assertFalse(ev.completed)
-        assertEquals(20_000, ev.listenedMs)
+        assertEquals(19_000, ev.listenedMs)
+        // at or after 20 seconds Next is not a skip
+        tracker.onTrackStarted(2, 200_000, playing = true)
+        now += 20_000
+        assertFalse(tracker.close(EndReason.USER_NEXT)!!.skipped)
     }
 
     @Test

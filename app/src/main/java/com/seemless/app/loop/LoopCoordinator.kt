@@ -34,6 +34,8 @@ data class LoopPlaybackState(
     val unloopable: Boolean = false,
     /** What happens when playback reaches the loop end / the song's end under the current settings. */
     val behavior: EndBehavior = EndBehavior.PLAY_THROUGH,
+    /** Next was pressed while looping: this song now plays to its end, looping resumes on the next one. */
+    val finishing: Boolean = false,
 )
 
 /**
@@ -81,15 +83,34 @@ class LoopCoordinator(
             val t = db.tracks().byId(trackId) ?: return@launch
             if (this@LoopCoordinator.token != token) return@launch
             track = t
-            _state.update { it.copy(unloopable = t.unloopable) }
+            finishingTrackId = null
+            _state.update { it.copy(unloopable = t.unloopable, finishing = false) }
             resolveAndApply(jumpToStart = !prefs.playIntroOnce && currentPositionMs() < 1500)
         }
     }
 
     fun onLoopTransition() = _state.update { it.copy(transitions = it.transitions + 1) }
 
-    /** Whether the regular repeat-one may repeat the current track (never for an unloopable one). */
-    fun repeatOneAllowed(): Boolean = track?.unloopable != true
+    /** Whether the regular repeat-one may repeat the current track (never for an unloopable one or one being finished). */
+    fun repeatOneAllowed(): Boolean = track?.unloopable != true && finishingTrackId != track?.id
+
+    /** Track whose loop was released by Next; cleared when another track starts. */
+    private var finishingTrackId: Long? = null
+
+    /**
+     * Next while the current song loops seamlessly: release the loop so the song plays on to its own
+     * end (the queue then moves on as usual) instead of cutting it off. A second Next skips. Not a
+     * skip for statistics, because the song is heard to its end.
+     */
+    fun finishCurrentInsteadOfNext(): Boolean {
+        val t = track ?: return false
+        if (finishingTrackId == t.id) return false
+        if (_state.value.behavior != EndBehavior.SEAMLESS_LOOP) return false
+        finishingTrackId = t.id
+        _state.update { it.copy(finishing = true) }
+        apply(_state.value.loop, jumpToStart = false)
+        return true
+    }
 
     /** Marks the track (by id; the current one if null) to always play to its end, or clears that. */
     fun setUnloopable(trackId: Long?, unloopable: Boolean) {
@@ -105,6 +126,12 @@ class LoopCoordinator(
     }
 
     fun setEnabled(enabled: Boolean) {
+        // switching looping on again cancels "finish this song" from an earlier Next
+        if (enabled && finishingTrackId != null) {
+            finishingTrackId = null
+            _state.update { it.copy(finishing = false) }
+            if (prefs.seamlessEnabled) apply(_state.value.loop)
+        }
         scope.launch { settings.update { it.copy(seamlessEnabled = enabled) } }
         // the settings collector re-applies; do the on-demand analysis here
         if (enabled) scope.launch { ensureAnalysedThenApply() }
@@ -223,7 +250,9 @@ class LoopCoordinator(
     private fun apply(loop: ResolvedLoop?, jumpToStart: Boolean = false) {
         val override = prefs.crossfadeMode.fixedMs
         // an unloopable track never loops: it plays to its end and the queue moves on
-        val behavior = RepeatPolicy.behavior(prefs.seamlessEnabled, LoopStatus(unloopable = track?.unloopable == true, loopApplied = loop != null))
+        val released = finishingTrackId != null && finishingTrackId == track?.id
+        val behavior = if (released) EndBehavior.PLAY_THROUGH
+            else RepeatPolicy.behavior(prefs.seamlessEnabled, LoopStatus(unloopable = track?.unloopable == true, loopApplied = loop != null))
         _state.update { it.copy(behavior = behavior) }
         val on = behavior == EndBehavior.SEAMLESS_LOOP
         engine.setLoop(token, loop?.let { l -> { rate: Int -> l.toRegion(rate, override) } }, on, jumpToStart && on)

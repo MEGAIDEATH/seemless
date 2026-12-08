@@ -141,7 +141,11 @@ class History(private val db: Database, private val scrobbles: Scrobbles?, priva
     fun achievements(seamlessDates: List<LocalDate> = seamlessSaved()): List<AchievementState> {
         val stored = db.query("SELECT id, unlockedDate FROM achievements") { it.getString(1) to LocalDate.parse(it.getString(2)) }.toMap()
         val daily = db.query("SELECT localDate, SUM(listenedMs) FROM listens GROUP BY localDate") { LocalDate.parse(it.getString(1)) to it.getLong(2) }.toMap()
-        return Achievements.evaluate(AchievementInputs(daily, firstHeard(), seamlessDates, today()), stored)
+        val plays = db.query("SELECT localDate, COUNT(*) FROM listens WHERE skipped = 0 AND (completed = 1 OR listenedMs >= " +
+            "MIN(30000, CASE WHEN durationMs > 0 THEN durationMs / 2 ELSE 30000 END)) GROUP BY localDate") { LocalDate.parse(it.getString(1)) to it.getInt(2) }.toMap()
+        val passes = db.query("SELECT localDate, COUNT(*) FROM listens WHERE loopPass > 0 GROUP BY localDate") { LocalDate.parse(it.getString(1)) to it.getInt(2) }.toMap()
+        val library = db.one("SELECT COUNT(*) FROM tracks WHERE available = 1 AND playable = 1") { it.getInt(1) } ?: 0
+        return Achievements.evaluate(AchievementInputs(daily, firstHeard(), seamlessDates, today(), plays, passes, library), stored)
     }
 
     private fun seamlessSaved(): List<LocalDate> = db.query(

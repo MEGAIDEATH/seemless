@@ -36,6 +36,9 @@ data class TrackWithStatus(
 
 @Dao
 interface TrackDao {
+    @Query("SELECT COUNT(*) FROM tracks WHERE available = 1 AND playable = 1")
+    suspend fun countPlayable(): Int
+
     @Query("UPDATE tracks SET unloopable = :unloopable WHERE id = :id")
     suspend fun setUnloopable(id: Long, unloopable: Boolean)
 

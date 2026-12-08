@@ -7,7 +7,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -31,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.AllInclusive
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -172,7 +172,6 @@ fun NowPlayingScreen(vm: PlayerViewModel, onCollapse: () -> Unit, onEditLoop: ()
                     Text(s.title, style = MaterialTheme.typography.titleLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(s.artist.ifBlank { null }, s.album).joinToString(" — "), style = MaterialTheme.typography.bodyLarge, color = fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                IconButton(onClick = { showLoop = true }) { Icon(Icons.Filled.AllInclusive, "Loop options", tint = fg) }
             }
             if (settings?.showQualityBadge == true) track?.let { t ->
                 Text(qualityLabel(t), style = MaterialTheme.typography.labelSmall, color = fg2, modifier = Modifier.padding(top = 4.dp).clickable { actions.showInfo(t) })
@@ -188,12 +187,23 @@ fun NowPlayingScreen(vm: PlayerViewModel, onCollapse: () -> Unit, onEditLoop: ()
                 IconButton(onClick = vm::next, modifier = Modifier.size(64.dp)) { Icon(Icons.Filled.FastForward, "Next", tint = fg, modifier = Modifier.size(40.dp)) }
             }
             Spacer(Modifier.height(8.dp))
+            if (loop.finishing) Text(
+                "Looping paused: this song plays to its end, then the next one starts and looping resumes",
+                style = MaterialTheme.typography.labelMedium, color = fg2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+            )
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 ToggleIcon(Icons.Filled.Shuffle, if (s.shuffle) "Shuffle on" else "Shuffle off", s.shuffle, fg, fg2, vm::toggleShuffle)
                 ToggleIcon(if (s.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
                     when (s.repeatMode) { Player.REPEAT_MODE_ALL -> "Repeat all"; Player.REPEAT_MODE_ONE -> "Repeat one"; else -> "Repeat off" },
                     s.repeatMode != Player.REPEAT_MODE_OFF, fg, fg2, vm::cycleRepeat)
-                LoopChip(loop, fg, fg2, onToggle = { vm.setSeamless(!loop.enabled) }, onOpen = { showLoop = true })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LoopChip(loop, fg, fg2, onToggle = { vm.setSeamless(!loop.enabled) })
+                    // loop settings sit right beside the loop button: candidates, saved loop, editor, preview, reanalysis
+                    IconButton(onClick = { showLoop = true }, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Filled.Settings, "Loop settings", tint = fg, modifier = Modifier.size(22.dp))
+                    }
+                }
                 ToggleIcon(Icons.Filled.Lyrics, if (showLyrics) "Hide lyrics" else "Show lyrics", showLyrics, fg, fg2) { showLyrics = !showLyrics }
                 ToggleIcon(Icons.AutoMirrored.Filled.QueueMusic, "Queue", false, fg, fg2) { showQueue = true }
             }
@@ -228,12 +238,13 @@ private fun ToggleIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, la
     ) { Icon(icon, null, tint = if (active) fg else fg2, modifier = Modifier.size(24.dp)) }
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun LoopChip(loop: com.seemless.app.loop.LoopPlaybackState, fg: Color, fg2: Color, onToggle: () -> Unit, onOpen: () -> Unit) {
+private fun LoopChip(loop: com.seemless.app.loop.LoopPlaybackState, fg: Color, fg2: Color, onToggle: () -> Unit) {
     val accent = LocalSeemlessColors.current.accent
-    val active = loop.enabled && loop.loop != null
+    val active = loop.enabled && loop.loop != null && !loop.finishing && !loop.unloopable
     val label = when {
+        loop.finishing -> "Ends after this"
+        loop.unloopable && loop.enabled -> "Unloopable"
         loop.analyzing -> "Finding loop…"
         active -> formatDuration(loop.loop!!.durationMs) + if (loop.loop.saved) " ✓" else ""
         loop.enabled -> "On"
@@ -242,8 +253,8 @@ private fun LoopChip(loop: com.seemless.app.loop.LoopPlaybackState, fg: Color, f
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = if (active) accent else fg.copy(alpha = if (loop.enabled) 0.22f else 0.10f),
-        modifier = Modifier.height(36.dp).semantics { contentDescription = "Seamless loop: $label. Tap to toggle, long press for loop options." }
-            .combinedClickable(onClick = onToggle, onLongClick = onOpen),
+        modifier = Modifier.height(36.dp).semantics { contentDescription = "Seamless loop: $label. Tap to turn looping ${if (loop.enabled) "off" else "on"}." }
+            .clickable(onClick = onToggle),
     ) {
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.AllInclusive, null, tint = if (active) Contrast.onColor(accent) else fg, modifier = Modifier.size(18.dp))

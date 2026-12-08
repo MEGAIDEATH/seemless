@@ -2,6 +2,7 @@ package com.seemless.desktop
 
 import com.seemless.core.identity.LoopSelectionType
 import com.seemless.core.portable.ImportAction
+import com.seemless.core.playback.EndBehavior
 import com.seemless.core.portable.LoopArchive
 import com.seemless.core.recap.ListenRecord
 import com.seemless.core.recap.RecapPeriod
@@ -164,6 +165,27 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             ensure(s.player.positionMs() in res.startMs..res.endMs) { "position ${s.player.positionMs()} outside the loop" }
             s.player.pause(); Thread.sleep(300)
             "loop passes ${s.player.state.value.loopsHeard}, frames written ${sink.written}, position ${s.player.positionMs()} ms"
+        }
+        check("Next while looping lets the song finish, then moves on") {
+            val t = pop!!
+            val after = s.db.tracks().first { it.file.name == "short.flac" }
+            s.player.setSeamless(true)
+            s.player.play(listOf(s.db.track(t.id)!!, after), 0)
+            Thread.sleep(500)
+            val res = s.player.state.value.resolved ?: error("no loop")
+            s.player.seek(res.endMs - 1500)
+            var deadline = System.currentTimeMillis() + 15_000
+            while (s.player.state.value.loopsHeard < 1 && System.currentTimeMillis() < deadline) Thread.sleep(50)
+            ensure(s.player.state.value.loopsHeard >= 1) { "did not loop" }
+            s.player.userNext(); Thread.sleep(300)
+            ensure(s.player.state.value.current?.id == t.id && s.player.state.value.finishing) { "Next cut the song off" }
+            ensure(s.player.state.value.behavior == EndBehavior.PLAY_THROUGH) { "${s.player.state.value.behavior}" }
+            s.player.seek(s.player.durationMs() - 1500)
+            deadline = System.currentTimeMillis() + 15_000
+            while (s.player.state.value.current?.id != after.id && System.currentTimeMillis() < deadline) Thread.sleep(50)
+            ensure(s.player.state.value.current?.id == after.id && !s.player.state.value.finishing) { "did not move on" }
+            s.player.stop()
+            "finished the song, then moved on"
         }
         check("unloopable song plays through and the queue moves on (repeat-one)") {
             val short = s.db.tracks().first { it.file.name == "short.flac" }

@@ -181,7 +181,11 @@ fun PlayerBar(onOpen: () -> Unit) {
                 Text(t?.displayArtist ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (t != null) Text(when (st.behavior) {
                     EndBehavior.SEAMLESS_LOOP -> "∞ Seamless loop" + if (st.loopsHeard > 0) " · ${st.loopsHeard} passes" else ""
-                    else -> if (t.unloopable) "Unloopable: plays to its end" else ""
+                    else -> when {
+                        st.finishing -> "Looping paused: this song plays to its end, looping resumes on the next"
+                        t.unloopable -> "Unloopable: plays to its end"
+                        else -> ""
+                    }
                 }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }
         }
@@ -190,7 +194,7 @@ fun PlayerBar(onOpen: () -> Unit) {
                 IconButton(onClick = { s.player.setShuffle(!st.shuffle) }) { Icon(Icons.Filled.Shuffle, "Shuffle", tint = if (st.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
                 IconButton(onClick = { s.player.previous() }) { Icon(Icons.Filled.SkipPrevious, "Previous") }
                 IconButton(onClick = { s.player.toggle() }) { Icon(if (st.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (st.playing) "Pause" else "Play", Modifier.size(36.dp)) }
-                IconButton(onClick = { s.player.next() }) { Icon(Icons.Filled.SkipNext, "Next") }
+                IconButton(onClick = { s.player.userNext() }) { Icon(Icons.Filled.SkipNext, "Next") }
                 IconButton(onClick = { s.player.setRepeat(when (st.repeat) { RepeatMode.OFF -> RepeatMode.ALL; RepeatMode.ALL -> RepeatMode.ONE; RepeatMode.ONE -> RepeatMode.OFF }) }) {
                     Icon(if (st.repeat == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Repeat", tint = if (st.repeat != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }

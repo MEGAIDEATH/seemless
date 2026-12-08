@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Category
@@ -427,11 +428,13 @@ private fun Badge(a: AchievementState) {
         AchievementCategory.TIME -> Color(0xFFFF9F0A); AchievementCategory.ARTISTS -> Color(0xFFBF5AF2); AchievementCategory.TRACKS -> Color(0xFF0A84FF)
         AchievementCategory.ALBUMS -> Color(0xFF30D158); AchievementCategory.GENRES -> Color(0xFFFF375F); AchievementCategory.DAYS -> Color(0xFF64D2FF)
         AchievementCategory.RECAPS -> Color(0xFFFFD60A); AchievementCategory.SEAMLESS -> colors.accent
+        AchievementCategory.PLAYS -> Color(0xFF5E5CE6); AchievementCategory.COLLECTION -> Color(0xFFAC8E68)
     }
     val icon = when (a.def.category) {
         AchievementCategory.TIME -> Icons.Filled.Schedule; AchievementCategory.ARTISTS -> Icons.Filled.Person; AchievementCategory.TRACKS -> Icons.Filled.MusicNote
         AchievementCategory.ALBUMS -> Icons.Filled.Album; AchievementCategory.GENRES -> Icons.Filled.Category; AchievementCategory.DAYS -> Icons.Filled.CalendarMonth
         AchievementCategory.RECAPS -> Icons.Filled.EmojiEvents; AchievementCategory.SEAMLESS -> Icons.Filled.AllInclusive
+        AchievementCategory.PLAYS -> Icons.Filled.PlayArrow; AchievementCategory.COLLECTION -> Icons.Filled.LibraryMusic
     }
     Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(52.dp)) {
