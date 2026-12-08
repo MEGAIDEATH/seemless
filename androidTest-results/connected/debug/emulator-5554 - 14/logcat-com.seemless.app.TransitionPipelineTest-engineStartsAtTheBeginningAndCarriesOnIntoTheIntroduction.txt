@@ -1,0 +1,352 @@
+12-08 02:39:17.816  6711  6734 I TestRunner: started: engineStartsAtTheBeginningAndCarriesOnIntoTheIntroduction(com.seemless.app.TransitionPipelineTest)
+12-08 02:39:17.823  6711  7175 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 02:39:17.825  6711  7176 D CCodec  : allocate(c2.android.raw.decoder)
+12-08 02:39:17.826  6711  7176 I CCodec  : setting up 'default' as default (vendor) store
+12-08 02:39:17.829  6711  7176 I CCodec  : Created component [c2.android.raw.decoder]
+12-08 02:39:17.830  6711  7176 D CCodecConfig: read media type: audio/raw
+12-08 02:39:17.831  6711  7176 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-08 02:39:17.831  6711  7176 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-08 02:39:17.831  6711  7176 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-08 02:39:17.832  6711  7176 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-08 02:39:17.832  6711  7176 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-08 02:39:17.832  6711  7176 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-08 02:39:17.832  6711  7176 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-08 02:39:17.833  6711  7176 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 02:39:17.833  6711  7176 D CCodecConfig: c2 config diff is Dict {
+12-08 02:39:17.833  6711  7176 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-08 02:39:17.833  6711  7176 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-08 02:39:17.833  6711  7176 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-08 02:39:17.833  6711  7176 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-08 02:39:17.833  6711  7176 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-08 02:39:17.833  6711  7176 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-08 02:39:17.833  6711  7176 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-08 02:39:17.833  6711  7176 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-08 02:39:17.833  6711  7176 D CCodecConfig: }
+12-08 02:39:17.835  6711  7176 D MediaCodec: flushMediametrics
+12-08 02:39:17.835  6711  7176 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-08 02:39:17.835  6711  7176 D CCodecConfig: no c2 equivalents for track-id
+12-08 02:39:17.835  6711  7176 D CCodecConfig: no c2 equivalents for durationUs
+12-08 02:39:17.835  6711  7176 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-08 02:39:17.835  6711  7176 D CCodecConfig: no c2 equivalents for flags
+12-08 02:39:17.836  6711  7176 D CCodecConfig: config failed => CORRUPTED
+12-08 02:39:17.836  6711  7176 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
+12-08 02:39:17.836  6711  7176 W Codec2Client: query -- param skipped: index = 1107298332.
+12-08 02:39:17.836  6711  7176 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-08 02:39:17.836  6711  7176 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-08 02:39:17.836  6711  7176 D CCodec  : encoding statistics level = 0
+12-08 02:39:17.836  6711  7176 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-08 02:39:17.836  6711  7176 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 02:39:17.836  6711  7176 D CCodec  :   int32_t bitrate = 64000
+12-08 02:39:17.836  6711  7176 D CCodec  :   int32_t channel-count = 2
+12-08 02:39:17.836  6711  7176 D CCodec  :   int32_t max-input-size = 65536
+12-08 02:39:17.836  6711  7176 D CCodec  :   string mime = "audio/raw"
+12-08 02:39:17.836  6711  7176 D CCodec  :   int32_t pcm-encoding = 4
+12-08 02:39:17.836  6711  7176 D CCodec  :   int32_t sample-rate = 44100
+12-08 02:39:17.836  6711  7176 D CCodec  : }
+12-08 02:39:17.836  6711  7176 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-08 02:39:17.836  6711  7176 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 02:39:17.836  6711  7176 D CCodec  :   int32_t channel-count = 2
+12-08 02:39:17.836  6711  7176 D CCodec  :   string mime = "audio/raw"
+12-08 02:39:17.836  6711  7176 D CCodec  :   int32_t pcm-encoding = 4
+12-08 02:39:17.836  6711  7176 D CCodec  :   int32_t sample-rate = 44100
+12-08 02:39:17.836  6711  7176 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-08 02:39:17.836  6711  7176 D CCodec  : }
+12-08 02:39:17.837  6711  7176 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 02:39:17.838  6711  7176 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 02:39:17.838  6711  7176 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 02:39:17.838   477   865 D BufferPoolAccessor2.0: bufferpool2 0x70bac3cd4dd8 : 0(0 size) total buffers - 0(0 size) used buffers - 3820/3821 (recycle/alloc) - 1/3820 (fetch/transfer)
+12-08 02:39:17.838   477   865 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x70bac3cd4dd8 cached: 0/0M, 0/0% in use; allocs: 3821, 100% recycled; transfers: 3820, 100% unfetched
+12-08 02:39:17.839  6711  7176 D CCodecBufferChannel: [c2.android.raw.decoder#568] Created input block pool with allocatorID 16 => poolID 163 - OK (0)
+12-08 02:39:17.839  6711  7176 I CCodecBufferChannel: [c2.android.raw.decoder#568] Created output block pool with allocatorID 16 => poolID 172 - OK
+12-08 02:39:17.839  6711  6744 D BufferPoolAccessor2.0: bufferpool2 0x74d0f0e64e58 : 0(0 size) total buffers - 0(0 size) used buffers - 3828/3833 (recycle/alloc) - 5/7646 (fetch/transfer)
+12-08 02:39:17.839  6711  6744 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x74d0f0e64e58 cached: 0/0M, 0/0% in use; allocs: 3833, 100% recycled; transfers: 7646, 100% unfetched
+12-08 02:39:17.839  6711  7176 D CCodecBufferChannel: [c2.android.raw.decoder#568] Configured output block pool ids 172 => OK
+12-08 02:39:17.840   477  7177 D SimpleC2Component: Using output block pool with poolID 172 => got 172 - 0
+12-08 02:39:17.842  6711  7175 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-08 02:39:17.843  6711  7175 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
+12-08 02:39:17.844  6711  7176 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 02:39:17.844  6711  7176 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 02:39:17.844  6711  7176 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 02:39:17.847   395   409 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-08 02:39:17.847   395   409 D AudioFlinger: Client defaulted notificationFrames to 7717 for frameCount 15435
+12-08 02:39:17.848   395   409 D AF::TrackHandle: OpPlayAudio: track:56 usage:1 not muted
+12-08 02:39:17.852   395   409 D audioserver: FGS Logger Transaction failed
+12-08 02:39:17.852   395   409 D audioserver: -129
+12-08 02:39:17.921   395   501 D AudioFlinger: mixer(0x7de94ae02930) throttle end: throttle time(33)
+12-08 02:39:18.494  6711  6743 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
+12-08 02:39:18.495   477   834 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
+12-08 02:39:18.643   836   836 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-08 02:39:19.420  6711  7176 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 02:39:19.421  6711  7176 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 02:39:19.421  6711  7176 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 02:39:19.494  6711  6743 D BufferPoolAccessor2.0: bufferpool2 0x74d0f0e71e78 : 0(0 size) total buffers - 0(0 size) used buffers - 3017/3022 (recycle/alloc) - 5/6014 (fetch/transfer)
+12-08 02:39:19.494  6711  6743 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-08 02:39:19.495   477   834 D BufferPoolAccessor2.0: bufferpool2 0x70bac3cd5e08 : 0(0 size) total buffers - 0(0 size) used buffers - 3003/3004 (recycle/alloc) - 1/3004 (fetch/transfer)
+12-08 02:39:19.495   477   834 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-08 02:39:20.150  6711  7175 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 02:39:20.151  6711  7180 D CCodec  : allocate(c2.android.raw.decoder)
+12-08 02:39:20.152  6711  7180 I CCodec  : setting up 'default' as default (vendor) store
+12-08 02:39:20.153  6711  7180 I CCodec  : Created component [c2.android.raw.decoder]
+12-08 02:39:20.153  6711  7180 D CCodecConfig: read media type: audio/raw
+12-08 02:39:20.153  6711  7180 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-08 02:39:20.153  6711  7180 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-08 02:39:20.153  6711  7180 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-08 02:39:20.153  6711  7180 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-08 02:39:20.153  6711  7180 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-08 02:39:20.153  6711  7180 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-08 02:39:20.153  6711  7180 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-08 02:39:20.154  6711  7180 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 02:39:20.154  6711  7180 D CCodecConfig: c2 config diff is Dict {
+12-08 02:39:20.154  6711  7180 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-08 02:39:20.154  6711  7180 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-08 02:39:20.154  6711  7180 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-08 02:39:20.154  6711  7180 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-08 02:39:20.154  6711  7180 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-08 02:39:20.154  6711  7180 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-08 02:39:20.154  6711  7180 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-08 02:39:20.154  6711  7180 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-08 02:39:20.154  6711  7180 D CCodecConfig: }
+12-08 02:39:20.157  6711  7180 D MediaCodec: flushMediametrics
+12-08 02:39:20.157  6711  7180 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-08 02:39:20.157  6711  7180 D CCodecConfig: no c2 equivalents for track-id
+12-08 02:39:20.157  6711  7180 D CCodecConfig: no c2 equivalents for durationUs
+12-08 02:39:20.157  6711  7180 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-08 02:39:20.157  6711  7180 D CCodecConfig: no c2 equivalents for flags
+12-08 02:39:20.157  6711  7180 D CCodecConfig: config failed => CORRUPTED
+12-08 02:39:20.157  6711  7180 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
+12-08 02:39:20.157  6711  7180 W Codec2Client: query -- param skipped: index = 1107298332.
+12-08 02:39:20.157  6711  7180 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-08 02:39:20.157  6711  7180 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-08 02:39:20.157  6711  7180 D CCodec  : encoding statistics level = 0
+12-08 02:39:20.157  6711  7180 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-08 02:39:20.157  6711  7180 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 02:39:20.157  6711  7180 D CCodec  :   int32_t bitrate = 64000
+12-08 02:39:20.157  6711  7180 D CCodec  :   int32_t channel-count = 2
+12-08 02:39:20.157  6711  7180 D CCodec  :   int32_t max-input-size = 65536
+12-08 02:39:20.157  6711  7180 D CCodec  :   string mime = "audio/raw"
+12-08 02:39:20.157  6711  7180 D CCodec  :   int32_t pcm-encoding = 4
+12-08 02:39:20.157  6711  7180 D CCodec  :   int32_t sample-rate = 44100
+12-08 02:39:20.157  6711  7180 D CCodec  : }
+12-08 02:39:20.157  6711  7180 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-08 02:39:20.157  6711  7180 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-08 02:39:20.157  6711  7180 D CCodec  :   int32_t channel-count = 2
+12-08 02:39:20.157  6711  7180 D CCodec  :   string mime = "audio/raw"
+12-08 02:39:20.157  6711  7180 D CCodec  :   int32_t pcm-encoding = 4
+12-08 02:39:20.157  6711  7180 D CCodec  :   int32_t sample-rate = 44100
+12-08 02:39:20.157  6711  7180 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-08 02:39:20.157  6711  7180 D CCodec  : }
+12-08 02:39:20.157  6711  7180 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 02:39:20.158  6711  7180 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 02:39:20.158  6711  7180 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 02:39:20.159  6711  7180 D CCodecBufferChannel: [c2.android.raw.decoder#264] Created input block pool with allocatorID 16 => poolID 164 - OK (0)
+12-08 02:39:20.160   477   865 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x70bac3cd5e08 cached: 0/0M, 0/0% in use; allocs: 3004, 100% recycled; transfers: 3004, 100% unfetched
+12-08 02:39:20.160  6711  6744 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x74d0f0e71e78 cached: 0/0M, 0/0% in use; allocs: 3022, 100% recycled; transfers: 6014, 100% unfetched
+12-08 02:39:20.160  6711  7180 I CCodecBufferChannel: [c2.android.raw.decoder#264] Created output block pool with allocatorID 16 => poolID 173 - OK
+12-08 02:39:20.160  6711  7180 D CCodecBufferChannel: [c2.android.raw.decoder#264] Configured output block pool ids 173 => OK
+12-08 02:39:20.161   477  7181 D SimpleC2Component: Using output block pool with poolID 173 => got 173 - 0
+12-08 02:39:20.163  6711  7175 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-08 02:39:20.164  6711  7175 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
+12-08 02:39:20.164  6711  7180 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 02:39:20.164  6711  7180 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 02:39:20.164  6711  7180 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 02:39:20.166  6711  7180 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 02:39:20.167  6711  7180 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 02:39:20.167  6711  7180 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 02:39:20.494  6711  6743 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
+12-08 02:39:20.496   477   834 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
+12-08 02:39:21.494  6711  6743 D BufferPoolAccessor2.0: bufferpool2 0x74d0f0e64c08 : 0(0 size) total buffers - 0(0 size) used buffers - 3011/3016 (recycle/alloc) - 5/6012 (fetch/transfer)
+12-08 02:39:21.494  6711  6743 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-08 02:39:21.496   477   834 D BufferPoolAccessor2.0: bufferpool2 0x70bac3cd2688 : 0(0 size) total buffers - 0(0 size) used buffers - 3002/3003 (recycle/alloc) - 1/3003 (fetch/transfer)
+12-08 02:39:21.496   477   834 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-08 02:39:21.646   836   836 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-08 02:39:22.494  6711  6743 D BufferPoolAccessor2.0: bufferpool2 0x74d0f0e65798 : 0(0 size) total buffers - 0(0 size) used buffers - 588/593 (recycle/alloc) - 5/1156 (fetch/transfer)
+12-08 02:39:22.494  6711  6743 D BufferPoolAccessor2.0: bufferpool2 0x74d0f0e68f18 : 0(0 size) total buffers - 0(0 size) used buffers - 582/587 (recycle/alloc) - 5/1154 (fetch/transfer)
+12-08 02:39:22.494  6711  6743 D BufferPoolAccessor2.0: evictor expired: 3, evicted: 2
+12-08 02:39:22.496   477   834 D BufferPoolAccessor2.0: evictor expired: 3, evicted: 0
+12-08 02:39:22.887  6711  7176 D BufferPoolAccessor2.0: bufferpool2 0x74d0f0e59308 : 5(327680 size) total buffers - 4(262144 size) used buffers - 68/74 (recycle/alloc) - 10/119 (fetch/transfer)
+12-08 02:39:23.495  6711  6743 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
+12-08 02:39:23.496   477   834 D BufferPoolAccessor2.0: bufferpool2 0x70bac3cd4dd8 : 0(0 size) total buffers - 0(0 size) used buffers - 0/0 (recycle/alloc) - 0/0 (fetch/transfer)
+12-08 02:39:23.496   477   834 D BufferPoolAccessor2.0: evictor expired: 2, evicted: 1
+12-08 02:39:25.424  6711  7180 D BufferPoolAccessor2.0: bufferpool2 0x74d0f0e64518 : 5(327680 size) total buffers - 4(262144 size) used buffers - 44/49 (recycle/alloc) - 6/69 (fetch/transfer)
+12-08 02:39:25.495  6711  6743 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
+12-08 02:39:25.496   477   834 D BufferPoolAccessor2.0: bufferpool2 0x70bac3cd3da8 : 0(0 size) total buffers - 0(0 size) used buffers - 0/0 (recycle/alloc) - 0/0 (fetch/transfer)
+12-08 02:39:25.496   477   834 D BufferPoolAccessor2.0: evictor expired: 2, evicted: 1
+12-08 02:39:26.111   836   836 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-08 02:39:26.471   517   769 D ConnectivityService: releasing NetworkRequest [ REQUEST id=151, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10132 RequestorUid: 10132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ] (release request)
+12-08 02:39:26.472   517   769 I ConnectivityService: Update capabilities for net 101 : -FOREGROUND
+12-08 02:39:26.474   334   373 I netd    : networkSetPermissionForNetwork(101, 1) <1.80ms>
+12-08 02:39:27.655   836   836 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-08 02:39:28.258  1025  1378 D BtGatt.ScanManager: uid 10131 isForeground true scanMode -1
+12-08 02:39:28.259  1025  1378 D BtGatt.ScanManager: uid 10131 isForeground true scanMode -1
+12-08 02:39:28.327  6711  7176 D BufferPoolAccessor2.0: bufferpool2 0x74d0f0e59308 : 5(327680 size) total buffers - 4(262144 size) used buffers - 120/126 (recycle/alloc) - 10/223 (fetch/transfer)
+12-08 02:39:28.641   517   534 I GnssLocationProvider: WakeLock acquired by handleDownloadPsdsData()
+12-08 02:39:28.642   517  7188 E GnssPsdsDownloader: No Long-Term PSDS servers were specified in the GnssConfiguration
+12-08 02:39:30.864  6711  7180 D BufferPoolAccessor2.0: bufferpool2 0x74d0f0e64518 : 5(327680 size) total buffers - 4(262144 size) used buffers - 96/101 (recycle/alloc) - 6/173 (fetch/transfer)
+12-08 02:39:32.644  6711  6734 I SeemlessPerf: engine playback: 13324 ms wall, 246 ms process CPU (1.8% of one core), output OutputInfo(decoded=16-bit PCM from c2.android.raw.decoder, sampleRate=44100, channels=2, sourceChannels=2, encoding=32-bit float PCM, bufferMs=350, mixerSampleRate=48000, deviceName=sdk_gphone64_x86_64, deviceType=Phone speaker, deviceSampleRates=[], underruns=0)
+12-08 02:39:32.679  6711  7180 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-08 02:39:32.679  6711  7180 W Codec2Client: query -- param skipped: index = 1342179345.
+12-08 02:39:32.679  6711  7180 W Codec2Client: query -- param skipped: index = 2415921170.
+12-08 02:39:33.311  2990  2990 I DialerCallerIdFeedbackDeletionWorker: com.android.dialer.calleridfeedback.impl.database.retention.CallerIdFeedbackDeletionWorker.startWork:60 startWork
+12-08 02:39:33.312  2990  2990 I DialerCallerIdFeedbackEnabledFn: com.android.dialer.calleridfeedback.impl.CallerIdFeedbackEnabledFn.isEnabled:41 Caller ID feedback enabled [CONTEXT ratelimit_period="1 MINUTES [skipped: 1]" ]
+12-08 02:39:33.313  2990  3106 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=fbc7bbad-00f1-4aeb-84a1-4cfdfd7e14c0, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker, TikTokWorker#com.android.dialer.calleridfeeback.impl.database.retention.CallerIdFeedbackDeletionWorker } ]
+12-08 02:39:33.321  2990  3107 I DialerCallerIdFeedbackDatabase: com.android.dialer.calleridfeedback.impl.database.CallerIdFeedbackDatabase.deleteAllMatching:409 feedbackCreationTimestamp list empty
+12-08 02:39:33.322  2990  3107 I DialerCallerIdFeedbackDatabase: com.android.dialer.calleridfeedback.impl.database.CallerIdFeedbackDatabase$1.onSuccess:351 Deleted old caller IDs.
+12-08 02:39:33.337  2990  2990 I DialerXatuMetricsWorker: com.android.dialer.xatu.impl.storage.postcall.XatuMetricsWorker.startWork:66 enter
+12-08 02:39:33.347  2990  3097 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=cebb8daf-dfbb-40fc-835f-c73e1d5b38b5, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker, TikTokWorker#com.android.dialer.xatu.impl.storage.postcall.XatuMetricsWorker } ]
+12-08 02:39:33.355  4942  7189 I NamespaceManager: Package com.android.refreshratecontrol name not found! Using module version.
+12-08 02:39:33.356  4942  7189 I NamespaceManager: Package com.google.oslo name not found! Using module version.
+12-08 02:39:33.356  4942  7189 I NamespaceManager: Package com.android.media name not found! Using module version.
+12-08 02:39:33.357  4942  7189 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+12-08 02:39:33.357  4942  7189 I NamespaceManager: Package com.android.neuralnetworks name not found! Using module version.
+12-08 02:39:33.358  4942  7189 I NamespaceManager: Package com.android.media name not found! Using module version.
+12-08 02:39:33.358  4942  7189 I NamespaceManager: Package 1 name not found! Using module version.
+12-08 02:39:33.360  4942  7189 I NamespaceManager: Package rkpd name not found! Using module version.
+12-08 02:39:33.360  4942  7189 I NamespaceManager: Package android.companion name not found! Using module version.
+12-08 02:39:33.361  4942  7189 I NamespaceManager: Package com.google.android.aicore name not found! Using module version.
+12-08 02:39:33.361  4942  7189 I NamespaceManager: Package com.google.android.apps.agentunderstander name not found! Using module version.
+12-08 02:39:33.362  4942  7189 I NamespaceManager: Package com.google.android.audioproxy name not found! Using module version.
+12-08 02:39:33.362  4942  7189 I NamespaceManager: Package com.google.android.apps.pixel.psi name not found! Using module version.
+12-08 02:39:33.364  4942  6369 V NFC     : this device does not have NFC support
+12-08 02:39:33.365  4942  6369 W TapAndPay: NfcAdapter is null while obtaining CardEmulation instance. [CONTEXT service_id=79 ]
+12-08 02:39:33.365  4942  6369 W TapAndPay: java.lang.NullPointerException: NfcAdapter is null
+12-08 02:39:33.365  4942  6369 W TapAndPay: 	at android.nfc.cardemulation.CardEmulation.getInstance(CardEmulation.java:152)
+12-08 02:39:33.365  4942  6369 W TapAndPay: 	at cdoy.<init>(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-08 02:39:33.365  4942  6369 W TapAndPay: 	at com.google.android.gms.tapandpay.hce.task.TapAndPayAidRegistrationTaskOperation.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):5)
+12-08 02:39:33.365  4942  6369 W TapAndPay: 	at com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskChimeraService.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-08 02:39:33.365  4942  6369 W TapAndPay: 	at avzs.call(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-08 02:39:33.365  4942  6369 W TapAndPay: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-08 02:39:33.365  4942  6369 W TapAndPay: 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-08 02:39:33.365  4942  6369 W TapAndPay: 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-08 02:39:33.365  4942  6369 W TapAndPay: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-08 02:39:33.365  4942  6369 W TapAndPay: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-08 02:39:33.365  4942  6369 W TapAndPay: 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-08 02:39:33.365  4942  6369 W TapAndPay: 	at java.lang.Thread.run(Thread.java:1012)
+12-08 02:39:33.367  4942  6391 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:4 exec_start_elapsed_seconds: 334 [CONTEXT service_id=218 ]
+12-08 02:39:33.368  4942  7189 I NamespaceManager: Package com.google.android.apps.safetycore name not found! Using module version.
+12-08 02:39:33.368  4942  7189 I NamespaceManager: Package com.google.android.crashrecovery name not found! Using module version.
+12-08 02:39:33.368  4942  7189 I NamespaceManager: Package com.google.android.profiling name not found! Using module version.
+12-08 02:39:33.369  4942  7189 I NamespaceManager: Package com.google.android.bt name not found! Using module version.
+12-08 02:39:33.369  4942  7189 I NamespaceManager: Package com.google.android.nfcservices name not found! Using module version.
+12-08 02:39:33.369  4942  7189 I NamespaceManager: Package com.google.android.webapp name not found! Using module version.
+12-08 02:39:33.370  4942  7189 I NamespaceManager: Package com.google.android.telephonycore name not found! Using module version.
+12-08 02:39:33.370  4942  7189 I NamespaceManager: Package com.google.android.uprobestats name not found! Using module version.
+12-08 02:39:33.375  4942  5006 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.auth.account.be.legacy.AuthCronService started execution. cause:4 exec_start_elapsed_seconds: 335 [CONTEXT service_id=218 ]
+12-08 02:39:33.377  4942  6391 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:4 result: 3 elapsed_millis: 26 uptime_millis: 26 exec_start_elapsed_seconds: 334 [CONTEXT service_id=218 ]
+12-08 02:39:33.383  5012  7192 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+12-08 02:39:33.387  1577  1661 I MediaApplication: PhotoPickerSettingsActivity is now disabled.
+12-08 02:39:33.387  1577  1661 I TranscodeHelper: Empty transcode compat stale
+12-08 02:39:33.387  1577  1661 I TranscodeHelper: Parsed 0 packages from resource
+12-08 02:39:33.387  1577  1661 I TranscodeHelper: Parsed 8 packages from device config
+12-08 02:39:33.387  1577  1661 I MediaProvider: Changed PhotoPickerGetContentActivity component state to STATE_ENABLED ( 1 )
+12-08 02:39:33.388  1577  1661 I MediaProvider: Changed PhotoPickerUserSelectActivity component state to STATE_ENABLED ( 1 )
+12-08 02:39:33.412  4942  7189 I bwir    : updateFromConfigurations using legacy put method [CONTEXT service_id=204 ]
+12-08 02:39:33.421  5012  7192 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2318189190800+mlkit.ocr.common,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
+12-08 02:39:33.425  4942  7189 I NamespaceManager: Package com.android.refreshratecontrol name not found! Using module version.
+12-08 02:39:33.425  4942  7189 I NamespaceManager: Package com.google.oslo name not found! Using module version.
+12-08 02:39:33.430  4942  7189 I NamespaceManager: Package com.android.media name not found! Using module version.
+12-08 02:39:33.431  4942  7189 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+12-08 02:39:33.432  4942  7189 I NamespaceManager: Package com.android.neuralnetworks name not found! Using module version.
+12-08 02:39:33.432  4942  7189 I NamespaceManager: Package com.android.media name not found! Using module version.
+12-08 02:39:33.433  4942  7189 I NamespaceManager: Package 1 name not found! Using module version.
+12-08 02:39:33.433  4942  7189 I NamespaceManager: Package rkpd name not found! Using module version.
+12-08 02:39:33.434  4942  7189 I NamespaceManager: Package android.companion name not found! Using module version.
+12-08 02:39:33.434  4942  7189 I NamespaceManager: Package com.google.android.aicore name not found! Using module version.
+12-08 02:39:33.435  4942  7189 I NamespaceManager: Package com.google.android.apps.agentunderstander name not found! Using module version.
+12-08 02:39:33.435  4942  7189 I NamespaceManager: Package com.google.android.audioproxy name not found! Using module version.
+12-08 02:39:33.435  4942  7189 I NamespaceManager: Package com.google.android.apps.pixel.psi name not found! Using module version.
+12-08 02:39:33.436  4942  7189 I NamespaceManager: Package com.google.android.apps.safetycore name not found! Using module version.
+12-08 02:39:33.436  4942  7189 I NamespaceManager: Package com.google.android.crashrecovery name not found! Using module version.
+12-08 02:39:33.437  4942  7189 I NamespaceManager: Package com.google.android.profiling name not found! Using module version.
+12-08 02:39:33.437  4942  7189 I NamespaceManager: Package com.google.android.bt name not found! Using module version.
+12-08 02:39:33.438  4942  7189 I NamespaceManager: Package com.google.android.nfcservices name not found! Using module version.
+12-08 02:39:33.438  4942  7189 I NamespaceManager: Package com.google.android.webapp name not found! Using module version.
+12-08 02:39:33.439  4942  7189 I NamespaceManager: Package com.google.android.telephonycore name not found! Using module version.
+12-08 02:39:33.439  4942  7189 I NamespaceManager: Package com.google.android.uprobestats name not found! Using module version.
+12-08 02:39:33.444  5012  7192 I GmsDebugLogger: [73] 1801
+12-08 02:39:33.448  5012  7192 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
+12-08 02:39:33.449  5012  7192 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-08 02:39:33.452  3229  7194 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-08 02:39:33.452  3229  7194 W libc    : Access denied finding property "service.adb.tls.port"
+12-08 02:39:33.449  3229  3229 W binder:3229_A: type=1400 audit(0.0:305): avc:  denied  { read } for  name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=292 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-08 02:39:33.457  5012  7192 W ChimeraConfigService: Retry attempt was throttled. [CONTEXT service_id=264 ]
+12-08 02:39:33.457  5012  7192 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-08 02:39:33.449  3229  3229 W binder:3229_A: type=1400 audit(0.0:306): avc:  denied  { read } for  name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=60 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-08 02:39:33.462  5012  7191 W Vision  : Request for optional module download of ocr failed. Request again.
+12-08 02:39:33.462  5012  7191 W Vision  : Would have logged:
+12-08 02:39:33.462  5012  7191 W Vision  : # dsae@37884fe7
+12-08 02:39:33.462  5012  7191 I Vision  : Schedule retrying download ocr at 335107 with backoff 160 seconds
+12-08 02:39:33.464   334  7201 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 10131 0}
+12-08 02:39:33.465  3229  7194 D TrafficStats: tagSocket(102) with statsTag=0x1809, statsUid=-1
+12-08 02:39:33.490  4942  4970 W GmsUrlRequestImpl: Content-Type header is overwritten.
+12-08 02:39:33.495   334  7202 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 10131 0}
+12-08 02:39:33.500   334  7203 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-08 02:39:33.500   334  7204 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-08 02:39:33.500   334  7203 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cf57d6cd250
+12-08 02:39:33.501   334  7203 I resolv  : doQuery: rcode=0, ancount=8, return value=264
+12-08 02:39:33.501   334  7204 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cf58d6c32f0
+12-08 02:39:33.501   334  7204 I resolv  : doQuery: rcode=0, ancount=8, return value=168
+12-08 02:39:33.505  4942  5296 D TrafficStats: tagSocket(181) with statsTag=0x401, statsUid=10131
+12-08 02:39:33.569  4942  4970 W GLSUser : [AppCertManager] Exception while requesting key:
+12-08 02:39:33.569  4942  4970 W GLSUser : java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at dlnv.s(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at dlnv.get(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at oub.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):78)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at otz.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at otu.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at otx.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at lzq.call(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at java.lang.Thread.run(Thread.java:1012)
+12-08 02:39:33.569  4942  4970 W GLSUser : Caused by: avvw: Parse Proto Exception.
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at avwn.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):5)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at avxk.onSucceeded(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at jf.onSucceeded(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):0)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at ie.run(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):4)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	... 6 more
+12-08 02:39:33.569  4942  4970 W GLSUser : Caused by: dzfz: Protocol message contained an invalid tag (zero).
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at dzdb.k(:com.google.android.gms@231818047@23.18.18 (190800-535401451):13)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at dzha.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):47)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at dzha.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):45)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at dzfd.A(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at dzex.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at dzcx.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at dzcx.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at dzcx.n(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at avwn.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	at avwn.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-08 02:39:33.569  4942  4970 W GLSUser : 	... 9 more
+12-08 02:39:33.575  4942  5006 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.auth.account.be.legacy.AuthCronService finished executing. cause:4 result: 3 elapsed_millis: 204 uptime_millis: 204 exec_start_elapsed_seconds: 335 [CONTEXT service_id=218 ]
+12-08 02:39:33.660   836   836 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-08 02:39:33.707   132   132 I lowmemorykiller: lmkd data connection established
+12-08 02:39:33.721   517   517 W ServiceConnector.Impl: mayInterruptIfRunning not supported - ignoring
+12-08 02:39:33.722  1574  1574 D AugmentedAutofillService: handleOnConnected(): debug=true, verbose=false
+12-08 02:39:33.723  1574  3153 I AiAiAutofill: Disconnected AiAiAugmentedAutofillService.
+12-08 02:39:33.724  1574  3153 I AiAiAutofill: Connected AiAiAugmentedAutofillService.
+12-08 02:39:33.742   132   132 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-08 02:39:33.742   132   132 I lowmemorykiller: Properties reinitilized
+12-08 02:39:33.742  7206  7206 I lowmemorykiller: lmkd updated properties successfully
+12-08 02:39:33.742   132   132 I lowmemorykiller: lmkd data connection dropped
+12-08 02:39:33.742   132   132 I lowmemorykiller: closing lmkd data connection
+12-08 02:39:33.885  1574  6833 I AiAiEcho: Settings changed for uri: content://settings/secure/show_qr_code_scanner_setting
+12-08 02:39:33.886  1574  1831 I AiAiEcho: Predicting[0]:
+12-08 02:39:33.886  1574  1831 I AiAiEcho: EchoTargets:
+12-08 02:39:33.886  1574  1831 I AiAiEcho: Filtered by AiAi flag check:
+12-08 02:39:33.886  1574  1831 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:
+12-08 02:39:33.886  1574  1831 I AiAiEcho: Predicting[0]:
+12-08 02:39:33.886  1574  1831 I AiAiEcho: EchoTargets:
+12-08 02:39:33.886  1574  1831 I AiAiEcho: Filtered by AiAi flag check:
+12-08 02:39:33.886  1574  1831 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:
+12-08 02:39:33.886  1574  1831 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-08 02:39:33.886  1574  1831 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-08 02:39:33.889  4942  7189 I bwir    : updateFromConfigurations using legacy put method [CONTEXT service_id=204 ]
+12-08 02:39:33.895   836   836 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-08 02:39:33.936   517   517 D BluetoothDeviceConfigChangeTracker: shouldRestartWhenPropertiesUpdated: INIT_gd_hal_snoop_logger_filtering='true',scan_timeout_millis='300000',location_denylist_name='',audio_policy_hf_enabled='true',INIT_gd_hal_snoop_logger_socket='true',location_denylist_advertising_data='⊈0016AAFE40/00FFFFFFF0,⊆0016AAFE/00FFFFFF,⊆00FF4C0002/00FFFFFFFF',le_audio_enabled_by_default='false',location_denylist_mac='',audio_policy_ag_enabled='true'
+12-08 02:39:33.936   517   517 D BluetoothDeviceConfigListener: All properties unchanged, skipping restart
+12-08 02:39:33.948   517   517 E DeviceConfig: Parsing int failed for location_mode
+12-08 02:39:35.422  6711  7175 D AudioTrack: stop(16): called with 132300 frames delivered
+12-08 02:39:35.424  6711  6734 I TestRunner: finished: engineStartsAtTheBeginningAndCarriesOnIntoTheIntroduction(com.seemless.app.TransitionPipelineTest)
