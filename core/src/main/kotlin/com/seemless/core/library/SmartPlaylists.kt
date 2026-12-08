@@ -148,6 +148,8 @@ object SmartPlaylists {
 
     /** Ready-made smart playlists (the "selected artists / genres" ones are templates the user fills in). */
     val BUILT_IN: List<SmartPlaylist> = listOf(
+        // every song marked with the heart, kept up to date by itself
+        SmartPlaylist("b:fav", "Favorite Songs", true, listOf(rule(SmartField.FAVORITE, SmartOp.IS, "true")), SmartSort.ARTIST, builtIn = true),
         SmartPlaylist("b:loopable", "Loopable Songs", true, listOf(rule(SmartField.LOOP_STATUS, SmartOp.IS, "LOOPABLE")), builtIn = true),
         SmartPlaylist("b:unloopable", "Unloopable Songs", true, listOf(rule(SmartField.LOOP_STATUS, SmartOp.IS, "UNLOOPABLE")), builtIn = true),
         SmartPlaylist("b:awaiting", "Songs Awaiting Loop Analysis", true, listOf(rule(SmartField.LOOP_STATUS, SmartOp.IS, "AWAITING")), builtIn = true),
@@ -156,7 +158,6 @@ object SmartPlaylists {
         SmartPlaylist("b:most", "Most Played", true, listOf(rule(SmartField.PLAY_COUNT, SmartOp.GT, "0")), SmartSort.MOST_PLAYED, 50, builtIn = true),
         SmartPlaylist("b:least", "Least Played", true, emptyList(), SmartSort.LEAST_PLAYED, 50, builtIn = true),
         SmartPlaylist("b:skipped", "Most Skipped", true, listOf(rule(SmartField.SKIP_COUNT, SmartOp.GT, "0")), SmartSort.MOST_SKIPPED, 50, builtIn = true),
-        SmartPlaylist("b:fav", "Favourites", true, listOf(rule(SmartField.FAVORITE, SmartOp.IS, "true")), SmartSort.ARTIST, builtIn = true),
         SmartPlaylist("b:rated", "Highly Rated", true, listOf(rule(SmartField.RATING, SmartOp.GTE, "4")), SmartSort.RATING, builtIn = true),
         SmartPlaylist("b:nolyrics", "Songs Without Lyrics", true, listOf(rule(SmartField.HAS_LYRICS, SmartOp.IS, "false")), SmartSort.ARTIST, builtIn = true),
         SmartPlaylist("b:noart", "Songs Without Artwork", true, listOf(rule(SmartField.HAS_ARTWORK, SmartOp.IS, "false")), SmartSort.ARTIST, builtIn = true),

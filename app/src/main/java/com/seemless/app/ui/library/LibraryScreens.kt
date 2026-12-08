@@ -30,6 +30,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.AllInclusive
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
@@ -76,7 +78,7 @@ import com.seemless.core.scan.ScanMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
-enum class LibraryTab(val label: String) { SONGS("Songs"), ALBUMS("Albums"), ARTISTS("Artists"), PLAYLISTS("Playlists"), GENRES("Genres"), FOLDERS("Folders") }
+enum class LibraryTab(val label: String) { PLAYLISTS("Playlists"), ARTISTS("Artists"), ALBUMS("Albums"), SONGS("Songs"), GENRES("Genres"), FOLDERS("Folders") }
 
 enum class SongSort(val label: String) { TITLE("Title"), ARTIST("Artist"), ALBUM("Album"), ADDED("Recently added"), DURATION("Duration"), SKIPS("Most skipped") }
 
@@ -104,7 +106,7 @@ fun LibraryScreen(onOpen: (LibraryDest) -> Unit, onSettings: () -> Unit, empty: 
         when (tab) {
             LibraryTab.SONGS -> SongsList()
             LibraryTab.ALBUMS -> AlbumsGrid(onOpen)
-            LibraryTab.ARTISTS -> SimpleList(remember { c.db.tracks().observeArtists() }, { it.artist }, { "${it.albumCount} albums · ${it.trackCount} songs" }, { it.firstTrackId }) { onOpen(LibraryDest.Artist(it.artist)) }
+            LibraryTab.ARTISTS -> ArtistsList(onOpen)
             LibraryTab.PLAYLISTS -> com.seemless.app.ui.playlists.PlaylistsScreen(onOpen = onOpenPlaylist, onOpenSmart = onOpenSmart)
             LibraryTab.GENRES -> SimpleList(remember { c.db.tracks().observeGenres() }, { it.genre }, { "${it.trackCount} songs" }, { it.firstTrackId }) { onOpen(LibraryDest.Genre(it.genre)) }
             LibraryTab.FOLDERS -> SimpleList(remember { c.db.tracks().observeFolders() }, { it.folder.trimEnd('/').ifEmpty { "(root)" } }, { "${it.trackCount} songs" }, { null }) { onOpen(LibraryDest.Folder(it.folder)) }
@@ -190,10 +192,14 @@ fun PlayShuffleButtons(onPlay: () -> Unit, onShuffle: () -> Unit, modifier: Modi
 @Composable
 private fun AlbumsGrid(onOpen: (LibraryDest) -> Unit) {
     val c = LocalContainer.current
-    val albums by remember { c.db.tracks().observeAlbums() }.collectAsState(initial = emptyList())
+    val all by remember { c.db.tracks().observeAlbums() }.collectAsState(initial = emptyList())
+    val favKeys by remember { c.db.favorites().observeKeys(com.seemless.app.data.db.FavoriteKeys.ALBUM) }.collectAsState(initial = emptyList())
+    var onlyFav by rememberSaveable { mutableStateOf(false) }
+    val albums = if (onlyFav) all.filter { com.seemless.app.data.db.FavoriteKeys.album(it.album, it.artist) in favKeys } else all
     val colors = LocalSeemlessColors.current
     LazyVerticalGrid(GridCells.Adaptive(160.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 140.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item(span = { GridItemSpan(maxLineSpan) }) { FavoritesOnlyChip(onlyFav, favKeys.size) { onlyFav = it } }
         items(albums, key = { it.album + "\u001f" + it.artist }) { a ->
             Column(Modifier.clickable { onOpen(LibraryDest.Album(a.album, a.artist ?: "")) }) {
                 ArtworkById(a.firstTrackId, Modifier.fillMaxWidth().aspectRatio(1f), 180.dp, 8.dp)
@@ -202,13 +208,43 @@ private fun AlbumsGrid(onOpen: (LibraryDest) -> Unit) {
                 Text(a.artist ?: "Unknown Artist", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (albums.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { EmptyState("No albums", "Tracks without album tags appear under Songs.") }
+        if (albums.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+            if (onlyFav) EmptyState("No favourite albums", "Open an album and tap the heart to add it here.")
+            else EmptyState("No albums", "Tracks without album tags appear under Songs.")
+        }
+    }
+}
+
+@Composable
+private fun FavoritesOnlyChip(on: Boolean, count: Int, onChange: (Boolean) -> Unit) {
+    Row(Modifier.padding(vertical = 4.dp)) {
+        FilterChip(selected = on, onClick = { onChange(!on) }, label = { Text(if (count > 0) "Favourites only ($count)" else "Favourites only") },
+            leadingIcon = { Icon(if (on) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, null, Modifier.size(18.dp)) })
+    }
+}
+
+@Composable
+private fun ArtistsList(onOpen: (LibraryDest) -> Unit) {
+    val c = LocalContainer.current
+    val all by remember { c.db.tracks().observeArtists() }.collectAsState(initial = emptyList())
+    val favKeys by remember { c.db.favorites().observeKeys(com.seemless.app.data.db.FavoriteKeys.ARTIST) }.collectAsState(initial = emptyList())
+    var onlyFav by rememberSaveable { mutableStateOf(false) }
+    val list = if (onlyFav) all.filter { com.seemless.app.data.db.FavoriteKeys.artist(it.artist) in favKeys } else all
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.padding(horizontal = 16.dp)) { FavoritesOnlyChip(onlyFav, favKeys.size) { onlyFav = it } }
+        if (onlyFav && list.isEmpty()) EmptyState("No favourite artists", "Open an artist and tap the heart to add them here.")
+        else SimpleItems(list, { it.artist }, { "${it.albumCount} albums · ${it.trackCount} songs" }, { it.firstTrackId }) { onOpen(LibraryDest.Artist(it.artist)) }
     }
 }
 
 @Composable
 private fun <T> SimpleList(source: Flow<List<T>>, title: (T) -> String, subtitle: (T) -> String, artId: (T) -> Long?, onClick: (T) -> Unit) {
     val list by source.collectAsState(initial = emptyList())
+    SimpleItems(list, title, subtitle, artId, onClick)
+}
+
+@Composable
+private fun <T> SimpleItems(list: List<T>, title: (T) -> String, subtitle: (T) -> String, artId: (T) -> Long?, onClick: (T) -> Unit) {
     val colors = LocalSeemlessColors.current
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 140.dp)) {
         items(list) { it ->
@@ -259,6 +295,21 @@ fun CollectionScreen(dest: LibraryDest, onBack: () -> Unit, onOpenScan: () -> Un
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                 Spacer(Modifier.weight(1f))
+                val fav = when (dest) {
+                    is LibraryDest.Album -> com.seemless.app.data.db.FavoriteKeys.ALBUM to com.seemless.app.data.db.FavoriteKeys.album(dest.album, dest.artist)
+                    is LibraryDest.Artist -> com.seemless.app.data.db.FavoriteKeys.ARTIST to com.seemless.app.data.db.FavoriteKeys.artist(dest.name)
+                    else -> null
+                }
+                if (fav != null) {
+                    val isFav by remember(fav) { c.db.favorites().observeIs(fav.first, fav.second) }.collectAsState(initial = 0)
+                    val what = if (dest is LibraryDest.Album) "album" else "artist"
+                    IconButton(onClick = {
+                        scope.launch {
+                            if (isFav > 0) c.db.favorites().remove(fav.first, fav.second)
+                            else c.db.favorites().add(com.seemless.app.data.db.FavoriteGroupEntity(fav.first, fav.second, System.currentTimeMillis()))
+                        }
+                    }) { Icon(if (isFav > 0) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, if (isFav > 0) "Remove $what from favourites" else "Add $what to favourites") }
+                }
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {

@@ -204,6 +204,12 @@ class Database(val file: File) : AutoCloseable {
     }
 
     fun setUnloopable(id: Long, v: Boolean) = update("UPDATE tracks SET unloopable = ? WHERE id = ?", v, id)
+    /** Favourite artists ("ARTIST", lower-case name) and albums ("ALBUM", lower-case album + U+001F + album artist). */
+    fun favoriteKeys(kind: String): Set<String> = query("SELECT key FROM favorite_groups WHERE kind = ?", kind) { it.getString(1) }.toSet()
+    fun setFavoriteGroup(kind: String, key: String, on: Boolean) {
+        if (on) update("INSERT OR REPLACE INTO favorite_groups (kind, key, createdAt) VALUES (?, ?, ?)", kind, key, System.currentTimeMillis())
+        else update("DELETE FROM favorite_groups WHERE kind = ? AND key = ?", kind, key)
+    }
     fun setHash(id: Long, hash: String) = update("UPDATE tracks SET hash = ? WHERE id = ?", hash, id)
     fun countPlay(id: Long, at: Long) = update("UPDATE tracks SET playCount = playCount + 1, lastPlayedAt = ? WHERE id = ?", at, id)
     fun countSkip(id: Long) = update("UPDATE tracks SET skipCount = skipCount + 1 WHERE id = ?", id)

@@ -120,11 +120,11 @@ private class LibraryCallback(private val c: AppContainer, private val scope: Co
         val tracks = c.db.tracks()
         return when {
             parentId == ROOT -> listOf(
-                MediaItems.folder(SONGS, "Songs", type = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
-                MediaItems.folder(ALBUMS, "Albums", type = MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS, extras = gridExtras),
-                MediaItems.folder(ARTISTS, "Artists", type = MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS),
                 MediaItems.folder(PLAYLISTS, "Playlists", type = MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS),
-                MediaItems.folder(FAVORITES, "Favourites", type = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
+                MediaItems.folder(ARTISTS, "Artists", type = MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS),
+                MediaItems.folder(ALBUMS, "Albums", type = MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS, extras = gridExtras),
+                MediaItems.folder(SONGS, "Songs", type = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
+                MediaItems.folder(FAVORITES, "Favorite Songs", type = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
                 MediaItems.folder(LOOPS, "Loopable songs", type = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
             )
             parentId == SONGS -> tracks.allAvailable().sortedBy { it.title.lowercase() }.take(MAX_ITEMS).map { trackItem(it, SONGS) }

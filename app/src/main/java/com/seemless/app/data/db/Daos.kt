@@ -481,3 +481,26 @@ interface MixDao {
     @Query("SELECT * FROM mix_analysis WHERE trackId = :trackId")
     suspend fun forTrack(trackId: Long): MixAnalysisEntity?
 }
+
+/** Favourite artists and albums ([FavoriteGroupEntity]); keys from [FavoriteKeys]. */
+@Dao
+interface FavoriteDao {
+    @Query("SELECT `key` FROM favorite_groups WHERE kind = :kind")
+    fun observeKeys(kind: String): Flow<List<String>>
+
+    @Query("SELECT COUNT(*) FROM favorite_groups WHERE kind = :kind AND `key` = :key")
+    fun observeIs(kind: String, key: String): Flow<Int>
+
+    @Upsert
+    suspend fun add(f: FavoriteGroupEntity)
+
+    @Query("DELETE FROM favorite_groups WHERE kind = :kind AND `key` = :key")
+    suspend fun remove(kind: String, key: String)
+}
+
+object FavoriteKeys {
+    const val ARTIST = "ARTIST"
+    const val ALBUM = "ALBUM"
+    fun artist(name: String) = name.trim().lowercase()
+    fun album(album: String, artist: String?) = album.trim().lowercase() + "\u001f" + (artist ?: "").trim().lowercase()
+}

@@ -201,12 +201,18 @@ fun SongsScreen() {
 
 @Composable
 fun AlbumsScreen() {
+    val s = LocalServices.current
     val tracks = tracksState()
     var open by remember { mutableStateOf<String?>(null) }
-    val albums = remember(tracks) { tracks.groupBy { it.displayAlbum + "\u0001" + (it.albumArtist ?: it.displayArtist) } }
+    var favTick by remember { mutableStateOf(0) }
+    var onlyFav by remember { mutableStateOf(false) }
+    val favs = remember(favTick) { s.db.favoriteKeys("ALBUM") }
+    fun keyOf(t: com.seemless.desktop.data.DTrack) = t.displayAlbum.trim().lowercase() + "\u001f" + (t.albumArtist ?: t.displayArtist).trim().lowercase()
+    val allAlbums = remember(tracks) { tracks.groupBy { it.displayAlbum + "\u0001" + (it.albumArtist ?: it.displayArtist) } }
+    val albums = if (onlyFav) allAlbums.filterValues { keyOf(it.first()) in favs } else allAlbums
     val o = open
     if (o != null) {
-        val list = albums[o].orEmpty().sortedWith(compareBy({ it.discNumber ?: 0 }, { it.trackNumber ?: 0 }))
+        val list = allAlbums[o].orEmpty().sortedWith(compareBy({ it.discNumber ?: 0 }, { it.trackNumber ?: 0 }))
         Column {
             Row(Modifier.padding(start = 20.dp, top = 16.dp)) { TextButton(onClick = { open = null }) { Text("← Albums") } }
             Row(Modifier.padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -215,6 +221,10 @@ fun AlbumsScreen() {
                 Column {
                     Text(list.firstOrNull()?.displayAlbum ?: "", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(list.firstOrNull()?.displayArtist ?: "", color = MaterialTheme.colorScheme.primary)
+                    list.firstOrNull()?.let { f ->
+                        val isFav = keyOf(f) in favs
+                        TextButton(onClick = { s.db.setFavoriteGroup("ALBUM", keyOf(f), !isFav); favTick++ }) { Text(if (isFav) "♥ Favourite album" else "♡ Add to favourites") }
+                    }
                     PlayButtons(list, LoopArchive.Scope("album", list.firstOrNull()?.displayAlbum))
                 }
             }
@@ -224,6 +234,7 @@ fun AlbumsScreen() {
     }
     Column {
         Title("Albums", "${albums.size} albums")
+        Row(Modifier.padding(horizontal = 28.dp)) { FilterChip(onlyFav, { onlyFav = !onlyFav }, { Text("Favourites only (${favs.size})") }) }
         LazyVerticalGrid(GridCells.Adaptive(170.dp), Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
             items(albums.entries.toList().sortedBy { it.key.lowercase() }) { (k, list) ->
                 Column(Modifier.padding(8.dp).clickable { open = k }) {
@@ -238,18 +249,28 @@ fun AlbumsScreen() {
 
 @Composable
 fun ArtistsScreen() {
+    val s = LocalServices.current
     val tracks = tracksState()
     var open by remember { mutableStateOf<String?>(null) }
-    val artists = remember(tracks) { tracks.groupBy { it.displayArtist }.toSortedMap(String.CASE_INSENSITIVE_ORDER) }
+    var favTick by remember { mutableStateOf(0) }
+    var onlyFav by remember { mutableStateOf(false) }
+    val favs = remember(favTick) { s.db.favoriteKeys("ARTIST") }
+    val allArtists = remember(tracks) { tracks.groupBy { it.displayArtist }.toSortedMap(String.CASE_INSENSITIVE_ORDER) }
+    val artists = if (onlyFav) allArtists.filterKeys { it.trim().lowercase() in favs } else allArtists
     val o = open
     Column {
         if (o != null) {
             Row(Modifier.padding(start = 20.dp, top = 16.dp)) { TextButton(onClick = { open = null }) { Text("← Artists") } }
             Title(o)
-            Column(Modifier.padding(horizontal = 28.dp)) { PlayButtons(artists[o].orEmpty(), LoopArchive.Scope("tracks", o)) }
-            TrackList(artists[o].orEmpty())
+            Column(Modifier.padding(horizontal = 28.dp)) {
+                val isFav = o.trim().lowercase() in favs
+                TextButton(onClick = { s.db.setFavoriteGroup("ARTIST", o.trim().lowercase(), !isFav); favTick++ }) { Text(if (isFav) "♥ Favourite artist" else "♡ Add to favourites") }
+                PlayButtons(allArtists[o].orEmpty(), LoopArchive.Scope("tracks", o))
+            }
+            TrackList(allArtists[o].orEmpty())
         } else {
             Title("Artists", "${artists.size} artists")
+            Row(Modifier.padding(horizontal = 28.dp)) { FilterChip(onlyFav, { onlyFav = !onlyFav }, { Text("Favourites only (${favs.size})") }) }
             LazyColumn(Modifier.padding(horizontal = 20.dp)) {
                 itemsIndexed(artists.keys.toList()) { _, a ->
                     Row(Modifier.fillMaxWidth().clickable { open = a }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
