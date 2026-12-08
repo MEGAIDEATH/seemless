@@ -242,7 +242,9 @@ class FeatureExtractor(
  * Integer-factor decimator with a windowed-sinc anti-alias filter, used to bring
  * high sample-rate sources down to ~22-24 kHz before spectral analysis.
  */
-class Decimator(val factor: Int, taps: Int = 31) {
+class Decimator(val factor: Int, taps: Int = TAPS) {
+    companion object { const val TAPS = 31 }
+
     private val h: FloatArray
     private val hist: FloatArray
     private var histLen = 0
