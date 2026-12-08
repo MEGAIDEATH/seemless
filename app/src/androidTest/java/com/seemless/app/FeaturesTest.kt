@@ -213,9 +213,10 @@ class FeaturesTest {
         assertEquals(-1.5, withManual.manualDb, 1e-9)
         assertEquals(auto.appliedDb - 1.5, withManual.appliedDb, 1e-6)
         assertEquals(-1.5, c.db.loudness().allManual().first { it.trackId == t.id }.manualDb, 1e-9)
-        c.settings.update { it.copy(normalizationTargetLufs = -14.0) }
+        // the quiet file is close to the +12 dB boost limit, so check the target in the other direction
+        c.settings.update { it.copy(normalizationTargetLufs = -23.0) }
         delay(500)
-        assertEquals(auto.automaticDb + 4.0, c.loudness.decision(t.id).automaticDb, 1e-6)
+        assertEquals(auto.automaticDb - 5.0, c.loudness.decision(t.id).automaticDb, 1e-6)
         c.settings.update { it.copy(normalizationTargetLufs = -18.0) }
         c.loudness.resetManual(t.id)
         assertNull(c.loudness.manualDb(t.id))
