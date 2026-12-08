@@ -1,0 +1,19 @@
+Seemless includes or uses the following third-party software.
+
+FFmpeg (Windows and Linux versions)
+  Decoding of formats Seemless does not decode itself, through the JavaCPP Presets for FFmpeg
+  (org.bytedeco:ffmpeg, the default LGPL build; the "-gpl" builds are not used).
+  FFmpeg is licensed under the GNU Lesser General Public License version 3 or later.
+  It is dynamically loaded from separate shared libraries and can be replaced.
+  Source: https://ffmpeg.org/download.html and https://github.com/bytedeco/javacpp-presets
+JavaCPP (org.bytedeco:javacpp) - Apache License 2.0 / GPLv2 with Classpath Exception
+SQLite JDBC driver (org.xerial:sqlite-jdbc) - Apache License 2.0; SQLite is public domain
+Jetpack Compose / Compose Multiplatform, Kotlin, kotlinx.coroutines - Apache License 2.0
+AndroidX, Media3, Room, WorkManager (Android) - Apache License 2.0
+
+Apple Lossless (ALAC): Seemless contains its own decoder written from the format that Apple
+published with its reference implementation under the Apache License 2.0.
+
+Test audio (not shipped in any package): the librosa example recordings
+(https://github.com/librosa/data) by Kevin MacLeod, Karissa Hobbs, Admiral Bob, setuniman,
+lena-orsa and others, used in CI under their CC-BY / CC-BY-NC / CC0 licences for measurements only.

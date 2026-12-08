@@ -235,7 +235,7 @@ class PersistenceTest {
 
     /**
      * Upgrading from Seemless 1.0 (schema 1): section loops are never read as transitions (their
-     * tables are retired to legacy_*), every song starts unanalysed, listening history moves to the
+     * saved loops move to legacy_section_loops), every song starts unanalysed, listening history moves to the
      * new listens table with its local day, and the schema validates.
      */
     @Test
@@ -253,7 +253,7 @@ class PersistenceTest {
             close()
         }
         val v3 = migrations.runMigrationsAndValidate(name, 3, true, *SeemlessDatabase.MIGRATIONS)
-        v3.query("SELECT COUNT(*) FROM legacy_loop_selections").use { it.moveToFirst(); assertEquals("the old section loop is kept apart", 1, it.getInt(0)) }
+        v3.query("SELECT COUNT(*) FROM legacy_section_loops").use { it.moveToFirst(); assertEquals("the old section loop is kept apart", 1, it.getInt(0)) }
         v3.query("SELECT COUNT(*) FROM transition_selections").use { it.moveToFirst(); assertEquals("and never becomes a transition", 0, it.getInt(0)) }
         v3.query("SELECT unloopable FROM tracks WHERE id = 1").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
         v3.close()

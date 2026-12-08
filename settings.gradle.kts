@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Seemless"
-include(":app", ":core", ":loopengine")
+include(":app", ":core", ":loopengine", ":desktop")

@@ -1,0 +1,45 @@
+package com.seemless.desktop
+
+import com.seemless.desktop.audio.AudioSink
+import com.seemless.desktop.audio.DesktopEngine
+import com.seemless.desktop.audio.JavaSoundSink
+import com.seemless.desktop.data.Database
+import com.seemless.desktop.service.CredentialStore
+import com.seemless.desktop.service.History
+import com.seemless.desktop.service.Library
+import com.seemless.desktop.service.Player
+import com.seemless.desktop.service.Portability
+import com.seemless.desktop.service.Scrobbles
+import com.seemless.desktop.service.Transitions
+import java.io.File
+
+/** Where Seemless keeps its data: %APPDATA%\Seemless on Windows, $XDG_DATA_HOME/seemless on Linux (Flatpak: inside the sandbox's data dir). */
+object Paths {
+    fun dataDir(): File {
+        System.getenv("SEEMLESS_DATA_DIR")?.let { return File(it) }
+        val os = System.getProperty("os.name").lowercase()
+        return if (os.contains("win")) File(System.getenv("APPDATA") ?: System.getProperty("user.home"), "Seemless")
+        else File(System.getenv("XDG_DATA_HOME") ?: (System.getProperty("user.home") + "/.local/share"), "seemless")
+    }
+}
+
+/** All desktop services (one per process). */
+class AppServices(dataDir: File = Paths.dataDir(), sink: AudioSink = JavaSoundSink(), lastFmBase: String = "https://ws.audioscrobbler.com/2.0/", lbBase: String = "https://api.listenbrainz.org") : AutoCloseable {
+    val dataDir = dataDir.apply { mkdirs() }
+    val db = Database(File(dataDir, "seemless.db"))
+    val library = Library(db)
+    val transitions = Transitions(db)
+    val scrobbles = Scrobbles(db, CredentialStore(File(dataDir, "credentials")), lastFmBase, lbBase)
+    val history = History(db, scrobbles)
+    val engine = DesktopEngine(sink)
+    val player = Player(db, engine, transitions, history)
+    val portability = Portability(db, transitions)
+
+    override fun close() {
+        runCatching { player.stop() }
+        engine.release()
+        transitions.shutdown()
+        scrobbles.shutdown()
+        db.close()
+    }
+}

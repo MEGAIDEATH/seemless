@@ -1,0 +1,661 @@
+package com.seemless.desktop.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.seemless.core.portable.ImportAction
+import com.seemless.core.portable.ImportPlan
+import com.seemless.core.portable.TransitionArchive
+import com.seemless.core.recap.AchievementState
+import com.seemless.core.recap.PeriodRecap
+import com.seemless.core.recap.RecapPeriod
+import com.seemless.core.recap.Tally
+import com.seemless.core.scrobble.ScrobbleService
+import com.seemless.desktop.data.DTrack
+import com.seemless.loopengine.ConfidenceLevel
+import com.seemless.loopengine.SongTransition
+import com.seemless.loopengine.TransitionRules
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.awt.FileDialog
+import java.awt.Frame
+import java.io.File
+import java.time.LocalDate
+import javax.swing.JFileChooser
+
+@Composable
+fun Title(text: String, sub: String? = null) {
+    Column(Modifier.padding(start = 28.dp, top = 24.dp, bottom = 12.dp)) {
+        Text(text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        sub?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
+    }
+}
+
+/** Library contents, refreshed whenever something changes (scan, edits). */
+@Composable
+fun tracksState(): List<DTrack> {
+    val s = LocalServices.current
+    val tick by Refresh.tick.collectAsState()
+    return produceState(emptyList<DTrack>(), tick) { value = withContext(Dispatchers.IO) { s.db.tracks() } }.value
+}
+
+object Refresh { val tick = kotlinx.coroutines.flow.MutableStateFlow(0); fun bump() { tick.value++ } }
+
+@Composable
+fun TrackList(tracks: List<DTrack>, header: (@Composable () -> Unit)? = null) {
+    val s = LocalServices.current
+    val loopable by produceState(emptySet<Long>(), tracks) { value = withContext(Dispatchers.IO) { s.transitions.loopableIds() } }
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        header?.let { item { it() } }
+        itemsIndexed(tracks, key = { _, t -> t.id }) { i, t ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable { s.player.play(tracks, i) }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Artwork(t, 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(listOfNotNull(t.displayArtist, t.album).joinToString(" · "), maxLines = 1, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (t.unloopable) Text("Unloopable", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 10.dp))
+                else if (t.id in loopable) Text("∞", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 10.dp))
+                Text(listOfNotNull(t.codec, t.sampleRate?.let { "${it / 1000.0} kHz" }).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(140.dp))
+                Text(fmt(t.durationMs), style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(50.dp))
+                if (!t.playable) Text("Cannot play", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                TextButton(onClick = { s.player.playNext(t) }) { Text("Next") }
+            }
+        }
+    }
+}
+
+@Composable
+fun PlayButtons(tracks: List<DTrack>, exportScope: TransitionArchive.Scope? = null) {
+    val s = LocalServices.current
+    var msg by remember { mutableStateOf<String?>(null) }
+    val sel by produceState<com.seemless.core.playback.LoopableSelection?>(null, tracks) { value = withContext(Dispatchers.IO) { s.player.loopableSelection(tracks) } }
+    Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Button(onClick = { s.player.play(tracks, 0) }, enabled = tracks.isNotEmpty()) { Text("Play") }
+        OutlinedButton(onClick = { s.player.play(tracks, -1, shuffle = true) }, enabled = tracks.isNotEmpty()) { Text("Shuffle") }
+        OutlinedButton(onClick = { val r = s.player.playLoopable(tracks); msg = if (r.enough) null else r.summary }) { Text("Shuffle loopable (${sel?.eligible?.size ?: 0})") }
+        if (exportScope != null) TextButton(onClick = {
+            saveFile("Seemless transitions - ${exportScope.name ?: "library"}.zip")?.let { f -> msg = "Exported ${s.portability.export(tracks, exportScope, f)} songs to ${f.name}" }
+        }) { Text("Export transitions") }
+    }
+    (msg ?: sel?.takeIf { it.total > 0 }?.summary)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+}
+
+fun saveFile(name: String): File? {
+    val d = FileDialog(null as Frame?, "Save", FileDialog.SAVE).apply { file = name; isVisible = true }
+    return d.file?.let { File(d.directory, it) }
+}
+
+fun openFile(): File? {
+    val d = FileDialog(null as Frame?, "Open", FileDialog.LOAD).apply { isVisible = true }
+    return d.file?.let { File(d.directory, it) }
+}
+
+// ---------------------------------------------------------------------- library screens
+
+@Composable
+fun HomeScreen(onSection: (Section) -> Unit) {
+    val s = LocalServices.current
+    val tracks = tracksState()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Title("Listen Now", "${tracks.size} songs")
+        if (tracks.isEmpty()) Column(Modifier.padding(28.dp)) {
+            Text("Add a music folder to start.")
+            Button(onClick = { chooseFolder()?.let { s.db.addFolder(it.absolutePath); scanAsync(s) } }) { Text("Add music folder") }
+        } else {
+            Column(Modifier.padding(horizontal = 28.dp)) { PlayButtons(tracks) }
+            Text("Recently added", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 28.dp, top = 16.dp))
+            Row(Modifier.padding(start = 28.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                tracks.sortedByDescending { it.id }.distinctBy { it.album }.take(6).forEach { t ->
+                    Column(Modifier.width(150.dp).clickable { s.player.play(tracks.filter { it.album == t.album }, 0) }) {
+                        Artwork(t, 150.dp, 8.dp)
+                        Text(t.displayAlbum, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                        Text(t.displayArtist, maxLines = 1, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            TextButton(onClick = { onSection(Section.RECAP) }, modifier = Modifier.padding(start = 20.dp, top = 12.dp)) { Text("Your listening recap →") }
+        }
+    }
+}
+
+fun chooseFolder(): File? {
+    val c = JFileChooser().apply { fileSelectionMode = JFileChooser.DIRECTORIES_ONLY; dialogTitle = "Choose a music folder" }
+    return if (c.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) c.selectedFile else null
+}
+
+fun scanAsync(s: com.seemless.desktop.AppServices) {
+    Thread({ runCatching { s.library.scan() }; Refresh.bump() }, "SeemlessScan").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
+}
+
+@Composable
+fun SongsScreen() {
+    val tracks = tracksState()
+    var q by remember { mutableStateOf("") }
+    val shown = remember(tracks, q) { if (q.isBlank()) tracks else tracks.filter { t -> listOfNotNull(t.title, t.artist, t.album).any { it.contains(q, true) } } }
+    Column {
+        Title("Songs", "${tracks.size} songs")
+        Row(Modifier.padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(q, { q = it }, label = { Text("Search") }, singleLine = true, modifier = Modifier.width(360.dp))
+            Spacer(Modifier.width(16.dp))
+            PlayButtons(shown, TransitionArchive.Scope("all", null))
+        }
+        TrackList(shown)
+    }
+}
+
+@Composable
+fun AlbumsScreen() {
+    val tracks = tracksState()
+    var open by remember { mutableStateOf<String?>(null) }
+    val albums = remember(tracks) { tracks.groupBy { it.displayAlbum + "\u0001" + (it.albumArtist ?: it.displayArtist) } }
+    val o = open
+    if (o != null) {
+        val list = albums[o].orEmpty().sortedWith(compareBy({ it.discNumber ?: 0 }, { it.trackNumber ?: 0 }))
+        Column {
+            Row(Modifier.padding(start = 20.dp, top = 16.dp)) { TextButton(onClick = { open = null }) { Text("← Albums") } }
+            Row(Modifier.padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+                Artwork(list.firstOrNull(), 160.dp, 10.dp)
+                Spacer(Modifier.width(20.dp))
+                Column {
+                    Text(list.firstOrNull()?.displayAlbum ?: "", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(list.firstOrNull()?.displayArtist ?: "", color = MaterialTheme.colorScheme.primary)
+                    PlayButtons(list, TransitionArchive.Scope("album", list.firstOrNull()?.displayAlbum))
+                }
+            }
+            TrackList(list)
+        }
+        return
+    }
+    Column {
+        Title("Albums", "${albums.size} albums")
+        LazyVerticalGrid(GridCells.Adaptive(170.dp), Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+            items(albums.entries.toList().sortedBy { it.key.lowercase() }) { (k, list) ->
+                Column(Modifier.padding(8.dp).clickable { open = k }) {
+                    Artwork(list.first(), 160.dp, 8.dp)
+                    Text(list.first().displayAlbum, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                    Text(list.first().albumArtist ?: list.first().displayArtist, maxLines = 1, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ArtistsScreen() {
+    val tracks = tracksState()
+    var open by remember { mutableStateOf<String?>(null) }
+    val artists = remember(tracks) { tracks.groupBy { it.displayArtist }.toSortedMap(String.CASE_INSENSITIVE_ORDER) }
+    val o = open
+    Column {
+        if (o != null) {
+            Row(Modifier.padding(start = 20.dp, top = 16.dp)) { TextButton(onClick = { open = null }) { Text("← Artists") } }
+            Title(o)
+            Column(Modifier.padding(horizontal = 28.dp)) { PlayButtons(artists[o].orEmpty(), TransitionArchive.Scope("tracks", o)) }
+            TrackList(artists[o].orEmpty())
+        } else {
+            Title("Artists", "${artists.size} artists")
+            LazyColumn(Modifier.padding(horizontal = 20.dp)) {
+                itemsIndexed(artists.keys.toList()) { _, a ->
+                    Row(Modifier.fillMaxWidth().clickable { open = a }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Artwork(artists[a]!!.first(), 44.dp, 22.dp); Spacer(Modifier.width(12.dp))
+                        Text(a, modifier = Modifier.weight(1f)); Text("${artists[a]!!.size} songs", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PlaylistsScreen() {
+    val s = LocalServices.current
+    var tick by remember { mutableIntStateOf(0) }
+    val lists by produceState(emptyList<com.seemless.desktop.data.Database.Playlist>(), tick) { value = withContext(Dispatchers.IO) { s.db.playlists() } }
+    var open by remember { mutableStateOf<Long?>(null) }
+    var name by remember { mutableStateOf("") }
+    val o = open
+    Column {
+        if (o != null) {
+            val p = lists.firstOrNull { it.id == o }
+            val tracks by produceState(emptyList<DTrack>(), o, tick) { value = withContext(Dispatchers.IO) { s.db.playlistTracks(o) } }
+            Row(Modifier.padding(start = 20.dp, top = 16.dp)) { TextButton(onClick = { open = null }) { Text("← Playlists") }; TextButton(onClick = { s.db.deletePlaylist(o); open = null; tick++ }) { Text("Delete playlist") } }
+            Title(p?.name ?: "", "${tracks.size} songs")
+            Column(Modifier.padding(horizontal = 28.dp)) { PlayButtons(tracks, TransitionArchive.Scope("playlist", p?.name)) }
+            TrackList(tracks)
+        } else {
+            Title("Playlists")
+            Row(Modifier.padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(name, { name = it }, label = { Text("New playlist") }, singleLine = true)
+                TextButton(onClick = { if (name.isNotBlank()) { s.db.createPlaylist(name.trim()); name = ""; tick++ } }) { Text("Create") }
+                val cur = s.player.state.collectAsState().value.current
+                if (cur != null && lists.isNotEmpty()) Text("Add “${cur.title}” to:", modifier = Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodySmall)
+            }
+            val cur = s.player.state.collectAsState().value.current
+            lists.forEach { p ->
+                Row(Modifier.fillMaxWidth().clickable { open = p.id }.padding(horizontal = 28.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(p.name, modifier = Modifier.weight(1f)); Text("${p.size} songs", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (cur != null) TextButton(onClick = { s.db.addToPlaylist(p.id, listOf(cur.id)); tick++ }) { Text("Add current song") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun QueueScreen() {
+    val s = LocalServices.current
+    val st by s.player.state.collectAsState()
+    Column {
+        Title("Queue", "${st.queue.size} songs")
+        LazyColumn(Modifier.padding(horizontal = 20.dp)) {
+            itemsIndexed(st.queue) { i, t ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(if (i == st.index) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                    .clickable { s.player.jumpTo(i) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${i + 1}", modifier = Modifier.width(36.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Artwork(t, 36.dp); Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) { Text(t.title, maxLines = 1); Text(t.displayArtist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    if (i != st.index) TextButton(onClick = { s.player.removeFromQueue(i) }) { Text("Remove") }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------- now playing, lyrics and transitions
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun NowPlayingScreen() {
+    val s = LocalServices.current
+    val st by s.player.state.collectAsState()
+    val t = st.current ?: run { Title("Now Playing", "Nothing is playing"); return }
+    var pos by remember { mutableStateOf(0L) }
+    var showDesc by remember { mutableStateOf(false) }
+    var editing by remember(t.id) { mutableStateOf(false) }
+    LaunchedEffect(Unit) { while (true) { pos = s.player.positionMs(); delay(200) } }
+    val lyrics by produceState<com.seemless.core.lyrics.LyricsDocument?>(null, t.id) { value = withContext(Dispatchers.IO) { s.library.lyrics(t) } }
+    val cands by produceState(emptyList<com.seemless.desktop.service.Candidate>(), t.id, st.resolved) { value = withContext(Dispatchers.IO) { s.transitions.candidates(t.id) } }
+    val analysis by produceState<com.seemless.desktop.service.AnalysisInfo?>(null, t.id, st.resolved, cands) { value = withContext(Dispatchers.IO) { s.transitions.analysis(t.id) } }
+    Row(Modifier.fillMaxSize().padding(28.dp)) {
+        Column(Modifier.width(380.dp).verticalScroll(rememberScrollState())) {
+            Artwork(t, 360.dp, 14.dp)
+            Text(t.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+            Text(t.displayArtist + " — " + t.displayAlbum, color = MaterialTheme.colorScheme.primary)
+            Text(listOfNotNull(t.codec, t.bitDepth?.let { "$it-bit" }, t.sampleRate?.let { "${it / 1000.0} kHz" }).joinToString(" · ") + " · " + s.engine.decodedFormat, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Output: " + s.engine.outputDescription, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            s.transitions.loudness(t.id)?.let { l -> Text("Loudness %.1f LUFS · peak %.1f dBTP · gain %+.1f dB%s".format(l.integratedLufs, l.truePeakDb,
+                com.seemless.loopengine.LoudnessNormalization.gainDb(l), if (s.transitions.normalizationEnabled) "" else " (normalization off)"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Spacer(Modifier.height(16.dp))
+            Text("Seamless Repeat", style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) { Text("On", modifier = Modifier.weight(1f)); Switch(st.seamless, { s.player.setSeamless(it) }) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Text("Mark as unloopable", modifier = Modifier.weight(1f)); Switch(t.unloopable, { s.player.setUnloopable(t, it); Refresh.bump() }) }
+            st.resolved?.let { r -> Text(if (r.transition == null) "Plain repeat (your choice)" else "${r.type.name.lowercase().replace('_', ' ')}: ${fmt(r.transition!!.outStartFrame * 1000 / r.sampleRate)} → ${fmt(r.transition!!.inStartFrame * 1000 / r.sampleRate)}, ${r.transition!!.crossfadeFrames * 1000L / r.sampleRate} ms blend", style = MaterialTheme.typography.bodySmall) }
+            when (analysis?.status) {
+                null, "WAITING" -> OutlinedButton(onClick = { s.transitions.analyze(t) { s.player.applyTransition() } }) { Text("Find transitions") }
+                "ANALYZING" -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                "NO_LOOP" -> Text("No usable transition", style = MaterialTheme.typography.bodySmall)
+                "FAILED" -> Text("Analysis failed: ${analysis?.message}", style = MaterialTheme.typography.bodySmall)
+                else -> if (analysis?.outcome == "BEST_AVAILABLE") Row { Button(onClick = { s.transitions.selectCandidate(t, 0); s.player.applyTransition() }) { Text("Use best available") }; TextButton(onClick = { s.transitions.choosePlainRepeat(t); s.player.applyTransition() }) { Text("Plain repeat") } }
+            }
+            cands.forEach { c ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(10.dp)) {
+                    Text("#${c.rank + 1}  ${fmt(c.outMs)} → ${fmt(c.inMs)} · ${c.xfMs} ms · ${(c.quality * 100).toInt()}% · ${ConfidenceLevel.of(c.confidence).label}", style = MaterialTheme.typography.bodySmall)
+                    Row {
+                        TextButton(onClick = { s.player.preview(com.seemless.desktop.service.Resolved(t.id, c.t, c.sampleRate, com.seemless.core.identity.LoopSelectionType.AUTO_SELECTED, c.rank, false)) }) { Text("Preview") }
+                        TextButton(onClick = { s.transitions.selectCandidate(t, c.rank); s.player.applyTransition() }) { Text("Use") }
+                    }
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TextButton(onClick = { editing = !editing }) { Text(if (editing) "Close editor" else "Edit transition") }
+                TextButton(onClick = { s.transitions.analyze(t) { s.player.applyTransition() } }) { Text("Reanalyse") }
+                TextButton(onClick = { s.transitions.clearSelection(t); s.player.applyTransition() }) { Text("Use automatic") }
+            }
+            TextButton(onClick = { showDesc = !showDesc }) { Text(if (showDesc) "Hide description" else "Read description") }
+            if (showDesc) {
+                Text("Seemless plays the whole song from its first note. Near the end, the ending blends into the song's own introduction and the song plays through again. " +
+                    "Only the join is engineered: tempo and beat grid at both ends (joins land on the beat), key, timbre, loudness, stereo image, silence and fades are analysed, " +
+                    "and each join is rendered and checked for gaps, dips and clicks.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                analysis?.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                cands.forEach { Text("#${it.rank + 1}: ${it.explanation}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+        }
+        Spacer(Modifier.width(28.dp))
+        Column(Modifier.weight(1f)) {
+            if (editing && analysis?.waveform != null) TransitionEditor(t, analysis!!, st.resolved ?: cands.firstOrNull()?.let { com.seemless.desktop.service.Resolved(t.id, it.t, it.sampleRate, com.seemless.core.identity.LoopSelectionType.AUTO_DEFAULT, 0, false) }, onDone = { editing = false })
+            else Lyrics(lyrics, pos)
+        }
+    }
+}
+
+@Composable
+private fun Lyrics(doc: com.seemless.core.lyrics.LyricsDocument?, pos: Long) {
+    if (doc == null) { Text("No lyrics for this song.", color = MaterialTheme.colorScheme.onSurfaceVariant); return }
+    val active = doc.indexAt(pos)
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        Text("Lyrics · ${doc.source.label}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        doc.lines.forEachIndexed { i, l ->
+            Text(l.text, style = if (i == active) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium,
+                fontWeight = if (i == active) FontWeight.Bold else FontWeight.Normal,
+                color = if (i == active || !doc.synced) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 4.dp))
+        }
+    }
+}
+
+/** Full-song transition editor: the whole waveform, the ending and introduction regions; never an internal loop. */
+@Composable
+private fun TransitionEditor(t: DTrack, a: com.seemless.desktop.service.AnalysisInfo, start: com.seemless.desktop.service.Resolved?, onDone: () -> Unit) {
+    val s = LocalServices.current
+    val rate = a.sampleRate ?: return
+    val total = a.totalFrames ?: return
+    val b = TransitionRules.bounds(total, rate)
+    var out by remember { mutableStateOf((start?.transition?.outStartFrame?.times(rate)?.div(start.sampleRate)) ?: b.maxOut) }
+    var inn by remember { mutableStateOf((start?.transition?.inStartFrame?.times(rate)?.div(start.sampleRate)) ?: b.minIn) }
+    var xf by remember { mutableStateOf(start?.transition?.crossfadeFrames?.toLong()?.times(rate)?.div(start.sampleRate) ?: (rate * 2L)) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    val wave = a.waveform!!
+    val tr = runCatching { TransitionRules.clamp(SongTransition(out, inn, xf.toInt().coerceAtMost((out - inn - 1).toInt())), b) }
+        .getOrElse { SongTransition(b.maxOut, b.minIn, b.minCrossfade) }
+    Column {
+        Text("Edit transition", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Canvas(Modifier.fillMaxWidth().height(160.dp).padding(vertical = 8.dp)) {
+            val w = size.width; val h = size.height; val n = wave.size
+            fun x(frame: Long) = (frame.toFloat() / total) * w
+            drawRect(Color(0x33FA2D48), Offset(x(b.minOut), 0f), Size(x(b.maxOut) - x(b.minOut), h))
+            drawRect(Color(0x335B2BD9), Offset(x(b.minIn), 0f), Size(x(b.maxIn) - x(b.minIn), h))
+            for (i in 0 until n) {
+                val v = (wave[i].toInt() and 0xff) / 255f * h / 2
+                val xx = i * w / n
+                drawLine(Color(0xFF8E8E93), Offset(xx, h / 2 - v), Offset(xx, h / 2 + v))
+            }
+            drawRect(Color(0x88FA2D48), Offset(x(tr.outStartFrame), 0f), Size((x(tr.outStartFrame + tr.crossfadeFrames) - x(tr.outStartFrame)).coerceAtLeast(2f), h))
+            drawRect(Color(0x885B2BD9), Offset(x(tr.inStartFrame), 0f), Size((x(tr.inStartFrame + tr.crossfadeFrames) - x(tr.inStartFrame)).coerceAtLeast(2f), h))
+        }
+        Text("Ending starts to blend at ${fmt(tr.outStartFrame * 1000 / rate)}")
+        Slider(((out - b.minOut).toFloat() / (b.maxOut - b.minOut).coerceAtLeast(1)), { out = b.minOut + (it * (b.maxOut - b.minOut)).toLong() })
+        Text("Introduction enters at ${fmt(tr.inStartFrame * 1000 / rate)}.${(tr.inStartFrame * 1000 / rate) % 1000}")
+        Slider(((inn - b.minIn).toFloat() / (b.maxIn - b.minIn).coerceAtLeast(1)), { inn = b.minIn + (it * (b.maxIn - b.minIn)).toLong() })
+        Text("Crossfade ${tr.crossfadeFrames * 1000L / rate} ms")
+        Slider(((xf - b.minCrossfade).toFloat() / (b.maxCrossfade - b.minCrossfade).coerceAtLeast(1)), { xf = b.minCrossfade + (it * (b.maxCrossfade - b.minCrossfade)).toLong() })
+        Text("Every transition runs from the end of the song into its beginning; the whole song always plays.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { s.player.preview(com.seemless.desktop.service.Resolved(t.id, tr, rate, com.seemless.core.identity.LoopSelectionType.MANUAL, null, false)) }) { Text("Preview") }
+            Button(onClick = { runCatching { s.transitions.saveManual(t, tr, rate) }.onSuccess { s.player.applyTransition(); onDone() }.onFailure { msg = it.message } }) { Text("Save transition") }
+            TextButton(onClick = onDone) { Text("Cancel") }
+        }
+        msg?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    }
+}
+
+// ---------------------------------------------------------------------- recap and achievements
+
+private fun minutes(ms: Long) = "%,d".format(ms / 60_000)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun RecapScreen() {
+    val s = LocalServices.current
+    var period by remember { mutableStateOf(RecapPeriod.DAY) }
+    var date by remember { mutableStateOf(LocalDate.now()) }
+    var compare by remember { mutableStateOf(false) }
+    val tick by Refresh.tick.collectAsState()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) {
+        Title("Listening Recap")
+        Row(Modifier.padding(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            RecapPeriod.entries.forEach { p -> FilterChip(period == p && !compare, { period = p; compare = false }, { Text(when (p) { RecapPeriod.DAY -> "Daily"; RecapPeriod.WEEK -> "Weekly"; RecapPeriod.MONTH -> "Monthly"; RecapPeriod.YEAR -> "Yearly" }) }) }
+            FilterChip(compare, { compare = !compare }, { Text("Compare years") })
+            Spacer(Modifier.width(20.dp))
+            TextButton(onClick = { date = step(period, date, -1) }) { Text("←") }
+            Text(date.toString())
+            TextButton(onClick = { date = step(period, date, 1) }, enabled = step(period, date, 1) <= LocalDate.now()) { Text("→") }
+        }
+        if (compare) {
+            val years by produceState(emptyList<Int>(), tick) { value = withContext(Dispatchers.IO) { s.history.finalizeCompletedYears(); s.history.years() } }
+            if (years.size < 2) Text("Comparisons need two years of listening; each finished year is kept permanently.", modifier = Modifier.padding(28.dp))
+            else {
+                val cmp by produceState<com.seemless.core.recap.YearComparison?>(null, years) { value = withContext(Dispatchers.IO) { s.history.compare(years[1], years[0]) } }
+                cmp?.let { c ->
+                    Row(Modifier.padding(28.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                        for (r in listOf(c.a, c.b)) Column(Modifier.width(320.dp)) {
+                            Text("${r.start.year}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("${minutes(r.listenedMs)} minutes · ${r.uniqueArtists} artists · ${r.newArtists.size} new"); Text("Top artist: ${r.topArtists.firstOrNull()?.label ?: "—"}")
+                            Text("Top genre: ${r.topGenres.firstOrNull()?.label ?: "—"}"); r.topTracks.take(5).forEachIndexed { i, t -> Text("${i + 1}. ${t.label}", style = MaterialTheme.typography.bodySmall) }
+                        }
+                    }
+                    Text((if (c.listenedMore) "More" else "Less") + " listening in ${c.b.start.year}; " + (if (c.discoveredMore) "more" else "fewer") + " discoveries; favourite artist " + (if (c.favoriteArtistChanged) "changed." else "stayed the same."), modifier = Modifier.padding(horizontal = 28.dp))
+                }
+            }
+            return@Column
+        }
+        if (period == RecapPeriod.DAY) {
+            val day by produceState<com.seemless.core.recap.DaySummary?>(null, date, tick) { value = withContext(Dispatchers.IO) { s.history.day(date) } }
+            val listens by produceState(emptyList<com.seemless.desktop.service.ListenRow>(), date, tick) { value = withContext(Dispatchers.IO) { s.history.listensOn(date) } }
+            val d = day
+            if (d == null || !d.hasListening) { Text("No listening recorded on this day.", modifier = Modifier.padding(28.dp)); return@Column }
+            Hero("Your day in music", minutes(d.listenedMs), "${d.plays} songs · ${d.artists.size} artists · ${d.albums.size} albums" + if (d.newArtists.isNotEmpty()) " · new: ${d.newArtists.take(3).joinToString()}" else "")
+            Bars("Through the day", d.hourlyMs.toList())
+            Feature("Most played song", d.tracks.values.maxWithOrNull(compareBy<Tally> { it.plays }.thenBy { it.ms }))
+            Feature("Most played artist", d.artists.values.maxByOrNull { it.ms })
+            Feature("Most played album", d.albums.values.maxByOrNull { it.ms })
+            Text("What you heard", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 28.dp, top = 12.dp))
+            listens.forEach { l -> Text("${java.time.Instant.ofEpochMilli(l.startedAt).atOffset(java.time.ZoneOffset.ofTotalSeconds(l.offset)).toLocalTime().withNano(0)}  ${l.title} — ${l.artist ?: "?"}" + if (l.loopPass > 0) "  (seamless pass ${l.loopPass + 1})" else "", modifier = Modifier.padding(horizontal = 28.dp, vertical = 2.dp)) }
+        } else {
+            val r by produceState<PeriodRecap?>(null, period, date, tick) { value = withContext(Dispatchers.IO) { s.history.period(period, date) } }
+            val x = r ?: return@Column
+            if (!x.hasListening) { Text("No listening recorded in this period.", modifier = Modifier.padding(28.dp)); return@Column }
+            Hero(when (period) { RecapPeriod.WEEK -> "Your week"; RecapPeriod.MONTH -> "Your month"; else -> "Your ${x.start.year} in music" }, minutes(x.listenedMs),
+                "${x.plays} plays · ${x.uniqueTracks} songs · ${x.uniqueArtists} artists · ${x.uniqueAlbums} albums · ${x.activeDays} days" + if (x.complete) "" else " · so far")
+            x.change?.minutesPercent?.let { Text("${if (it >= 0) "▲" else "▼"} ${kotlin.math.abs(it)}% compared with the previous ${period.name.lowercase()}", modifier = Modifier.padding(horizontal = 28.dp)) }
+            Bars(if (period == RecapPeriod.YEAR) "Month by month" else "Day by day", if (period == RecapPeriod.YEAR) x.monthlyMs else x.dailyMs.map { it.second })
+            FlowRow(Modifier.padding(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                Top("Top songs", x.topTracks, true); Top("Top artists", x.topArtists, false); Top("Top albums", x.topAlbums, false); Top("Top genres", x.topGenres, false)
+            }
+            if (x.newArtists.isNotEmpty()) Text("Discoveries: " + x.newArtists.take(15).joinToString(), modifier = Modifier.padding(28.dp))
+            x.milestones.forEach { Text("• $it", modifier = Modifier.padding(horizontal = 28.dp)) }
+        }
+    }
+}
+
+private fun step(p: RecapPeriod, d: LocalDate, n: Long): LocalDate = when (p) { RecapPeriod.DAY -> d.plusDays(n); RecapPeriod.WEEK -> d.plusWeeks(n); RecapPeriod.MONTH -> d.plusMonths(n); RecapPeriod.YEAR -> d.plusYears(n) }
+
+@Composable
+private fun Hero(title: String, value: String, sub: String) {
+    Column(Modifier.padding(28.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp))
+        .background(Brush.linearGradient(listOf(SeemlessColors.accent, Color(0xFFD42A7A), Color(0xFF5B2BD9)))).padding(26.dp)) {
+        Text(title.uppercase(), color = Color.White.copy(alpha = 0.85f), letterSpacing = 1.5.sp)
+        Row(verticalAlignment = Alignment.Bottom) { Text(value, color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Black); Text(" minutes", color = Color.White, modifier = Modifier.padding(bottom = 14.dp)) }
+        Text(sub, color = Color.White.copy(alpha = 0.9f))
+    }
+}
+
+@Composable
+private fun Feature(caption: String, t: Tally?) {
+    t ?: return
+    val s = LocalServices.current
+    Row(Modifier.padding(horizontal = 28.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Artwork(t.artTrackId?.let { s.db.track(it) }, 56.dp, 8.dp); Spacer(Modifier.width(12.dp))
+        Column { Text(caption.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary); Text(t.label, fontWeight = FontWeight.SemiBold); Text("${t.plays} plays · ${minutes(t.ms)} min", style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+@Composable
+private fun Top(title: String, items: List<Tally>, byPlays: Boolean) {
+    if (items.isEmpty()) return
+    Column(Modifier.width(260.dp).padding(vertical = 8.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        items.take(5).forEachIndexed { i, t -> Text("${i + 1}. ${t.label} · " + if (byPlays) "${t.plays} plays" else "${minutes(t.ms)} min", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+@Composable
+private fun Bars(title: String, values: List<Long>) {
+    if (values.all { it == 0L }) return
+    val max = values.max().coerceAtLeast(1)
+    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 28.dp))
+    Canvas(Modifier.fillMaxWidth().height(110.dp).padding(horizontal = 28.dp, vertical = 8.dp)) {
+        val w = size.width / values.size
+        values.forEachIndexed { i, v -> val h = v.toFloat() / max * size.height; drawRect(SeemlessColors.accent.copy(alpha = 0.7f), Offset(i * w + w * 0.15f, size.height - h), Size(w * 0.7f, h.coerceAtLeast(1f))) }
+    }
+}
+
+@Composable
+fun AchievementsScreen() {
+    val s = LocalServices.current
+    val list by produceState(emptyList<AchievementState>()) { value = withContext(Dispatchers.IO) { s.history.checkAchievements(); s.history.achievements() } }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Title("Achievements", "${list.count { it.unlocked }} of ${list.size} unlocked")
+        for ((cat, items) in list.groupBy { it.def.category }) {
+            Text(cat.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 28.dp, top = 12.dp))
+            items.forEach { a ->
+                Row(Modifier.padding(horizontal = 28.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).background(if (a.unlocked) SeemlessColors.accent else MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                        Text(if (a.unlocked) "★" else "${(a.fraction * 100).toInt()}%", color = if (a.unlocked) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.width(420.dp)) {
+                        Text(a.def.title, fontWeight = FontWeight.SemiBold); Text(a.def.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (a.unlocked) Text("Unlocked ${a.unlockedAt}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        else LinearProgressIndicator(progress = { a.fraction }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------- settings
+
+@Composable
+fun SettingsScreen() {
+    val s = LocalServices.current
+    val scope = rememberCoroutineScope()
+    var tick by remember { mutableIntStateOf(0) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    var plan by remember { mutableStateOf<Pair<TransitionArchive.Archive, ImportPlan>?>(null) }
+    var lbToken by remember { mutableStateOf("") }
+    var apiKey by remember { mutableStateOf("") }
+    var apiSecret by remember { mutableStateOf("") }
+    var alsoArchives by remember { mutableStateOf(false) }
+    val folders by produceState(emptyList<String>(), tick) { value = s.db.folders() }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp)) {
+        Title("Settings")
+        Section("Music folders")
+        folders.forEach { f -> Row(verticalAlignment = Alignment.CenterVertically) { Text(f, modifier = Modifier.weight(1f)); TextButton(onClick = { s.db.removeFolder(f); tick++ }) { Text("Remove") } } }
+        Row { Button(onClick = { chooseFolder()?.let { s.db.addFolder(it.absolutePath); tick++; scanAsync(s) } }) { Text("Add folder") }; TextButton(onClick = { scanAsync(s) }) { Text("Scan now") } }
+        Section("Playback")
+        Toggle("Seamless repeat", s.player.state.collectAsState().value.seamless) { s.player.setSeamless(it) }
+        Toggle("Volume normalization (EBU R128, no compression, files never changed)", s.transitions.normalizationEnabled) { s.transitions.setNormalization(it); s.player.applyTransition(); tick++ }
+        Section("Transitions")
+        Row {
+            TextButton(onClick = { saveFile("Seemless transitions ${LocalDate.now()}.zip")?.let { msg = "Exported ${s.portability.export(s.db.tracks(), TransitionArchive.Scope("all", null), it)} songs." } }) { Text("Export all transitions") }
+            TextButton(onClick = { openFile()?.let { f -> runCatching { val a = s.portability.read(f); plan = a to s.portability.plan(a, false) }.onFailure { msg = it.message } } }) { Text("Import transitions") }
+        }
+        plan?.let { (a, p) ->
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp)) {
+                Text("Import from Seemless ${a.appVersion} on ${a.platform}: ${a.entries.size} songs", fontWeight = FontWeight.SemiBold)
+                Text("Will import ${p.count(ImportAction.APPLY)} · already saved ${p.count(ImportAction.ALREADY_PRESENT)} · your manual kept ${p.count(ImportAction.CONFLICT_MANUAL)} · not in library ${p.count(ImportAction.UNMATCHED)} · not valid here ${p.count(ImportAction.INVALID)}")
+                p.items.take(200).forEach { i -> Text("${i.entry.metadata.title} — ${i.entry.metadata.artist ?: "?"}: ${i.action.name.lowercase().replace('_', ' ')} (${i.note})", style = MaterialTheme.typography.bodySmall) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    var replace by remember { mutableStateOf(false) }
+                    Checkbox(replace, { replace = it; plan = a to s.portability.plan(a, it) }); Text("Replace my manual transitions")
+                    Spacer(Modifier.width(12.dp))
+                    Button(onClick = { val r = s.portability.apply(p); msg = "Imported ${r.applied} transitions, ${r.flags} unloopable flags" + if (r.failedAudioCheck > 0) "; ${r.failedAudioCheck} skipped (audio differs)" else ""; plan = null; Refresh.bump() }) { Text("Import") }
+                    TextButton(onClick = { plan = null }) { Text("Cancel") }
+                }
+            }
+        }
+        Section("Scrobbling")
+        val sc = s.scrobbles
+        Text("Off until you connect a service. Only eligible listens (over 30 s, heard for half or 4 minutes) are sent: title, artist, album and time. Credentials are stored with ${sc.credentials.mechanism}.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Last.fm", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+        when {
+            sc.lastFmUser != null -> { Toggle("Scrobble as ${sc.lastFmUser} (${sc.pending(ScrobbleService.LASTFM)} waiting)", sc.lastFmEnabled) { sc.lastFmEnabled = it; tick++ }; TextButton(onClick = { sc.disconnect(ScrobbleService.LASTFM); tick++ }) { Text("Disconnect") } }
+            !sc.lastFmAvailable -> Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(apiKey, { apiKey = it }, label = { Text("API key") }, singleLine = true); Spacer(Modifier.width(8.dp))
+                OutlinedTextField(apiSecret, { apiSecret = it }, label = { Text("Shared secret") }, singleLine = true)
+                TextButton(onClick = { sc.setLastFmApiKey(apiKey, apiSecret); tick++ }) { Text("Save key") }
+            }
+            sc.lastFmPending -> TextButton(onClick = { scope.launch(Dispatchers.IO) { sc.completeLastFmAuth(); tick++ } }) { Text("I approved Seemless on last.fm — finish connecting") }
+            else -> TextButton(onClick = { scope.launch(Dispatchers.IO) { sc.startLastFmAuth().onSuccess { runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(it)) } }; tick++ } }) { Text("Connect Last.fm") }
+        }
+        Text("ListenBrainz", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+        if (sc.listenBrainzUser != null) { Toggle("Submit as ${sc.listenBrainzUser} (${sc.pending(ScrobbleService.LISTENBRAINZ)} waiting)", sc.listenBrainzEnabled) { sc.listenBrainzEnabled = it; tick++ }; TextButton(onClick = { sc.disconnect(ScrobbleService.LISTENBRAINZ); tick++ }) { Text("Disconnect") } }
+        else Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(lbToken, { lbToken = it }, label = { Text("User token") }, singleLine = true, modifier = Modifier.width(420.dp))
+            TextButton(onClick = { scope.launch(Dispatchers.IO) { sc.connectListenBrainz(lbToken); tick++ } }) { Text("Connect") }
+        }
+        sc.lastError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        Section("Listening history")
+        Toggle("Record listening history (recaps, achievements)", s.history.enabled) { s.history.enabled = it; s.db.setSetting("history", it.toString()); tick++ }
+        Text("Clearing deletes every listen; daily, weekly and monthly recaps are calculated from them and disappear too. Archived yearly recaps and achievements are kept unless you tick the box.", style = MaterialTheme.typography.bodySmall)
+        Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(alsoArchives, { alsoArchives = it }); Text("Also delete yearly recaps and achievements"); TextButton(onClick = { s.history.clear(alsoArchives); Refresh.bump(); msg = "Listening history cleared." }) { Text("Clear history") } }
+        msg?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 8.dp)) }
+        Section("About")
+        Text("Seemless 1.1.0 · decoding: Seemless (WAV, AIFF, ALAC) and FFmpeg ${runCatching { org.bytedeco.ffmpeg.global.avutil.av_version_info().getString() }.getOrDefault("")} (LGPL) · data in ${s.dataDir}", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(40.dp))
+    }
+}
+
+@Composable private fun Section(t: String) { HorizontalDivider(Modifier.padding(top = 16.dp)); Text(t, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp)) }
+
+@Composable private fun Toggle(label: String, value: Boolean, on: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) { Text(label, modifier = Modifier.weight(1f)); Switch(value, on) }
+}

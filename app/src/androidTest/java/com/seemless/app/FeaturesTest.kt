@@ -98,6 +98,7 @@ class FeaturesTest {
         val t0 = System.currentTimeMillis()
         PcmSources.open(ctx, Fixtures.uri("song_alac_long.m4a")).use { s -> val buf = FloatArray(8192 * 2); while (s.read(buf, 8192) > 0) Unit }
         Fixtures.perf("ALAC 190 s 16-bit stereo full decode: ${System.currentTimeMillis() - t0} ms")
+        Unit
     }
 
     @Test

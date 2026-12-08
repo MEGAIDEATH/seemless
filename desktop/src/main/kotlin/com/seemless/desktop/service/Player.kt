@@ -1,0 +1,177 @@
+package com.seemless.desktop.service
+
+import com.seemless.core.playback.EndBehavior
+import com.seemless.core.playback.LoopCandidate
+import com.seemless.core.playback.LoopStatus
+import com.seemless.core.playback.LoopableSelection
+import com.seemless.core.playback.LoopableShuffle
+import com.seemless.core.playback.RepeatPolicy
+import com.seemless.core.shuffle.ShuffleEngine
+import com.seemless.core.shuffle.ShuffleItem
+import com.seemless.core.shuffle.ShuffleSettings
+import com.seemless.core.stats.EndReason
+import com.seemless.desktop.audio.Decoders
+import com.seemless.desktop.audio.DesktopEngine
+import com.seemless.desktop.data.DTrack
+import com.seemless.desktop.data.Database
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+enum class RepeatMode { OFF, ALL, ONE }
+
+data class PlayerState(
+    val queue: List<DTrack> = emptyList(),
+    val index: Int = -1,
+    val playing: Boolean = false,
+    val shuffle: Boolean = false,
+    val repeat: RepeatMode = RepeatMode.OFF,
+    val seamless: Boolean = false,
+    val resolved: Resolved? = null,
+    val behavior: EndBehavior = EndBehavior.PLAY_THROUGH,
+    val transitionsHeard: Int = 0,
+    val error: String? = null,
+) {
+    val current: DTrack? get() = queue.getOrNull(index)
+}
+
+/**
+ * Desktop playback: queue, shuffle (the shared smart shuffle), repeat, and the shared repeat policy
+ * (seamless loop, plain repeat or play-through; unloopable songs always play through and the queue
+ * moves on, even with repeat-one).
+ */
+class Player(
+    private val db: Database,
+    private val engine: DesktopEngine,
+    private val transitions: Transitions,
+    private val history: History,
+) {
+    private val _state = MutableStateFlow(PlayerState(seamless = db.flag("seamless", true)))
+    val state: StateFlow<PlayerState> = _state
+    private var token = 0L
+    private var originalOrder: List<DTrack>? = null
+    private val shuffleEngine = ShuffleEngine()
+
+    init {
+        engine.listener = object : DesktopEngine.Listener {
+            override fun onEnded(token: Long) { if (token == this@Player.token) onCompleted() }
+            override fun onError(token: Long, e: Throwable) {
+                if (token != this@Player.token) return
+                _state.value = _state.value.copy(error = "Skipped ${_state.value.current?.title}: ${e.message}")
+                next(EndReason.STOPPED)
+            }
+            override fun onLoopTransition(token: Long) {
+                if (token != this@Player.token) return
+                _state.value = _state.value.copy(transitionsHeard = _state.value.transitionsHeard + 1)
+                history.onLoopPass()
+            }
+            override fun onPlayingChanged(playing: Boolean) { _state.value = _state.value.copy(playing = playing); history.onPlayingChanged(playing) }
+        }
+        transitions.onChanged = { id -> if (id == _state.value.current?.id) { applyTransition(); engine.setGain(token, transitions.gainFor(id)) } }
+    }
+
+    fun play(tracks: List<DTrack>, start: Int = 0, shuffle: Boolean = false) {
+        val playable = tracks.filter { it.playable }
+        if (playable.isEmpty()) return
+        val first = tracks.getOrNull(start)?.takeIf { it.playable }
+        val queue = if (shuffle) shuffled(playable, first) else playable
+        originalOrder = if (shuffle) playable else null
+        _state.value = _state.value.copy(queue = queue, index = if (shuffle) 0 else queue.indexOfFirst { it.id == first?.id }.coerceAtLeast(0), shuffle = shuffle, error = null)
+        load(EndReason.USER_SELECTED, play = true)
+    }
+
+    private fun shuffled(tracks: List<DTrack>, first: DTrack?): List<DTrack> {
+        val items = tracks.map { ShuffleItem(it.id, it.artist, it.album, it.skipCount, it.playCount, null) }
+        val byId = tracks.associateBy { it.id }
+        return shuffleEngine.shuffle(items, ShuffleSettings(), first?.id).mapNotNull { byId[it.id] }
+    }
+
+    fun loopableSelection(tracks: List<DTrack>): LoopableSelection {
+        val ok = transitions.loopableIds()
+        return LoopableShuffle.select(tracks.map { LoopCandidate(it.id, it.unloopable, it.id in ok, it.playable) })
+    }
+
+    /** "Loopable tracks only" shuffle (switches seamless repeat on). */
+    fun playLoopable(tracks: List<DTrack>): LoopableSelection {
+        val sel = loopableSelection(tracks)
+        if (!sel.enough) return sel
+        val ids = sel.eligible.toSet()
+        setSeamless(true)
+        play(tracks.filter { it.id in ids }, -1, shuffle = true)
+        return sel
+    }
+
+    private fun load(previousEnd: EndReason, play: Boolean) {
+        val t = _state.value.current ?: return
+        token++
+        _state.value = _state.value.copy(transitionsHeard = 0, resolved = null)
+        engine.load(token, Decoders.factory(t.file), 0, play, transitions.gainFor(t.id))
+        history.onTrackStarted(t, play, previousEnd)
+        applyTransition()
+        if (!transitions.isMeasured(t.id)) transitions.measureIfNeeded(t)
+    }
+
+    /** Resolves and applies this song's end behaviour; analyses it in the background if needed. */
+    fun applyTransition() {
+        val t = _state.value.current?.let { db.track(it.id) } ?: return
+        val r = transitions.resolve(t)
+        val behavior = RepeatPolicy.behavior(_state.value.seamless, LoopStatus(t.unloopable, r?.transition != null, r != null && r.transition == null))
+        _state.value = _state.value.copy(resolved = r, behavior = behavior, queue = _state.value.queue.map { if (it.id == t.id) t else it })
+        val fn = if (behavior == EndBehavior.SEAMLESS_LOOP) r?.let { res -> { rate: Int -> res.transition?.rescaled(res.sampleRate, rate) } } else null
+        engine.setTransition(token, fn, repeat = behavior != EndBehavior.PLAY_THROUGH)
+        if (_state.value.seamless && r == null && !t.unloopable && transitions.analysis(t.id)?.status.let { it == null || it == "WAITING" || it == "NEEDS_REANALYSIS" }) {
+            transitions.analyze(t) { applyTransition() }
+        }
+    }
+
+    private fun onCompleted() {
+        val s = _state.value
+        val cur = s.current
+        when {
+            s.repeat == RepeatMode.ONE && cur != null && RepeatPolicy.repeatOneAllowed(LoopStatus(cur.unloopable, false, false)) -> load(EndReason.COMPLETED, true)
+            s.index < s.queue.size - 1 -> { _state.value = s.copy(index = s.index + 1); load(EndReason.COMPLETED, true) }
+            s.repeat == RepeatMode.ALL && s.queue.isNotEmpty() -> { _state.value = s.copy(index = 0); load(EndReason.COMPLETED, true) }
+            else -> { history.onStopped(EndReason.COMPLETED); _state.value = s.copy(playing = false) }
+        }
+    }
+
+    fun toggle() { if (engine.isPlaying) engine.pause() else if (engine.isLoaded) engine.play() else load(EndReason.STOPPED, true) }
+    fun pause() = engine.pause()
+    fun resume() = engine.play()
+    fun next(reason: EndReason = EndReason.USER_NEXT) {
+        val s = _state.value
+        if (s.index < s.queue.size - 1) { _state.value = s.copy(index = s.index + 1); load(reason, true) }
+        else if (s.repeat == RepeatMode.ALL && s.queue.isNotEmpty()) { _state.value = s.copy(index = 0); load(reason, true) }
+        else { engine.stop(); history.onStopped(reason); _state.value = s.copy(playing = false) }
+    }
+    fun previous() {
+        val s = _state.value
+        if (engine.positionMs() > 3000 || s.index == 0) seek(0) else { _state.value = s.copy(index = s.index - 1); load(EndReason.USER_PREVIOUS, true) }
+    }
+    fun jumpTo(i: Int) { if (i in _state.value.queue.indices) { _state.value = _state.value.copy(index = i); load(EndReason.USER_SELECTED, true) } }
+    fun seek(ms: Long) = engine.seekTo(token, ms)
+    fun positionMs() = engine.positionMs()
+    fun durationMs() = engine.durationMs().takeIf { it > 0 } ?: (_state.value.current?.durationMs ?: 0)
+
+    fun setRepeat(r: RepeatMode) { _state.value = _state.value.copy(repeat = r) }
+    fun setSeamless(on: Boolean) { db.setSetting("seamless", on.toString()); _state.value = _state.value.copy(seamless = on); applyTransition() }
+    fun setShuffle(on: Boolean) {
+        val s = _state.value
+        val cur = s.current ?: run { _state.value = s.copy(shuffle = on); return }
+        if (on) { originalOrder = s.queue; val q = shuffled(s.queue, cur); _state.value = s.copy(queue = q, index = 0, shuffle = true) }
+        else { val q = originalOrder ?: s.queue; _state.value = s.copy(queue = q, index = q.indexOfFirst { it.id == cur.id }.coerceAtLeast(0), shuffle = false); originalOrder = null }
+    }
+    fun addToQueue(t: DTrack) { _state.value = _state.value.copy(queue = _state.value.queue + t); if (_state.value.index < 0) jumpTo(0) }
+    fun playNext(t: DTrack) { val s = _state.value; val q = s.queue.toMutableList(); q.add((s.index + 1).coerceAtMost(q.size), t); _state.value = s.copy(queue = q); if (s.index < 0) jumpTo(0) }
+    fun removeFromQueue(i: Int) { val s = _state.value; if (i == s.index || i !in s.queue.indices) return; _state.value = s.copy(queue = s.queue.filterIndexed { k, _ -> k != i }, index = if (i < s.index) s.index - 1 else s.index) }
+
+    fun setUnloopable(t: DTrack, v: Boolean) { db.setUnloopable(t.id, v); if (t.id == _state.value.current?.id) applyTransition() }
+
+    /** Auditions a transition: plays from [leadMs] before it, with the join engaged. */
+    fun preview(res: Resolved, leadMs: Long = 6000) {
+        val t = res.transition ?: return
+        engine.setTransition(token, { rate -> t.rescaled(res.sampleRate, rate) }, true, seekToMs = (t.outStartFrame * 1000 / res.sampleRate - leadMs).coerceAtLeast(0))
+        engine.play()
+    }
+
+    fun stop() { engine.stop(); history.onStopped(EndReason.STOPPED) }
+}

@@ -1,0 +1,199 @@
+name: Desktop (Windows, Linux AppImage, Flatpak)
+
+on:
+  push:
+    branches: [main, 'dev/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seemless-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg xvfb imagemagick libfuse2 desktop-file-utils appstream
+          mkdir -p out/logs out/shots
+      - name: Fixtures (generated songs, every format, ALAC variants)
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon :loopengine:generateFixtures -PfixtureDir=$PWD/fixtures 2>&1 | tail -5
+          scripts/encode-fixtures.sh fixtures 2>&1 | tee out/logs/fixtures.log
+      - name: Build the Linux application
+        id: build
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace :desktop:test :desktop:createDistributable 2>&1 | tee out/logs/linux-build.log
+          ls -la desktop/build/compose/binaries/main/app/Seemless
+          tar -C desktop/build/compose/binaries/main/app -czf out/seemless-linux-app.tar.gz Seemless
+      - name: Self-test of the built application (phase 1, then a restart)
+        id: selftest
+        continue-on-error: true
+        run: |
+          APP=desktop/build/compose/binaries/main/app/Seemless/bin/Seemless
+          $APP --self-test $PWD/fixtures $PWD/out/selftest-dist --phase 1; echo "phase1=$?" >> out/logs/selftest-exit.txt
+          $APP --self-test $PWD/fixtures $PWD/out/selftest-dist --phase 2; echo "phase2=$?" >> out/logs/selftest-exit.txt
+          cat out/selftest-dist/selftest-phase1.txt out/selftest-dist/selftest-phase2.txt
+          grep -q "ALL CHECKS PASSED" out/selftest-dist/selftest-phase1.txt && grep -q "ALL CHECKS PASSED" out/selftest-dist/selftest-phase2.txt
+      - name: AppImage
+        id: appimage
+        continue-on-error: true
+        run: |
+          set -e
+          D=out/AppDir; rm -rf $D; mkdir -p $D/usr/lib
+          cp -a desktop/build/compose/binaries/main/app/Seemless $D/usr/lib/seemless
+          cp desktop/packaging/appimage/AppRun $D/AppRun
+          sed 's/^Icon=.*/Icon=seemless/; s/^Exec=.*/Exec=seemless %F/' desktop/packaging/io.github.megaideath.Seemless.desktop > $D/seemless.desktop
+          cp desktop/packaging/seemless.png $D/seemless.png; cp desktop/packaging/seemless.png $D/.DirIcon
+          mkdir -p $D/usr/share/metainfo && cp desktop/packaging/io.github.megaideath.Seemless.metainfo.xml $D/usr/share/metainfo/seemless.appdata.xml
+          wget -q -O appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run --no-appstream $D out/Seemless-1.1.0-x86_64.AppImage 2>&1 | tee out/logs/appimagetool.log
+          ls -la out/*.AppImage
+          file out/Seemless-1.1.0-x86_64.AppImage | tee -a out/logs/appimagetool.log
+      - name: AppImage self-test and window smoke test
+        id: appimage_test
+        if: steps.appimage.outcome == 'success'
+        continue-on-error: true
+        run: |
+          A=out/Seemless-1.1.0-x86_64.AppImage
+          $A --self-test $PWD/fixtures $PWD/out/selftest-appimage --phase 1; echo "appimage-phase1=$?" >> out/logs/selftest-exit.txt
+          $A --self-test $PWD/fixtures $PWD/out/selftest-appimage --phase 2; echo "appimage-phase2=$?" >> out/logs/selftest-exit.txt
+          export SEEMLESS_DATA_DIR=$PWD/out/smoke-data
+          xvfb-run -a -s "-screen 0 1440x900x24" bash -c "$A --smoke-window 15 --smoke-folder $PWD/fixtures > out/logs/appimage-window.log 2>&1 & sleep 11; import -window root out/shots/linux-appimage-window.png; wait"
+          cat out/smoke-data/smoke-window.txt
+          grep -q "ALL CHECKS PASSED" out/selftest-appimage/selftest-phase1.txt && grep -q "ALL CHECKS PASSED" out/selftest-appimage/selftest-phase2.txt && test -f out/smoke-data/smoke-window.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: linux, path: out, retention-days: 14 }
+      - uses: actions/upload-artifact@v4
+        with: { name: fixtures, path: fixtures, retention-days: 3 }
+
+  flatpak:
+    needs: linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-24.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: linux, path: linux-out }
+      - uses: actions/download-artifact@v4
+        with: { name: fixtures, path: fixtures }
+      - name: Prepare the manifest directory
+        run: |
+          F=desktop/packaging/flatpak
+          cp linux-out/seemless-linux-app.tar.gz desktop/packaging/io.github.megaideath.Seemless.desktop desktop/packaging/io.github.megaideath.Seemless.metainfo.xml desktop/packaging/seemless.png $F/
+          ls -la $F
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: Seemless-1.1.0.flatpak
+          manifest-path: desktop/packaging/flatpak/io.github.megaideath.Seemless.yml
+          cache: false
+          upload-artifact: false
+      - name: Install the bundle and run the self-test inside the sandbox
+        id: flatpak_test
+        continue-on-error: true
+        run: |
+          mkdir -p flatpak-out
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//24.08 2>&1 | tail -3
+          flatpak install --user -y --noninteractive --bundle Seemless-1.1.0.flatpak 2>&1 | tail -3
+          flatpak info --user io.github.megaideath.Seemless | tee flatpak-out/info.txt
+          flatpak run --user --filesystem=$PWD io.github.megaideath.Seemless --self-test $PWD/fixtures $PWD/flatpak-out/selftest --phase 1 > flatpak-out/run1.log 2>&1; echo "flatpak-phase1=$?" | tee -a flatpak-out/exit.txt
+          flatpak run --user --filesystem=$PWD io.github.megaideath.Seemless --self-test $PWD/fixtures $PWD/flatpak-out/selftest --phase 2 > flatpak-out/run2.log 2>&1; echo "flatpak-phase2=$?" | tee -a flatpak-out/exit.txt
+          tail -40 flatpak-out/run1.log; cat flatpak-out/selftest/selftest-phase2.txt || true
+          grep -q "ALL CHECKS PASSED" flatpak-out/selftest/selftest-phase1.txt && grep -q "ALL CHECKS PASSED" flatpak-out/selftest/selftest-phase2.txt
+      - name: Collect
+        if: always()
+        run: |
+          cp Seemless-1.1.0.flatpak flatpak-out/ 2>/dev/null || true
+          echo "flatpak-test: ${{ steps.flatpak_test.outcome }}" > flatpak-out/SUMMARY.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: flatpak, path: flatpak-out, retention-days: 14 }
+
+  windows:
+    needs: linux
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/download-artifact@v4
+        with: { name: fixtures, path: fixtures }
+      - name: Build the Windows installer
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p wout/logs wout/shots
+          ./gradlew --no-daemon --stacktrace :desktop:test :desktop:packageMsi 2>&1 | tee wout/logs/windows-build.log
+          cp desktop/build/compose/binaries/main/msi/*.msi wout/Seemless-1.1.0.msi
+      - name: Install, self-test the installed app, restart check, window smoke test
+        id: wintest
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $log = "wout\logs"
+          Start-Process msiexec.exe -ArgumentList '/i', "$PWD\wout\Seemless-1.1.0.msi", '/qn', '/l*v', "$PWD\$log\msi-install.log" -Wait
+          $exe = Get-ChildItem -Path "$env:LOCALAPPDATA", "$env:ProgramFiles" -Recurse -Filter Seemless.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          "installed: $($exe.FullName)" | Tee-Object -FilePath "$log\installed.txt"
+          $p1 = Start-Process $exe.FullName -ArgumentList '--self-test', "$PWD\fixtures", "$PWD\wout\selftest", '--phase', '1' -Wait -PassThru
+          $p2 = Start-Process $exe.FullName -ArgumentList '--self-test', "$PWD\fixtures", "$PWD\wout\selftest", '--phase', '2' -Wait -PassThru
+          "phase1=$($p1.ExitCode) phase2=$($p2.ExitCode)" | Tee-Object -FilePath "$log\selftest-exit.txt"
+          Get-Content wout\selftest\selftest-phase1.txt; Get-Content wout\selftest\selftest-phase2.txt
+          $env:SEEMLESS_DATA_DIR = "$PWD\wout\smoke-data"
+          $w = Start-Process $exe.FullName -ArgumentList '--smoke-window', '15', '--smoke-folder', "$PWD\fixtures" -PassThru
+          Start-Sleep -Seconds 11
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\wout\shots\windows-window.png")
+          $w.WaitForExit(30000)
+          Get-Content wout\smoke-data\smoke-window.txt
+          if ($p1.ExitCode -ne 0 -or $p2.ExitCode -ne 0 -or -not (Test-Path wout\smoke-data\smoke-window.txt)) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: windows, path: wout, retention-days: 14 }
+
+  publish:
+    needs: [linux, flatpak, windows]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: all }
+      - name: Publish results branch
+        run: |
+          mkdir -p pub && cd pub
+          cp -r ../all/linux ../all/windows ../all/flatpak . 2>/dev/null || true
+          rm -rf linux/seemless-linux-app.tar.gz linux/AppDir linux/selftest-*/data* linux/smoke-data windows/selftest/data* windows/smoke-data flatpak/selftest/data* 2>/dev/null || true
+          {
+            echo "commit: $GITHUB_SHA"
+            echo "linux: ${{ needs.linux.result }}"
+            echo "flatpak: ${{ needs.flatpak.result }}"
+            echo "windows: ${{ needs.windows.result }}"
+            find . -maxdepth 2 -name '*.AppImage' -o -maxdepth 2 -name '*.msi' -o -maxdepth 2 -name '*.flatpak' | xargs ls -la 2>/dev/null
+          } > SUMMARY.txt
+          cat SUMMARY.txt
+          BR="ci-results-desktop"; [ "$GITHUB_REF_NAME" != main ] && BR="ci-results-desktop-$(echo "$GITHUB_REF_NAME" | tr / -)"
+          git init -q; git config user.name seemless-ci; git config user.email ci@users.noreply.github.com
+          git checkout -q -b "$BR"; git add -A; git commit -q -m "Desktop CI results for $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "$BR"

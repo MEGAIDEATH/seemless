@@ -32,6 +32,7 @@ import java.util.UUID
         AchievementEntity::class,
         ScrobbleQueueEntity::class,
         TrackLoudnessEntity::class,
+        LegacySectionLoopEntity::class,
     ],
     version = SeemlessDatabase.VERSION,
     exportSchema = true,
@@ -163,18 +164,29 @@ internal object Schema3 {
         db.execSQL("DROP TABLE IF EXISTS `listening_events`")
     }
 
-    /** Old loop tables are kept for reference only, under names nothing reads. */
+    /**
+     * Section loops the user saved in 1.0 are kept in `legacy_section_loops` (never read for
+     * playback); the old automatic section-loop analyses and candidates are dropped.
+     */
     fun retireSectionLoopTables(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE `loop_analysis` RENAME TO `legacy_loop_analysis`")
-        db.execSQL("ALTER TABLE `loop_candidates` RENAME TO `legacy_loop_candidates`")
-        db.execSQL("ALTER TABLE `loop_selections` RENAME TO `legacy_loop_selections`")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `legacy_section_loops` (`trackId` INTEGER NOT NULL, `selectionType` TEXT NOT NULL, `startFrame` INTEGER NOT NULL, " +
+                "`endFrame` INTEGER NOT NULL, `sampleRate` INTEGER NOT NULL, `crossfadeMs` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`trackId`))",
+        )
+        db.execSQL(
+            "INSERT OR IGNORE INTO `legacy_section_loops` (trackId, selectionType, startFrame, endFrame, sampleRate, crossfadeMs, createdAt) " +
+                "SELECT trackId, selectionType, startFrame, endFrame, sampleRate, crossfadeMs, createdAt FROM `loop_selections`",
+        )
+        db.execSQL("DROP TABLE IF EXISTS `loop_selections`")
+        db.execSQL("DROP TABLE IF EXISTS `loop_candidates`")
+        db.execSQL("DROP TABLE IF EXISTS `loop_analysis`")
     }
 }
 
 /**
  * 1.0 → 1.1. Seemless 1.0 found internal SECTION loops; 1.1 joins the END of a song to its BEGINNING.
- * Section-loop data is never reinterpreted as a transition: its tables are renamed to legacy_* and
- * nothing reads them. Every track starts without a transition analysis.
+ * Section-loop data is never reinterpreted as a transition: saved section loops are kept in
+ * legacy_section_loops, which nothing reads for playback. Every track starts without a transition analysis.
  */
 val MIGRATION_1_3 = object : Migration(1, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -189,7 +201,7 @@ val MIGRATION_1_3 = object : Migration(1, 3) {
 /**
  * 2.0 (withdrawn) → 1.1. 2.0's automatic analyses were made with a beat tracker that failed on real
  * recordings, so they are discarded and re-analysed; transitions the user made or chose by hand
- * (MANUAL) and plain-repeat choices are kept. 2.0's own copies of 1.0 section loops are retired.
+ * (MANUAL) and plain-repeat choices are kept. 2.0's own copies of 1.0 section loops are retired the same way.
  */
 val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -202,3 +214,15 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         Schema3.moveListeningEvents(db)
     }
 }
+
+/** A section loop saved by Seemless 1.0. Kept so the user's data is not lost; never used for playback. */
+@androidx.room.Entity(tableName = "legacy_section_loops")
+data class LegacySectionLoopEntity(
+    @androidx.room.PrimaryKey val trackId: Long,
+    val selectionType: String,
+    val startFrame: Long,
+    val endFrame: Long,
+    val sampleRate: Int,
+    val crossfadeMs: Int,
+    val createdAt: Long,
+)

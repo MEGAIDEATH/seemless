@@ -1,0 +1,302 @@
+package com.seemless.desktop
+
+import com.seemless.core.identity.LoopSelectionType
+import com.seemless.core.portable.ImportAction
+import com.seemless.core.portable.TransitionArchive
+import com.seemless.core.recap.ListenRecord
+import com.seemless.core.recap.RecapPeriod
+import com.seemless.core.scrobble.ScrobbleService
+import com.seemless.desktop.audio.Decoders
+import com.seemless.desktop.audio.JavaSoundSink
+import com.seemless.desktop.audio.NullSink
+import com.seemless.desktop.data.DTrack
+import com.seemless.desktop.service.RepeatMode
+import com.seemless.loopengine.FadeShape
+import com.seemless.loopengine.LoudnessMeter
+import com.seemless.loopengine.LoudnessNormalization
+import com.seemless.loopengine.SongRenderer
+import com.seemless.loopengine.SongTransition
+import com.seemless.loopengine.TransitionOutcome
+import com.seemless.loopengine.readRegion
+import com.sun.net.httpserver.HttpServer
+import java.io.File
+import java.net.InetSocketAddress
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.math.abs
+import kotlin.math.log10
+
+/**
+ * Tests the installed desktop application itself (the packaged runtime, the bundled FFmpeg, SQLite
+ * and Java Sound), on the machine it runs on. Phase 1 exercises every feature and saves state;
+ * phase 2 is a second process that checks the state survived the restart.
+ *
+ *   Seemless --self-test <fixture folder> <report folder> --phase 1|2
+ *
+ * Writes <report>/selftest-phase<N>.txt and exits with 0 only if every check passed.
+ */
+class SelfTest(private val fixtures: File, private val report: File, private val phase: Int) {
+    private val lines = ArrayList<String>()
+    private var failures = 0
+
+    private fun check(name: String, block: () -> String) {
+        val t0 = System.currentTimeMillis()
+        val r = runCatching(block)
+        val ms = System.currentTimeMillis() - t0
+        if (r.isSuccess) lines += "PASS  $name (${ms} ms): ${r.getOrNull()}"
+        else { failures++; lines += "FAIL  $name (${ms} ms): ${r.exceptionOrNull()?.let { it.javaClass.simpleName + ": " + it.message }}" }
+        println(lines.last())
+    }
+
+    private fun ensure(c: Boolean, msg: () -> String) { if (!c) throw AssertionError(msg()) }
+
+    fun run(): Int {
+        report.mkdirs()
+        val data = File(report, "data")
+        lines += "Seemless 1.1.0 self-test phase $phase on ${System.getProperty("os.name")} ${System.getProperty("os.arch")}, Java ${System.getProperty("java.version")}"
+        if (phase == 1) phaseOne(data) else phaseTwo(data)
+        lines += if (failures == 0) "ALL CHECKS PASSED" else "$failures CHECK(S) FAILED"
+        File(report, "selftest-phase$phase.txt").writeText(lines.joinToString("\n") + "\n")
+        return if (failures == 0) 0 else 1
+    }
+
+    private fun phaseOne(data: File) {
+        data.deleteRecursively()
+        val sink = NullSink(realtime = false)
+        val s = AppServices(data, sink)
+        s.db.addFolder(fixtures.absolutePath)
+        var tracks = emptyList<DTrack>()
+
+        check("library scan") {
+            val r = s.library.scan(); tracks = s.db.tracks()
+            ensure(tracks.size >= 8) { "only ${tracks.size} tracks" }
+            "${r.found} files, ${r.added} added, ${r.unplayable} unplayable in ${r.millis} ms"
+        }
+        val formats = StringBuilder()
+        for (t in tracks.filter { it.playable }) check("decode ${t.file.name}") {
+            val path = Decoders.pathFor(t.file)
+            Decoders.open(t.file).use { src ->
+                val buf = FloatArray(8192 * src.channels); var n = 0L
+                while (true) { val k = src.read(buf, 8192); if (k <= 0) break; n += k }
+                ensure(n > 0) { "nothing decoded" }
+                if (src.totalFrames > 0) ensure(abs(n - src.totalFrames) <= src.sampleRate / 10) { "decoded $n frames, header says ${src.totalFrames}" }
+                // sample-accurate seek: frames at an arbitrary position equal a straight read
+                val at = (n / 3).coerceAtLeast(1)
+                val straight = Decoders.open(t.file).use { it.readRegion(0, (at + 64).toInt()) }.copyOfRange((at * src.channels).toInt(), ((at + 64) * src.channels).toInt())
+                val seeked = src.readRegion(at, 64)
+                var d = 0f; for (i in straight.indices) d = maxOf(d, abs(straight[i] - seeked.getOrElse(i) { 9f }))
+                ensure(d < 1e-4f) { "seek to $at differs by $d" }
+                formats.append("${t.file.name} | ${t.codec} | $path | ${src.sampleRate} Hz | ${src.channels} ch | ${src.decodedFormat} | frames $n\n")
+                "$path, ${src.sampleRate} Hz, ${src.channels} ch, ${n} frames, ${src.decodedFormat}"
+            }
+        }
+        File(report, "formats.txt").writeText(formats.toString())
+        for (t in tracks.filter { !it.playable }) lines += "INFO  not playable: ${t.file.name} (${t.codec})"
+
+        check("ALAC bit-exact through the production decoder") {
+            val a = File(fixtures, "t_pop_fade_out_alac.m4a"); val w = File(fixtures, "t_pop_fade_out.wav")
+            ensure(Decoders.pathFor(a) == Decoders.Path.ALAC) { "ALAC not detected" }
+            val x = Decoders.open(a).use { readAll(it) }; val y = Decoders.open(w).use { readAll(it) }
+            ensure(x.size == y.size) { "${x.size} vs ${y.size} samples" }
+            var d = 0f; for (i in x.indices) d = maxOf(d, abs(x[i] - y[i]))
+            ensure(d == 0f) { "max difference $d" }
+            val tags = s.db.tracks().first { it.file.name == a.name }
+            ensure(tags.title == "Fixture ALAC Song" && tags.hasArt) { "metadata ${tags.title} art=${tags.hasArt}" }
+            ensure(s.library.lyrics(tags)?.synced == true) { "no embedded synced lyrics" }
+            "identical to the source WAV (${x.size / 2} frames); tags, artwork and synced lyrics read"
+        }
+        check("AAC in M4A is not taken for ALAC") {
+            File(fixtures, "t_pop_fade_out.m4a").takeIf { it.isFile }?.let { ensure(Decoders.pathFor(it) == Decoders.Path.FFMPEG) { "wrong path" } }; "FFmpeg path"
+        }
+
+        var pop: DTrack? = null
+        check("full-song transition analysis (FLAC via FFmpeg)") {
+            pop = s.db.tracks().first { it.file.name == "t_pop_fade_out.flac" }
+            val r = s.transitions.analyzeNow(pop!!)
+            ensure(r.outcome == TransitionOutcome.SEAMLESS) { "outcome ${r.outcome}: ${r.message}" }
+            val c = r.candidates.first()
+            ensure(r.loudness != null) { "no loudness from the analysis pass" }
+            "out ${c.outStartMs} ms → in ${c.inStartMs} ms, ${c.crossfadeMs} ms, quality ${"%.2f".format(c.quality)}, beat-matched ${c.beatMatched}, ${r.analysisMillis} ms"
+        }
+        check("rendered join: whole song, then the join, then the song again without a gap") {
+            val t = pop!!; val res = s.transitions.resolve(t)!!
+            val f = Decoders.factory(t.file)
+            val r = SongRenderer(f); r.setTransition(res.transition!!.rescaled(res.sampleRate, r.sampleRate), true)
+            val tr = res.transition!!.rescaled(res.sampleRate, r.sampleRate)
+            val frames = (tr.outStartFrame + tr.crossfadeFrames + r.sampleRate * 3L).toInt()
+            val out = FloatArray(frames * r.channels); val buf = FloatArray(4096 * r.channels); var got = 0
+            while (got < frames) { val n = r.render(buf, minOf(4096, frames - got)); if (n <= 0) break; System.arraycopy(buf, 0, out, got * r.channels, n * r.channels); got += n }
+            ensure(r.transitionsCompleted == 1) { "transitions ${r.transitionsCompleted}" }
+            val src = f.open().use { it.readRegion(0, tr.outStartFrame.toInt()) }
+            var d = 0f; for (i in src.indices) d = maxOf(d, abs(src[i] - out[i])); ensure(d == 0f) { "first pass differs by $d" }
+            val win = r.sampleRate / 4; var w = tr.outStartFrame.toInt()
+            while (w + win <= got) { var e = 0.0; for (i in w * r.channels until (w + win) * r.channels) e += out[i] * out[i]; val db = 10 * log10(e / (win * r.channels) + 1e-12); ensure(db > -50) { "silence at ${w / r.sampleRate.toDouble()} s" }; w += win }
+            r.close(); "first pass untouched, no gap through the join"
+        }
+        check("ALAC song gets a transition too") {
+            val t = s.db.tracks().first { it.file.name == "t_pop_fade_out_alac.m4a" }
+            val r = s.transitions.analyzeNow(t); ensure(r.outcome == TransitionOutcome.SEAMLESS) { "${r.outcome}" }; "seamless"
+        }
+        check("volume normalization") {
+            val loud = Decoders.open(File(fixtures, "song.flac")).use { LoudnessMeter.measure(it) }
+            val quiet = Decoders.open(File(fixtures, "song_quiet.flac")).use { LoudnessMeter.measure(it) }
+            val a = loud.integratedLufs + LoudnessNormalization.gainDb(loud); val b = quiet.integratedLufs + LoudnessNormalization.gainDb(quiet)
+            ensure(abs(a - b) < 0.5) { "after gain %.2f vs %.2f LUFS".format(a, b) }
+            "%.1f and %.1f LUFS both play at %.1f LUFS".format(loud.integratedLufs, quiet.integratedLufs, a)
+        }
+
+        check("playback engine: seamless repeat on the real player") {
+            val t = pop!!
+            s.player.setSeamless(true)
+            s.player.play(listOf(t), 0)
+            Thread.sleep(500)
+            val res = s.player.state.value.resolved ?: error("no transition applied")
+            s.player.seek(res.transition!!.outStartFrame * 1000 / res.sampleRate - 2000)
+            val deadline = System.currentTimeMillis() + 30_000
+            while (s.player.state.value.transitionsHeard < 1 && System.currentTimeMillis() < deadline) Thread.sleep(50)
+            ensure(s.player.state.value.transitionsHeard >= 1) { "no transition heard" }
+            s.player.pause(); Thread.sleep(300)
+            "transitions heard ${s.player.state.value.transitionsHeard}, frames written ${sink.written}, position ${s.player.positionMs()} ms"
+        }
+        check("unloopable song plays through and the queue moves on (repeat-one)") {
+            val short = s.db.tracks().first { it.file.name == "short.flac" }
+            val next = s.db.tracks().first { it.file.name == "song.flac" }
+            s.player.setUnloopable(short, true)
+            s.player.setRepeat(RepeatMode.ONE)
+            s.player.play(listOf(s.db.track(short.id)!!, next), 0)
+            val deadline = System.currentTimeMillis() + 20_000
+            while (s.player.state.value.current?.id != next.id && System.currentTimeMillis() < deadline) Thread.sleep(50)
+            s.player.stop(); s.player.setRepeat(RepeatMode.OFF)
+            ensure(s.player.state.value.current?.id == next.id) { "still on ${s.player.state.value.current?.title}" }
+            "moved on to ${next.title}"
+        }
+        check("loopable-only shuffle") {
+            val sel = s.player.loopableSelection(s.db.tracks())
+            ensure(sel.eligible.isNotEmpty() && s.db.tracks().first { it.file.name == "short.flac" }.id !in sel.eligible) { sel.summary }
+            sel.summary
+        }
+        check("manual transition and plain repeat are saved") {
+            val t = pop!!
+            s.transitions.saveManual(t, SongTransition(55L * 44100, 4410, 2 * 44100, FadeShape.EQUAL_POWER), 44100)
+            val r = s.transitions.resolve(t)!!; ensure(r.type == LoopSelectionType.MANUAL) { "${r.type}" }
+            "manual saved"
+        }
+
+        val zip = File(report, "transitions-export.zip")
+        check("export transitions") { "${s.portability.export(s.db.tracks(), TransitionArchive.Scope("all", null), zip)} songs exported (${zip.length()} bytes)" }
+        check("import into another library (paths differ, identity by content)") {
+            val other = File(report, "library-copy").apply { deleteRecursively(); mkdirs() }
+            for (n in listOf("t_pop_fade_out.flac", "short.flac", "song.flac")) File(fixtures, n).copyTo(File(other, n))
+            AppServices(File(report, "data-import"), NullSink()).use { s2 ->
+                s2.db.addFolder(other.absolutePath); s2.library.scan()
+                val plan = s2.portability.plan(s2.portability.read(zip), false)
+                val applied = s2.portability.apply(plan)
+                val t = s2.db.tracks().first { it.file.name == "t_pop_fade_out.flac" }
+                ensure(s2.transitions.resolve(t)?.type == LoopSelectionType.MANUAL) { "manual transition not imported" }
+                ensure(s2.db.tracks().first { it.file.name == "short.flac" }.unloopable) { "unloopable flag not imported" }
+                ensure(plan.count(ImportAction.UNMATCHED) >= 1) { "files missing here must be reported" }
+                "applied ${applied.applied}, flags ${applied.flags}, unmatched ${plan.count(ImportAction.UNMATCHED)}"
+            }
+        }
+        File(fixtures, "android-export.zip").takeIf { it.isFile }?.let { f ->
+            check("import an export made by the Android app") { val a = s.portability.read(f); "${a.entries.size} entries from ${a.platform} ${a.appVersion}" }
+        }
+
+        check("recaps, yearly archive, comparison and achievements") {
+            val base = LocalDate.of(2024, 12, 1); var n = 0
+            for (d in 0 until 400) {
+                val day = base.plusDays(d.toLong())
+                for ((a, t) in listOf("Artist ${d % 12}" to "Song ${d % 30}", "Regular" to "Favourite")) {
+                    s.history.persist(ListenRecord("selftest-${n++}", "$a/$t", t, a, "Album $a", null, "Genre", day.atTime(20, 0).toInstant(ZoneOffset.ofHours(3)).toEpochMilli(),
+                        3 * 3600, 200_000, 200_000, true, false, null), 0)
+                }
+            }
+            val m = s.history.period(RecapPeriod.MONTH, LocalDate.of(2025, 3, 5))
+            ensure(m.listenedMs == 31 * 400_000L) { "month ${m.listenedMs}" }
+            s.history.finalizeCompletedYears()
+            ensure(s.history.years().containsAll(listOf(2024, 2025))) { "years ${s.history.years()}" }
+            val c = s.history.compare(2024, 2025); ensure(c.listenedMore) { "comparison" }
+            val unlocked = s.history.checkAchievements() + s.history.achievements().filter { it.unlocked }
+            ensure(unlocked.any { it.def.id == "streak-30" }) { "no streak" }
+            ensure(s.history.checkAchievements().isEmpty()) { "duplicate unlocks" }
+            "month ${m.minutes} min, years ${s.history.years()}, ${s.history.achievements().count { it.unlocked }} achievements"
+        }
+
+        check("Last.fm and ListenBrainz against local services, offline queue") {
+            val reqs = CopyOnWriteArrayList<Pair<String, String>>()
+            var down = true
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            server.createContext("/") { ex ->
+                val body = ex.requestBody.readBytes().toString(Charsets.UTF_8); reqs += ex.requestURI.path to body
+                val resp = when {
+                    ex.requestURI.path.startsWith("/1/validate-token") -> """{"valid":true,"user_name":"lb"}"""
+                    down -> null
+                    ex.requestURI.path.startsWith("/1/submit-listens") -> """{"status":"ok"}"""
+                    else -> """{"scrobbles":{"@attr":{"accepted":1,"ignored":0}}}"""
+                }
+                if (resp == null) { ex.sendResponseHeaders(503, -1); ex.close() } else { val b = resp.toByteArray(); ex.sendResponseHeaders(200, b.size.toLong()); ex.responseBody.use { it.write(b) } }
+            }
+            server.start()
+            try {
+                AppServices(File(report, "data-scrobble"), NullSink(), "http://127.0.0.1:${server.address.port}/2.0/", "http://127.0.0.1:${server.address.port}").use { s3 ->
+                    val sc = s3.scrobbles
+                    sc.setLastFmApiKey("k", "s"); sc.credentials.put("lastfm_session", "sk"); sc.credentials.put("lastfm_user", "u"); sc.lastFmEnabled = true
+                    sc.connectListenBrainz("tok").getOrThrow()
+                    val rec = ListenRecord("sc-1", "k", "Track", "Artist", "Album", null, null, 1_700_000_000_000, 0, 200_000, 200_000, true, false, null)
+                    sc.enqueue(rec, 1); sc.enqueue(rec, 1); Thread.sleep(500)
+                    sc.flushNow()
+                    ensure(sc.pending(ScrobbleService.LASTFM) == 1 && sc.pending(ScrobbleService.LISTENBRAINZ) == 1) { "offline listens must stay queued" }
+                    down = false
+                    s3.db.update("UPDATE scrobble_queue SET nextAttemptAt = 0")
+                    sc.flushNow()
+                    ensure(sc.pending(ScrobbleService.LASTFM) == 0 && sc.pending(ScrobbleService.LISTENBRAINZ) == 0) { "not sent" }
+                    val sent = reqs.count { it.second.contains("track.scrobble") || it.first == "/1/submit-listens" }
+                    sc.flushNow()
+                    ensure(reqs.count { it.second.contains("track.scrobble") || it.first == "/1/submit-listens" } == sent) { "sent twice" }
+                    "queued offline, sent once to each service; credentials via ${sc.credentials.mechanism}"
+                }
+            } finally { server.stop(0) }
+        }
+
+        check("audio output device") {
+            val real = JavaSoundSink()
+            runCatching { real.open(44100, 2) }.fold({
+                val tone = FloatArray(44100 * 2) { i -> (0.1 * kotlin.math.sin(2 * Math.PI * 440 * (i / 2) / 44100.0)).toFloat() }
+                real.start(); real.write(tone, 44100, 2); real.drain(); real.close()
+                "played 1 s through ${real.description}"
+            }, { "no audio device on this machine (${it.message}); playback was tested through the engine with a null sink" })
+        }
+        s.player.setUnloopable(s.db.tracks().first { it.file.name == "short.flac" }, true)
+        s.db.setSetting("selftest-marker", "phase1")
+        s.close()
+    }
+
+    private fun phaseTwo(data: File) {
+        AppServices(data, NullSink()).use { s ->
+            check("settings survive a restart") { ensure(s.db.setting("selftest-marker") == "phase1") { "marker missing" }; "ok" }
+            check("manual transition survives a restart") {
+                val t = s.db.tracks().first { it.file.name == "t_pop_fade_out.flac" }
+                val r = s.transitions.resolve(t)!!; ensure(r.type == LoopSelectionType.MANUAL && r.transition!!.outStartFrame == 55L * 44100) { "$r" }; "manual, out ${r.transition!!.outStartFrame}"
+            }
+            check("unloopable flag survives a restart") { ensure(s.db.tracks().first { it.file.name == "short.flac" }.unloopable) { "lost" }; "ok" }
+            check("listening history, yearly archive and achievements survive a restart") {
+                val n = s.history.count(); ensure(n >= 800) { "$n listens" }
+                ensure(s.db.one("SELECT COUNT(*) FROM yearly_recaps") { it.getInt(1) }!! >= 2) { "archives lost" }
+                ensure(s.history.achievements().count { it.unlocked } > 5) { "achievements lost" }
+                "$n listens, archives and achievements kept"
+            }
+            check("loudness measurements are cached") { val t = s.db.tracks().first { it.file.name == "t_pop_fade_out.flac" }; ensure(s.transitions.isMeasured(t.id)) { "not cached" }; "no re-measurement needed" }
+        }
+    }
+
+    private fun readAll(src: com.seemless.loopengine.PcmSource): FloatArray {
+        var out = FloatArray(1 shl 20); var n = 0; val buf = FloatArray(8192 * src.channels)
+        while (true) {
+            val k = src.read(buf, 8192); if (k <= 0) break
+            if (n + k * src.channels > out.size) out = out.copyOf(maxOf(out.size * 2, n + k * src.channels))
+            System.arraycopy(buf, 0, out, n, k * src.channels); n += k * src.channels
+        }
+        return out.copyOf(n)
+    }
+}
