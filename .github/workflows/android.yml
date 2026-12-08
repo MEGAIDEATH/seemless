@@ -2,14 +2,14 @@ name: Build, test and package Seemless
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'dev/**']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: seemless-build
+  group: seemless-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -131,10 +131,11 @@ jobs:
           git init -q
           git config user.name "seemless-ci"
           git config user.email "ci@users.noreply.github.com"
-          git checkout -q -b ci-results
+          BR="ci-results"; [ "$GITHUB_REF_NAME" != main ] && BR="ci-results-$(echo "$GITHUB_REF_NAME" | tr / -)"
+          git checkout -q -b "$BR"
           git add -A
           git commit -q -m "CI results for $GITHUB_SHA"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-results
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "$BR"
 
       - name: Upload APK artifact
         if: always()
