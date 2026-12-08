@@ -6,7 +6,8 @@ Seemless 1.1.0 is built on 1.0.0. Seamless looping works as it did in 1.0: Seeml
 
 - From 1.0.0: every loop you saved or chose is kept and plays exactly as before. Listening history is kept.
 - From 2.0.0: section loops are kept. 2.0's whole-song transitions are removed, so those songs can be analysed for loops again.
-- versionCode 3 installs over both earlier builds.
+- This is the first release signed with the Seemless release key. 1.0.0 and 2.0.0 were signed with a test key, so Android will not install 1.1.0 over them: export your loops (1.0.0/2.0.0 › Settings), uninstall, install 1.1.0, then import. Later versions will update in place.
+- New app icon.
 
 ## New
 

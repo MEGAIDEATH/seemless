@@ -161,7 +161,6 @@ An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to fin
 - Desktop media keys work only while the Seemless window has focus. Windows system media controls (SMTC) and Linux MPRIS are not implemented yet.
 - There is no tag editor yet: Seemless does not write to music files.
 - The visualizer is drawn from the audio as it is rendered, about a third of a second before it is heard on Android.
-- The app icon still waits for the image you choose.
 - All measurements below come from an emulator in CI; there are no real-device battery measurements yet.
 
 ## Test results (CI, 1.1.0, commit edcca81)
