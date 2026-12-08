@@ -18,6 +18,11 @@ import org.junit.Assert.assertTrue
  * join, rubato or very different ends are not called seamless, and the rendered join has no gap.
  */
 class RealMusicTest {
+    private companion object {
+        val FFMPEG_LUFS = mapOf("147793" to -21.1, "442789" to -15.4, "Hungarian" to -18.5, "Karissa" to -14.0, "Kevin_MacLeod_-_P" to -18.6,
+            "Kevin_MacLeod_-_Vibe" to -17.2, "admiralbob" to -25.5, "drese-midi" to -13.7, "pibble" to -34.8)
+    }
+
     private val dir = System.getenv("SEEMLESS_REAL_AUDIO")?.let(::File)
 
     @Test
@@ -41,6 +46,10 @@ class RealMusicTest {
             if (f.name.contains("Vibe_Ace") || f.name.contains("Drum")) {
                 assertTrue("${f.name}: steady beat not found", r.introTempoBpm != null && r.endingTempoBpm != null)
             }
+            // loudness from the same pass, against ffmpeg's ebur128 on the same files
+            val lufs = r.loudness!!.integratedLufs
+            FFMPEG_LUFS.entries.firstOrNull { f.name.startsWith(it.key) }?.let { assertEquals("${f.name} LUFS", it.value, lufs, 0.5) }
+            report.append("    loudness %.1f LUFS, true peak %.1f dBTP, normalisation gain %+.1f dB\n".format(lufs, r.loudness!!.truePeakDb, LoudnessNormalization.gainDb(r.loudness!!)))
             if (f.name.contains("Hungarian")) assertNotEquals("rubato orchestra is not seamless", TransitionOutcome.SEAMLESS, r.outcome)
         }
         File(dir, "results.txt").writeText(report.toString())

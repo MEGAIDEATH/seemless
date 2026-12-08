@@ -76,13 +76,15 @@ class TransitionAnalyzer(private val config: TransitionAnalysisConfig = Transiti
             val sr = source.sampleRate
             val ch = source.channels
             require(sr > 0 && ch > 0) { "Invalid audio format" }
-            val decoded = SongDecoder(source, config, cancel, progress).decode()
+            val songDecoder = SongDecoder(source, config, cancel, progress)
+            val decoded = songDecoder.decode()
+            val loudness = songDecoder.loudness
             progress.onProgress(0.75f)
             val total = decoded.totalFrames
             val waveform = decoded.waveform()
             fun none(msg: String, b: SongBoundaries? = null) = TransitionAnalysisResult(
                 TransitionOutcome.NONE, emptyList(), sr, ch, total, b, null, null, null, null,
-                waveform, SongDecoder.ENV_SECONDS, System.currentTimeMillis() - t0, message = msg,
+                waveform, SongDecoder.ENV_SECONDS, System.currentTimeMillis() - t0, message = msg, loudness = loudness,
             )
             if (total < sr * 8L) return none("The song is too short for a transition between its end and its beginning.")
             if (decoded.songLevelDb < -70) return none("The file is silent.")
@@ -119,6 +121,7 @@ class TransitionAnalyzer(private val config: TransitionAnalysisConfig = Transiti
             progress.onProgress(1f)
             return TransitionAnalysisResult(
                 outcome = outcome,
+                loudness = loudness,
                 candidates = offered,
                 sampleRate = sr,
                 channels = ch,
@@ -323,6 +326,10 @@ internal class SongDecoder(
     private val decim = max(1, sr / 22050)
     private val ar = sr / decim
     private val blk = (ENV_SECONDS * sr).toInt().coerceAtLeast(1)
+    /** Loudness is measured in the same decoding pass (whole song only). */
+    val meter = LoudnessMeter(sr, ch)
+    var loudness: LoudnessResult? = null
+        private set
 
     private class Capture(val start: Long, val end: Long, decim: Int) {
         val dec = Decimator(decim)
@@ -373,6 +380,7 @@ internal class SongDecoder(
                 val want = min(chunk.toLong(), limit - pos).toInt()
                 val n = source.read(buf, want)
                 if (n <= 0) break
+                if (envelope && fullDecode) meter.process(buf, n)
                 for (f in 0 until n) {
                     var s = 0f
                     val base = f * ch
@@ -418,6 +426,7 @@ internal class SongDecoder(
             flushBlock()
         }
         val total = if (known > 0) known else pos
+        if (fullDecode) loudness = meter.result()
         if (tail == null) {
             // length was unknown: decode the ending again now that it is known
             val start = max(0, total - tailLen)

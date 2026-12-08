@@ -5,7 +5,7 @@ package com.seemless.loopengine
  * found. Version 1 was the retired internal-section loop detector; its results are never read as
  * transitions.
  */
-const val TRANSITION_ALGORITHM_VERSION = 2
+const val TRANSITION_ALGORITHM_VERSION = 3
 
 /** How the two sides are weighted across the overlap. */
 enum class FadeShape {
@@ -151,6 +151,8 @@ data class TransitionAnalysisResult(
     val algorithmVersion: Int = TRANSITION_ALGORITHM_VERSION,
     /** Plain-language summary when no seamless transition was found. */
     val message: String? = null,
+    /** Loudness measured in the same decoding pass (null for files decoded at both ends only). */
+    val loudness: LoudnessResult? = null,
 )
 
 /**
