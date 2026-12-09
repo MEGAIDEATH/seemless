@@ -1,10 +1,10 @@
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
-> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :desktop:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :loopengine:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :core:processResources NO-SOURCE
 > Task :desktop:convertXmlValueResourcesForMain NO-SOURCE
+> Task :core:processResources NO-SOURCE
 > Task :desktop:copyNonXmlValueResourcesForMain NO-SOURCE
 > Task :desktop:prepareComposeResourcesTaskForMain NO-SOURCE
 > Task :desktop:generateResourceAccessorsForMain SKIPPED
@@ -36,7 +36,7 @@ Daemon will be stopped at the end of the build
 w: file:///home/runner/work/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/Main.kt:53:20 'fun painterResource(resourcePath: String): Painter' is deprecated. Migrate to the Compose resources library. See https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-images-resources.html If you need to load resources specificly from Java classpath, you should still use the new resource library and use a snippet from https://github.com/JetBrains/compose-multiplatform-core/pull/1457.
 w: file:///home/runner/work/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/Main.kt:65:80 'fun painterResource(resourcePath: String): Painter' is deprecated. Migrate to the Compose resources library. See https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-images-resources.html If you need to load resources specificly from Java classpath, you should still use the new resource library and use a snippet from https://github.com/JetBrains/compose-multiplatform-core/pull/1457.
 w: file:///home/runner/work/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/Main.kt:77:20 'fun painterResource(resourcePath: String): Painter' is deprecated. Migrate to the Compose resources library. See https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-images-resources.html If you need to load resources specificly from Java classpath, you should still use the new resource library and use a snippet from https://github.com/JetBrains/compose-multiplatform-core/pull/1457.
-w: file:///home/runner/work/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/ui/App.kt:94:82 'val Icons.Filled.PlaylistPlay: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistPlay.
+w: file:///home/runner/work/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/ui/App.kt:94:80 'val Icons.Filled.PlaylistPlay: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistPlay.
 
 > Task :desktop:compileJava NO-SOURCE
 > Task :desktop:classes
@@ -48,7 +48,7 @@ w: file:///home/runner/work/seemless/seemless/desktop/src/main/kotlin/com/seemle
 
 > Task :desktop:createDistributable
 The distribution is written to /home/runner/work/seemless/seemless/desktop/build/compose/binaries/main/app
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1796769688140.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1796805306132.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/seemless/seemless/build/reports/problems/problems-report.html
 
@@ -58,5 +58,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 47s
+BUILD SUCCESSFUL in 37s
 14 actionable tasks: 12 executed, 2 up-to-date
