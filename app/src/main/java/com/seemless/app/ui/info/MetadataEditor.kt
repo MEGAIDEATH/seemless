@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Surface
-import com.seemless.app.LocalContainer
+import com.seemless.app.ui.components.LocalContainer
 import com.seemless.app.data.db.TrackEntity
 import com.seemless.app.metadata.MetadataRepository
 import com.seemless.app.metadata.TagValues

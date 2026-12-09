@@ -50,7 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.seemless.app.LocalContainer
+import com.seemless.app.ui.components.LocalContainer
 import com.seemless.app.ui.components.SectionHeader
 import com.seemless.app.ui.theme.LocalSeemlessColors
 import com.seemless.core.recap.PeriodRecap
