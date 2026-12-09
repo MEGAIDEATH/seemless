@@ -1,12 +1,12 @@
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
-> Task :desktop:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :loopengine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :desktop:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :desktop:convertXmlValueResourcesForMain NO-SOURCE
+> Task :core:processResources NO-SOURCE
 > Task :desktop:copyNonXmlValueResourcesForMain NO-SOURCE
 > Task :desktop:prepareComposeResourcesTaskForMain NO-SOURCE
-> Task :core:processResources NO-SOURCE
 > Task :desktop:generateResourceAccessorsForMain SKIPPED
 > Task :desktop:generateActualResourceCollectorsForMain SKIPPED
 > Task :desktop:generateComposeResClass SKIPPED
@@ -24,13 +24,13 @@ Daemon will be stopped at the end of the build
 > Task :loopengine:classes UP-TO-DATE
 > Task :loopengine:jar UP-TO-DATE
 > Task :desktop:checkRuntime
+> Task :desktop:createRuntimeImage
+> Task :desktop:prepareAppResources NO-SOURCE
+> Task :desktop:unpackDefaultComposeDesktopJvmApplicationResources
 > Task :core:compileKotlin
 > Task :core:compileJava NO-SOURCE
 > Task :core:classes UP-TO-DATE
 > Task :core:jar
-> Task :desktop:createRuntimeImage
-> Task :desktop:prepareAppResources NO-SOURCE
-> Task :desktop:unpackDefaultComposeDesktopJvmApplicationResources
 
 > Task :desktop:compileKotlin
 w: file:///home/runner/work/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/Main.kt:71:20 'fun painterResource(resourcePath: String): Painter' is deprecated. Migrate to the Compose resources library. See https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-images-resources.html If you need to load resources specificly from Java classpath, you should still use the new resource library and use a snippet from https://github.com/JetBrains/compose-multiplatform-core/pull/1457.
@@ -49,7 +49,7 @@ w: file:///home/runner/work/seemless/seemless/desktop/src/main/kotlin/com/seemle
 
 > Task :desktop:createDistributable
 The distribution is written to /home/runner/work/seemless/seemless/desktop/build/compose/binaries/main/app
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1796807396243.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1796809879908.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/seemless/seemless/build/reports/problems/problems-report.html
 
@@ -59,5 +59,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 1m 6s
+BUILD SUCCESSFUL in 58s
 14 actionable tasks: 12 executed, 2 up-to-date
