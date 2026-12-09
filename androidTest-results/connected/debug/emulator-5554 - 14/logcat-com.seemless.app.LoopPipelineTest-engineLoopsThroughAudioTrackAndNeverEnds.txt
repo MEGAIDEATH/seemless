@@ -1,603 +1,501 @@
-12-09 09:38:55.596  6884  6925 I TestRunner: started: engineLoopsThroughAudioTrackAndNeverEnds(com.seemless.app.LoopPipelineTest)
-12-09 09:38:55.602  6884  7245 D MediaCodec: flushMediametrics
-12-09 09:38:55.603  6884  7245 D MediaCodec: flushMediametrics
-12-09 09:38:55.603  6884  7245 W MediaCodec: no metrics handle found
-12-09 09:38:55.607  6884  7255 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-09 09:38:55.608  6884  7256 D CCodec  : allocate(c2.android.raw.decoder)
-12-09 09:38:55.608  6884  7256 I CCodec  : setting up 'default' as default (vendor) store
-12-09 09:38:55.609  6884  7256 I CCodec  : Created component [c2.android.raw.decoder]
-12-09 09:38:55.609  6884  7256 D CCodecConfig: read media type: audio/raw
-12-09 09:38:55.610  6884  7256 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-09 09:38:55.610  6884  7256 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-09 09:38:55.611  6884  7256 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-09 09:38:55.611  6884  7256 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-09 09:38:55.611  6884  7256 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-09 09:38:55.611  6884  7256 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-09 09:38:55.612  6884  7256 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-09 09:38:55.612  6884  7256 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-09 09:38:55.612  6884  7256 D CCodecConfig: c2 config diff is Dict {
-12-09 09:38:55.612  6884  7256 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-09 09:38:55.612  6884  7256 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
-12-09 09:38:55.612  6884  7256 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-09 09:38:55.612  6884  7256 D CCodecConfig:   string input.media-type.value = "audio/raw"
-12-09 09:38:55.612  6884  7256 D CCodecConfig:   string output.media-type.value = "audio/raw"
-12-09 09:38:55.612  6884  7256 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
-12-09 09:38:55.612  6884  7256 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
-12-09 09:38:55.612  6884  7256 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
-12-09 09:38:55.612  6884  7256 D CCodecConfig: }
-12-09 09:38:55.614  6884  7256 D MediaCodec: flushMediametrics
-12-09 09:38:55.614  6884  7256 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
-12-09 09:38:55.614  6884  7256 D CCodecConfig: no c2 equivalents for track-id
-12-09 09:38:55.614  6884  7256 D CCodecConfig: no c2 equivalents for durationUs
-12-09 09:38:55.614  6884  7256 D CCodecConfig: no c2 equivalents for bits-per-sample
-12-09 09:38:55.614  6884  7256 D CCodecConfig: no c2 equivalents for flags
-12-09 09:38:55.614  6884  7256 D CCodecConfig: config failed => CORRUPTED
-12-09 09:38:55.615  6884  7256 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
-12-09 09:38:55.615  6884  7256 W Codec2Client: query -- param skipped: index = 1107298332.
-12-09 09:38:55.615  6884  7256 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
-12-09 09:38:55.615  6884  7256 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
-12-09 09:38:55.615  6884  7256 D CCodec  : encoding statistics level = 0
-12-09 09:38:55.615  6884  7256 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-09 09:38:55.615  6884  7256 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-09 09:38:55.615  6884  7256 D CCodec  :   int32_t bitrate = 64000
-12-09 09:38:55.615  6884  7256 D CCodec  :   int32_t channel-count = 2
-12-09 09:38:55.615  6884  7256 D CCodec  :   int32_t max-input-size = 65536
-12-09 09:38:55.615  6884  7256 D CCodec  :   string mime = "audio/raw"
-12-09 09:38:55.615  6884  7256 D CCodec  :   int32_t pcm-encoding = 4
-12-09 09:38:55.615  6884  7256 D CCodec  :   int32_t sample-rate = 44100
-12-09 09:38:55.615  6884  7256 D CCodec  : }
-12-09 09:38:55.615  6884  7256 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-09 09:38:55.615  6884  7256 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-09 09:38:55.615  6884  7256 D CCodec  :   int32_t channel-count = 2
-12-09 09:38:55.615  6884  7256 D CCodec  :   string mime = "audio/raw"
-12-09 09:38:55.615  6884  7256 D CCodec  :   int32_t pcm-encoding = 4
-12-09 09:38:55.615  6884  7256 D CCodec  :   int32_t sample-rate = 44100
-12-09 09:38:55.615  6884  7256 D CCodec  :   int32_t android._config-pcm-encoding = 4
-12-09 09:38:55.615  6884  7256 D CCodec  : }
-12-09 09:38:55.615  6884  7256 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-09 09:38:55.615  6884  7256 W Codec2Client: query -- param skipped: index = 1342179345.
-12-09 09:38:55.615  6884  7256 W Codec2Client: query -- param skipped: index = 2415921170.
-12-09 09:38:55.616   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353737818 : 0(0 size) total buffers - 0(0 size) used buffers - 2582/2584 (recycle/alloc) - 2/2584 (fetch/transfer)
-12-09 09:38:55.616   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353737818 cached: 0/0M, 0/0% in use; allocs: 2584, 100% recycled; transfers: 2584, 100% unfetched
-12-09 09:38:55.616   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353738158 : 0(0 size) total buffers - 0(0 size) used buffers - 13/15 (recycle/alloc) - 2/15 (fetch/transfer)
-12-09 09:38:55.616   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353738158 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
-12-09 09:38:55.616   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353733758 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.616   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353733758 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.616   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353734098 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.616   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353734098 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.617   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353735318 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.617   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353735318 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.617   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353732bc8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.617   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353732bc8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.617   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353733e48 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.617   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353733e48 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.617   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353732978 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.617   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353732978 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.618   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf3537375c8 : 0(0 size) total buffers - 0(0 size) used buffers - 13/15 (recycle/alloc) - 2/15 (fetch/transfer)
-12-09 09:38:55.618   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf3537375c8 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
-12-09 09:38:55.618   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353734c28 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.618   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353734c28 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.618   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf3537339a8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.618   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf3537339a8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.619   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353732728 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.619   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353732728 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.619   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf3537332b8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.619   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf3537332b8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.619   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf3537349d8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.619   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf3537349d8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.619   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf3537342e8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.619   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf3537342e8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.620   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf3537385f8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.620   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf3537385f8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.620   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353732e18 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.620   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353732e18 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.620   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353732288 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.620   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353732288 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.621   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353739ac8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.621   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353739ac8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.621   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373bfc8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.621   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373bfc8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.621   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373af98 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.621   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373af98 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.621   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353734538 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.621   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353734538 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.622   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353739188 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.622   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353739188 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.622   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353733508 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.623   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353733508 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.624   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353739628 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.624   475   475 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353739628 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.624   475   475 D BufferPoolAccessor2.0: bufferpool2 0x7cf353738ce8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.624   475   882 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353738ce8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.624   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373a408 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.624   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373a408 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.624   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373bd78 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.624   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373bd78 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.625   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf353740e68 : 0(0 size) total buffers - 0(0 size) used buffers - 13/15 (recycle/alloc) - 2/15 (fetch/transfer)
-12-09 09:38:55.625   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353740e68 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
-12-09 09:38:55.625   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373cff8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.625   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373cff8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.625   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf353737128 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.625   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353737128 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.625   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf353740088 : 0(0 size) total buffers - 0(0 size) used buffers - 15/16 (recycle/alloc) - 1/16 (fetch/transfer)
-12-09 09:38:55.625   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf353740088 cached: 0/0M, 0/0% in use; allocs: 16, 94% recycled; transfers: 16, 94% unfetched
-12-09 09:38:55.625   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373d248 : 0(0 size) total buffers - 0(0 size) used buffers - 13/15 (recycle/alloc) - 2/15 (fetch/transfer)
-12-09 09:38:55.625   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373d248 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
-12-09 09:38:55.625   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373e028 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.625   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373e028 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.625   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373f748 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.625   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373f748 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.626   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373e4c8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.626   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373e4c8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.626   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373b438 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.626   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373b438 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.626   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373ee08 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.626   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373ee08 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.626   475   491 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373c468 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.626   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373f998 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.626   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373f998 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.626   475   491 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373c468 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.626   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373cda8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.627   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373cda8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.627   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373d498 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.627   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373d498 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.627   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373d6e8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.627   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373d6e8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.627   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373cb58 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.627   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373cb58 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.627   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373f4f8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.627   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373f4f8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.627   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373f2a8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.628   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373f2a8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.628   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373e278 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.628   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373e278 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.628   475  6955 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373d938 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
-12-09 09:38:55.628   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373d938 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.628   475  6955 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7cf35373f058 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
-12-09 09:38:55.628  6884  7256 D CCodecBufferChannel: [c2.android.raw.decoder#616] Created input block pool with allocatorID 16 => poolID 137 - OK (0)
-12-09 09:38:55.631  6884  7256 I CCodecBufferChannel: [c2.android.raw.decoder#616] Created output block pool with allocatorID 16 => poolID 146 - OK
-12-09 09:38:55.631  6884  7256 D CCodecBufferChannel: [c2.android.raw.decoder#616] Configured output block pool ids 146 => OK
-12-09 09:38:55.632   475  7257 D SimpleC2Component: Using output block pool with poolID 146 => got 146 - 0
-12-09 09:38:55.632  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d05ba28 : 0(0 size) total buffers - 0(0 size) used buffers - 2582/2587 (recycle/alloc) - 5/2586 (fetch/transfer)
-12-09 09:38:55.632  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d05ba28 cached: 0/0M, 0/0% in use; allocs: 2587, 100% recycled; transfers: 2586, 100% unfetched
-12-09 09:38:55.632  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07a908 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.632  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07a908 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.632  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d067a18 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.633  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d067a18 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.633  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07a468 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.633  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07a468 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.634  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d0765f8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.634  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d0765f8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.634  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d0791e8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.634  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d0791e8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.634  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d05df28 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.634  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d05df28 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.635  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07bdd8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.635  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07bdd8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.635  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d05eab8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.635  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d05eab8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.635  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d078d48 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.635  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d078d48 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.636  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d0798d8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.636  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d0798d8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.636  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07d748 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.636  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07d748 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.636  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d05b338 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.636  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d05b338 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.636  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07e088 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.636  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07e088 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.636  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d06c8b8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.637  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d06c8b8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.637  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d079d78 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.637  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d079d78 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.637  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07ce08 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.637  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07ce08 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.638  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d05a7a8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.638  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d05a7a8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.638  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d079fc8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.638  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d079fc8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.638  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d0747e8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.638  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d0747e8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.638  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07e2d8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.638  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07e2d8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.639  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07bb88 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.639  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07bb88 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.639  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07b938 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.639  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07b938 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.639  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07e9c8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.639  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07e9c8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.639  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07e528 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.639  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07e528 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.640  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d080ec8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.640  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d080ec8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.640  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d084d38 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.640  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d084d38 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.640  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d086d98 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.640  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d086d98 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.640  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07c968 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.640  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07c968 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.641  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d080338 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.641  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d080338 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.641  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07ada8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.641  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07ada8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.641  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d05b7d8 : 0(0 size) total buffers - 0(0 size) used buffers - 19/24 (recycle/alloc) - 5/20 (fetch/transfer)
-12-09 09:38:55.641  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d05b7d8 cached: 0/0M, 0/0% in use; allocs: 24, 79% recycled; transfers: 20, 75% unfetched
-12-09 09:38:55.641  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d082f28 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.641  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d082f28 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.641  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07c4c8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.642  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07c4c8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.642  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d079b28 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.642  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d079b28 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.642  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07fe98 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.642  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07fe98 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.642  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d082a88 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.642  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d082a88 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.642  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d084898 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.642  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d084898 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.642  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07de38 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.642  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07de38 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.643  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d083868 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.643  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d083868 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.643  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d085428 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.643  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d085428 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.643  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d082cd8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.643  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d082cd8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.643  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07c028 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.643  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07c028 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.644  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d083618 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.644  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d083618 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.644  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d086208 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.644  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d086208 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.644  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d078408 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.644  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d078408 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.645  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07d2a8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.645  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07d2a8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.645  6884  6938 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07f7a8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
-12-09 09:38:55.645  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d07f7a8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.645  6884  6938 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73ac7d0722e8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
-12-09 09:38:55.647  6884  7255 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
-12-09 09:38:55.648  6884  7255 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
-12-09 09:38:55.649  6884  7256 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-09 09:38:55.649  6884  7256 W Codec2Client: query -- param skipped: index = 1342179345.
-12-09 09:38:55.649  6884  7256 W Codec2Client: query -- param skipped: index = 2415921170.
-12-09 09:38:55.653   396  1302 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
-12-09 09:38:55.653   396  1302 D AudioFlinger: Client defaulted notificationFrames to 7717 for frameCount 15435
-12-09 09:38:55.654   396  1302 D AF::TrackHandle: OpPlayAudio: track:58 usage:1 not muted
-12-09 09:38:55.661  6884  7256 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-09 09:38:55.661  6884  7256 W Codec2Client: query -- param skipped: index = 1342179345.
-12-09 09:38:55.661  6884  7256 W Codec2Client: query -- param skipped: index = 2415921170.
-12-09 09:38:55.667   396  1302 D audioserver: FGS Logger Transaction failed
-12-09 09:38:55.667   396  1302 D audioserver: -129
-12-09 09:38:55.736   396   495 D AudioFlinger: mixer(0x704782090930) throttle end: throttle time(33)
-12-09 09:38:56.190   842   842 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-09 09:38:56.333  6884  7255 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-09 09:38:56.334  6884  7260 D CCodec  : allocate(c2.android.raw.decoder)
-12-09 09:38:56.334  6884  7260 I CCodec  : setting up 'default' as default (vendor) store
-12-09 09:38:56.335  6884  7260 I CCodec  : Created component [c2.android.raw.decoder]
-12-09 09:38:56.336  6884  7260 D CCodecConfig: read media type: audio/raw
-12-09 09:38:56.337  6884  7260 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-09 09:38:56.338  6884  7260 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-09 09:38:56.338  6884  7260 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-09 09:38:56.339  6884  7260 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-09 09:38:56.339  6884  7260 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-09 09:38:56.339  6884  7260 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-09 09:38:56.339  6884  7260 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-09 09:38:56.340  6884  7260 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-09 09:38:56.340  6884  7260 D CCodecConfig: c2 config diff is Dict {
-12-09 09:38:56.340  6884  7260 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-09 09:38:56.340  6884  7260 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
-12-09 09:38:56.340  6884  7260 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-09 09:38:56.340  6884  7260 D CCodecConfig:   string input.media-type.value = "audio/raw"
-12-09 09:38:56.340  6884  7260 D CCodecConfig:   string output.media-type.value = "audio/raw"
-12-09 09:38:56.340  6884  7260 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
-12-09 09:38:56.340  6884  7260 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
-12-09 09:38:56.340  6884  7260 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
-12-09 09:38:56.340  6884  7260 D CCodecConfig: }
-12-09 09:38:56.342  6884  7260 D MediaCodec: flushMediametrics
-12-09 09:38:56.342  6884  7260 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
-12-09 09:38:56.342  6884  7260 D CCodecConfig: no c2 equivalents for track-id
-12-09 09:38:56.342  6884  7260 D CCodecConfig: no c2 equivalents for durationUs
-12-09 09:38:56.342  6884  7260 D CCodecConfig: no c2 equivalents for bits-per-sample
-12-09 09:38:56.343  6884  7260 D CCodecConfig: no c2 equivalents for flags
-12-09 09:38:56.343  6884  7260 D CCodecConfig: config failed => CORRUPTED
-12-09 09:38:56.343  6884  7260 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
-12-09 09:38:56.343  6884  7260 W Codec2Client: query -- param skipped: index = 1107298332.
-12-09 09:38:56.344  6884  7260 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
-12-09 09:38:56.344  6884  7260 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
-12-09 09:38:56.344  6884  7260 D CCodec  : encoding statistics level = 0
-12-09 09:38:56.344  6884  7260 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-09 09:38:56.344  6884  7260 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-09 09:38:56.344  6884  7260 D CCodec  :   int32_t bitrate = 64000
-12-09 09:38:56.344  6884  7260 D CCodec  :   int32_t channel-count = 2
-12-09 09:38:56.344  6884  7260 D CCodec  :   int32_t max-input-size = 65536
-12-09 09:38:56.344  6884  7260 D CCodec  :   string mime = "audio/raw"
-12-09 09:38:56.344  6884  7260 D CCodec  :   int32_t pcm-encoding = 4
-12-09 09:38:56.344  6884  7260 D CCodec  :   int32_t sample-rate = 44100
-12-09 09:38:56.344  6884  7260 D CCodec  : }
-12-09 09:38:56.344  6884  7260 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-09 09:38:56.344  6884  7260 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-09 09:38:56.344  6884  7260 D CCodec  :   int32_t channel-count = 2
-12-09 09:38:56.344  6884  7260 D CCodec  :   string mime = "audio/raw"
-12-09 09:38:56.344  6884  7260 D CCodec  :   int32_t pcm-encoding = 4
-12-09 09:38:56.344  6884  7260 D CCodec  :   int32_t sample-rate = 44100
-12-09 09:38:56.344  6884  7260 D CCodec  :   int32_t android._config-pcm-encoding = 4
-12-09 09:38:56.344  6884  7260 D CCodec  : }
-12-09 09:38:56.344  6884  7260 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-09 09:38:56.345  6884  7260 W Codec2Client: query -- param skipped: index = 1342179345.
-12-09 09:38:56.345  6884  7260 W Codec2Client: query -- param skipped: index = 2415921170.
-12-09 09:38:56.345  6884  7260 D CCodecBufferChannel: [c2.android.raw.decoder#923] Created input block pool with allocatorID 16 => poolID 138 - OK (0)
-12-09 09:38:56.347  6884  7260 I CCodecBufferChannel: [c2.android.raw.decoder#923] Created output block pool with allocatorID 16 => poolID 147 - OK
-12-09 09:38:56.347  6884  7260 D CCodecBufferChannel: [c2.android.raw.decoder#923] Configured output block pool ids 147 => OK
-12-09 09:38:56.348   475  7261 D SimpleC2Component: Using output block pool with poolID 147 => got 147 - 0
-12-09 09:38:56.351  6884  7255 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
-12-09 09:38:56.352  6884  7255 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
-12-09 09:38:56.353  6884  7260 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-09 09:38:56.353  6884  7260 W Codec2Client: query -- param skipped: index = 1342179345.
-12-09 09:38:56.353  6884  7260 W Codec2Client: query -- param skipped: index = 2415921170.
-12-09 09:38:56.358  6884  7260 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-09 09:38:56.358  6884  7260 W Codec2Client: query -- param skipped: index = 1342179345.
-12-09 09:38:56.358  6884  7260 W Codec2Client: query -- param skipped: index = 2415921170.
-12-09 09:38:56.774  1028  1331 D BtGatt.ScanManager: uid 10131 isForeground true scanMode -1
-12-09 09:38:56.774  1028  1331 D BtGatt.ScanManager: uid 10131 isForeground true scanMode 1
-12-09 09:38:56.774  1028  1331 D BtGatt.ScanManager: uid 10131 isForeground true scanMode -1
-12-09 09:38:57.220   336  7263 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 10131 0}
-12-09 09:38:57.221   336  7264 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-09 09:38:57.221   336  7264 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7f72acc51ed0
-12-09 09:38:57.221   336  7264 I resolv  : doQuery: rcode=0, ancount=8, return value=269
-12-09 09:38:57.221   336  7265 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-09 09:38:57.221   336  7265 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7f71dcc555b0
-12-09 09:38:57.222   336  7265 I resolv  : doQuery: rcode=0, ancount=8, return value=173
-12-09 09:38:57.757   522   540 I GnssLocationProvider: WakeLock acquired by handleDownloadPsdsData()
-12-09 09:38:57.757   522  7266 E GnssPsdsDownloader: No Long-Term PSDS servers were specified in the GnssConfiguration
-12-09 09:38:59.324   842   842 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-09 09:38:59.462   522   775 D ConnectivityService: releasing NetworkRequest [ REQUEST id=158, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10132 RequestorUid: 10132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ] (release request)
-12-09 09:38:59.462   522   775 I ConnectivityService: Update capabilities for net 101 : -FOREGROUND
-12-09 09:38:59.464   336   365 I netd    : networkSetPermissionForNetwork(101, 1) <1.72ms>
-12-09 09:39:00.024  1652  2108 I AiAiEcho: Predicting[0]:
-12-09 09:39:00.025  1652  2108 I AiAiEcho: EchoTargets:
-12-09 09:39:00.025  1652  2108 I AiAiEcho: Filtered by AiAi flag check:
-12-09 09:39:00.025  1652  2108 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:
-12-09 09:39:00.026   842   906 D EGL_emulation: app_time_stats: avg=38627.99ms min=38627.99ms max=38627.99ms count=1
-12-09 09:39:00.027  1652  2108 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
-12-09 09:39:00.036   842   842 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
-12-09 09:39:00.341  6884  7256 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-09 09:39:00.342  6884  7256 W Codec2Client: query -- param skipped: index = 1342179345.
-12-09 09:39:00.342  6884  7256 W Codec2Client: query -- param skipped: index = 2415921170.
-12-09 09:39:00.555   475   840 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373b8d8 : 0(0 size) total buffers - 0(0 size) used buffers - 7783/7784 (recycle/alloc) - 1/7734 (fetch/transfer)
-12-09 09:39:00.555   475   840 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
-12-09 09:39:00.556  6884  6937 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d07f308 : 0(0 size) total buffers - 0(0 size) used buffers - 8035/8040 (recycle/alloc) - 6/15572 (fetch/transfer)
-12-09 09:39:00.556  6884  6937 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
-12-09 09:39:01.555   475   840 D BufferPoolAccessor2.0: bufferpool2 0x7cf353738ce8 : 0(0 size) total buffers - 0(0 size) used buffers - 0/0 (recycle/alloc) - 0/0 (fetch/transfer)
-12-09 09:39:01.555   475   840 D BufferPoolAccessor2.0: bufferpool2 0x7cf35373f058 : 0(0 size) total buffers - 0(0 size) used buffers - 0/0 (recycle/alloc) - 0/0 (fetch/transfer)
-12-09 09:39:01.555   475   840 D BufferPoolAccessor2.0: evictor expired: 51, evicted: 2
-12-09 09:39:01.556  6884  6937 D BufferPoolAccessor2.0: evictor expired: 49, evicted: 0
-12-09 09:39:01.607  6884  7260 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d078408 : 5(327680 size) total buffers - 4(262144 size) used buffers - 46/51 (recycle/alloc) - 7/73 (fetch/transfer)
-12-09 09:39:02.336  6884  7256 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d068108 : 5(327680 size) total buffers - 4(262144 size) used buffers - 53/59 (recycle/alloc) - 12/79 (fetch/transfer)
-12-09 09:39:02.338  6884  6925 I SeemlessPerf: engine playback: 6739 ms wall, 140 ms process CPU (2.1% of one core), output OutputInfo(decoded=16-bit PCM from c2.android.raw.decoder, sampleRate=44100, channels=2, sourceChannels=2, encoding=32-bit float PCM, bufferMs=350, mixerSampleRate=48000, deviceName=sdk_gphone64_x86_64, deviceType=Phone speaker, deviceSampleRates=[], underruns=0)
-12-09 09:39:02.482  2697  2697 I DialerCallerIdFeedbackDeletionWorker: com.android.dialer.calleridfeedback.impl.database.retention.CallerIdFeedbackDeletionWorker.startWork:60 startWork
-12-09 09:39:02.482  2697  2697 I DialerCallerIdFeedbackEnabledFn: com.android.dialer.calleridfeedback.impl.CallerIdFeedbackEnabledFn.isEnabled:41 Caller ID feedback enabled [CONTEXT ratelimit_period="1 MINUTES [skipped: 1]" ]
-12-09 09:39:02.483  2697  2752 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=52dca562-024f-44fd-9125-7f23e8608873, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker, TikTokWorker#com.android.dialer.calleridfeeback.impl.database.retention.CallerIdFeedbackDeletionWorker } ]
-12-09 09:39:02.491  2697  2766 I DialerCallerIdFeedbackDatabase: com.android.dialer.calleridfeedback.impl.database.CallerIdFeedbackDatabase.deleteAllMatching:409 feedbackCreationTimestamp list empty
-12-09 09:39:02.491  2697  2766 I DialerCallerIdFeedbackDatabase: com.android.dialer.calleridfeedback.impl.database.CallerIdFeedbackDatabase$1.onSuccess:351 Deleted old caller IDs.
-12-09 09:39:02.503  2697  2697 I DialerXatuMetricsWorker: com.android.dialer.xatu.impl.storage.postcall.XatuMetricsWorker.startWork:66 enter
-12-09 09:39:02.512  2697  2747 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=5511a55a-1da3-46c0-8fdd-65e8bc9d803a, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker, TikTokWorker#com.android.dialer.xatu.impl.storage.postcall.XatuMetricsWorker } ]
-12-09 09:39:03.261  5620  7267 I NamespaceManager: Package com.android.refreshratecontrol name not found! Using module version.
-12-09 09:39:03.261  5620  7267 I NamespaceManager: Package com.google.oslo name not found! Using module version.
-12-09 09:39:03.262  5620  7267 I NamespaceManager: Package com.android.media name not found! Using module version.
-12-09 09:39:03.262  5620  7267 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
-12-09 09:39:03.262  5620  7267 I NamespaceManager: Package com.android.neuralnetworks name not found! Using module version.
-12-09 09:39:03.263  5620  7267 I NamespaceManager: Package com.android.media name not found! Using module version.
-12-09 09:39:03.263  5620  7267 I NamespaceManager: Package 1 name not found! Using module version.
-12-09 09:39:03.264  5620  7267 I NamespaceManager: Package rkpd name not found! Using module version.
-12-09 09:39:03.264  5620  7267 I NamespaceManager: Package android.companion name not found! Using module version.
-12-09 09:39:03.265  5620  7267 I NamespaceManager: Package com.google.android.aicore name not found! Using module version.
-12-09 09:39:03.265  5620  7267 I NamespaceManager: Package com.google.android.apps.agentunderstander name not found! Using module version.
-12-09 09:39:03.265  5620  7267 I NamespaceManager: Package com.google.android.audioproxy name not found! Using module version.
-12-09 09:39:03.266  5620  7267 I NamespaceManager: Package com.google.android.apps.pixel.psi name not found! Using module version.
-12-09 09:39:03.266  5620  7267 I NamespaceManager: Package com.google.android.apps.safetycore name not found! Using module version.
-12-09 09:39:03.267  5620  7267 I NamespaceManager: Package com.google.android.crashrecovery name not found! Using module version.
-12-09 09:39:03.267  5620  7267 I NamespaceManager: Package com.google.android.profiling name not found! Using module version.
-12-09 09:39:03.267  5620  7267 I NamespaceManager: Package com.google.android.bt name not found! Using module version.
-12-09 09:39:03.268  5620  7267 I NamespaceManager: Package com.google.android.nfcservices name not found! Using module version.
-12-09 09:39:03.268  5620  7267 I NamespaceManager: Package com.google.android.webapp name not found! Using module version.
-12-09 09:39:03.269  5620  7267 I NamespaceManager: Package com.google.android.telephonycore name not found! Using module version.
-12-09 09:39:03.269  5620  7267 I NamespaceManager: Package com.google.android.uprobestats name not found! Using module version.
-12-09 09:39:03.276  5620  7248 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:4 exec_start_elapsed_seconds: 345 [CONTEXT service_id=218 ]
-12-09 09:39:03.277  5620  5668 V NFC     : this device does not have NFC support
-12-09 09:39:03.277  5620  5668 W TapAndPay: NfcAdapter is null while obtaining CardEmulation instance. [CONTEXT service_id=79 ]
-12-09 09:39:03.277  5620  5668 W TapAndPay: java.lang.NullPointerException: NfcAdapter is null
-12-09 09:39:03.277  5620  5668 W TapAndPay: 	at android.nfc.cardemulation.CardEmulation.getInstance(CardEmulation.java:152)
-12-09 09:39:03.277  5620  5668 W TapAndPay: 	at cdoy.<init>(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-12-09 09:39:03.277  5620  5668 W TapAndPay: 	at com.google.android.gms.tapandpay.hce.task.TapAndPayAidRegistrationTaskOperation.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):5)
-12-09 09:39:03.277  5620  5668 W TapAndPay: 	at com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskChimeraService.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
-12-09 09:39:03.277  5620  5668 W TapAndPay: 	at avzs.call(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
-12-09 09:39:03.277  5620  5668 W TapAndPay: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
-12-09 09:39:03.277  5620  5668 W TapAndPay: 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
-12-09 09:39:03.277  5620  5668 W TapAndPay: 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
-12-09 09:39:03.277  5620  5668 W TapAndPay: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-12-09 09:39:03.277  5620  5668 W TapAndPay: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-12-09 09:39:03.277  5620  5668 W TapAndPay: 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-12-09 09:39:03.277  5620  5668 W TapAndPay: 	at java.lang.Thread.run(Thread.java:1012)
-12-09 09:39:03.281  5620  5668 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:4 result: 3 elapsed_millis: 9 uptime_millis: 9 exec_start_elapsed_seconds: 345 [CONTEXT service_id=218 ]
-12-09 09:39:03.284  1641  1958 I MediaProvider: Changed PhotoPickerGetContentActivity component state to STATE_ENABLED ( 1 )
-12-09 09:39:03.285  1641  1958 I MediaProvider: Changed PhotoPickerUserSelectActivity component state to STATE_ENABLED ( 1 )
-12-09 09:39:03.286  1641  1958 I MediaApplication: PhotoPickerSettingsActivity is now disabled.
-12-09 09:39:03.287  1641  1958 I TranscodeHelper: Empty transcode compat stale
-12-09 09:39:03.287  1641  1958 I TranscodeHelper: Parsed 0 packages from resource
-12-09 09:39:03.287  1641  1958 I TranscodeHelper: Parsed 8 packages from device config
-12-09 09:39:03.305  5620  7267 I bwir    : updateFromConfigurations using legacy put method [CONTEXT service_id=204 ]
-12-09 09:39:03.313  5620  7267 I NamespaceManager: Package com.android.refreshratecontrol name not found! Using module version.
-12-09 09:39:03.313  5620  7267 I NamespaceManager: Package com.google.oslo name not found! Using module version.
-12-09 09:39:03.313  5620  7267 I NamespaceManager: Package com.android.media name not found! Using module version.
-12-09 09:39:03.313  5620  7267 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
-12-09 09:39:03.313  5620  7267 I NamespaceManager: Package com.android.neuralnetworks name not found! Using module version.
-12-09 09:39:03.313  5620  7267 I NamespaceManager: Package com.android.media name not found! Using module version.
-12-09 09:39:03.313  5620  7267 I NamespaceManager: Package 1 name not found! Using module version.
-12-09 09:39:03.313  5620  7267 I NamespaceManager: Package rkpd name not found! Using module version.
-12-09 09:39:03.314  5620  7267 I NamespaceManager: Package android.companion name not found! Using module version.
-12-09 09:39:03.314  5620  7267 I NamespaceManager: Package com.google.android.aicore name not found! Using module version.
-12-09 09:39:03.314  5620  7267 I NamespaceManager: Package com.google.android.apps.agentunderstander name not found! Using module version.
-12-09 09:39:03.314  5620  7267 I NamespaceManager: Package com.google.android.audioproxy name not found! Using module version.
-12-09 09:39:03.314  5620  7267 I NamespaceManager: Package com.google.android.apps.pixel.psi name not found! Using module version.
-12-09 09:39:03.324  5620  7267 I NamespaceManager: Package com.google.android.apps.safetycore name not found! Using module version.
-12-09 09:39:03.324  5620  7267 I NamespaceManager: Package com.google.android.crashrecovery name not found! Using module version.
-12-09 09:39:03.325  5620  7267 I NamespaceManager: Package com.google.android.profiling name not found! Using module version.
-12-09 09:39:03.326  5620  7267 I NamespaceManager: Package com.google.android.bt name not found! Using module version.
-12-09 09:39:03.327  5620  7267 I NamespaceManager: Package com.google.android.nfcservices name not found! Using module version.
-12-09 09:39:03.327  5620  7267 I NamespaceManager: Package com.google.android.webapp name not found! Using module version.
-12-09 09:39:03.328  5620  7267 I NamespaceManager: Package com.google.android.telephonycore name not found! Using module version.
-12-09 09:39:03.328  5620  7267 I NamespaceManager: Package com.google.android.uprobestats name not found! Using module version.
-12-09 09:39:03.375  5620  7248 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.auth.account.be.legacy.AuthCronService started execution. cause:5 exec_start_elapsed_seconds: 345 [CONTEXT service_id=218 ]
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: DISK_READ [CONTEXT service_id=256 ]
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: android.os.strictmode.DiskReadViolation
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.os.StrictMode$AndroidBlockGuardPolicy.onReadFromDisk(StrictMode.java:1666)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at libcore.io.BlockGuardOs.access(BlockGuardOs.java:74)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at libcore.io.ForwardingOs.access(ForwardingOs.java:128)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.app.ActivityThread$AndroidOs.access(ActivityThread.java:8054)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at java.io.UnixFileSystem.checkAccess(UnixFileSystem.java:313)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at java.io.File.exists(File.java:813)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.app.ContextImpl.ensurePrivateDirExists(ContextImpl.java:790)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.app.ContextImpl.ensurePrivateDirExists(ContextImpl.java:781)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.app.ContextImpl.getFilesDir(ContextImpl.java:826)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.content.ContextWrapper.getFilesDir(ContextWrapper.java:286)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.content.ContextWrapper.getFilesDir(ContextWrapper.java:286)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.content.ContextWrapper.getFilesDir(ContextWrapper.java:286)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at rzh.<init>(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at oub.<init>(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at oub.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at com.google.android.gms.auth.appcert.be.AppCertChimeraService.onBind(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at zdg.onBind(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.app.ActivityThread.handleBindService(ActivityThread.java:4681)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.app.ActivityThread.-$$Nest$mhandleBindService(Unknown Source:0)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2272)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.os.Handler.dispatchMessage(Handler.java:106)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.os.Looper.loopOnce(Looper.java:205)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.os.Looper.loop(Looper.java:294)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at java.lang.reflect.Method.invoke(Native Method)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
-12-09 09:39:03.380  5620  5656 W GmsStrictMode: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
-12-09 09:39:03.432  3283  3630 I GMS_MM_Logger: Memory Metric Logging not allowed. Stopping.
-12-09 09:39:03.445   336  7274 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 10131 0}
-12-09 09:39:03.445  3283  7271 D TrafficStats: tagSocket(103) with statsTag=0x1809, statsUid=-1
-12-09 09:39:03.463  3283  7271 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-09 09:39:03.463  3283  7271 W libc    : Access denied finding property "service.adb.tls.port"
-12-09 09:39:03.462  3283  3283 W binder:3283_A: type=1400 audit(0.0:301): avc:  denied  { read } for  name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=292 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
-12-09 09:39:03.462  3283  3283 W binder:3283_A: type=1400 audit(0.0:302): avc:  denied  { read } for  name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=60 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
-12-09 09:39:03.477  5620  5648 W GmsUrlRequestImpl: Content-Type header is overwritten.
-12-09 09:39:03.479   336  7277 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 10131 0}
-12-09 09:39:03.479   336  7278 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-09 09:39:03.479   336  7278 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7f72acc52250
-12-09 09:39:03.479   336  7278 I resolv  : doQuery: rcode=0, ancount=8, return value=264
-12-09 09:39:03.480   336  7279 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-09 09:39:03.498   336  7279 I resolv  : res_nsend: used send_dg 168 terrno: 0
-12-09 09:39:03.498   336  7279 I resolv  : doQuery: rcode=0, ancount=8, return value=168
-12-09 09:39:03.499  5620  5882 D TrafficStats: tagSocket(195) with statsTag=0x401, statsUid=10131
-12-09 09:39:03.533  5620  5648 W GLSUser : [AppCertManager] Exception while requesting key:
-12-09 09:39:03.533  5620  5648 W GLSUser : java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at dlnv.s(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at dlnv.get(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at oub.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):78)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at otz.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at otu.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at otx.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at lzq.call(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at java.lang.Thread.run(Thread.java:1012)
-12-09 09:39:03.533  5620  5648 W GLSUser : Caused by: avvw: Parse Proto Exception.
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at avwn.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):5)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at avxk.onSucceeded(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at jf.onSucceeded(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):0)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at ie.run(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):4)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	... 6 more
-12-09 09:39:03.533  5620  5648 W GLSUser : Caused by: dzfz: Protocol message contained an invalid tag (zero).
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at dzdb.k(:com.google.android.gms@231818047@23.18.18 (190800-535401451):13)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at dzha.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):47)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at dzha.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):45)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at dzfd.A(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at dzex.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at dzcx.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at dzcx.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at dzcx.n(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at avwn.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	at avwn.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
-12-09 09:39:03.533  5620  5648 W GLSUser : 	... 9 more
-12-09 09:39:03.536  5620  5668 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.auth.account.be.legacy.AuthCronService finished executing. cause:5 result: 3 elapsed_millis: 196 uptime_millis: 196 exec_start_elapsed_seconds: 345 [CONTEXT service_id=218 ]
-12-09 09:39:03.637   132   132 I lowmemorykiller: lmkd data connection established
-12-09 09:39:03.648   522   522 W ServiceConnector.Impl: mayInterruptIfRunning not supported - ignoring
-12-09 09:39:03.649  1652  2905 I AiAiAutofill: Disconnected AiAiAugmentedAutofillService.
-12-09 09:39:03.651  1652  1652 D AugmentedAutofillService: handleOnConnected(): debug=true, verbose=false
-12-09 09:39:03.652  1652  2905 I AiAiAutofill: Connected AiAiAugmentedAutofillService.
-12-09 09:39:03.666   132   132 I lowmemorykiller: Using psi monitors for memory pressure detection
-12-09 09:39:03.666   132   132 I lowmemorykiller: Properties reinitilized
-12-09 09:39:03.666  7280  7280 I lowmemorykiller: lmkd updated properties successfully
-12-09 09:39:03.666   132   132 I lowmemorykiller: lmkd data connection dropped
-12-09 09:39:03.666   132   132 I lowmemorykiller: closing lmkd data connection
-12-09 09:39:03.807  1652  1719 I AiAiEcho: Settings changed for uri: content://settings/secure/show_qr_code_scanner_setting
-12-09 09:39:03.808  1652  2108 I AiAiEcho: Predicting[0]:
-12-09 09:39:03.808  1652  2108 I AiAiEcho: EchoTargets:
-12-09 09:39:03.808  1652  2108 I AiAiEcho: Filtered by AiAi flag check:
-12-09 09:39:03.808  1652  2108 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:
-12-09 09:39:03.808  1652  2108 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
-12-09 09:39:03.809  1652  2108 I AiAiEcho: Predicting[0]:
-12-09 09:39:03.809  1652  2108 I AiAiEcho: EchoTargets:
-12-09 09:39:03.809  1652  2108 I AiAiEcho: Filtered by AiAi flag check:
-12-09 09:39:03.809  1652  2108 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:
-12-09 09:39:03.810  1652  2108 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
-12-09 09:39:03.815   842   842 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
-12-09 09:39:03.817  5620  7267 I bwir    : updateFromConfigurations using legacy put method [CONTEXT service_id=204 ]
-12-09 09:39:03.863   522   522 D BluetoothDeviceConfigChangeTracker: shouldRestartWhenPropertiesUpdated: INIT_gd_hal_snoop_logger_filtering='true',scan_timeout_millis='300000',location_denylist_name='',audio_policy_hf_enabled='true',INIT_gd_hal_snoop_logger_socket='true',location_denylist_advertising_data='⊈0016AAFE40/00FFFFFFF0,⊆0016AAFE/00FFFFFF,⊆00FF4C0002/00FFFFFFFF',le_audio_enabled_by_default='false',location_denylist_mac='',audio_policy_ag_enabled='true'
-12-09 09:39:03.863   522   522 D BluetoothDeviceConfigListener: All properties unchanged, skipping restart
-12-09 09:39:03.880   522   522 E DeviceConfig: Parsing int failed for location_mode
-12-09 09:39:06.191   842   842 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-09 09:39:06.206   842   906 D EGL_emulation: app_time_stats: avg=6179.42ms min=6179.42ms max=6179.42ms count=1
-12-09 09:39:07.557  6884  6937 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d078408 : 5(327680 size) total buffers - 4(262144 size) used buffers - 55/60 (recycle/alloc) - 7/90 (fetch/transfer)
-12-09 09:39:07.557  6884  6937 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
-12-09 09:39:07.772  6884  7256 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d068108 : 5(327680 size) total buffers - 4(262144 size) used buffers - 104/110 (recycle/alloc) - 15/181 (fetch/transfer)
-12-09 09:39:12.725  1028  1331 D BtGatt.ScanManager: uid 10131 isForeground true scanMode -1
-12-09 09:39:12.725  1028  1331 D BtGatt.ScanManager: uid 10131 isForeground true scanMode 1
-12-09 09:39:12.725  1028  1331 D BtGatt.ScanManager: uid 10131 isForeground true scanMode -1
-12-09 09:39:13.212  6884  7256 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d068108 : 5(327680 size) total buffers - 4(262144 size) used buffers - 156/162 (recycle/alloc) - 15/285 (fetch/transfer)
-12-09 09:39:13.978   522  2428 D WifiNl80211Manager: Scan result ready event
-12-09 09:39:13.978   522  2428 D WifiNative: Scan result ready event
-12-09 09:39:16.191   842   842 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-09 09:39:17.345   842   842 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-09 09:39:18.652  6884  7256 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d068108 : 5(327680 size) total buffers - 4(262144 size) used buffers - 209/215 (recycle/alloc) - 15/391 (fetch/transfer)
-12-09 09:39:21.445  5620  7184 I CastDatabase: Saving the database
-12-09 09:39:21.446  5620  7184 I SQLiteCastStore: [CastNetworkInfo] saved: 0, skipped: 0, [CastDeviceInfo]: saved 0, skipped 0, [Paired Guest Mode DeviceInfo] saved: 0, skipped: 0. [ProbedNetworks]: saved 0, skipped: 0, [ProbedSocketAddress]: saved 0, skipped: 0, [Network-Device pairs]: saved: 0
-12-09 09:39:24.092  6884  7256 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d068108 : 5(327680 size) total buffers - 4(262144 size) used buffers - 261/267 (recycle/alloc) - 16/495 (fetch/transfer)
-12-09 09:39:26.191   842   842 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-09 09:39:29.532  6884  7256 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d068108 : 5(327680 size) total buffers - 4(262144 size) used buffers - 313/319 (recycle/alloc) - 17/599 (fetch/transfer)
-12-09 09:39:32.714  2697  3842 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.handleEvent:527 OmtpEvent:CONFIG_STATUS_SMS_TIME_OUT PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
-12-09 09:39:32.715  2697  2697 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCompleted:106 Retry limit for com.android.voicemail.impl.ActivationTask@7e62ac5 reached [CONTEXT enable_persistent_logger=true ]
-12-09 09:39:32.715  2697  2697 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCompleted:108 committing deferred status [CONTEXT enable_persistent_logger=true ]
-12-09 09:39:32.716  2697  7283 I DialerVoicemailStatus: com.android.voicemail.impl.VoicemailStatus$Editor.apply:112 enter
-12-09 09:39:32.717  2697  2697 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.prepareStop:371 no more tasks, stopping service if no task are added in 5000 millis [CONTEXT enable_persistent_logger=true ]
-12-09 09:39:32.717  2697  7283 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.insertOrUpdateVoicemailStatus:196 enter
-12-09 09:39:32.721  2697  7284 I DialerRestVoicemailEnabledFn: com.android.dialer.voicemail.service.impl.vvmclients.rest.RestVoicemailEnabledFn.isEnabled:51 disabled by flag [CONTEXT ratelimit_period="1 MINUTES [skipped: 23]" ]
-12-09 09:39:32.721  2697  7284 I DialerCvvmEnabledFn: com.android.dialer.voicemail.service.impl.vvmclients.omtp.protocol.cvvm.CvvmEnabledFn.isEnabled:37 disabled by flag [CONTEXT ratelimit_period="1 MINUTES [skipped: 11]" ]
-12-09 09:39:32.725  2697  7284 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.isCarrierAppInstalled:637 carrier app not installed in this device [CONTEXT ratelimit_period="1 MINUTES [skipped: 4]" ]
-12-09 09:39:32.730  2697  7284 W Settings: Setting airplane_mode_on has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
-12-09 09:39:32.731  2697  7284 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.lambda$insertOrUpdateVoicemailStatus$5:213 merged status: # kee@5cbbd7c4
-12-09 09:39:34.972  6884  7256 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d068108 : 5(327680 size) total buffers - 4(262144 size) used buffers - 365/371 (recycle/alloc) - 18/703 (fetch/transfer)
-12-09 09:39:36.191   842   842 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-09 09:39:36.204   842   906 D EGL_emulation: app_time_stats: avg=29998.30ms min=29998.30ms max=29998.30ms count=1
-12-09 09:39:37.719  2697  2697 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.lambda$new$0:152 Stopping service [CONTEXT enable_persistent_logger=true ]
-12-09 09:39:37.719  2697  2697 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.finishJobAsync:461 finishing Job [CONTEXT enable_persistent_logger=true ]
-12-09 09:39:37.720  2697  2697 I DialerTaskSchedulerJobService: com.android.voicemail.impl.scheduling.TaskSchedulerJobService.finishAsync:195 finishing job [CONTEXT enable_persistent_logger=true ]
-12-09 09:39:37.722  2697  2697 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor$JobFinishedPoller.run:189 JobFinishedPoller.run Job finished [CONTEXT enable_persistent_logger=true ]
-12-09 09:39:37.722  2697  2697 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.terminate:287 terminated [CONTEXT enable_persistent_logger=true ]
-12-09 09:39:38.373   842   842 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-09 09:39:40.412  6884  7256 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d068108 : 5(327680 size) total buffers - 4(262144 size) used buffers - 417/423 (recycle/alloc) - 18/807 (fetch/transfer)
-12-09 09:39:44.381   842   842 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-09 09:39:45.852  6884  7256 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d068108 : 5(327680 size) total buffers - 4(262144 size) used buffers - 469/475 (recycle/alloc) - 18/911 (fetch/transfer)
-12-09 09:39:46.190   842   842 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-09 09:39:51.292  6884  7256 D BufferPoolAccessor2.0: bufferpool2 0x73ac7d068108 : 5(327680 size) total buffers - 4(262144 size) used buffers - 521/527 (recycle/alloc) - 19/1015 (fetch/transfer)
-12-09 09:39:53.392   842   842 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-09 09:39:54.375  6884  7255 D AudioTrack: stop(18): called with 2601900 frames delivered
-12-09 09:39:54.377  6884  6925 I TestRunner: finished: engineLoopsThroughAudioTrackAndNeverEnds(com.seemless.app.LoopPipelineTest)
+12-09 10:07:24.179  7013  7035 I TestRunner: started: engineLoopsThroughAudioTrackAndNeverEnds(com.seemless.app.LoopPipelineTest)
+12-09 10:07:24.180  7013  7372 D MediaCodec: flushMediametrics
+12-09 10:07:24.181  7013  7372 D MediaCodec: flushMediametrics
+12-09 10:07:24.181  7013  7372 W MediaCodec: no metrics handle found
+12-09 10:07:24.185  7013  7383 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-09 10:07:24.185  7013  7384 D CCodec  : allocate(c2.android.raw.decoder)
+12-09 10:07:24.186  7013  7384 I CCodec  : setting up 'default' as default (vendor) store
+12-09 10:07:24.187  7013  7384 I CCodec  : Created component [c2.android.raw.decoder]
+12-09 10:07:24.188  7013  7384 D CCodecConfig: read media type: audio/raw
+12-09 10:07:24.188  7013  7384 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-09 10:07:24.189  7013  7384 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-09 10:07:24.189  7013  7384 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-09 10:07:24.189  7013  7384 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-09 10:07:24.189  7013  7384 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-09 10:07:24.189  7013  7384 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-09 10:07:24.189  7013  7384 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-09 10:07:24.190  7013  7384 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-09 10:07:24.190  7013  7384 D CCodecConfig: c2 config diff is Dict {
+12-09 10:07:24.190  7013  7384 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-09 10:07:24.190  7013  7384 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-09 10:07:24.190  7013  7384 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-09 10:07:24.190  7013  7384 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-09 10:07:24.190  7013  7384 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-09 10:07:24.190  7013  7384 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-09 10:07:24.190  7013  7384 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-09 10:07:24.190  7013  7384 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-09 10:07:24.190  7013  7384 D CCodecConfig: }
+12-09 10:07:24.192  7013  7384 D MediaCodec: flushMediametrics
+12-09 10:07:24.192  7013  7384 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-09 10:07:24.192  7013  7384 D CCodecConfig: no c2 equivalents for track-id
+12-09 10:07:24.192  7013  7384 D CCodecConfig: no c2 equivalents for durationUs
+12-09 10:07:24.192  7013  7384 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-09 10:07:24.192  7013  7384 D CCodecConfig: no c2 equivalents for flags
+12-09 10:07:24.193  7013  7384 D CCodecConfig: config failed => CORRUPTED
+12-09 10:07:24.193  7013  7384 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
+12-09 10:07:24.193  7013  7384 W Codec2Client: query -- param skipped: index = 1107298332.
+12-09 10:07:24.193  7013  7384 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-09 10:07:24.194  7013  7384 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-09 10:07:24.194  7013  7384 D CCodec  : encoding statistics level = 0
+12-09 10:07:24.194  7013  7384 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-09 10:07:24.194  7013  7384 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-09 10:07:24.194  7013  7384 D CCodec  :   int32_t bitrate = 64000
+12-09 10:07:24.194  7013  7384 D CCodec  :   int32_t channel-count = 2
+12-09 10:07:24.194  7013  7384 D CCodec  :   int32_t max-input-size = 65536
+12-09 10:07:24.194  7013  7384 D CCodec  :   string mime = "audio/raw"
+12-09 10:07:24.194  7013  7384 D CCodec  :   int32_t pcm-encoding = 4
+12-09 10:07:24.194  7013  7384 D CCodec  :   int32_t sample-rate = 44100
+12-09 10:07:24.194  7013  7384 D CCodec  : }
+12-09 10:07:24.194  7013  7384 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-09 10:07:24.194  7013  7384 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-09 10:07:24.194  7013  7384 D CCodec  :   int32_t channel-count = 2
+12-09 10:07:24.194  7013  7384 D CCodec  :   string mime = "audio/raw"
+12-09 10:07:24.194  7013  7384 D CCodec  :   int32_t pcm-encoding = 4
+12-09 10:07:24.194  7013  7384 D CCodec  :   int32_t sample-rate = 44100
+12-09 10:07:24.194  7013  7384 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-09 10:07:24.194  7013  7384 D CCodec  : }
+12-09 10:07:24.194  7013  7384 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-09 10:07:24.196  7013  7384 W Codec2Client: query -- param skipped: index = 1342179345.
+12-09 10:07:24.196  7013  7384 W Codec2Client: query -- param skipped: index = 2415921170.
+12-09 10:07:24.197   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a41288 : 0(0 size) total buffers - 0(0 size) used buffers - 2582/2584 (recycle/alloc) - 2/2584 (fetch/transfer)
+12-09 10:07:24.197   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a41288 cached: 0/0M, 0/0% in use; allocs: 2584, 100% recycled; transfers: 2584, 100% unfetched
+12-09 10:07:24.198   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4e748 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.198   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4e748 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.198   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4de08 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.198   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4de08 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.199   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4d028 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.199   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4d028 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.200   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a46128 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.200   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a46128 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.200   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a498a8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.200   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a498a8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.201   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a47158 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.201   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a47158 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.201   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a42e48 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.202   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a42e48 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.202   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a48188 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.202   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a48188 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.203   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a47848 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.203   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a47848 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.203   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4bff8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.204   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4bff8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.205   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a465c8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.205   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a465c8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.205   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a48f68 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.206   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a48f68 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.206   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a450f8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.206   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a450f8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.207   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4a438 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.207   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4a438 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.208   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a483d8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.208   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a483d8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.208   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a41978 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.209   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a41978 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.209   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a432e8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.209   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a432e8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.210   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a43098 : 0(0 size) total buffers - 0(0 size) used buffers - 15/16 (recycle/alloc) - 1/16 (fetch/transfer)
+12-09 10:07:24.210   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a43098 cached: 0/0M, 0/0% in use; allocs: 16, 94% recycled; transfers: 16, 94% unfetched
+12-09 10:07:24.210   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a45ed8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.210   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a45ed8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.211   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4b468 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.211   482  1277 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4b468 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.211   482  1277 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a440c8 : 0(0 size) total buffers - 0(0 size) used buffers - 13/15 (recycle/alloc) - 2/15 (fetch/transfer)
+12-09 10:07:24.212   482   893 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a440c8 cached: 0/0M, 0/0% in use; allocs: 15, 87% recycled; transfers: 15, 87% unfetched
+12-09 10:07:24.212   482   893 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a447b8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.212   482   893 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a447b8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.212   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a41728 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.213   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a41728 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.213   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a414d8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.213   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a414d8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.213   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4a1e8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.213   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4a1e8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.214   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4e4f8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.214   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4e4f8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.214   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4f778 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.214   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4f778 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.215   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4e058 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.215   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4e058 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.215   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4c498 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.215   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4c498 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.215   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4f528 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.215   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4f528 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.215   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a49d48 : 0(0 size) total buffers - 0(0 size) used buffers - 14/16 (recycle/alloc) - 2/16 (fetch/transfer)
+12-09 10:07:24.216   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a49d48 cached: 0/0M, 0/0% in use; allocs: 16, 88% recycled; transfers: 16, 88% unfetched
+12-09 10:07:24.216   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a422b8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.216   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a422b8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.216   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a48878 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.216   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a48878 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.216   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a429a8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.217   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a429a8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.217   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4d4c8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.217   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4d4c8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.217   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a45a38 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.217   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a45a38 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.217   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4fc18 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.218   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4fc18 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.218   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4f9c8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.218   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4f9c8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.218   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4d278 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.218   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4d278 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.218   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4c248 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.218   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4c248 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.219   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4ee38 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.219   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4ee38 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.219   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a49658 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.219   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a49658 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.220   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a49af8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.220   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a49af8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.220   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4b6b8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.220   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4b6b8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.221   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4a8d8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.221   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4a8d8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.221   482  7305 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4bda8 : 0(0 size) total buffers - 0(0 size) used buffers - 14/15 (recycle/alloc) - 1/15 (fetch/transfer)
+12-09 10:07:24.221   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4bda8 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.222   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4b908 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.222  7013  7384 D CCodecBufferChannel: [c2.android.raw.decoder#573] Created input block pool with allocatorID 16 => poolID 137 - OK (0)
+12-09 10:07:24.222   482  7305 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x76bd61a4e998 cached: 0/0M, 0/0% in use; allocs: 15, 93% recycled; transfers: 15, 93% unfetched
+12-09 10:07:24.223  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a399a8 : 0(0 size) total buffers - 0(0 size) used buffers - 2584/2589 (recycle/alloc) - 5/2586 (fetch/transfer)
+12-09 10:07:24.223  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a399a8 cached: 0/0M, 0/0% in use; allocs: 2589, 100% recycled; transfers: 2586, 100% unfetched
+12-09 10:07:24.223  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a43b88 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.223  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a43b88 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.223  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a13978 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.223  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a13978 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.223  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a40af8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.223  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a40af8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.223  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a44278 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.223  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a44278 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.224  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a46c18 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.224  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a46c18 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.224  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a38288 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.224  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a38288 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.224  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a436e8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.224  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a436e8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.224  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a444c8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.224  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a444c8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.224  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a411e8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.224  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a411e8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.224  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a2d9b8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.224  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a2d9b8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.225  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a4acd8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.225  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a4acd8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.225  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a2b708 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.225  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a2b708 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.225  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a401b8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.225  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a401b8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.225  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a298f8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.225  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a298f8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.225  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a47558 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.226  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a47558 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.226  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a41688 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.226  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a41688 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.226  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a45e38 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.226  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a45e38 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.226  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a39068 : 0(0 size) total buffers - 0(0 size) used buffers - 19/24 (recycle/alloc) - 5/20 (fetch/transfer)
+12-09 10:07:24.226  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a39068 cached: 0/0M, 0/0% in use; allocs: 24, 79% recycled; transfers: 20, 75% unfetched
+12-09 10:07:24.226  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a45998 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.226  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a45998 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.227  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a44028 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.227  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a44028 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.227  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a40f98 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.227  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a40f98 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.227  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a45748 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.227  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a45748 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.227  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a42908 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.227  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a42908 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.227  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a49a58 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.227  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a49a58 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.228  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a3f188 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.228  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a3f188 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.228  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a37948 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.228  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a37948 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.228  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a30ee8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.228  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a30ee8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.228  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a43498 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.228  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a43498 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.229  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a470b8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.229  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a470b8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.229  7013  7384 I CCodecBufferChannel: [c2.android.raw.decoder#573] Created output block pool with allocatorID 16 => poolID 147 - OK
+12-09 10:07:24.229  7013  7384 D CCodecBufferChannel: [c2.android.raw.decoder#573] Configured output block pool ids 147 => OK
+12-09 10:07:24.229  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a40d48 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.229  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a40d48 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.229  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a4e8f8 : 0(0 size) total buffers - 0(0 size) used buffers - 19/24 (recycle/alloc) - 5/20 (fetch/transfer)
+12-09 10:07:24.229  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a4e8f8 cached: 0/0M, 0/0% in use; allocs: 24, 79% recycled; transfers: 20, 75% unfetched
+12-09 10:07:24.230  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a42da8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.230  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a42da8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.230   482  7385 D SimpleC2Component: Using output block pool with poolID 147 => got 147 - 0
+12-09 10:07:24.230  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a4cd38 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.230  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a4cd38 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.230  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a4d1d8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.230  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a4d1d8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.231  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a49368 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.231  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a49368 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.231  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a41fc8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.231  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a41fc8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.231  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a44bb8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.231  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a44bb8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.231  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a47308 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.231  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a47308 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.231  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a4bf58 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.232  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a4bf58 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.232  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a462d8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.232  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a462d8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.232  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a3e3a8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.232  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a3e3a8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.232  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a34d58 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.232  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a34d58 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.232  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a43248 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.233  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a43248 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.233  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a4cf88 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.233  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a4cf88 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.233  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a49ef8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.233  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a49ef8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.233  7013  7052 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a480e8 : 0(0 size) total buffers - 0(0 size) used buffers - 18/23 (recycle/alloc) - 5/19 (fetch/transfer)
+12-09 10:07:24.233  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a480e8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.233  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a487d8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.234  7013  7052 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7d9e11a374a8 cached: 0/0M, 0/0% in use; allocs: 23, 78% recycled; transfers: 19, 74% unfetched
+12-09 10:07:24.238  7013  7383 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-09 10:07:24.238  7013  7383 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
+12-09 10:07:24.239  7013  7384 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-09 10:07:24.240  7013  7384 W Codec2Client: query -- param skipped: index = 1342179345.
+12-09 10:07:24.241  7013  7384 W Codec2Client: query -- param skipped: index = 2415921170.
+12-09 10:07:24.244   397  3558 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-09 10:07:24.245   397  3558 D AudioFlinger: Client defaulted notificationFrames to 7717 for frameCount 15435
+12-09 10:07:24.245   397  3558 D AF::TrackHandle: OpPlayAudio: track:59 usage:1 not muted
+12-09 10:07:24.250  7013  7384 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-09 10:07:24.250  7013  7384 W Codec2Client: query -- param skipped: index = 1342179345.
+12-09 10:07:24.251  7013  7384 W Codec2Client: query -- param skipped: index = 2415921170.
+12-09 10:07:24.256   397  3558 D audioserver: FGS Logger Transaction failed
+12-09 10:07:24.257   397  3558 D audioserver: -129
+12-09 10:07:24.326   397   497 D AudioFlinger: mixer(0x76d4ea6f1930) throttle end: throttle time(33)
+12-09 10:07:24.618  1030  1349 D BtGatt.ScanManager: uid 10132 isForeground true scanMode 1
+12-09 10:07:24.618  1030  1349 D BtGatt.ScanManager: uid 10132 isForeground true scanMode -1
+12-09 10:07:24.618  1030  1349 D BtGatt.ScanManager: uid 10132 isForeground true scanMode -1
+12-09 10:07:24.857   842   842 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-09 10:07:24.921  7013  7383 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-09 10:07:24.922  7013  7388 D CCodec  : allocate(c2.android.raw.decoder)
+12-09 10:07:24.922  7013  7388 I CCodec  : setting up 'default' as default (vendor) store
+12-09 10:07:24.923  7013  7388 I CCodec  : Created component [c2.android.raw.decoder]
+12-09 10:07:24.923  7013  7388 D CCodecConfig: read media type: audio/raw
+12-09 10:07:24.925  7013  7388 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-09 10:07:24.925  7013  7388 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-09 10:07:24.925  7013  7388 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-09 10:07:24.925  7013  7388 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-09 10:07:24.925  7013  7388 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-09 10:07:24.925  7013  7388 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-09 10:07:24.925  7013  7388 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-09 10:07:24.926  7013  7388 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-09 10:07:24.926  7013  7388 D CCodecConfig: c2 config diff is Dict {
+12-09 10:07:24.926  7013  7388 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-09 10:07:24.926  7013  7388 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-09 10:07:24.926  7013  7388 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-09 10:07:24.926  7013  7388 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-09 10:07:24.926  7013  7388 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-09 10:07:24.926  7013  7388 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-09 10:07:24.926  7013  7388 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-09 10:07:24.926  7013  7388 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-09 10:07:24.926  7013  7388 D CCodecConfig: }
+12-09 10:07:24.928  7013  7388 D MediaCodec: flushMediametrics
+12-09 10:07:24.928  7013  7388 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-09 10:07:24.928  7013  7388 D CCodecConfig: no c2 equivalents for track-id
+12-09 10:07:24.928  7013  7388 D CCodecConfig: no c2 equivalents for durationUs
+12-09 10:07:24.928  7013  7388 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-09 10:07:24.928  7013  7388 D CCodecConfig: no c2 equivalents for flags
+12-09 10:07:24.928  7013  7388 D CCodecConfig: config failed => CORRUPTED
+12-09 10:07:24.928  7013  7388 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
+12-09 10:07:24.929  7013  7388 W Codec2Client: query -- param skipped: index = 1107298332.
+12-09 10:07:24.929  7013  7388 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-09 10:07:24.929  7013  7388 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-09 10:07:24.929  7013  7388 D CCodec  : encoding statistics level = 0
+12-09 10:07:24.929  7013  7388 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-09 10:07:24.929  7013  7388 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-09 10:07:24.929  7013  7388 D CCodec  :   int32_t bitrate = 64000
+12-09 10:07:24.929  7013  7388 D CCodec  :   int32_t channel-count = 2
+12-09 10:07:24.929  7013  7388 D CCodec  :   int32_t max-input-size = 65536
+12-09 10:07:24.929  7013  7388 D CCodec  :   string mime = "audio/raw"
+12-09 10:07:24.929  7013  7388 D CCodec  :   int32_t pcm-encoding = 4
+12-09 10:07:24.929  7013  7388 D CCodec  :   int32_t sample-rate = 44100
+12-09 10:07:24.929  7013  7388 D CCodec  : }
+12-09 10:07:24.929  7013  7388 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-09 10:07:24.929  7013  7388 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-09 10:07:24.929  7013  7388 D CCodec  :   int32_t channel-count = 2
+12-09 10:07:24.929  7013  7388 D CCodec  :   string mime = "audio/raw"
+12-09 10:07:24.929  7013  7388 D CCodec  :   int32_t pcm-encoding = 4
+12-09 10:07:24.929  7013  7388 D CCodec  :   int32_t sample-rate = 44100
+12-09 10:07:24.929  7013  7388 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-09 10:07:24.929  7013  7388 D CCodec  : }
+12-09 10:07:24.929  7013  7388 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-09 10:07:24.929  7013  7388 W Codec2Client: query -- param skipped: index = 1342179345.
+12-09 10:07:24.929  7013  7388 W Codec2Client: query -- param skipped: index = 2415921170.
+12-09 10:07:24.930  7013  7388 D CCodecBufferChannel: [c2.android.raw.decoder#782] Created input block pool with allocatorID 16 => poolID 138 - OK (0)
+12-09 10:07:24.930  7013  7388 I CCodecBufferChannel: [c2.android.raw.decoder#782] Created output block pool with allocatorID 16 => poolID 148 - OK
+12-09 10:07:24.930  7013  7388 D CCodecBufferChannel: [c2.android.raw.decoder#782] Configured output block pool ids 148 => OK
+12-09 10:07:24.930   482  7389 D SimpleC2Component: Using output block pool with poolID 148 => got 148 - 0
+12-09 10:07:24.934  7013  7383 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-09 10:07:24.935  7013  7383 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
+12-09 10:07:24.935  7013  7388 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-09 10:07:24.936  7013  7388 W Codec2Client: query -- param skipped: index = 1342179345.
+12-09 10:07:24.936  7013  7388 W Codec2Client: query -- param skipped: index = 2415921170.
+12-09 10:07:24.940  7013  7388 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-09 10:07:24.940  7013  7388 W Codec2Client: query -- param skipped: index = 1342179345.
+12-09 10:07:24.940  7013  7388 W Codec2Client: query -- param skipped: index = 2415921170.
+12-09 10:07:26.742   521   540 I GnssLocationProvider: WakeLock acquired by handleDownloadPsdsData()
+12-09 10:07:26.743   521  7390 E GnssPsdsDownloader: No Long-Term PSDS servers were specified in the GnssConfiguration
+12-09 10:07:27.861   842   842 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-09 10:07:28.044   521   774 D ConnectivityService: releasing NetworkRequest [ REQUEST id=161, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ] (release request)
+12-09 10:07:28.044   521   774 I ConnectivityService: Update capabilities for net 101 : -FOREGROUND
+12-09 10:07:28.047   336   372 I netd    : networkSetPermissionForNetwork(101, 1) <2.63ms>
+12-09 10:07:28.683   336  7392 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 10132 0}
+12-09 10:07:28.684   336  7393 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-09 10:07:28.684   336  7393 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7c8511ee9790
+12-09 10:07:28.684   336  7393 I resolv  : doQuery: rcode=0, ancount=8, return value=269
+12-09 10:07:28.684   336  7394 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-09 10:07:28.684   336  7394 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7c8441edc270
+12-09 10:07:28.684   336  7394 I resolv  : doQuery: rcode=0, ancount=8, return value=173
+12-09 10:07:28.931  7013  7384 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-09 10:07:28.932  7013  7384 W Codec2Client: query -- param skipped: index = 1342179345.
+12-09 10:07:28.932  7013  7384 W Codec2Client: query -- param skipped: index = 2415921170.
+12-09 10:07:29.022  2556  2556 I DialerCallerIdFeedbackDeletionWorker: com.android.dialer.calleridfeedback.impl.database.retention.CallerIdFeedbackDeletionWorker.startWork:60 startWork
+12-09 10:07:29.023  2556  2556 I DialerCallerIdFeedbackEnabledFn: com.android.dialer.calleridfeedback.impl.CallerIdFeedbackEnabledFn.isEnabled:41 Caller ID feedback enabled [CONTEXT ratelimit_period="1 MINUTES [skipped: 1]" ]
+12-09 10:07:29.024  2556  2821 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=1cf5321e-c2c0-4fd4-ae30-f26f213791c5, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker, TikTokWorker#com.android.dialer.calleridfeeback.impl.database.retention.CallerIdFeedbackDeletionWorker } ]
+12-09 10:07:29.032  2556  2859 I DialerCallerIdFeedbackDatabase: com.android.dialer.calleridfeedback.impl.database.CallerIdFeedbackDatabase.deleteAllMatching:409 feedbackCreationTimestamp list empty
+12-09 10:07:29.033  2556  2859 I DialerCallerIdFeedbackDatabase: com.android.dialer.calleridfeedback.impl.database.CallerIdFeedbackDatabase$1.onSuccess:351 Deleted old caller IDs.
+12-09 10:07:29.154  2556  2556 I DialerXatuMetricsWorker: com.android.dialer.xatu.impl.storage.postcall.XatuMetricsWorker.startWork:66 enter
+12-09 10:07:29.164  2556  2815 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=3cb0f82f-8bad-48a8-bde7-22639d4be722, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker, TikTokWorker#com.android.dialer.xatu.impl.storage.postcall.XatuMetricsWorker } ]
+12-09 10:07:29.173  5725  5774 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:4 exec_start_elapsed_seconds: 343 [CONTEXT service_id=218 ]
+12-09 10:07:29.174  5725  7374 V NFC     : this device does not have NFC support
+12-09 10:07:29.175  5725  7374 W TapAndPay: NfcAdapter is null while obtaining CardEmulation instance. [CONTEXT service_id=79 ]
+12-09 10:07:29.175  5725  7374 W TapAndPay: java.lang.NullPointerException: NfcAdapter is null
+12-09 10:07:29.175  5725  7374 W TapAndPay: 	at android.nfc.cardemulation.CardEmulation.getInstance(CardEmulation.java:152)
+12-09 10:07:29.175  5725  7374 W TapAndPay: 	at cdoy.<init>(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-09 10:07:29.175  5725  7374 W TapAndPay: 	at com.google.android.gms.tapandpay.hce.task.TapAndPayAidRegistrationTaskOperation.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):5)
+12-09 10:07:29.175  5725  7374 W TapAndPay: 	at com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskChimeraService.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-09 10:07:29.175  5725  7374 W TapAndPay: 	at avzs.call(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-09 10:07:29.175  5725  7374 W TapAndPay: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-09 10:07:29.175  5725  7374 W TapAndPay: 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-09 10:07:29.175  5725  7374 W TapAndPay: 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-09 10:07:29.175  5725  7374 W TapAndPay: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-09 10:07:29.175  5725  7374 W TapAndPay: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-09 10:07:29.175  5725  7374 W TapAndPay: 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-09 10:07:29.175  5725  7374 W TapAndPay: 	at java.lang.Thread.run(Thread.java:1012)
+12-09 10:07:29.178  5725  7374 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:4 result: 3 elapsed_millis: 9 uptime_millis: 9 exec_start_elapsed_seconds: 343 [CONTEXT service_id=218 ]
+12-09 10:07:29.187  7013  7051 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a4eb48 : 0(0 size) total buffers - 0(0 size) used buffers - 8035/8040 (recycle/alloc) - 6/15572 (fetch/transfer)
+12-09 10:07:29.188   482   840 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4d968 : 0(0 size) total buffers - 0(0 size) used buffers - 7783/7784 (recycle/alloc) - 1/7734 (fetch/transfer)
+12-09 10:07:29.188  7013  7051 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-09 10:07:29.189   482   840 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-09 10:07:29.192  5725  5774 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.auth.account.be.legacy.AuthCronService started execution. cause:5 exec_start_elapsed_seconds: 343 [CONTEXT service_id=218 ]
+12-09 10:07:29.225  3410  3486 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-09 10:07:29.225  3410  3486 W libc    : Access denied finding property "service.adb.tls.port"
+12-09 10:07:29.227   336  7398 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 10132 0}
+12-09 10:07:29.227  3410  3486 D TrafficStats: tagSocket(80) with statsTag=0x1809, statsUid=-1
+12-09 10:07:29.233  5725  5750 W GmsUrlRequestImpl: Content-Type header is overwritten.
+12-09 10:07:29.224  3410  3410 W binder:3410_3: type=1400 audit(0.0:307): avc:  denied  { read } for  name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=292 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-09 10:07:29.236   336  7399 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 10132 0}
+12-09 10:07:29.237   336  7400 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-09 10:07:29.237   336  7400 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7c8511ee5190
+12-09 10:07:29.237   336  7400 I resolv  : doQuery: rcode=0, ancount=8, return value=264
+12-09 10:07:29.238   336  7401 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-09 10:07:29.238   336  7401 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7c8441eda9b0
+12-09 10:07:29.238   336  7401 I resolv  : doQuery: rcode=0, ancount=8, return value=168
+12-09 10:07:29.240  5725  6021 D TrafficStats: tagSocket(183) with statsTag=0x401, statsUid=10132
+12-09 10:07:29.224  3410  3410 W binder:3410_3: type=1400 audit(0.0:308): avc:  denied  { read } for  name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=60 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-09 10:07:29.284  5725  5750 W GLSUser : [AppCertManager] Exception while requesting key:
+12-09 10:07:29.284  5725  5750 W GLSUser : java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at dlnv.s(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at dlnv.get(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at oub.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):78)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at otz.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at otu.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at otx.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at lzq.call(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at java.lang.Thread.run(Thread.java:1012)
+12-09 10:07:29.284  5725  5750 W GLSUser : Caused by: avvw: Parse Proto Exception.
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at avwn.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):5)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at avxk.onSucceeded(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at jf.onSucceeded(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):0)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at ie.run(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):4)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	... 6 more
+12-09 10:07:29.284  5725  5750 W GLSUser : Caused by: dzfz: Protocol message contained an invalid tag (zero).
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at dzdb.k(:com.google.android.gms@231818047@23.18.18 (190800-535401451):13)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at dzha.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):47)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at dzha.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):45)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at dzfd.A(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at dzex.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at dzcx.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at dzcx.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at dzcx.n(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at avwn.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	at avwn.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-09 10:07:29.284  5725  5750 W GLSUser : 	... 9 more
+12-09 10:07:29.285  5725  5774 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.auth.account.be.legacy.AuthCronService finished executing. cause:5 result: 3 elapsed_millis: 99 uptime_millis: 99 exec_start_elapsed_seconds: 343 [CONTEXT service_id=218 ]
+12-09 10:07:30.189  7013  7051 D BufferPoolAccessor2.0: evictor expired: 49, evicted: 0
+12-09 10:07:30.189   482   840 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a4e998 : 0(0 size) total buffers - 0(0 size) used buffers - 0/0 (recycle/alloc) - 0/0 (fetch/transfer)
+12-09 10:07:30.190   482   840 D BufferPoolAccessor2.0: bufferpool2 0x76bd61a447b8 : 0(0 size) total buffers - 0(0 size) used buffers - 0/0 (recycle/alloc) - 0/0 (fetch/transfer)
+12-09 10:07:30.190   482   840 D BufferPoolAccessor2.0: evictor expired: 51, evicted: 2
+12-09 10:07:30.197  7013  7388 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a4b178 : 5(327680 size) total buffers - 4(262144 size) used buffers - 46/51 (recycle/alloc) - 7/73 (fetch/transfer)
+12-09 10:07:30.926  7013  7384 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a39bf8 : 5(327680 size) total buffers - 4(262144 size) used buffers - 52/58 (recycle/alloc) - 12/77 (fetch/transfer)
+12-09 10:07:30.928  7013  7035 I SeemlessPerf: engine playback: 6746 ms wall, 139 ms process CPU (2.1% of one core), output OutputInfo(decoded=16-bit PCM from c2.android.raw.decoder, sampleRate=44100, channels=2, sourceChannels=2, encoding=32-bit float PCM, bufferMs=350, mixerSampleRate=48000, deviceName=sdk_gphone64_x86_64, deviceType=Phone speaker, deviceSampleRates=[], underruns=0)
+12-09 10:07:33.791   842   842 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-09 10:07:33.806   842   914 D EGL_emulation: app_time_stats: avg=33778.77ms min=33778.77ms max=33778.77ms count=1
+12-09 10:07:36.190  7013  7051 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a4b178 : 5(327680 size) total buffers - 4(262144 size) used buffers - 55/60 (recycle/alloc) - 7/90 (fetch/transfer)
+12-09 10:07:36.190  7013  7051 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-09 10:07:36.362  7013  7384 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a39bf8 : 5(327680 size) total buffers - 4(262144 size) used buffers - 103/109 (recycle/alloc) - 15/179 (fetch/transfer)
+12-09 10:07:40.186  1030  1349 D BtGatt.ScanManager: uid 10132 isForeground true scanMode 1
+12-09 10:07:40.186  1030  1349 D BtGatt.ScanManager: uid 10132 isForeground true scanMode -1
+12-09 10:07:40.186  1030  1349 D BtGatt.ScanManager: uid 10132 isForeground true scanMode -1
+12-09 10:07:41.661   521   912 D WifiNl80211Manager: Scan result ready event
+12-09 10:07:41.661   521   912 D WifiNative: Scan result ready event
+12-09 10:07:41.803  7013  7384 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a39bf8 : 5(327680 size) total buffers - 4(262144 size) used buffers - 155/161 (recycle/alloc) - 16/283 (fetch/transfer)
+12-09 10:07:42.878   842   842 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-09 10:07:43.789   842   842 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-09 10:07:47.242  7013  7384 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a39bf8 : 5(327680 size) total buffers - 4(262144 size) used buffers - 208/214 (recycle/alloc) - 18/389 (fetch/transfer)
+12-09 10:07:48.886   842   842 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-09 10:07:50.015  5725  7129 I CastDatabase: Saving the database
+12-09 10:07:50.016  5725  7129 I SQLiteCastStore: [CastNetworkInfo] saved: 0, skipped: 0, [CastDeviceInfo]: saved 0, skipped 0, [Paired Guest Mode DeviceInfo] saved: 0, skipped: 0. [ProbedNetworks]: saved 0, skipped: 0, [ProbedSocketAddress]: saved 0, skipped: 0, [Network-Device pairs]: saved: 0
+12-09 10:07:51.889   842   842 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-09 10:07:52.682  7013  7384 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a39bf8 : 5(327680 size) total buffers - 4(262144 size) used buffers - 260/266 (recycle/alloc) - 20/493 (fetch/transfer)
+12-09 10:07:53.790   842   842 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-09 10:07:58.122  7013  7384 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a39bf8 : 5(327680 size) total buffers - 4(262144 size) used buffers - 312/318 (recycle/alloc) - 21/597 (fetch/transfer)
+12-09 10:07:59.070  2556  3727 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.handleEvent:527 OmtpEvent:CONFIG_STATUS_SMS_TIME_OUT PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
+12-09 10:07:59.071  2556  2556 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCompleted:106 Retry limit for com.android.voicemail.impl.ActivationTask@a1a0d84 reached [CONTEXT enable_persistent_logger=true ]
+12-09 10:07:59.071  2556  2556 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCompleted:108 committing deferred status [CONTEXT enable_persistent_logger=true ]
+12-09 10:07:59.072  2556  2556 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.prepareStop:371 no more tasks, stopping service if no task are added in 5000 millis [CONTEXT enable_persistent_logger=true ]
+12-09 10:07:59.072  2556  7403 I DialerVoicemailStatus: com.android.voicemail.impl.VoicemailStatus$Editor.apply:112 enter
+12-09 10:07:59.073  2556  7403 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.insertOrUpdateVoicemailStatus:196 enter
+12-09 10:07:59.077  2556  7404 I DialerRestVoicemailEnabledFn: com.android.dialer.voicemail.service.impl.vvmclients.rest.RestVoicemailEnabledFn.isEnabled:51 disabled by flag [CONTEXT ratelimit_period="1 MINUTES [skipped: 23]" ]
+12-09 10:07:59.077  2556  7404 I DialerCvvmEnabledFn: com.android.dialer.voicemail.service.impl.vvmclients.omtp.protocol.cvvm.CvvmEnabledFn.isEnabled:37 disabled by flag [CONTEXT ratelimit_period="1 MINUTES [skipped: 11]" ]
+12-09 10:07:59.081  2556  7404 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.isCarrierAppInstalled:637 carrier app not installed in this device [CONTEXT ratelimit_period="1 MINUTES [skipped: 4]" ]
+12-09 10:07:59.085  2556  7404 W Settings: Setting airplane_mode_on has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-09 10:07:59.085  2556  7404 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.lambda$insertOrUpdateVoicemailStatus$5:213 merged status: # kee@5cbbd7c4
+12-09 10:08:00.026  1608  1987 I AiAiEcho: Predicting[0]:
+12-09 10:08:00.026  1608  1987 I AiAiEcho: EchoTargets:
+12-09 10:08:00.026  1608  1987 I AiAiEcho: Filtered by AiAi flag check:
+12-09 10:08:00.026  1608  1987 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:
+12-09 10:08:00.027  1608  1987 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-09 10:08:00.030   842   914 D EGL_emulation: app_time_stats: avg=26223.47ms min=26223.47ms max=26223.47ms count=1
+12-09 10:08:00.038   842   842 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-09 10:08:03.562  7013  7384 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a39bf8 : 5(327680 size) total buffers - 4(262144 size) used buffers - 364/370 (recycle/alloc) - 21/701 (fetch/transfer)
+12-09 10:08:03.792   842   842 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-09 10:08:03.806   842   914 D EGL_emulation: app_time_stats: avg=3776.78ms min=3776.78ms max=3776.78ms count=1
+12-09 10:08:04.077  2556  2556 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.lambda$new$0:152 Stopping service [CONTEXT enable_persistent_logger=true ]
+12-09 10:08:04.078  2556  2556 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.finishJobAsync:461 finishing Job [CONTEXT enable_persistent_logger=true ]
+12-09 10:08:04.078  2556  2556 I DialerTaskSchedulerJobService: com.android.voicemail.impl.scheduling.TaskSchedulerJobService.finishAsync:195 finishing job [CONTEXT enable_persistent_logger=true ]
+12-09 10:08:04.080  2556  2556 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor$JobFinishedPoller.run:189 JobFinishedPoller.run Job finished [CONTEXT enable_persistent_logger=true ]
+12-09 10:08:04.080  2556  2556 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.terminate:287 terminated [CONTEXT enable_persistent_logger=true ]
+12-09 10:08:06.905   842   842 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-09 10:08:07.288  5725  7129 I GMS_MM_Logger: Memory Metric Logging not allowed. Stopping.
+12-09 10:08:09.002  7013  7384 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a39bf8 : 5(327680 size) total buffers - 4(262144 size) used buffers - 416/422 (recycle/alloc) - 22/805 (fetch/transfer)
+12-09 10:08:12.914   842   842 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-09 10:08:13.790   842   842 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-09 10:08:14.442  7013  7384 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a39bf8 : 5(327680 size) total buffers - 4(262144 size) used buffers - 468/474 (recycle/alloc) - 23/909 (fetch/transfer)
+12-09 10:08:15.918   842   842 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-09 10:08:18.922   842   842 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-09 10:08:19.883  7013  7384 D BufferPoolAccessor2.0: bufferpool2 0x7d9e11a39bf8 : 5(327680 size) total buffers - 4(262144 size) used buffers - 520/526 (recycle/alloc) - 23/1013 (fetch/transfer)
+12-09 10:08:21.927  5776  6946 I GMS_MM_Logger: Memory Metric Logging not allowed. Stopping.
+12-09 10:08:22.966  7013  7383 D AudioTrack: stop(19): called with 2601900 frames delivered
+12-09 10:08:22.967  7013  7035 I TestRunner: finished: engineLoopsThroughAudioTrackAndNeverEnds(com.seemless.app.LoopPipelineTest)
