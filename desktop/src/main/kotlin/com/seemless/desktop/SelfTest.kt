@@ -8,6 +8,7 @@ import com.seemless.core.recap.ListenRecord
 import com.seemless.core.recap.RecapPeriod
 import com.seemless.core.scrobble.ScrobbleService
 import com.seemless.desktop.audio.Decoders
+import com.seemless.loopengine.FileChannelInput
 import com.seemless.desktop.audio.DesktopEngine
 import com.seemless.desktop.audio.JavaSoundSink
 import com.seemless.desktop.audio.NullSink
@@ -220,6 +221,30 @@ class SelfTest(private val fixtures: File, private val report: File, private val
                 ensure("Playing" in status) { "status $status" }
                 "metadata, play/pause, next and seek over D-Bus"
             } finally { daemon.destroy() }
+        }
+
+        check("metadata editor: details written into a FLAC copy, other tags kept, undo restores the original") {
+            val dir = java.nio.file.Files.createTempDirectory("seemless-edit").toFile()
+            val f = File(dir, "edit-me.flac"); File(fixtures, "song.flac").copyTo(f)
+            val original = f.readBytes()
+            val id = s.db.upsertTrack(s.library.read(f))
+            val t = s.db.track(id)!!
+            ensure(s.metadata.canWriteFile(t)) { "FLAC not writable" }
+            val before = FileChannelInput.open(f).use { com.seemless.core.metadata.TagReader.read(it) }
+            s.metadata.saveToFile(t, mapOf(com.seemless.core.metadata.TagField.TITLE to "Edited Title", com.seemless.core.metadata.TagField.COMPOSER to "Someone"))
+            val after = FileChannelInput.open(f).use { com.seemless.core.metadata.TagReader.read(it) }
+            ensure(after.title == "Edited Title" && after.composer == "Someone") { "tags after: ${after.title} / ${after.composer}" }
+            ensure(after.artist == before.artist && after.album == before.album) { "other tags changed" }
+            ensure(s.db.track(id)!!.title == "Edited Title") { "library not updated" }
+            // the audio still decodes to the same samples
+            val pa = Decoders.open(File(fixtures, "song.flac")).use { val b = FloatArray(44100 * 2); it.read(b, 44100); b }
+            val pb = Decoders.open(f).use { val b = FloatArray(44100 * 2); it.read(b, 44100); b }
+            ensure(pa.contentEquals(pb)) { "audio changed" }
+            s.metadata.undo(s.db.track(id)!!)
+            ensure(f.readBytes().contentEquals(original)) { "undo did not restore the original file" }
+            ensure(s.db.track(id)!!.title == t.title) { "undo did not restore the title" }
+            s.db.update("DELETE FROM tracks WHERE id = ?", id); dir.deleteRecursively()
+            "written, verified, undone"
         }
 
         check("AutoMix: tempo and beats measured, the next song mixed in on the beat and taking over") {

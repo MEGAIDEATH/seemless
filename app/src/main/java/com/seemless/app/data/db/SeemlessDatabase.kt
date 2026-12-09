@@ -56,6 +56,7 @@ abstract class SeemlessDatabase : RoomDatabase() {
     abstract fun smart(): SmartPlaylistDao
     abstract fun mixes(): MixDao
     abstract fun favorites(): FavoriteDao
+    abstract fun tagBackups(): TagBackupDao
 
     companion object {
         /**

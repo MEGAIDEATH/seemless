@@ -31,6 +31,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -99,6 +100,8 @@ object Refresh { val tick = kotlinx.coroutines.flow.MutableStateFlow(0); fun bum
 fun TrackList(tracks: List<DTrack>, header: (@Composable () -> Unit)? = null) {
     val s = LocalServices.current
     val loopable by produceState(emptySet<Long>(), tracks) { value = withContext(Dispatchers.IO) { s.loops.loopableIds() } }
+    var editing by remember { mutableStateOf<DTrack?>(null) }
+    editing?.let { e -> EditDetailsDialog(e) { editing = null; Refresh.bump() } }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         header?.let { item { it() } }
         itemsIndexed(tracks, key = { _, t -> t.id }) { i, t ->
@@ -115,9 +118,75 @@ fun TrackList(tracks: List<DTrack>, header: (@Composable () -> Unit)? = null) {
                 Text(fmt(t.durationMs), style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(50.dp))
                 if (!t.playable) Text("Cannot play", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
                 TextButton(onClick = { s.player.playNext(t) }) { Text("Next") }
+                TextButton(onClick = { editing = t }) { Text("Edit") }
             }
         }
     }
+}
+
+/** Edit a song's details; optionally write them into the file (a copy of the original is kept for undo). */
+@Composable
+fun EditDetailsDialog(t: DTrack, onClose: () -> Unit) {
+    val s = LocalServices.current
+    val md = s.metadata
+    val fields = remember(t.id) { androidx.compose.runtime.mutableStateMapOf<com.seemless.core.metadata.TagField, String>().apply { com.seemless.core.metadata.TagField.entries.forEach { put(it, md.valueOf(t, it)) } } }
+    var msg by remember { mutableStateOf<String?>(null) }
+    var matches by remember { mutableStateOf<List<com.seemless.core.metadata.RecognitionMatch>?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val last = remember(t.id, msg) { md.lastEdit(t.id) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Edit details · ${t.file.name}") },
+        text = {
+            Column(Modifier.width(520.dp).verticalScroll(rememberScrollState())) {
+                for (f in com.seemless.core.metadata.TagField.entries)
+                    OutlinedTextField(fields[f].orEmpty(), { fields[f] = it }, label = { Text(f.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(enabled = !busy, onClick = {
+                        busy = true; msg = null
+                        scope.launch {
+                            matches = withContext(Dispatchers.IO) {
+                                runCatching { md.identify(t, fields[com.seemless.core.metadata.TagField.TITLE].orEmpty().ifBlank { t.file.nameWithoutExtension }, fields[com.seemless.core.metadata.TagField.ARTIST]?.ifBlank { null }) }
+                                    .onFailure { msg = "Identification failed: ${it.message}" }.getOrNull()
+                            }
+                            busy = false
+                        }
+                    }) { Text("Identify song") }
+                    Text(if (md.fingerprintAvailable) "Sends a fingerprint (not audio) to AcoustID and the title/artist to MusicBrainz"
+                        else "Sends the title/artist and length to MusicBrainz (fingerprints need Chromaprint's fpcalc and an AcoustID key in Settings)",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                matches?.let { list ->
+                    if (list.isEmpty()) Text("No matches")
+                    list.take(8).forEach { m ->
+                        Column(Modifier.fillMaxWidth().clickable {
+                            fields[com.seemless.core.metadata.TagField.TITLE] = m.title
+                            m.artist?.let { fields[com.seemless.core.metadata.TagField.ARTIST] = it }
+                            m.album?.let { fields[com.seemless.core.metadata.TagField.ALBUM] = it }
+                            m.year?.let { fields[com.seemless.core.metadata.TagField.YEAR] = it.toString() }
+                            m.trackNumber?.let { fields[com.seemless.core.metadata.TagField.TRACK] = it.toString() }
+                            matches = null; msg = "Filled in from ${m.provider}. Check, then save."
+                        }.padding(vertical = 4.dp)) {
+                            Text(m.title + (m.artist?.let { " — $it" } ?: ""), fontWeight = FontWeight.SemiBold)
+                            Text("${m.releaseInfo ?: ""} · ${m.provider} · ${(m.confidence * 100).toInt()} % · ${m.recordingId}", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                msg?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (last != null) TextButton(onClick = { runCatching { md.undo(t) }.onSuccess { onClose() }.onFailure { msg = it.message } }) {
+                    Text(if (last.second.isNotEmpty()) "Undo last edit (restores the original file)" else "Undo last edit")
+                }
+            }
+        },
+        confirmButton = {
+            Row {
+                if (md.canWriteFile(t)) TextButton(onClick = { runCatching { md.saveToFile(t, fields.toMap()) }.onSuccess { onClose() }.onFailure { msg = it.message ?: "Could not write the file" } }) { Text("Save into the file") }
+                Button(onClick = { md.saveToLibrary(t, fields.toMap()); onClose() }) { Text("Save") }
+            }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
+    )
 }
 
 @Composable
@@ -678,6 +747,15 @@ fun SettingsScreen() {
                 FilterChip(s.loops.gainMode == m, { s.loops.setGainMode(m); s.player.state.value.current?.let { c -> s.loops.onChanged(c.id) }; tick++ }, { Text(m.label) })
         }
         if (s.loops.normalizationEnabled) Toggle("Use ReplayGain tags when a file has them", s.loops.useReplayGain) { s.loops.setUseReplayGain(it); s.player.state.value.current?.let { c -> s.loops.onChanged(c.id) }; tick++ }
+        Section("Song identification")
+        var acoustKey by remember { mutableStateOf(s.metadata.acoustIdKey.orEmpty()) }
+        Text(if (s.metadata.fpcalc() != null) "Chromaprint's fpcalc was found: fingerprints can be matched with AcoustID (enter your own key; it is stored on this computer only)."
+            else "Fingerprint matching needs Chromaprint's fpcalc on the PATH (not bundled) and your own AcoustID key; without them songs are matched by title and artist on MusicBrainz.",
+            style = MaterialTheme.typography.bodySmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(acoustKey, { acoustKey = it }, label = { Text("AcoustID API key") }, singleLine = true, modifier = Modifier.width(360.dp))
+            TextButton(onClick = { s.metadata.acoustIdKey = acoustKey; tick++ }) { Text("Save key") }
+        }
         Section("AutoMix")
         Toggle("AutoMix (blends one song into the next on the beat; Smart Loop is separate)", s.autoMix.enabled) { s.autoMix.setEnabled(it); tick++ }
         if (s.autoMix.enabled) {

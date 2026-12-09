@@ -515,3 +515,19 @@ data class GainInfoRow(
 ) {
     val albumKey: String? get() = album?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let { it + "\u001f" + (albumArtist ?: artist ?: "").trim().lowercase() }
 }
+
+@Dao
+interface TagBackupDao {
+    @Insert
+    suspend fun insert(b: TagBackupEntity): Long
+
+    /** The newest edit of a track that has not been undone. */
+    @Query("SELECT * FROM tag_backups WHERE trackId = :trackId AND restoredAt IS NULL ORDER BY createdAt DESC LIMIT 1")
+    fun observeLatest(trackId: Long): Flow<TagBackupEntity?>
+
+    @Query("SELECT * FROM tag_backups WHERE trackId = :trackId AND restoredAt IS NULL ORDER BY createdAt DESC LIMIT 1")
+    suspend fun latest(trackId: Long): TagBackupEntity?
+
+    @Query("UPDATE tag_backups SET restoredAt = :at WHERE id = :id")
+    suspend fun markRestored(id: Long, at: Long)
+}

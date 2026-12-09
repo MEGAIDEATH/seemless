@@ -30,6 +30,7 @@ class AppServices(dataDir: File = Paths.dataDir(), sink: AudioSink = JavaSoundSi
     val library = Library(db)
     val loops = Loops(db).also { l -> library.onScanned = { l.refreshGainInfo() } }
     val scrobbles = Scrobbles(db, CredentialStore(File(dataDir, "credentials")), lastFmBase, lbBase)
+    val metadata = com.seemless.desktop.service.Metadata(db, this.dataDir, scrobbles.credentials)
     val history = History(db, scrobbles)
     val engine = DesktopEngine(sink)
     val autoMix = com.seemless.desktop.service.AutoMix(db)

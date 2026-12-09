@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -69,7 +70,29 @@ fun TrackInfoScreen(trackId: Long, onBack: () -> Unit) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
             Text("Track Info", style = MaterialTheme.typography.titleLarge)
         }
-        Header("Song")
+        var editing by remember { mutableStateOf(false) }
+        val lastEdit by remember(trackId) { c.db.tagBackups().observeLatest(trackId) }.collectAsState(initial = null)
+        var undoMsg by remember { mutableStateOf<String?>(null) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Header("Song") }
+            androidx.compose.material3.TextButton(onClick = { editing = true }) { Text("Edit details") }
+        }
+        if (editing) MetadataEditor(t) { editing = false }
+        lastEdit?.let { b ->
+            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (b.backupPath.isNotEmpty()) "Edited in the file · original kept" else "Edited in Seemless", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.weight(1f))
+                androidx.compose.material3.TextButton(onClick = {
+                    scope.launch {
+                        undoMsg = when (val r = c.metadata.undo(b)) {
+                            com.seemless.app.metadata.MetadataRepository.FileResult.Done -> null
+                            is com.seemless.app.metadata.MetadataRepository.FileResult.Failed -> r.message
+                            is com.seemless.app.metadata.MetadataRepository.FileResult.NeedsPermission -> "Android must allow Seemless to change the file; use Edit details › Save into the file first."
+                        }
+                    }
+                }) { Text("Undo edit") }
+            }
+            undoMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp)) }
+        }
         GroupCard {
             InfoRow("Title", t.title); Separator(startPadding = 16.dp)
             InfoRow("Artist", t.displayArtist); Separator(startPadding = 16.dp)
