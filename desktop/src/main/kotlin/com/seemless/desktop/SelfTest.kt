@@ -207,7 +207,8 @@ class SelfTest(private val fixtures: File, private val report: File, private val
                     override fun raise() { calls += "Raise" }
                     override fun quit() { calls += "Quit" }
                 }
-                val m = com.seemless.desktop.service.Mpris.start(target, address = addr) ?: error("MPRIS did not start")
+                val m = com.seemless.desktop.service.Mpris.start(target, address = addr)
+                    ?: error("MPRIS did not start: " + com.seemless.desktop.service.Mpris.lastError?.let { e -> generateSequence(e) { it.cause }.joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message}" } })
                 fun send(vararg a: String): String {
                     val p = ProcessBuilder(listOf("dbus-send", "--bus=$addr", "--print-reply", "--dest=org.mpris.MediaPlayer2.seemless", "/org/mpris/MediaPlayer2") + a).redirectErrorStream(true).start()
                     return p.inputStream.bufferedReader().readText().also { p.waitFor() }

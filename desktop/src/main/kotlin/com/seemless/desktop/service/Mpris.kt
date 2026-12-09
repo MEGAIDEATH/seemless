@@ -62,8 +62,11 @@ class Mpris private constructor(private val target: MprisTarget, private val con
                 conn.exportObject(PATH, m)
                 conn.requestBusName(busName)
                 m
-            }.getOrNull()
+            }.onFailure { lastError = it }.getOrNull()
         }
+
+        /** Why the last [start] returned null (for diagnostics). */
+        @Volatile var lastError: Throwable? = null
 
         private fun trackPath(id: Long?) = DBusPath(if (id == null) "/org/mpris/MediaPlayer2/TrackList/NoTrack" else "/com/seemless/track/$id")
     }
