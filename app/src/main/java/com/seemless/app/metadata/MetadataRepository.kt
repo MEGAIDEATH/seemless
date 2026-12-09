@@ -115,8 +115,9 @@ class MetadataRepository(private val context: Context, private val db: SeemlessD
 
     /** Copies [content] over the file at [uri], or reports that Android must ask the user first. */
     private fun writeBack(uri: Uri, content: File): FileResult = try {
-        context.contentResolver.openOutputStream(uri, "wt")?.use { o -> content.inputStream().use { it.copyTo(o) } } ?: return FileResult.Failed("The file could not be opened for writing")
-        FileResult.Done
+        val o = context.contentResolver.openOutputStream(uri, "wt")
+        if (o == null) FileResult.Failed("The file could not be opened for writing")
+        else { o.use { out -> content.inputStream().use { it.copyTo(out) } }; FileResult.Done }
     } catch (e: SecurityException) {
         when {
             Build.VERSION.SDK_INT >= 30 && uri.authority == MediaStore.AUTHORITY ->

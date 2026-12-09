@@ -56,13 +56,21 @@ class Mpris private constructor(private val target: MprisTarget, private val con
         fun start(target: MprisTarget, busName: String = "org.mpris.MediaPlayer2.seemless", address: String? = System.getenv("DBUS_SESSION_BUS_ADDRESS")): Mpris? {
             if (!System.getProperty("os.name").lowercase().contains("linux")) return null
             if (address.isNullOrBlank()) return null
+            // the transport is found through the service loader of Seemless's own class loader
+            val cl = Mpris::class.java.classLoader
             return runCatching {
-                val conn = DBusConnectionBuilder.forAddress(address).build()
+                val conn = DBusConnectionBuilder.forAddress(address).transportConfig().withServiceLoaderClassLoader(cl).back().build()
                 val m = Mpris(target, conn, busName)
                 conn.exportObject(PATH, m)
                 conn.requestBusName(busName)
                 m
-            }.onFailure { lastError = it }.getOrNull()
+            }.onFailure { e ->
+                // add what the service loader sees, for diagnostics
+                val seen = runCatching {
+                    java.util.ServiceLoader.load(org.freedesktop.dbus.spi.transport.ITransportProvider::class.java, cl).stream().map { it.type().name }.toList().toString()
+                }.getOrElse { "service loader: ${generateSequence(it) { x -> x.cause }.joinToString(" <- ") { x -> "${x.javaClass.simpleName}: ${x.message}" }}" }
+                lastError = IllegalStateException("$seen", e)
+            }.getOrNull()
         }
 
         /** Why the last [start] returned null (for diagnostics). */
