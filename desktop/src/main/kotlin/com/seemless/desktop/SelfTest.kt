@@ -305,7 +305,8 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             val t = pop!!
             s.player.setSeamless(true)
             s.player.play(listOf(t), 0)
-            Thread.sleep(500)
+            val until = System.currentTimeMillis() + 5_000
+            while (s.player.state.value.resolved == null && System.currentTimeMillis() < until) Thread.sleep(50)
             val res = s.player.state.value.resolved ?: error("no loop applied")
             s.player.seek(res.endMs - 2000)
             val deadline = System.currentTimeMillis() + 30_000
