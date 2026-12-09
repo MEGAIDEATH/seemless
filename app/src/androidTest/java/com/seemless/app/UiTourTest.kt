@@ -100,7 +100,7 @@ class UiTourTest {
 
         click("Library"); waitFor("Songs"); shot("02-library-songs")
         click("Albums"); shot("03-library-albums")
-        click("Loops"); waitFor("Scan entire library"); shot("04-loops")
+        click("Loops"); waitFor("Find loop points for your music in advance", substring = true); shot("04-loops")
         click("Search"); shot("05-search")
         click("Recap"); waitFor("Listening Recap"); shot("05b-recap-daily")
         click("Yearly"); shot("05c-recap-yearly")
