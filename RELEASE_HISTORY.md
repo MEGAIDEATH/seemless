@@ -7,6 +7,7 @@ Every release is kept: its source commit, its original build, its notes and chec
 | 1.0.0 | 2026-12-07 | Android | `94e064c` (branch `release/1.0.0`) | APK, debug key | 72 JVM, 22 instrumented: all pass |
 | 2.0.0 | 2026-12-08 | Android | `7ca3505` (branches `backup/2.0.0`, `main`) | APK, debug key | 77 JVM, 28 instrumented: all pass |
 | 1.1.0 | 2026-12-08 | Android, Windows, Linux | `71add82` (branch `dev/1.1.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 113 JVM, 40 instrumented, 42 desktop checks on each platform: all pass |
+| 1.2.0 | 2026-12-09 | Android, Windows, Linux | `d7823f0` (branch `dev/1.2.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 134 JVM, 42 instrumented, 52–53 desktop checks on each platform: all pass |
 
 The APKs of 1.0.0 and 2.0.0 are the original CI builds of those commits, published unchanged as GitHub Release assets. Nothing was rebuilt.
 
@@ -85,3 +86,30 @@ The APKs of 1.0.0 and 2.0.0 are the original CI builds of those commits, publish
 **What remained**: no tag editor; no Windows media session (SMTC) or Linux MPRIS; desktop media keys only while the window has focus; Android Auto not tried on a head unit; scrobbling not tried against real accounts; no real-device battery measurement.
 
 **Upgrading**: 1.0.0 and 2.0.0 were signed with a debug key, so 1.1.0 cannot be installed over them; their loops and history do not carry over.
+
+---
+
+## 1.1.0 → 1.2.0
+
+**Changed**
+- Smart Loop rebuilt: a loop must cover at least 70 % of the song (trailing silence excluded), or none is offered. Up to three candidates with share of the song, compatibility, confidence and an explanation; an optional thorough search. 1.1.0 loops are kept, and one shorter than 70 % is kept but not played.
+- Song modes: Smart Loop, repeat the whole song, normal; "Play this song once".
+- Library order Playlists, Artists, Albums, Songs (also in Android Auto); Favorite Songs is a built-in playlist.
+
+**New**
+- AutoMix (off by default): beat-matched transitions on 8-bar phrases, tempo matched by up to 6 % without changing pitch, equal-power fades and a bass exchange; crossfade fallback; same-album gapless; preview and per-transition opt-out.
+- Album gain and ReplayGain tags.
+- Metadata editor (library only, or written to FLAC and MP3 after confirmation, with Undo); song identification through MusicBrainz, and AcoustID fingerprints on Windows and Linux.
+- Statistics dashboard; achievements as a medal grid, grey until unlocked, shareable as images.
+- Ten colour themes plus custom; accent from the playing song's artwork; visualizer styles.
+- Linux MPRIS media controls; Windows media keys in the background; desktop library loop scan.
+
+**Fixed**
+- AutoMix beat grid aligned to the audio (it was about 16 ms early) and downbeats placed correctly.
+- The looping indicator no longer keeps the interface busy every frame.
+
+**Tests**: 113 → 134 JVM, 40 → 42 instrumented, 42 → 53 desktop checks on Linux (52 on Windows and in the Flatpak, where the MPRIS check does not apply).
+
+**What remained**: no Windows media overlay (SMTC); tags are written for FLAC and MP3 only; Android identifies songs from their details, not by fingerprint; MPRIS needs a session bus on a socket path; AutoMix assumes steady 4/4 music; no real-device battery measurement.
+
+**Upgrading**: installs over 1.1.0 (same signing key, versionCode 4); loops, history and settings carry over.

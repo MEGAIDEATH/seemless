@@ -2,18 +2,23 @@
 
 All released versions. Full comparisons between versions are in `RELEASE_HISTORY.md`.
 
-## [Unreleased]
-
-Work in progress on branch `dev/1.2.0`.
+## [1.2.0] - 2026-12-09
 
 ### Changed
 - Smart Loop rebuilt (algorithm 2): loops must cover at least 70 % of the song; up to three candidates with coverage, compatibility and confidence; thorough search on request. Loops from 1.1 are kept and re-checked against the new rule.
 - Song modes: Smart Loop, repeat the whole song, normal; "Play this song once".
+- Library order Playlists, Artists, Albums, Songs; Favorite Songs is a built-in playlist.
 
 ### Added
 - Release archive and history (`release-archive/`, `RELEASE_HISTORY.md`, `release-history.bat`).
-- Infinity progress indicator while looping, loop settings beside the Smart Loop button, automatic-detection switch.
+- Infinity progress indicator while looping, loop settings beside the Smart Loop button, automatic-detection switch; desktop library loop scan.
 - AutoMix: beat-matched transitions between songs (tempo, downbeats, key, sections; WSOLA time-stretch; equal-power fades; bass exchange), crossfade fallback, same-album gapless, preview and per-transition opt-out.
+- Album gain and ReplayGain tags.
+- Favourite artists and albums with a "Favourites only" filter.
+- Metadata editor with Undo; FLAC and MP3 tag writing after confirmation; identification via MusicBrainz and (desktop) AcoustID.
+- Statistics dashboard; achievement medal grid with sharing.
+- Themes, artwork accent colour, visualizer styles.
+- Linux MPRIS; Windows background media keys.
 
 ## [1.1.0] - 2026-12-08
 

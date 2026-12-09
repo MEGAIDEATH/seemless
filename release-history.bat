@@ -12,14 +12,18 @@ echo.
 echo   1  Version 1.0.0   (2026-12-07)  Android
 echo   2  Version 2.0.0   (2026-12-08)  Android
 echo   3  Version 1.1.0   (2026-12-08)  Android, Windows, Linux
-echo   4  What changed:   1.0.0 to 2.0.0
-echo   5  What changed:   2.0.0 to 1.1.0
+echo   4  Version 1.2.0   (2026-12-09)  Android, Windows, Linux
+echo   5  What changed:   1.0.0 to 2.0.0
+echo   6  What changed:   2.0.0 to 1.1.0
+echo   7  What changed:   1.1.0 to 1.2.0
 echo   Q  Quit
 echo.
-choice /c 12345Q /n /m "Choose: "
-if errorlevel 6 goto end
-if errorlevel 5 goto d20to11
-if errorlevel 4 goto d10to20
+choice /c 1234567Q /n /m "Choose: "
+if errorlevel 8 goto end
+if errorlevel 7 goto d11to12
+if errorlevel 6 goto d20to11
+if errorlevel 5 goto d10to20
+if errorlevel 4 goto v120
 if errorlevel 3 goto v110
 if errorlevel 2 goto v200
 if errorlevel 1 goto v100
@@ -44,6 +48,28 @@ echo           (ALAC only where the device has a decoder)
 echo TESTS     72 JVM + 22 instrumented, all passing
 echo LIMITS    No FFmpeg. Analysis limited to 40 minutes.
 echo           No real-device battery measurement.
+echo.
+pause
+goto menu
+
+:v120
+cls
+echo VERSION 1.2.0  -  Android, Windows, Linux
+echo Source commit d7823f0 (branch dev/1.2.0). Android APK signed with the release key.
+echo Files: APK, MSI, portable ZIP, AppImage, Flatpak (GitHub Release v1.2.0).
+echo.
+echo   - Smart Loop rebuilt: a loop covers at least 70%% of the song, or none is offered.
+echo   - Song modes: Smart Loop, repeat whole song, normal; play this song once.
+echo   - AutoMix: beat-matched transitions between songs (off by default).
+echo   - Album gain and ReplayGain tags.
+echo   - Library order Playlists, Artists, Albums, Songs; Favorite Songs playlist.
+echo   - Metadata editor with Undo; song identification.
+echo   - Statistics dashboard; achievement medals; themes and artwork accent.
+echo   - Linux MPRIS; Windows media keys in the background.
+echo.
+echo TESTS     134 JVM + 42 instrumented + 52 to 53 desktop checks per platform, all passing
+echo LIMITS    No Windows media overlay (SMTC). Tags written for FLAC and MP3 only.
+echo           Installs over 1.1.0 (same signing key).
 echo.
 pause
 goto menu
@@ -115,6 +141,22 @@ echo FIXED     Rescans reset per-song marks; one album shared one cover;
 echo           Settings and library search kept old state.
 echo TESTS     77 to 113 JVM, 28 to 40 instrumented, plus 42 desktop checks.
 echo REMAINED  No tag editor; no SMTC or MPRIS; Android Auto not tried in a car.
+echo.
+pause
+goto menu
+
+:d11to12
+cls
+echo 1.1.0  TO  1.2.0
+echo.
+echo CHANGED   Smart Loop: loops must cover at least 70%% of the song;
+echo           library order Playlists, Artists, Albums, Songs.
+echo NEW       AutoMix, album gain and ReplayGain, metadata editor and identification,
+echo           statistics dashboard, medal achievements, themes, visualizer styles,
+echo           Linux MPRIS, Windows background media keys.
+echo FIXED     AutoMix beat grid and downbeats; looping indicator kept the UI busy.
+echo TESTS     113 to 134 JVM, 40 to 42 instrumented, 42 to 53 desktop checks.
+echo REMAINED  No SMTC; tags only for FLAC and MP3; Android identification by details only.
 echo.
 pause
 goto menu
