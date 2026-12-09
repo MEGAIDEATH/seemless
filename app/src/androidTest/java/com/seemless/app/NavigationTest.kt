@@ -2,6 +2,7 @@ package com.seemless.app
 
 import android.Manifest
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -46,7 +47,8 @@ class NavigationTest {
 
     private fun exists(text: String, substring: Boolean = false) = compose.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty()
     private fun waitFor(text: String) = compose.waitUntil(15_000) { exists(text) }
-    private fun tab(label: String) = compose.onAllNodes(hasText(label)).onFirst().performClick().also { compose.waitForIdle() }
+    // Home is titled "Library" too: only the clickable bottom-bar item is a tab
+    private fun tab(label: String) = compose.onAllNodes(hasText(label) and hasClickAction()).onFirst().performClick().also { compose.waitForIdle() }
 
     @Test
     fun launchPageSettingsAndSearchState() {
