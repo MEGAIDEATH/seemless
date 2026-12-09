@@ -196,6 +196,51 @@ class Loops(private val db: Database) {
         }
     }
 
+    // ------------------------------------------------------------------ library scan
+
+    /** Progress of the library scan; counts are for this run. */
+    data class ScanProgress(val total: Int = 0, val done: Int = 0, val withLoop: Int = 0, val noLoop: Int = 0, val failed: Int = 0,
+                            val running: Boolean = false, val paused: Boolean = false, val current: String? = null)
+    @Volatile var scan = ScanProgress(); private set
+    private val scanCancel = AtomicBoolean(false)
+    private val scanPause = AtomicBoolean(false)
+
+    /**
+     * Analyses every playable song that has no current result (or all of them with [reanalyze]), one
+     * at a time at low priority. Results are stored as they come, so a scan stopped by closing the app
+     * continues where it was when started again.
+     */
+    fun startScan(tracks: List<DTrack>, reanalyze: Boolean = false, onChange: () -> Unit = {}) {
+        if (scan.running) return
+        val done = if (reanalyze) emptySet() else db.query("SELECT trackId FROM loop_analysis WHERE status IN ('COMPLETED', 'NO_LOOP') AND algorithmVersion >= ?", LOOP_ALGORITHM_VERSION) { it.getLong(1) }.toSet()
+        val todo = tracks.filter { it.playable && !it.unloopable && it.id !in done }
+        scanCancel.set(false); scanPause.set(false)
+        scan = ScanProgress(total = todo.size, running = true)
+        onChange()
+        Thread({
+            for (t in todo) {
+                while (scanPause.get() && !scanCancel.get()) Thread.sleep(200)
+                if (scanCancel.get()) break
+                scan = scan.copy(current = t.title)
+                onChange()
+                val r = runCatching { analyzeNow(t, CancellationSignal { scanCancel.get() }) }
+                scan = when {
+                    r.isFailure && r.exceptionOrNull() is AnalysisCancelledException -> scan
+                    r.isFailure -> { setStatus(t.id, "FAILED", r.exceptionOrNull()?.message); scan.copy(done = scan.done + 1, failed = scan.failed + 1) }
+                    r.getOrNull()?.outcome == LoopAnalysisOutcome.FOUND -> scan.copy(done = scan.done + 1, withLoop = scan.withLoop + 1)
+                    else -> scan.copy(done = scan.done + 1, noLoop = scan.noLoop + 1)
+                }
+                onChanged(t.id)
+                onChange()
+            }
+            scan = scan.copy(running = false, paused = false, current = null)
+            onChange()
+        }, "SeemlessLoopScan").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
+    }
+
+    fun pauseScan(paused: Boolean) { scanPause.set(paused); scan = scan.copy(paused = paused) }
+    fun cancelScan() { scanCancel.set(true) }
+
     fun analysis(id: Long): AnalysisInfo? = db.one("SELECT status, message, algorithmVersion, sampleRate, totalFrames, fileSize, fileModified, waveform, waveformHop, tempo, usableFrames, exhaustive FROM loop_analysis WHERE trackId = ?", id) {
         AnalysisInfo(it.getString(1), it.getString(2), it.getInt(3), it.getInt(4), it.getLong(5), it.getLong(6), it.getLong(7), it.getBytes(8), it.getDouble(9), it.getDouble(10).takeIf { v -> v > 0 },
             it.getLong(11).takeIf { _ -> !it.wasNull() }, it.getInt(12) == 1)

@@ -803,7 +803,23 @@ fun SettingsScreen() {
             }
         }
         Section("Seamless loops")
-        Toggle("Seamless loop", s.player.state.collectAsState().value.seamless) { s.player.setSeamless(it) }
+        Toggle("Smart Loop", s.player.state.collectAsState().value.seamless) { s.player.setSeamless(it) }
+        // library scan: every song analysed once; the counts follow the 70 % rule
+        val sc = s.loops.scan
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!sc.running) {
+                OutlinedButton(onClick = { s.loops.startScan(s.db.tracks()) { tick++ } }) { Text("Scan library for loops") }
+                TextButton(onClick = { s.loops.startScan(s.db.tracks(), reanalyze = true) { tick++ } }) { Text("Reanalyse all") }
+            } else {
+                OutlinedButton(onClick = { s.loops.pauseScan(!sc.paused); tick++ }) { Text(if (sc.paused) "Resume" else "Pause") }
+                TextButton(onClick = { s.loops.cancelScan(); tick++ }) { Text("Cancel") }
+            }
+        }
+        if (sc.total > 0) {
+            LinearProgressIndicator(progress = { sc.done.toFloat() / sc.total }, modifier = Modifier.width(420.dp))
+            Text("${sc.done} of ${sc.total}" + (sc.current?.let { " · analysing $it" } ?: "") + "\nLong loops found (70 % of the song or more) ${sc.withLoop} · No suitable long loop ${sc.noLoop} · Failed ${sc.failed}" +
+                if (!sc.running && sc.done < sc.total) " · stopped; start again to continue" else "", style = MaterialTheme.typography.bodySmall)
+        }
         Toggle("Play the intro first (let the song develop once before it starts looping)", s.loops.playIntroOnce) { s.loops.savePlayIntroOnce(it); tick++ }
         Toggle("Use the best detected loop when you haven't chosen one", s.loops.useAutomatic) { s.loops.saveUseAutomatic(it); s.player.applyLoop(); tick++ }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
