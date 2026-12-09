@@ -104,6 +104,9 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
     private val _upcomingMix = MutableStateFlow<UpcomingMix?>(null)
     val upcomingMix: StateFlow<UpcomingMix?> = _upcomingMix
     private var mixJob: Job? = null
+    private val _currentTrackId = MutableStateFlow<Long?>(null)
+    /** The song now playing (for artwork-based accents). */
+    val currentTrackId: StateFlow<Long?> = _currentTrackId
 
     private var saveJob: Job? = null
     private var restored = false
@@ -190,6 +193,7 @@ class PlaybackCore(context: Context, private val c: AppContainer) : PlaybackEven
     override fun onTrackStarted(token: Long, trackId: Long, durationMs: Long, playing: Boolean, previousEnd: EndReason) {
         c.listening.onTrackStarted(trackId, previousEnd) { engine.isPlaying || player.playWhenReady }
         loops.onTrackStarted(token, trackId)
+        _currentTrackId.value = trackId
         planMix(token, trackId)
         // an unmeasured track is measured in the background; its gain then glides in (no jump)
         if (!c.loudness.isMeasured(trackId)) scope.launch(c.analysisRunner.dispatcher) {

@@ -46,6 +46,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,7 +106,13 @@ private val tabs = listOf(
 fun SeemlessRoot(container: AppContainer, destination: MutableState<String?>) {
     val settings by container.settings.settings.collectAsState(initial = null)
     val s = settings ?: return // first DataStore read is near-instant; avoids a theme flash
-    SeemlessTheme(s.themeMode, s.accentColor) {
+    val playingId by container.playback.currentTrackId.collectAsState()
+    val fromArt by produceState<Int?>(null, playingId, s.accentFromArtwork) {
+        val id = playingId
+        value = if (s.accentFromArtwork && id != null) container.artworkAccent.accentFor(id) else null
+    }
+    val accent = fromArt ?: (if (s.accentColor == AppSettings.DEFAULT_ACCENT) com.seemless.app.ui.theme.themeAccent(s.appTheme) else null) ?: s.accentColor
+    SeemlessTheme(s.themeMode, s.appTheme, s.customBackground, accent) {
         CompositionLocalProvider(LocalContainer provides container) { AppShell(container, s, destination) }
     }
 }

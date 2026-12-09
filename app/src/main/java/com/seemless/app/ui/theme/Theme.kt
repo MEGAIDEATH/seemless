@@ -7,6 +7,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -98,19 +99,55 @@ val SeemlessTypography = Typography(
     labelSmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 13.sp, letterSpacing = 0.06.sp),
 )
 
+/** Surfaces of a theme: background, grouped background, cards, raised surfaces. */
+private data class Surfaces(val dark: Boolean, val background: Color, val grouped: Color, val card: Color, val raised: Color, val raised2: Color)
+
+private fun surfacesFor(theme: com.seemless.app.data.prefs.AppTheme, systemDark: Boolean, custom: Int): Surfaces = when (theme) {
+    com.seemless.app.data.prefs.AppTheme.CLASSIC -> if (systemDark) Surfaces(true, Color.Black, Color.Black, Color(0xFF1C1C1E), Color(0xFF2C2C2E), Color(0xFF3A3A3C))
+        else Surfaces(false, Color.White, Color(0xFFF2F2F7), Color.White, Color(0xFFE5E5EA), Color(0xFFD1D1D6))
+    com.seemless.app.data.prefs.AppTheme.OLED -> Surfaces(true, Color.Black, Color.Black, Color(0xFF0E0E10), Color(0xFF18181B), Color(0xFF232326))
+    com.seemless.app.data.prefs.AppTheme.MIDNIGHT -> Surfaces(true, Color(0xFF0B1020), Color(0xFF0B1020), Color(0xFF151C33), Color(0xFF1E2744), Color(0xFF283355))
+    com.seemless.app.data.prefs.AppTheme.DEEP_VIOLET -> Surfaces(true, Color(0xFF120B1E), Color(0xFF120B1E), Color(0xFF1F1533), Color(0xFF2A1E44), Color(0xFF362756))
+    com.seemless.app.data.prefs.AppTheme.AURORA -> Surfaces(true, Color(0xFF061A1C), Color(0xFF061A1C), Color(0xFF0E2A2D), Color(0xFF15383B), Color(0xFF1D474A))
+    com.seemless.app.data.prefs.AppTheme.WARM_PAPER -> Surfaces(false, Color(0xFFFBF6EC), Color(0xFFF3EBDC), Color(0xFFFFFCF5), Color(0xFFEDE3D0), Color(0xFFE2D5BE))
+    com.seemless.app.data.prefs.AppTheme.GRAPHITE -> Surfaces(true, Color(0xFF1A1B1E), Color(0xFF1A1B1E), Color(0xFF26272B), Color(0xFF313237), Color(0xFF3C3D43))
+    com.seemless.app.data.prefs.AppTheme.OCEAN -> Surfaces(true, Color(0xFF041627), Color(0xFF041627), Color(0xFF0A2440), Color(0xFF103153), Color(0xFF173E66))
+    com.seemless.app.data.prefs.AppTheme.DARK_EMERALD -> Surfaces(true, Color(0xFF07140F), Color(0xFF07140F), Color(0xFF0F241B), Color(0xFF163226), Color(0xFF1E4031))
+    com.seemless.app.data.prefs.AppTheme.ROSE_DUSK -> Surfaces(true, Color(0xFF1C0F14), Color(0xFF1C0F14), Color(0xFF2B1820), Color(0xFF39212B), Color(0xFF472A36))
+    com.seemless.app.data.prefs.AppTheme.CUSTOM -> {
+        val bg = Color(custom).copy(alpha = 1f)
+        val dark = bg.luminance() < 0.4f
+        val step = if (dark) Color.White else Color.Black
+        Surfaces(dark, bg, bg, Contrast.lerp(bg, step, 0.06f), Contrast.lerp(bg, step, 0.11f), Contrast.lerp(bg, step, 0.16f))
+    }
+}
+
+/** Accent preferred by each fixed theme when the user keeps the default accent. */
+fun themeAccent(theme: com.seemless.app.data.prefs.AppTheme): Int? = when (theme) {
+    com.seemless.app.data.prefs.AppTheme.MIDNIGHT -> 0xFF6E8BFF; com.seemless.app.data.prefs.AppTheme.DEEP_VIOLET -> 0xFFB388FF
+    com.seemless.app.data.prefs.AppTheme.AURORA -> 0xFF3DDBB5; com.seemless.app.data.prefs.AppTheme.WARM_PAPER -> 0xFFC2410C
+    com.seemless.app.data.prefs.AppTheme.OCEAN -> 0xFF38BDF8; com.seemless.app.data.prefs.AppTheme.DARK_EMERALD -> 0xFF34D399
+    com.seemless.app.data.prefs.AppTheme.ROSE_DUSK -> 0xFFFB7185; com.seemless.app.data.prefs.AppTheme.GRAPHITE -> 0xFFF59E0B
+    else -> null
+}?.toInt()
+
 @Composable
-fun SeemlessTheme(themeMode: ThemeMode, accentArgb: Int, content: @Composable () -> Unit) {
-    val dark = when (themeMode) {
+fun SeemlessTheme(themeMode: ThemeMode, theme: com.seemless.app.data.prefs.AppTheme, customBackground: Int, accentArgb: Int, content: @Composable () -> Unit) {
+    val systemDark = when (themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
     }
-    val accent = Color(accentArgb)
-    val background = if (dark) Color.Black else Color.White
-    val grouped = if (dark) Color.Black else Color(0xFFF2F2F7)
-    val card = if (dark) Color(0xFF1C1C1E) else Color.White
+    val sf = surfacesFor(theme, systemDark, customBackground)
+    val dark = sf.dark
+    // accent changes (artwork-based accents) fade instead of jumping
+    val accent by androidx.compose.animation.animateColorAsState(Color(accentArgb), androidx.compose.animation.core.tween(600), label = "accent")
+    val background = sf.background
+    val grouped = sf.grouped
+    val card = sf.card
     val accentText = Contrast.ensure(accent, background, 3.0)
     val onAccent = Contrast.onColor(accent)
+    val onBg = if (dark) Color.White else Color.Black
     val colors = SeemlessColors(
         accent = accent, onAccent = onAccent, accentText = accentText, groupedBackground = grouped, card = card,
         separator = if (dark) Color(0x33FFFFFF) else Color(0x1F000000),
@@ -120,17 +157,17 @@ fun SeemlessTheme(themeMode: ThemeMode, accentArgb: Int, content: @Composable ()
     )
     val scheme = if (dark) darkColorScheme(
         primary = accentText, onPrimary = Contrast.onColor(accentText), primaryContainer = accent.copy(alpha = 0.25f), onPrimaryContainer = Color.White,
-        secondary = accentText, onSecondary = Contrast.onColor(accentText), background = background, onBackground = Color.White,
-        surface = background, onSurface = Color.White, surfaceVariant = Color(0xFF2C2C2E), onSurfaceVariant = colors.secondaryText,
-        surfaceContainer = Color(0xFF1C1C1E), surfaceContainerHigh = Color(0xFF2C2C2E), surfaceContainerHighest = Color(0xFF3A3A3C),
-        surfaceContainerLow = Color(0xFF121214), outline = Color(0xFF48484A), outlineVariant = Color(0xFF38383A),
+        secondary = accentText, onSecondary = Contrast.onColor(accentText), background = background, onBackground = onBg,
+        surface = background, onSurface = onBg, surfaceVariant = sf.raised, onSurfaceVariant = colors.secondaryText,
+        surfaceContainer = card, surfaceContainerHigh = sf.raised, surfaceContainerHighest = sf.raised2,
+        surfaceContainerLow = Contrast.lerp(background, card, 0.5f), outline = Contrast.lerp(sf.raised2, Color.White, 0.15f), outlineVariant = sf.raised2,
         secondaryContainer = accent.copy(alpha = 0.22f), onSecondaryContainer = Color.White,
     ) else lightColorScheme(
         primary = accentText, onPrimary = Contrast.onColor(accentText), primaryContainer = accent.copy(alpha = 0.15f), onPrimaryContainer = Color.Black,
-        secondary = accentText, onSecondary = Contrast.onColor(accentText), background = background, onBackground = Color.Black,
-        surface = background, onSurface = Color.Black, surfaceVariant = Color(0xFFF2F2F7), onSurfaceVariant = colors.secondaryText,
-        surfaceContainer = Color(0xFFF2F2F7), surfaceContainerHigh = Color(0xFFE5E5EA), surfaceContainerHighest = Color(0xFFD1D1D6),
-        surfaceContainerLow = Color(0xFFF8F8FA), outline = Color(0xFFC6C6C8), outlineVariant = Color(0xFFE5E5EA),
+        secondary = accentText, onSecondary = Contrast.onColor(accentText), background = background, onBackground = onBg,
+        surface = background, onSurface = onBg, surfaceVariant = grouped, onSurfaceVariant = colors.secondaryText,
+        surfaceContainer = grouped, surfaceContainerHigh = sf.raised, surfaceContainerHighest = sf.raised2,
+        surfaceContainerLow = Contrast.lerp(background, grouped, 0.5f), outline = Contrast.lerp(sf.raised2, Color.Black, 0.1f), outlineVariant = sf.raised,
         secondaryContainer = accent.copy(alpha = 0.14f), onSecondaryContainer = Color.Black,
     )
     androidx.compose.runtime.CompositionLocalProvider(LocalSeemlessColors provides colors) {

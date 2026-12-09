@@ -137,6 +137,24 @@ fun SettingsScreen(onBack: () -> Unit, onEqualizer: () -> Unit = {}, onDuplicate
                     }
                 }
                 Spacer(Modifier.height(16.dp))
+                Text("Colour theme", style = MaterialTheme.typography.bodyLarge)
+                Text(if (s.appTheme == com.seemless.app.data.prefs.AppTheme.CLASSIC) "Classic follows the light/dark choice above" else "${s.appTheme.label} has its own colours", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.seemless.app.data.prefs.AppTheme.entries.forEach { t ->
+                        androidx.compose.material3.FilterChip(selected = s.appTheme == t, onClick = { update { it.copy(appTheme = t) } }, label = { Text(t.label, maxLines = 1) })
+                    }
+                }
+                if (s.appTheme == com.seemless.app.data.prefs.AppTheme.CUSTOM) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("Custom background", style = MaterialTheme.typography.bodyMedium)
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf(0xFF141A22, 0xFF1E1A16, 0xFF0F1A14, 0xFF1A1020, 0xFF22161A, 0xFFF4F1EA, 0xFFEAF1F4, 0xFFF1EAF4).map { it.toInt() }.forEach { argb ->
+                            Swatch(Color(argb), s.customBackground == argb) { update { it.copy(customBackground = argb) } }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
                 Text("Accent colour", style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -150,6 +168,8 @@ fun SettingsScreen(onBack: () -> Unit, onEqualizer: () -> Unit = {}, onDuplicate
             }
             Separator(startPadding = 16.dp)
             ToggleRow("Colours from album art", "Tint the Now Playing screen with the artwork's colours", s.artworkColors) { v -> update { it.copy(artworkColors = v) } }
+            Separator(startPadding = 16.dp)
+            ToggleRow("Accent from the playing song", "The accent follows the artwork's main colour (analysed on the phone); otherwise the colour chosen above", s.accentFromArtwork) { v -> update { it.copy(accentFromArtwork = v) } }
         }
 
         Section("Library")

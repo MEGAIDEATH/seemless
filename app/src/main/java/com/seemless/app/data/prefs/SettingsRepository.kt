@@ -22,6 +22,12 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** Colour themes; [CLASSIC] follows [ThemeMode] (light, dark or the system's), the others are fixed. */
+enum class AppTheme(val label: String) {
+    CLASSIC("Classic"), OLED("OLED Black"), MIDNIGHT("Midnight"), DEEP_VIOLET("Deep Violet"), AURORA("Aurora"),
+    WARM_PAPER("Warm Paper"), GRAPHITE("Graphite"), OCEAN("Ocean"), DARK_EMERALD("Dark Emerald"), ROSE_DUSK("Rose Dusk"), CUSTOM("Custom"),
+}
+
 /** Where Seemless opens. */
 enum class LaunchPage(val label: String) {
     HOME("Home"), LIBRARY("Library"), ALBUMS("Albums"), ARTISTS("Artists"), PLAYLISTS("Playlists"), RECAP("Listening Recap"), ACHIEVEMENTS("Achievements"),
@@ -46,6 +52,11 @@ data class AppSettings(
     /** ARGB accent colour. */
     val accentColor: Int = DEFAULT_ACCENT,
     val artworkColors: Boolean = true,
+    val appTheme: AppTheme = AppTheme.CLASSIC,
+    /** Background of the custom theme (light or dark is chosen from it). */
+    val customBackground: Int = 0xFF141A22.toInt(),
+    /** Accent taken from the playing song's artwork (falls back to [accentColor]). */
+    val accentFromArtwork: Boolean = false,
     val onlineArtwork: Boolean = false,
     val shuffle: ShuffleSettings = ShuffleSettings(),
     val historyEnabled: Boolean = true,
@@ -101,6 +112,9 @@ class SettingsRepository(private val context: Context) {
         val theme = stringPreferencesKey("theme")
         val accent = intPreferencesKey("accent")
         val artworkColors = booleanPreferencesKey("artwork_colors")
+        val appTheme = stringPreferencesKey("app_theme")
+        val customBackground = intPreferencesKey("custom_background")
+        val accentFromArtwork = booleanPreferencesKey("accent_from_artwork")
         val onlineArtwork = booleanPreferencesKey("online_artwork")
         val shuffleMode = stringPreferencesKey("shuffle_mode")
         val skipAware = booleanPreferencesKey("skip_aware")
@@ -150,6 +164,9 @@ class SettingsRepository(private val context: Context) {
             themeMode = p[K.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             accentColor = p[K.accent] ?: AppSettings.DEFAULT_ACCENT,
             artworkColors = p[K.artworkColors] ?: true,
+            appTheme = p[K.appTheme]?.let { v -> AppTheme.entries.firstOrNull { it.name == v } } ?: AppTheme.CLASSIC,
+            customBackground = p[K.customBackground] ?: 0xFF141A22.toInt(),
+            accentFromArtwork = p[K.accentFromArtwork] ?: false,
             onlineArtwork = p[K.onlineArtwork] ?: false,
             shuffle = ShuffleSettings(
                 mode = p[K.shuffleMode]?.let { runCatching { ShuffleMode.valueOf(it) }.getOrNull() } ?: ShuffleMode.SMART,
@@ -208,6 +225,9 @@ class SettingsRepository(private val context: Context) {
             p[K.theme] = n.themeMode.name
             p[K.accent] = n.accentColor
             p[K.artworkColors] = n.artworkColors
+            p[K.appTheme] = n.appTheme.name
+            p[K.customBackground] = n.customBackground
+            p[K.accentFromArtwork] = n.accentFromArtwork
             p[K.onlineArtwork] = n.onlineArtwork
             p[K.shuffleMode] = n.shuffle.mode.name
             p[K.skipAware] = n.shuffle.skipAware

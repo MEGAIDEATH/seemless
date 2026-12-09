@@ -19,6 +19,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.seemless.app.data.prefs.ThemeMode
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Rule
@@ -103,6 +104,8 @@ class UiTourTest {
         click("Search"); shot("05-search")
         click("Recap"); waitFor("Listening Recap"); shot("05b-recap-daily")
         click("Yearly"); shot("05c-recap-yearly")
+        click("Statistics"); shot("05c2-statistics")
+        click("Statistics")
         compose.onAllNodes(hasContentDescription("Achievements")).onFirst().performClick()
         waitFor("Achievements"); compose.waitUntil(10_000) { compose.onAllNodes(hasText("First Steps")).fetchSemanticsNodes().isNotEmpty() }
         shot("05d-achievements")
@@ -160,7 +163,23 @@ class UiTourTest {
         shot("13-settings-dark")
         runBlocking { c.settings.update { it.copy(themeMode = ThemeMode.LIGHT, accentColor = 0xFF0A84FF.toInt()) } }
         shot("14-settings-blue-accent")
-        runBlocking { c.settings.update { it.copy(accentColor = 0xFFFA2D48.toInt()) } }
+        // colour themes: each one renders (screenshots for review), and the setting round-trips
+        for (t in listOf(com.seemless.app.data.prefs.AppTheme.OLED, com.seemless.app.data.prefs.AppTheme.MIDNIGHT, com.seemless.app.data.prefs.AppTheme.WARM_PAPER, com.seemless.app.data.prefs.AppTheme.AURORA)) {
+            runBlocking { c.settings.update { it.copy(appTheme = t, accentColor = 0xFFFA2D48.toInt()) } }
+            compose.waitForIdle()
+            assertEquals(t, runBlocking { c.settings.current().appTheme })
+            shot("15-theme-${t.name.lowercase()}")
+        }
+        // artwork-based accent: the fixture song's cover gives an accent (analysed once, then cached)
+        val id = c.playback.player.currentTrackId
+        if (id != null) {
+            val a1 = runBlocking { c.artworkAccent.accentFor(id) }
+            val a2 = runBlocking { c.artworkAccent.accentFor(id) }
+            assertEquals(a1, a2)
+            runBlocking { c.settings.update { it.copy(accentFromArtwork = true) } }
+            compose.waitForIdle(); shot("16-accent-from-artwork")
+        }
+        runBlocking { c.settings.update { it.copy(accentColor = 0xFFFA2D48.toInt(), appTheme = com.seemless.app.data.prefs.AppTheme.CLASSIC, accentFromArtwork = false) } }
         compose.runOnUiThread { c.playback.player.pause() }
     }
 }
