@@ -621,31 +621,6 @@ private fun Bars(title: String, values: List<Long>) {
     }
 }
 
-@Composable
-fun AchievementsScreen() {
-    val s = LocalServices.current
-    val list by produceState(emptyList<AchievementState>()) { value = withContext(Dispatchers.IO) { s.history.checkAchievements(); s.history.achievements() } }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Title("Achievements", "${list.count { it.unlocked }} of ${list.size} unlocked")
-        for ((cat, items) in list.groupBy { it.def.category }) {
-            Text(cat.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 28.dp, top = 12.dp))
-            items.forEach { a ->
-                Row(Modifier.padding(horizontal = 28.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).background(if (a.unlocked) SeemlessColors.accent else MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                        Text(if (a.unlocked) "★" else "${(a.fraction * 100).toInt()}%", color = if (a.unlocked) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.width(420.dp)) {
-                        Text(a.def.title, fontWeight = FontWeight.SemiBold); Text(a.def.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (a.unlocked) Text("Unlocked ${a.unlockedAt}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                        else LinearProgressIndicator(progress = { a.fraction }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
 // ---------------------------------------------------------------------- settings
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -19,13 +19,10 @@ import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import com.seemless.core.recap.AchievementCategory
 import com.seemless.core.recap.AchievementState
-import com.seemless.core.recap.Achievements
+import com.seemless.core.recap.MedalArt
 import java.io.File
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
  * Seemless's own achievement artwork: every category has its own medal outline and colour, and
@@ -33,47 +30,18 @@ import kotlin.math.sin
  * (Compose draws the same paths) and in the share image.
  */
 object AchievementArt {
-    fun hue(c: AchievementCategory): Int = when (c) {
-        AchievementCategory.TIME -> 0xFFFF9F0A; AchievementCategory.ARTISTS -> 0xFFBF5AF2; AchievementCategory.TRACKS -> 0xFF0A84FF
-        AchievementCategory.ALBUMS -> 0xFF30D158; AchievementCategory.GENRES -> 0xFFFF375F; AchievementCategory.DAYS -> 0xFF64D2FF
-        AchievementCategory.RECAPS -> 0xFFFFD60A; AchievementCategory.SEAMLESS -> 0xFF8E7CFF
-        AchievementCategory.PLAYS -> 0xFF5E5CE6; AchievementCategory.COLLECTION -> 0xFFAC8E68
-    }.toInt()
-
-    /** 1-based position of [a] among its category's achievements, and how many there are. */
-    fun tier(a: AchievementState): Pair<Int, Int> {
-        val same = Achievements.ALL.filter { it.category == a.def.category && it.measure == a.def.measure }
-        return (same.indexOfFirst { it.id == a.def.id } + 1).coerceAtLeast(1) to same.size
-    }
+    fun hue(c: AchievementCategory): Int = MedalArt.hue(c)
+    fun tier(a: AchievementState) = MedalArt.tier(a)
 
     /** The medal outline for a category, centred in a [size]×[size] square. */
-    fun medal(c: AchievementCategory, size: Float): Path {
-        val cx = size / 2; val cy = size / 2; val r = size * 0.46f
-        fun polygon(n: Int, inner: Float = 1f, rot: Double = -PI / 2): Path = Path().apply {
-            val pts = if (inner < 1f) n * 2 else n
-            for (i in 0 until pts) {
-                val rr = if (inner < 1f && i % 2 == 1) r * inner else r
-                val a = rot + 2 * PI * i / pts
-                val x = cx + (rr * cos(a)).toFloat(); val y = cy + (rr * sin(a)).toFloat()
-                if (i == 0) moveTo(x, y) else lineTo(x, y)
-            }
-            close()
-        }
-        return when (c) {
-            AchievementCategory.TIME -> polygon(12, 0.86f)           // sun
-            AchievementCategory.PLAYS -> polygon(6)                   // hexagon
-            AchievementCategory.ARTISTS -> polygon(5, 0.62f)          // star
-            AchievementCategory.TRACKS -> polygon(8, rot = -PI / 8)   // octagon
-            AchievementCategory.GENRES -> polygon(4)                  // diamond
-            AchievementCategory.DAYS -> Path().apply { addRoundRect(cx - r * 0.86f, cy - r * 0.86f, cx + r * 0.86f, cy + r * 0.86f, r * 0.3f, r * 0.3f, Path.Direction.CW) }
-            AchievementCategory.RECAPS -> Path().apply {              // shield
-                moveTo(cx, cy - r); lineTo(cx + r * 0.85f, cy - r * 0.6f); lineTo(cx + r * 0.75f, cy + r * 0.25f)
-                quadTo(cx + r * 0.45f, cy + r * 0.8f, cx, cy + r); quadTo(cx - r * 0.45f, cy + r * 0.8f, cx - r * 0.75f, cy + r * 0.25f)
-                lineTo(cx - r * 0.85f, cy - r * 0.6f); close()
-            }
-            AchievementCategory.SEAMLESS -> polygon(16, 0.9f)         // rosette
-            AchievementCategory.COLLECTION -> polygon(6, rot = 0.0)   // flat hexagon
-            AchievementCategory.ALBUMS -> Path().apply { addCircle(cx, cy, r, Path.Direction.CW) }  // record
+    fun medal(c: AchievementCategory, size: Float): Path = Path().apply {
+        for (op in MedalArt.outline(c, size)) when (op) {
+            is MedalArt.MoveTo -> moveTo(op.x, op.y)
+            is MedalArt.LineTo -> lineTo(op.x, op.y)
+            is MedalArt.QuadTo -> quadTo(op.cx, op.cy, op.x, op.y)
+            MedalArt.Close -> close()
+            is MedalArt.Circle -> addCircle(op.cx, op.cy, op.r, Path.Direction.CW)
+            is MedalArt.RoundRect -> addRoundRect(op.l, op.t, op.r, op.b, op.radius, op.radius, Path.Direction.CW)
         }
     }
 
@@ -123,17 +91,8 @@ object AchievementArt {
         if (!a.unlocked) c.restore()
     }
 
-    fun short(n: Int): String = when {
-        n >= 1000 && n % 1000 == 0 -> "${n / 1000}K"
-        n >= 1000 -> "%.1fK".format(n / 1000.0)
-        else -> "$n"
-    }
-
-    private fun lighten(c: Int): Int {
-        val r = (c shr 16 and 0xff); val g = (c shr 8 and 0xff); val b = (c and 0xff)
-        fun l(v: Int) = v + (255 - v) * 2 / 5
-        return (0xFF shl 24) or (l(r) shl 16) or (l(g) shl 8) or l(b)
-    }
+    fun short(n: Int): String = MedalArt.short(n)
+    private fun lighten(c: Int): Int = MedalArt.lighten(c)
 
     /** Opens the share sheet with the image (nothing is posted by Seemless). */
     fun share(context: Context, a: AchievementState) {
