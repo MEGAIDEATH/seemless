@@ -179,7 +179,7 @@ document.getElementById(id).style.display = 'none';
     <div class="mdl-layout__header-row">
       <span class="mdl-layout-title">Lint Report: 4 warnings</span>
       <div class="mdl-layout-spacer"></div>
-      <nav class="mdl-navigation mdl-layout--large-screen-only">Check performed at Tue Dec 08 22:50:51 UTC 2026 by AGP (8.9.1)</nav>
+      <nav class="mdl-navigation mdl-layout--large-screen-only">Check performed at Wed Dec 09 08:42:18 UTC 2026 by AGP (8.9.1)</nav>
     </div>
   </header>
   <div class="mdl-layout__drawer">
@@ -353,14 +353,14 @@ Dismiss</button>            </div>
 <span class="lineno">  68 </span>  <span class="keyword">fun</span> get(name: String): String? = runCatching {
 </pre>
 
-<span class="location"><a href="../../src/main/java/com/seemless/app/ui/settings/SettingsScreen.kt">../../src/main/java/com/seemless/app/ui/settings/SettingsScreen.kt</a>:457</span>: <span class="message">Use the KTX extension function <code>String.toUri</code> instead?</span><br /><pre class="errorlines">
-<span class="lineno"> 454 </span>      }
-<span class="lineno"> 455 </span>      <span class="keyword">else</span> -> TextButton(onClick = {
-<span class="lineno"> 456 </span>          scope.launch {
-<span class="caretline"><span class="lineno"> 457 </span>              c.scrobbles.startLastFmAuth().onSuccess { url -> ctx.startActivity(Intent(Intent.ACTION_VIEW, <span class="warning">Uri.parse(url)</span>)) }</span>
-<span class="lineno"> 458 </span>          }
-<span class="lineno"> 459 </span>      }) { Text(<span class="string">"Connect Last.fm"</span>) }
-<span class="lineno"> 460 </span>  }
+<span class="location"><a href="../../src/main/java/com/seemless/app/ui/settings/SettingsScreen.kt">../../src/main/java/com/seemless/app/ui/settings/SettingsScreen.kt</a>:480</span>: <span class="message">Use the KTX extension function <code>String.toUri</code> instead?</span><br /><pre class="errorlines">
+<span class="lineno"> 477 </span>      }
+<span class="lineno"> 478 </span>      <span class="keyword">else</span> -> TextButton(onClick = {
+<span class="lineno"> 479 </span>          scope.launch {
+<span class="caretline"><span class="lineno"> 480 </span>              c.scrobbles.startLastFmAuth().onSuccess { url -> ctx.startActivity(Intent(Intent.ACTION_VIEW, <span class="warning">Uri.parse(url)</span>)) }</span>
+<span class="lineno"> 481 </span>          }
+<span class="lineno"> 482 </span>      }) { Text(<span class="string">"Connect Last.fm"</span>) }
+<span class="lineno"> 483 </span>  }
 </pre>
 
 </div>

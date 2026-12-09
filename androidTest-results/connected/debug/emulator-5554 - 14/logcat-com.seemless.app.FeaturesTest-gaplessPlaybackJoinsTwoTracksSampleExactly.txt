@@ -1,56 +1,29 @@
-12-08 22:56:08.341  6771  6801 I TestRunner: started: gaplessPlaybackJoinsTwoTracksSampleExactly(com.seemless.app.FeaturesTest)
-12-08 22:56:08.473  6771  6818 D BufferPoolAccessor2.0: bufferpool2 0x77732aff67a8 : 0(0 size) total buffers - 0(0 size) used buffers - 1004/1011 (recycle/alloc) - 24/1512 (fetch/transfer)
-12-08 22:56:08.474  6771  6818 D BufferPoolAccessor2.0: evictor expired: 9, evicted: 1
-12-08 22:56:08.696   396   396 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
-12-08 22:56:08.697   396   396 D AudioFlinger: Client defaulted notificationFrames to 7717 for frameCount 15435
-12-08 22:56:08.698   396   396 D AF::TrackHandle: OpPlayAudio: track:57 usage:1 not muted
-12-08 22:56:08.699   520  2109 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/6771 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@5131413com.seemless.app.playback.SeemlessPlayer$$ExternalSyntheticLambda5@2ef8650 callingPack=com.seemless.app req=1 flags=0x0 sdk=35
-12-08 22:56:08.700   520  2109 I AudioService.FadeOutManager: unfadeOutUid() uid:10192
-12-08 22:56:08.704   396   396 D audioserver: FGS Logger Transaction failed
-12-08 22:56:08.704   396   396 D audioserver: -129
-12-08 22:56:08.773   396   504 D AudioFlinger: mixer(0x77d1f8487930) throttle end: throttle time(22)
-12-08 22:56:09.473   472   839 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
-12-08 22:56:10.049   841   841 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-08 22:56:10.544   841   841 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-08 22:56:10.545   841   889 D EGL_emulation: app_time_stats: avg=10511.66ms min=10511.66ms max=10511.66ms count=1
-12-08 22:56:11.577  5643  7192 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.droidguard.DroidGuardGcmTaskService started execution. cause:7 exec_start_elapsed_seconds: 218 [CONTEXT service_id=218 ]
-12-08 22:56:11.581  5643  7268 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.droidguard.DroidGuardGcmTaskService finished executing. cause:7 result: 1 elapsed_millis: 7 uptime_millis: 7 exec_start_elapsed_seconds: 218 [CONTEXT service_id=218 ]
-12-08 22:56:11.588  3278  3710 D TrafficStats: tagSocket(112) with statsTag=0x1803, statsUid=10131
-12-08 22:56:11.687   520  2641 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
-12-08 22:56:11.702   520   520 I RegistrationProxy: onServiceConnected: com.android.rkpdapp.service.RemoteProvisioningService
-12-08 22:56:11.705   520  2641 I RegistrationProxy: IGetRegistrationCallback.onSuccess
-12-08 22:56:11.707   520  2641 I RemoteProvisionSysSvc: Fetching key 10131 for client 62714963
-12-08 22:56:11.707   520  2641 I RegistrationProxy: getKeyAsync operation started with callback 85426576
-12-08 22:56:11.707  3827  3894 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10131, callback: 21006338
-12-08 22:56:11.707  3827  3894 I RkpdRegistrationBinder: Key successfully assigned to client
-12-08 22:56:11.708   520   520 I RemoteProvisionSysSvc: Successfully fetched key for client 62714963
-12-08 22:56:11.756   335  7297 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 10131 0}
-12-08 22:56:11.756  3278  7294 D TrafficStats: tagSocket(114) with statsTag=0x1809, statsUid=-1
-12-08 22:56:11.757  3278  7294 D TrafficStats: tagSocket(114) with statsTag=0x1809, statsUid=-1
-12-08 22:56:11.757  3278  7294 D TrafficStats: tagSocket(114) with statsTag=0x1809, statsUid=-1
-12-08 22:56:11.758  3278  7294 W SystemServiceRegistry: No service published for: persistent_data_block
-12-08 22:56:12.029  3278  7294 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-08 22:56:12.029  3278  7294 W libc    : Access denied finding property "service.adb.tls.port"
-12-08 22:56:12.028  3278  3278 W IntentService[D: type=1400 audit(0.0:301): avc:  denied  { read } for  name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=292 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
-12-08 22:56:12.028  3278  3278 W IntentService[D: type=1400 audit(0.0:302): avc:  denied  { read } for  name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=60 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
-12-08 22:56:12.351  5643  5643 W DiscoveryManager: BroadcastReceiver not registered
-12-08 22:56:12.351  5643  7192 I DiscoveryManager: Filter criteria(null) scannerFlags(0)
-12-08 22:56:12.351  5643  7192 W DatabaseProcessor: processLocalDevices: failed to get the network info with non-null networkId.
-12-08 22:56:12.579  5682  5725 E WakeLock: DG:service ** IS FORCE-RELEASED ON TIMEOUT **
-12-08 22:56:13.053   841   841 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-08 22:56:13.473   472   839 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
-12-08 22:56:13.475  6771  6818 D BufferPoolAccessor2.0: bufferpool2 0x77732b0091f8 : 0(0 size) total buffers - 0(0 size) used buffers - 1006/1011 (recycle/alloc) - 5/1512 (fetch/transfer)
-12-08 22:56:13.475  6771  6818 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
-12-08 22:56:14.463  6771  7291 D AudioTrack: stop(17): called with 264600 frames delivered
-12-08 22:56:14.802   396   504 D audioserver: FGS Logger Transaction failed
-12-08 22:56:14.803   396   504 D audioserver: -129
-12-08 22:56:15.323   520  2109 I MediaFocusControl: abandonAudioFocus() from uid/pid 10192/6771 clientId=android.media.AudioManager@5131413com.seemless.app.playback.SeemlessPlayer$$ExternalSyntheticLambda5@2ef8650
-12-08 22:56:15.324   520  2109 I MediaFocusControl: abandonAudioFocus() from uid/pid 10192/6771 clientId=android.media.AudioManager@5131413com.seemless.app.playback.SeemlessPlayer$$ExternalSyntheticLambda5@2ef8650
-12-08 22:56:15.326   396  4473 D audioserver: FGS Logger Transaction failed
-12-08 22:56:15.326   396  4473 D audioserver: -129
-12-08 22:56:16.058   841   841 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-08 22:56:17.669   341  1659 D android.hardware.audio@7.1-impl.ranchu: threadLoop: entering standby, frames: 1463360
-12-08 22:56:18.221  5643  5643 W DiscoveryManager: BroadcastReceiver not registered
-12-08 22:56:18.222  5643  7269 I DiscoveryManager: Filter criteria(null) scannerFlags(0)
-12-08 22:56:18.223  5643  7269 W DatabaseProcessor: processLocalDevices: failed to get the network info with non-null networkId.
-12-08 22:56:18.285  6771  6801 I TestRunner: finished: gaplessPlaybackJoinsTwoTracksSampleExactly(com.seemless.app.FeaturesTest)
+12-09 08:47:43.280  6571  6606 I TestRunner: started: gaplessPlaybackJoinsTwoTracksSampleExactly(com.seemless.app.FeaturesTest)
+12-09 08:47:43.401   396   500 D audioserver: FGS Logger Transaction failed
+12-09 08:47:43.402   396   500 D audioserver: -129
+12-09 08:47:43.415   396   500 D audioserver: FGS Logger Transaction failed
+12-09 08:47:43.415   396   500 D audioserver: -129
+12-09 08:47:43.522   521  1853 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/6571 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@5d7fbdfcom.seemless.app.playback.SeemlessPlayer$$ExternalSyntheticLambda5@8148af5 callingPack=com.seemless.app req=1 flags=0x0 sdk=35
+12-09 08:47:43.523   521  1853 I AudioService.FadeOutManager: unfadeOutUid() uid:10192
+12-09 08:47:43.523   396  3289 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-09 08:47:43.523   396  3289 D AudioFlinger: Client defaulted notificationFrames to 7717 for frameCount 15435
+12-09 08:47:43.524   396  3289 D AF::TrackHandle: OpPlayAudio: track:57 usage:1 not muted
+12-09 08:47:43.527   396  3289 D audioserver: FGS Logger Transaction failed
+12-09 08:47:43.527   396  3289 D audioserver: -129
+12-09 08:47:45.474  6571  6620 D BufferPoolAccessor2.0: bufferpool2 0x764932041b78 : 0(0 size) total buffers - 0(0 size) used buffers - 188/194 (recycle/alloc) - 8/358 (fetch/transfer)
+12-09 08:47:45.474  6571  6620 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-09 08:47:45.475   477   831 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
+12-09 08:47:48.475  6571  6620 D BufferPoolAccessor2.0: bufferpool2 0x764932040fe8 : 0(0 size) total buffers - 0(0 size) used buffers - 1343/1348 (recycle/alloc) - 9/2668 (fetch/transfer)
+12-09 08:47:48.475  6571  6620 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-09 08:47:48.475   477   831 D BufferPoolAccessor2.0: bufferpool2 0x789ccfdff0c8 : 0(0 size) total buffers - 0(0 size) used buffers - 1331/1332 (recycle/alloc) - 1/1330 (fetch/transfer)
+12-09 08:47:48.475   477   831 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-09 08:47:49.318  6571  6823 D AudioTrack: stop(17): called with 264600 frames delivered
+12-09 08:47:49.657   396   500 D audioserver: FGS Logger Transaction failed
+12-09 08:47:49.658   396   500 D audioserver: -129
+12-09 08:47:50.145   521  1892 I MediaFocusControl: abandonAudioFocus() from uid/pid 10192/6571 clientId=android.media.AudioManager@5d7fbdfcom.seemless.app.playback.SeemlessPlayer$$ExternalSyntheticLambda5@8148af5
+12-09 08:47:50.146   521  1892 I MediaFocusControl: abandonAudioFocus() from uid/pid 10192/6571 clientId=android.media.AudioManager@5d7fbdfcom.seemless.app.playback.SeemlessPlayer$$ExternalSyntheticLambda5@8148af5
+12-09 08:47:50.149   396  3289 D audioserver: FGS Logger Transaction failed
+12-09 08:47:50.149   396  3289 D audioserver: -129
+12-09 08:47:50.906   833   833 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-09 08:47:50.907   833   907 D EGL_emulation: app_time_stats: avg=29999.53ms min=29999.53ms max=29999.53ms count=1
+12-09 08:47:52.211  6571  6606 I TestRunner: finished: gaplessPlaybackJoinsTwoTracksSampleExactly(com.seemless.app.FeaturesTest)
