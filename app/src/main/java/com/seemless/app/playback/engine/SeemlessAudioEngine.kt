@@ -184,6 +184,7 @@ class SeemlessAudioEngine(context: Context) {
     @Volatile private var spectrum: com.seemless.loopengine.SpectrumAnalyzer? = null
     /** Current band levels (0..1), or null when nothing has been analysed. */
     fun spectrumLevels(): FloatArray? = spectrum?.levels()
+    fun waveform(points: Int = 128): FloatArray? = spectrum?.waveform(points)
 
     private class Pending(val token: Long, val renderer: LoopRenderer, val gain: Float, var mix: MixPlan?, val beatSec: Double)
     private var next: Pending? = null

@@ -189,7 +189,7 @@ fun NowPlayingScreen(vm: PlayerViewModel, onCollapse: () -> Unit, onEditLoop: ()
             if (settings?.showQualityBadge == true) track?.let { t ->
                 Text(qualityLabel(t), style = MaterialTheme.typography.labelSmall, color = fg2, modifier = Modifier.padding(top = 4.dp).clickable { actions.showInfo(t) })
             }
-            if (settings?.visualizer == true) Visualizer(s.isPlaying, fg)
+            if (settings?.visualizer == true) Visualizer(s.isPlaying, fg, settings?.visualizerStyle ?: com.seemless.app.data.prefs.VisualizerStyle.BARS)
             Spacer(Modifier.height(12.dp))
             val activeLoop = loop.loop?.takeIf { loop.behavior == com.seemless.core.playback.EndBehavior.SEAMLESS_LOOP && loop.previewing == null }
             if (activeLoop != null) InfinityProgress(s.isPlaying, vm::position, activeLoop.startMs, activeLoop.endMs, loop.transitions, fg, fg2) { vm.seekTo(it); position = it }
@@ -275,24 +275,77 @@ private fun UpcomingMixRow(u: com.seemless.app.playback.PlaybackCore.UpcomingMix
     }
 }
 
-/** Frequency bars (computed in the engine only while this is shown). */
+/** Audio-reactive drawing of what is playing (the engine analyses its own output only while this is shown). */
 @Composable
-private fun Visualizer(playing: Boolean, color: Color) {
+private fun Visualizer(playing: Boolean, color: Color, style: com.seemless.app.data.prefs.VisualizerStyle) {
     val engine = LocalContainer.current.playback.engine
+    val accent = LocalSeemlessColors.current.accent
     DisposableEffect(engine) { engine.visualize = true; onDispose { engine.visualize = false } }
     var levels by remember { mutableStateOf(FloatArray(0)) }
-    LaunchedEffect(playing) {
-        if (!playing) { levels = FloatArray(levels.size); return@LaunchedEffect }
-        while (true) { androidx.compose.runtime.withFrameNanos { }; engine.spectrumLevels()?.let { levels = it } }
+    var wave by remember { mutableStateOf(FloatArray(0)) }
+    var phase by remember { mutableStateOf(0f) }
+    LaunchedEffect(playing, style) {
+        if (!playing) { levels = FloatArray(levels.size); wave = FloatArray(wave.size); return@LaunchedEffect }
+        // about 30 updates a second: smooth enough, and it leaves the UI idle in between
+        while (true) {
+            kotlinx.coroutines.delay(33)
+            engine.spectrumLevels()?.let { levels = it }
+            if (style == com.seemless.app.data.prefs.VisualizerStyle.WAVEFORM) engine.waveform(96)?.let { wave = it }
+            phase += 0.033f
+        }
     }
-    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(36.dp).padding(top = 10.dp).semantics { contentDescription = "Visualizer" }) {
+    val tall = style == com.seemless.app.data.prefs.VisualizerStyle.CIRCULAR || style == com.seemless.app.data.prefs.VisualizerStyle.AMBIENT
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(if (tall) 96.dp else 40.dp).padding(top = 10.dp).semantics { contentDescription = "Visualizer: ${style.label}" }) {
         val n = levels.size
-        if (n == 0) return@Canvas
-        val w = size.width / n
-        for (i in 0 until n) {
-            val h = (size.height * levels[i]).coerceAtLeast(2f)
-            drawRoundRect(color.copy(alpha = 0.55f), topLeft = androidx.compose.ui.geometry.Offset(i * w + w * 0.15f, size.height - h),
-                size = androidx.compose.ui.geometry.Size(w * 0.7f, h), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.2f))
+        when (style) {
+            com.seemless.app.data.prefs.VisualizerStyle.BARS -> {
+                if (n == 0) return@Canvas
+                val w = size.width / n
+                for (i in 0 until n) {
+                    val h = (size.height * levels[i]).coerceAtLeast(2f)
+                    drawRoundRect(color.copy(alpha = 0.55f), topLeft = androidx.compose.ui.geometry.Offset(i * w + w * 0.15f, size.height - h),
+                        size = androidx.compose.ui.geometry.Size(w * 0.7f, h), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.2f))
+                }
+            }
+            com.seemless.app.data.prefs.VisualizerStyle.SPECTRUM -> {
+                if (n < 2) return@Canvas
+                val path = androidx.compose.ui.graphics.Path()
+                val dx = size.width / (n - 1)
+                path.moveTo(0f, size.height)
+                for (i in 0 until n) path.lineTo(i * dx, size.height - levels[i] * size.height)
+                path.lineTo(size.width, size.height); path.close()
+                drawPath(path, Brush.verticalGradient(listOf(accent.copy(alpha = 0.8f), accent.copy(alpha = 0.05f))))
+            }
+            com.seemless.app.data.prefs.VisualizerStyle.WAVEFORM -> {
+                val m = wave.size
+                if (m < 2) return@Canvas
+                val path = androidx.compose.ui.graphics.Path()
+                val dx = size.width / (m - 1); val mid = size.height / 2
+                for (i in 0 until m) { val y = mid - wave[i] * mid; if (i == 0) path.moveTo(0f, y) else path.lineTo(i * dx, y) }
+                drawPath(path, color.copy(alpha = 0.7f), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+            }
+            com.seemless.app.data.prefs.VisualizerStyle.CIRCULAR -> {
+                if (n == 0) return@Canvas
+                val c0 = center; val r0 = size.minDimension * 0.22f; val span = size.minDimension * 0.26f
+                for (i in 0 until n * 2) {
+                    val v = levels[if (i < n) i else 2 * n - 1 - i]
+                    val a = (i.toFloat() / (n * 2)) * 2 * Math.PI.toFloat() - Math.PI.toFloat() / 2
+                    val dir = androidx.compose.ui.geometry.Offset(kotlin.math.cos(a), kotlin.math.sin(a))
+                    drawLine(Contrast.lerp(accent, color, i.toFloat() / (n * 2)).copy(alpha = 0.8f), c0 + dir * r0, c0 + dir * (r0 + 2f + v * span),
+                        strokeWidth = 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+            }
+            com.seemless.app.data.prefs.VisualizerStyle.AMBIENT -> {
+                if (n == 0) return@Canvas
+                fun band(from: Int, to: Int) = (from until to.coerceAtMost(n)).map { levels[it] }.average().toFloat()
+                val bass = band(0, n / 4); val mids = band(n / 4, n * 3 / 4); val highs = band(n * 3 / 4, n)
+                val blobs = listOf(Triple(bass, accent, 0f), Triple(mids, Contrast.lerp(accent, Color(0xFF64D2FF), 0.6f), 2.1f), Triple(highs, Contrast.lerp(accent, Color(0xFFFFD60A), 0.6f), 4.2f))
+                for ((v, col, off) in blobs) {
+                    val pos = androidx.compose.ui.geometry.Offset(center.x + kotlin.math.cos(phase * 0.4f + off) * size.width * 0.28f, center.y + kotlin.math.sin(phase * 0.3f + off) * size.height * 0.2f)
+                    val r = size.minDimension * (0.25f + 0.45f * v)
+                    drawCircle(Brush.radialGradient(listOf(col.copy(alpha = 0.55f), col.copy(alpha = 0f)), pos, r), r, pos)
+                }
+            }
         }
     }
 }

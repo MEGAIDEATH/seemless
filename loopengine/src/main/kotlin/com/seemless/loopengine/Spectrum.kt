@@ -22,6 +22,7 @@ class SpectrumAnalyzer(val sampleRate: Int, val bands: Int = 24) {
     private val re = DoubleArray(n)
     private val im = DoubleArray(n)
     private val levels = FloatArray(bands)
+    private val wave = FloatArray(n)
     private val edges = IntArray(bands + 1) { i ->
         val f = 40.0 * (16_000.0 / 40.0).pow(i.toDouble() / bands)
         (f * n / sampleRate).toInt().coerceIn(1, n / 2)
@@ -38,6 +39,7 @@ class SpectrumAnalyzer(val sampleRate: Int, val bands: Int = 24) {
         }
         filled = minOf(n, filled + frames)
         if (filled < n) return
+        synchronized(lock) { for (k in 0 until n) wave[k] = ring[(pos + k) % n] }
         for (k in 0 until n) { re[k] = ring[(pos + k) % n] * window[k]; im[k] = 0.0 }
         fft.transform(re, im)
         synchronized(lock) {
@@ -53,6 +55,16 @@ class SpectrumAnalyzer(val sampleRate: Int, val bands: Int = 24) {
     }
 
     fun levels(): FloatArray = synchronized(lock) { levels.copyOf() }
+
+    /** The most recent ~46 ms of the mono signal as [points] values in −1..1 (each the extreme of its stretch). */
+    fun waveform(points: Int = 128): FloatArray = synchronized(lock) {
+        val per = n / points
+        FloatArray(points) { p ->
+            var v = 0f
+            for (k in p * per until (p + 1) * per) if (kotlin.math.abs(wave[k]) > kotlin.math.abs(v)) v = wave[k]
+            v.coerceIn(-1f, 1f)
+        }
+    }
 
     /** Band index that contains [hz]. */
     fun bandOf(hz: Double): Int = edges.indexOfLast { it <= hz * n / sampleRate }.coerceIn(0, bands - 1)

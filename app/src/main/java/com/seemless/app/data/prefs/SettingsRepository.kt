@@ -22,6 +22,9 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** How the visualizer draws the playing audio. */
+enum class VisualizerStyle(val label: String) { BARS("Frequency bars"), SPECTRUM("Spectrum"), WAVEFORM("Waveform"), CIRCULAR("Circular"), AMBIENT("Ambient") }
+
 /** Colour themes; [CLASSIC] follows [ThemeMode] (light, dark or the system's), the others are fixed. */
 enum class AppTheme(val label: String) {
     CLASSIC("Classic"), OLED("OLED Black"), MIDNIGHT("Midnight"), DEEP_VIOLET("Deep Violet"), AURORA("Aurora"),
@@ -76,6 +79,7 @@ data class AppSettings(
     val gapless: Boolean = true,
     /** Frequency bars on Now Playing (off by default: it costs a little CPU). */
     val visualizer: Boolean = false,
+    val visualizerStyle: VisualizerStyle = VisualizerStyle.BARS,
     val useDetectedLoopByDefault: Boolean = true,
     val crossfadeMode: CrossfadeMode = CrossfadeMode.AUTO,
     val analyzeOnDemand: Boolean = true,
@@ -133,6 +137,7 @@ class SettingsRepository(private val context: Context) {
         val playIntro = booleanPreferencesKey("play_intro")
         val gapless = booleanPreferencesKey("gapless")
         val visualizer = booleanPreferencesKey("visualizer")
+        val visualizerStyle = stringPreferencesKey("visualizer_style")
         val crossfade = stringPreferencesKey("crossfade")
         val useDetected = booleanPreferencesKey("use_detected")
         val analyzeOnDemand = booleanPreferencesKey("analyze_on_demand")
@@ -188,6 +193,7 @@ class SettingsRepository(private val context: Context) {
             playIntroOnce = p[K.playIntro] ?: true,
             gapless = p[K.gapless] ?: true,
             visualizer = p[K.visualizer] ?: false,
+            visualizerStyle = p[K.visualizerStyle]?.let { v -> VisualizerStyle.entries.firstOrNull { it.name == v } } ?: VisualizerStyle.BARS,
             crossfadeMode = p[K.crossfade]?.let { runCatching { CrossfadeMode.valueOf(it) }.getOrNull() } ?: CrossfadeMode.AUTO,
             useDetectedLoopByDefault = p[K.useDetected] ?: true,
             analyzeOnDemand = p[K.analyzeOnDemand] ?: true,
@@ -249,6 +255,7 @@ class SettingsRepository(private val context: Context) {
             p[K.playIntro] = n.playIntroOnce
             p[K.gapless] = n.gapless
             p[K.visualizer] = n.visualizer
+            p[K.visualizerStyle] = n.visualizerStyle.name
             p[K.launchPage] = n.launchPage.name
             p[K.normTarget] = n.normalizationTargetLufs
             p[K.eqEnabled] = n.eqEnabled

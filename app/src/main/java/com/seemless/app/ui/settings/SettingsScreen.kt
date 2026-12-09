@@ -298,7 +298,11 @@ fun SettingsScreen(onBack: () -> Unit, onEqualizer: () -> Unit = {}, onDuplicate
         GroupCard {
             ToggleRow("Restore queue on launch", "Continue where you left off", s.restoreQueue) { v -> update { it.copy(restoreQueue = v) } }
             Separator(startPadding = 16.dp)
-            ToggleRow("Visualizer", "Frequency bars on Now Playing", s.visualizer) { v -> update { it.copy(visualizer = v) } }
+            ToggleRow("Visualizer", "Draws the playing audio on Now Playing (no microphone; only while it is on screen)", s.visualizer) { v -> update { it.copy(visualizer = v) } }
+            if (s.visualizer) {
+                Separator(startPadding = 16.dp)
+                ChoiceRow("Visualizer style", com.seemless.app.data.prefs.VisualizerStyle.entries, s.visualizerStyle, { it.label }) { v -> update { it.copy(visualizerStyle = v) } }
+            }
             Separator(startPadding = 16.dp)
             ToggleRow("Gapless playback", "The next song starts with no silence in between (live and continuous albums)", s.gapless) { v -> update { it.copy(gapless = v) } }
             Separator(startPadding = 16.dp)
