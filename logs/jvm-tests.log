@@ -1,7 +1,7 @@
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
-> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :loopengine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :core:processResources NO-SOURCE
 > Task :core:processTestResources NO-SOURCE
 > Task :loopengine:processResources NO-SOURCE
@@ -271,64 +271,64 @@ RawPcmTest > wav16RoundTrip PASSED
 
 RealMusicTest > realRecordings STANDARD_OUT
     file | seconds | usable s | outcome | tempo | best loop (s) | coverage | score | confidence | crossfade ms | analysis ms
-    147793__setuniman__sweet-waltz.wav | 49.2 | 49.2 | FOUND | 150 | 3.99-42.39 | 78% | 0.74 | 0.84 | 100 | 603
+    147793__setuniman__sweet-waltz.wav | 49.2 | 49.2 | FOUND | 150 | 3.99-42.39 | 78% | 0.74 | 0.84 | 100 | 1198
+        also 7.20-36.00, 59%, score 0.74
+        also 31.17-40.73, 19%, score 0.80
         loudness -21.1 LUFS, true peak -3.3 dBTP, normalisation gain +2.3 dB
-    442789__lena-orsa__happy-music.wav | 70.8 | 70.8 | NO_SUITABLE_LOOP | 145 | - | - | - | - | - | 790
+    442789__lena-orsa__happy-music.wav | 70.8 | 70.8 | FOUND | 145 | 20.08-47.22 | 38% | 0.71 | 0.87 | 65 | 1290
+        also 16.21-44.51, 40%, score 0.70
+        also 24.68-51.36, 38%, score 0.80
         loudness -15.4 LUFS, true peak -0.7 dBTP, normalisation gain -2.6 dB
-    Hungarian_Dance_number_5_-_All.wav | 45.8 | 43.5 | NO_SUITABLE_LOOP | 154 | - | - | - | - | - | 767
+    Hungarian_Dance_number_5_-_All.wav | 45.8 | 43.5 | NO_SUITABLE_LOOP | 154 | - | - | - | - | - | 1028
         loudness -18.5 LUFS, true peak -2.1 dBTP, normalisation gain +0.5 dB
-    Karissa_Hobbs_-_Lets_Go_Fishin.wav | 133.0 | 132.4 | FOUND | 177 | 2.60-108.38 | 80% | 0.82 | 0.83 | 65 | 1696
-        also 4.32-108.72, 79%, score 0.80
+    Karissa_Hobbs_-_Lets_Go_Fishin.wav | 133.0 | 132.4 | FOUND | 177 | 1.34-128.40 | 96% | 0.70 | 0.84 | 64 | 1709
+        also 2.27-126.63, 94%, score 0.70
         also 7.48-124.04, 88%, score 0.79
         loudness -14.0 LUFS, true peak -0.3 dBTP, normalisation gain -4.0 dB
-    Kevin_MacLeod_-_P_I_Tchaikovsk.wav | 119.9 | 118.7 | NO_SUITABLE_LOOP | 108 | - | - | - | - | - | 1030
+    Kevin_MacLeod_-_P_I_Tchaikovsk.wav | 119.9 | 118.7 | FOUND | 108 | 85.15-103.32 | 15% | 0.75 | 0.92 | 62 | 1561
+        also 89.86-107.78, 15%, score 0.74
+        also 83.92-102.22, 15%, score 0.73
         loudness -18.5 LUFS, true peak -0.5 dBTP, normalisation gain -0.5 dB
-    Kevin_MacLeod_-_Vibe_Ace.wav | 61.5 | 60.4 | NO_SUITABLE_LOOP | 130 | - | - | - | - | - | 758
+    Kevin_MacLeod_-_Vibe_Ace.wav | 61.5 | 60.4 | FOUND | 130 | 15.95-56.56 | 67% | 0.78 | 0.75 | 62 | 1044
+        also 17.42-58.02, 67%, score 0.74
+        also 18.58-59.21, 67%, score 0.71
         loudness -17.2 LUFS, true peak -0.4 dBTP, normalisation gain -0.8 dB
-    admiralbob77_-_Choice_-_Drum-b.wav | 25.0 | 25.0 | FOUND | 67 | 1.76-22.94 | 85% | 0.91 | 0.92 | 6 | 571
+    admiralbob77_-_Choice_-_Drum-b.wav | 25.0 | 25.0 | FOUND | 67 | 1.76-22.94 | 85% | 0.91 | 0.92 | 6 | 729
         also 3.09-24.27, 85%, score 0.80
         also 1.77-21.18, 78%, score 0.78
         loudness -25.5 LUFS, true peak -7.6 dBTP, normalisation gain +6.6 dB
-    drese-midi.wav | 32.5 | 32.5 | NO_SUITABLE_LOOP | - | - | - | - | - | - | 1312
+    drese-midi.wav | 32.5 | 32.5 | FOUND | - | 7.38-28.01 | 63% | 0.73 | 0.72 | 45 | 1290
+        also 3.94-24.56, 63%, score 0.73
+        also 1.99-22.67, 64%, score 0.73
         loudness -13.7 LUFS, true peak -5.1 dBTP, normalisation gain -4.3 dB
-    pibble.wav | 47.0 | 44.6 | NO_SUITABLE_LOOP | - | - | - | - | - | - | 426
+    pibble.wav | 47.0 | 44.6 | NO_SUITABLE_LOOP | - | - | - | - | - | - | 432
         loudness -34.8 LUFS, true peak -13.7 dBTP, normalisation gain +12.0 dB
 
 
 RealMusicTest > realRecordings PASSED
 
-SmartLoopTest > shortRepeatsAreRejectedNotRecommended STANDARD_OUT
-    pop, short repeats (112.0 s, usable 112.0 s): NO_SUITABLE_LOOP in 1528 ms, tempo 119
-       No suitable long loop found.
-    pop, 30 % minimum (for comparison only) (112.0 s, usable 112.0 s): FOUND in 1602 ms, tempo 119
-       34.00 → 98.00  cover 57%  score 0.92  conf 0.99  xf 6  Repeats 57% of the song. 32 bars at about 120 BPM. Harmony 100% and sound 92% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 0.6 dB.
-       31.00 → 95.00  cover 57%  score 0.92  conf 0.99  xf 6  Repeats 57% of the song. 32 bars at about 120 BPM. Harmony 100% and sound 92% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 0.3 dB.
-       29.49 → 93.49  cover 57%  score 0.92  conf 0.99  xf 6  Repeats 57% of the song. 32 bars at about 120 BPM. Harmony 100% and sound 91% alike around A and B. The waveforms continue across the jump (0.99). Level change at the jump 0.1 dB.
-
-SmartLoopTest > shortRepeatsAreRejectedNotRecommended PASSED
-
 SmartLoopTest > incompatibleHalvesHaveNoLongLoop STANDARD_OUT
-    tempo and key change (70.6 s, usable 70.6 s): NO_SUITABLE_LOOP in 598 ms, tempo 140
-       No suitable long loop found.
+    tempo and key change (70.6 s, usable 70.6 s): NO_SUITABLE_LOOP in 1127 ms, tempo 140
+       No suitable loop found.
 
 SmartLoopTest > incompatibleHalvesHaveNoLongLoop PASSED
 
 SmartLoopTest > ambienceLoopsAsLongTexture STANDARD_OUT
-    ambience: FOUND [1.5-43.0 0.85, 1.6-33.6 0.86, 6.6-42.5 0.86]
+    ambience: FOUND [0.3-43.2 0.81, 1.5-44.6 0.80]
 
 SmartLoopTest > ambienceLoopsAsLongTexture PASSED
 
-SmartLoopTest > rulesForManualLoops PASSED
+SmartLoopTest > longestGoodLoopComesFirst PASSED
 
 SmartLoopTest > tooShortTrackHasNoLoop PASSED
 
 SmartLoopTest > playbackIsIntroLoopOutro PASSED
 
 SmartLoopTest > percussionGrooveLoops STANDARD_OUT
-    percussion (72.0 s, usable 72.0 s): FOUND in 1108 ms, tempo 99
-       8.38 → 61.18  cover 73%  score 0.92  conf 0.97  xf 6  Repeats 73% of the song. 22 bars at about 100 BPM. Harmony 99% and sound 91% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 0.4 dB.
-       6.59 → 59.39  cover 73%  score 0.92  conf 0.93  xf 6  Repeats 73% of the song. 22 bars at about 100 BPM. Harmony 99% and sound 94% alike around A and B. The waveforms continue across the jump (0.99). Level change at the jump 0.1 dB.
-       9.59 → 62.39  cover 73%  score 0.92  conf 0.99  xf 6  Repeats 73% of the song. 22 bars at about 100 BPM. Harmony 99% and sound 88% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 0.3 dB.
+    percussion (72.0 s, usable 72.0 s): FOUND in 1720 ms, tempo 99
+       4.88 → 64.88  cover 83%  score 0.81  conf 0.84  xf 6  Repeats 83% of the song. 25 bars at about 100 BPM. Harmony 98% and sound 76% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 2.9 dB.
+       6.13 → 66.09  cover 83%  score 0.76  conf 0.89  xf 6  Repeats 83% of the song. 25 bars at about 100 BPM. Harmony 90% and sound 60% alike around A and B. The waveforms continue across the jump (0.96). Level change at the jump 4.8 dB.
+       4.92 → 66.09  cover 85%  score 0.73  conf 0.83  xf 6  Repeats 85% of the song. 102 beats at about 100 BPM. Harmony 91% and sound 62% alike around A and B. The waveforms continue across the jump (0.95). Level change at the jump 4.9 dB.
 
 SmartLoopTest > percussionGrooveLoops PASSED
 
@@ -337,56 +337,72 @@ SmartLoopTest > nonRepeatingAudioHasNoLoop PASSED
 SmartLoopTest > seamSignatureDetectsReplacedAudio PASSED
 
 SmartLoopTest > longFadeOutCountsAsMusic STANDARD_OUT
-    long fade-out (92.0 s, usable 92.0 s): NO_SUITABLE_LOOP in 1101 ms, tempo 119
-       No suitable long loop found.
+    long fade-out (92.0 s, usable 92.0 s): FOUND in 1346 ms, tempo 119
+       8.98 → 72.98  cover 70%  score 0.90  conf 0.89  xf 6  Repeats 70% of the song. 32 bars at about 120 BPM. Harmony 100% and sound 88% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 0.8 dB.
+       10.50 → 74.50  cover 70%  score 0.90  conf 0.95  xf 6  Repeats 70% of the song. 32 bars at about 120 BPM. Harmony 100% and sound 84% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 1.2 dB.
+       12.19 → 76.21  cover 70%  score 0.80  conf 0.93  xf 54  Repeats 70% of the song. 32 bars at about 120 BPM. Harmony 99% and sound 71% alike around A and B. Joined with a 54 ms crossfade. Level change at the jump 2.3 dB.
 
 SmartLoopTest > longFadeOutCountsAsMusic PASSED
 
-SmartLoopTest > thoroughSearchAgreesAndKeepsTheRule STANDARD_OUT
-    loop form, thorough (64.0 s, usable 64.0 s): FOUND in 1110 ms, tempo 119
-       8.50 → 56.50  cover 75%  score 0.89  conf 0.86  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 100% and sound 80% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 0.6 dB.
-       9.50 → 57.50  cover 75%  score 0.87  conf 0.93  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 100% and sound 71% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 1.9 dB.
-    pop short repeats, thorough (112.0 s, usable 112.0 s): NO_SUITABLE_LOOP in 1588 ms, tempo 119
-       No suitable long loop found.
-
-SmartLoopTest > thoroughSearchAgreesAndKeepsTheRule PASSED
-
 SmartLoopTest > popWithRepeatedVerseLoopsFromFirstVerseToOutro STANDARD_OUT
-    pop, long repeat (102.9 s, usable 102.9 s): FOUND in 1435 ms, tempo 125
+    pop, long repeat (102.9 s, usable 102.9 s): FOUND in 1583 ms, tempo 125
        4.27 → 95.70  cover 89%  score 0.91  conf 0.83  xf 6  Repeats 89% of the song. 48 bars at about 126 BPM. Harmony 100% and sound 75% alike around A and B. The waveforms continue across the jump (0.99). Level change at the jump 0.7 dB.
        5.48 → 96.90  cover 89%  score 0.85  conf 0.90  xf 6  Repeats 89% of the song. 48 bars at about 126 BPM. Harmony 99% and sound 66% alike around A and B. The waveforms continue across the jump (0.98). Level change at the jump 2.3 dB.
 
 SmartLoopTest > popWithRepeatedVerseLoopsFromFirstVerseToOutro PASSED
 
+SmartLoopTest > thoroughSearchAgrees STANDARD_OUT
+    loop form, thorough (64.0 s, usable 64.0 s): FOUND in 1383 ms, tempo 119
+       8.50 → 56.51  cover 75%  score 0.84  conf 0.74  xf 100  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 99% and sound 70% alike around A and B. Joined with a 100 ms crossfade. Level change at the jump 1.0 dB.
+       9.68 → 57.73  cover 75%  score 0.77  conf 0.94  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 95% and sound 52% alike around A and B. The waveforms continue across the jump (0.96). Level change at the jump 2.6 dB.
+    pop short repeats (112.0 s, usable 112.0 s): FOUND in 1672 ms, tempo 119
+       32.37 → 96.46  cover 57%  score 0.79  conf 0.94  xf 43  Repeats 57% of the song. 32 bars at about 120 BPM. Harmony 89% and sound 42% alike around A and B. Joined with a 43 ms crossfade. Level change at the jump 1.2 dB.
+       31.35 → 95.43  cover 57%  score 0.78  conf 0.90  xf 60  Repeats 57% of the song. 32 bars at about 120 BPM. Harmony 90% and sound 42% alike around A and B. Joined with a 60 ms crossfade. Level change at the jump 2.0 dB.
+       28.38 → 92.45  cover 57%  score 0.78  conf 0.93  xf 54  Repeats 57% of the song. 32 bars at about 120 BPM. Harmony 88% and sound 40% alike around A and B. Joined with a 54 ms crossfade. Level change at the jump 1.1 dB.
+    pop short repeats, thorough (112.0 s, usable 112.0 s): FOUND in 2591 ms, tempo 119
+       32.86 → 96.95  cover 57%  score 0.79  conf 0.94  xf 6  Repeats 57% of the song. 32 bars at about 120 BPM. Harmony 88% and sound 42% alike around A and B. The waveforms continue across the jump (0.90). Level change at the jump 1.2 dB.
+       30.86 → 94.94  cover 57%  score 0.79  conf 0.94  xf 50  Repeats 57% of the song. 32 bars at about 120 BPM. Harmony 89% and sound 42% alike around A and B. Joined with a 50 ms crossfade. Level change at the jump 1.5 dB.
+       28.86 → 92.94  cover 57%  score 0.78  conf 0.94  xf 50  Repeats 57% of the song. 32 bars at about 120 BPM. Harmony 88% and sound 41% alike around A and B. Joined with a 50 ms crossfade. Level change at the jump 1.4 dB.
+
+SmartLoopTest > thoroughSearchAgrees PASSED
+
 SmartLoopTest > analysisIsDeterministicAndCancellable PASSED
 
 SmartLoopTest > quietPassageInsideTheSongIsNotSilence STANDARD_OUT
-    loop form, quiet section (64.0 s, usable 64.0 s): FOUND in 1066 ms, tempo 119
-       8.50 → 56.50  cover 75%  score 0.89  conf 0.86  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 100% and sound 80% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 0.6 dB.
-       9.50 → 57.50  cover 75%  score 0.87  conf 0.92  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 100% and sound 71% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 1.9 dB.
+    loop form, quiet section (64.0 s, usable 64.0 s): FOUND in 1069 ms, tempo 119
+       8.87 → 56.88  cover 75%  score 0.84  conf 0.89  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 99% and sound 68% alike around A and B. The waveforms continue across the jump (0.99). Level change at the jump 1.1 dB.
+       9.87 → 57.90  cover 75%  score 0.78  conf 0.92  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 95% and sound 51% alike around A and B. The waveforms continue across the jump (0.96). Level change at the jump 2.7 dB.
 
 SmartLoopTest > quietPassageInsideTheSongIsNotSilence PASSED
 
 SmartLoopTest > trailingSilenceIsNotCountedButTheSongIs STANDARD_OUT
-    loop form + 20 s silence (84.0 s, usable 63.9 s): FOUND in 1289 ms, tempo 119
-       8.50 → 56.50  cover 75%  score 0.89  conf 0.86  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 100% and sound 80% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 0.6 dB.
-       9.50 → 57.50  cover 75%  score 0.87  conf 0.93  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 100% and sound 71% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 1.9 dB.
+    loop form + 20 s silence (84.0 s, usable 63.9 s): FOUND in 1278 ms, tempo 119
+       8.99 → 56.99  cover 75%  score 0.88  conf 0.90  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 100% and sound 76% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 1.2 dB.
+       10.07 → 58.09  cover 75%  score 0.76  conf 0.95  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 98% and sound 60% alike around A and B. The waveforms continue across the jump (0.92). Level change at the jump 3.3 dB.
 
 SmartLoopTest > trailingSilenceIsNotCountedButTheSongIs PASSED
 
 SmartLoopTest > loopFormFindsTheWholeBody STANDARD_OUT
-    loop form (64.0 s, usable 64.0 s): FOUND in 1082 ms, tempo 119
-       8.50 → 56.50  cover 75%  score 0.89  conf 0.86  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 100% and sound 80% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 0.6 dB.
-       9.50 → 57.50  cover 75%  score 0.87  conf 0.93  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 100% and sound 71% alike around A and B. The waveforms continue across the jump (1.00). Level change at the jump 1.9 dB.
+    loop form (64.0 s, usable 64.0 s): FOUND in 1074 ms, tempo 119
+       8.41 → 56.43  cover 75%  score 0.84  conf 0.84  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 99% and sound 70% alike around A and B. The waveforms continue across the jump (0.93). Level change at the jump 0.5 dB.
+       9.80 → 57.81  cover 75%  score 0.83  conf 0.93  xf 6  Repeats 75% of the song. 24 bars at about 120 BPM. Harmony 99% and sound 63% alike around A and B. The waveforms continue across the jump (0.99). Level change at the jump 2.5 dB.
 
 SmartLoopTest > loopFormFindsTheWholeBody PASSED
+
+SmartLoopTest > shorterRepeatsAreFoundWithoutAMinimumShare STANDARD_OUT
+    pop, short repeats (112.0 s, usable 112.0 s): FOUND in 1644 ms, tempo 119
+       32.37 → 96.46  cover 57%  score 0.79  conf 0.94  xf 43  Repeats 57% of the song. 32 bars at about 120 BPM. Harmony 89% and sound 42% alike around A and B. Joined with a 43 ms crossfade. Level change at the jump 1.2 dB.
+       31.35 → 95.43  cover 57%  score 0.78  conf 0.90  xf 60  Repeats 57% of the song. 32 bars at about 120 BPM. Harmony 90% and sound 42% alike around A and B. Joined with a 60 ms crossfade. Level change at the jump 2.0 dB.
+       28.38 → 92.45  cover 57%  score 0.78  conf 0.93  xf 54  Repeats 57% of the song. 32 bars at about 120 BPM. Harmony 88% and sound 40% alike around A and B. Joined with a 54 ms crossfade. Level change at the jump 1.1 dB.
+
+SmartLoopTest > shorterRepeatsAreFoundWithoutAMinimumShare PASSED
 
 SpectrumTest > waveformFollowsTheSignal PASSED
 
 SpectrumTest > silenceIsZero PASSED
 
 SpectrumTest > aToneLightsItsOwnBand PASSED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/jvm-1796812676194.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/jvm-1796854014072.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/seemless/seemless/build/reports/problems/problems-report.html
 
@@ -396,5 +412,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 1m 55s
+BUILD SUCCESSFUL in 2m 2s
 9 actionable tasks: 9 executed
