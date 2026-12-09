@@ -16,8 +16,8 @@ Daemon will be stopped at the end of the build
 > Task :desktop:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :loopengine:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :desktop:convertXmlValueResourcesForMain NO-SOURCE
 > Task :core:processResources NO-SOURCE
+> Task :desktop:convertXmlValueResourcesForMain NO-SOURCE
 > Task :desktop:copyNonXmlValueResourcesForMain NO-SOURCE
 > Task :desktop:prepareComposeResourcesTaskForMain NO-SOURCE
 > Task :desktop:generateResourceAccessorsForMain SKIPPED
@@ -36,12 +36,12 @@ Daemon will be stopped at the end of the build
 Download https://github.com/wixtoolset/wix3/releases/download/wix3112rtm/wix311-binaries.zip
 
 > Task :desktop:checkRuntime
-> Task :loopengine:compileKotlin
 > Task :unzipWix
 > Task :desktop:createRuntimeImage
 > Task :desktop:prepareAppResources NO-SOURCE
 > Task :desktop:unpackDefaultComposeDesktopJvmApplicationResources
 > Task :loopengine:processResources NO-SOURCE
+> Task :loopengine:compileKotlin
 > Task :loopengine:compileJava NO-SOURCE
 > Task :loopengine:classes UP-TO-DATE
 > Task :loopengine:jar
@@ -64,12 +64,13 @@ w: file:///D:/a/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/u
 > Task :desktop:compileTestJava NO-SOURCE
 > Task :desktop:testClasses
 > Task :desktop:test NO-SOURCE
+
 > Task :desktop:packageMsi
 The distribution is written to D:\a\seemless\seemless\desktop\build\compose\binaries\main\msi\Seemless-1.2.0.msi
 
 > Task :desktop:createDistributable
 The distribution is written to D:\a\seemless\seemless\desktop\build\compose\binaries\main\app
-gradle/actions: Writing build results to D:\a\_temp\.gradle-actions\build-results\__run-1796811534887.json
+gradle/actions: Writing build results to D:\a\_temp\.gradle-actions\build-results\__run-1796814479062.json
 
 [Incubating] Problems report is available at: file:///D:/a/seemless/seemless/build/reports/problems/problems-report.html
 
@@ -79,5 +80,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 3m 48s
+BUILD SUCCESSFUL in 2m 52s
 17 actionable tasks: 17 executed
