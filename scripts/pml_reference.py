@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Runs PyMusicLooper (reference implementation, MIT) on every WAV in a folder with the same 70 % minimum
-loop length Seemless uses, and writes pymusiclooper-loops.json. Used only by CI for comparison; Seemless does
+"""Runs PyMusicLooper (reference implementation, MIT) on every WAV in a folder with its default settings
+(Seemless has no minimum share of the song either), and writes pymusiclooper-loops.json. Used only by CI for comparison; Seemless does
 not depend on Python or PyMusicLooper."""
 import json, os, sys, time
 from pymusiclooper.core import MusicLooper
@@ -18,7 +18,7 @@ for name in sorted(os.listdir(folder)):
     total = ml.mlaudio.total_duration
     entry = {"file": name, "seconds": total, "loops": []}
     try:
-        pairs = ml.find_loop_pairs(min_duration_multiplier=0.7)
+        pairs = ml.find_loop_pairs()
         for p in pairs[:5]:
             entry["loops"].append({"start": p.loop_start / rate, "end": p.loop_end / rate, "score": float(p.score),
                                    "coverage_of_file": (p.loop_end - p.loop_start) / rate / total})

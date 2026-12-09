@@ -13,12 +13,12 @@ for name in sorted(set(ours) | set(ref)):
     ol = o.get("loops", []); rl = r.get("loops", [])
     fmt = lambda l: f"{l['start']:.2f}–{l['end']:.2f} s"
     rtxt = f"{fmt(rl[0])} ({rl[0]['score']:.2f})" if rl else "none"
-    otxt = f"{fmt(ol[0])} ({ol[0]['coverage']*100:.0f} %, {ol[0]['score']:.2f})" if ol else "No suitable long loop found"
+    otxt = f"{fmt(ol[0])} ({ol[0]['coverage']*100:.0f} %, {ol[0]['score']:.2f})" if ol else "No suitable loop found"
     if not ol and not rl: verdict = "both: none"; both_none += 1
     elif ol and any(abs((ol[0]['end']-ol[0]['start']) - (x['end']-x['start'])) <= 0.1 and abs(ol[0]['start'] - x['start']) <= 2.0 for x in rl):
         verdict = "same loop"; agree += 1
     else: verdict = "different"; disagree += 1
     rows.append(f"| {name} | {o.get('seconds', r.get('seconds', 0)):.1f} s | {rtxt} | {otxt} | {verdict} |")
 summary = f"\n{agree} same loop, {both_none} both found none, {disagree} different (of {agree + both_none + disagree}).\n"
-open(f"{folder}/comparison.md", "w").write("# Smart Loop vs PyMusicLooper (70 % minimum)\n\n" + "\n".join(rows) + "\n" + summary)
+open(f"{folder}/comparison.md", "w").write("# Smart Loop vs PyMusicLooper (longest good loop; PyMusicLooper defaults)\n\n" + "\n".join(rows) + "\n" + summary)
 print("\n".join(rows) + summary)
