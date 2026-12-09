@@ -157,6 +157,7 @@ class ScanManager(
 
     /** Called at app start: re-schedules an unfinished scan (it then follows the throttle rules). */
     suspend fun ensureScheduled() {
+        db.loops().markOutdated(com.seemless.loopengine.LOOP_ALGORITHM_VERSION)
         val job = db.scans().activeJob() ?: return
         if (job.state == "RUNNING" || job.state == "DEFERRED") {
             db.scans().resetRunning(job.id)

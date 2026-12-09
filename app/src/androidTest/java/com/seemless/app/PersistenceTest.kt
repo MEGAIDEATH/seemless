@@ -50,7 +50,7 @@ class PersistenceTest {
         val track = db.tracks().byId(id)!!
         db.loops().ensureRow(id)
         val sr = 44100
-        loops.saveManual(track, 4L * sr, 54L * sr, sr) // over 70 % of the song
+        loops.saveManual(track, 4L * sr, 54L * sr, sr)
         // automatic analysis afterwards produces candidates but must not replace the manual loop
         val result = LoopAnalyzer().analyze(PcmSources.factory(ctx, android.net.Uri.parse(track.uri)))
         loops.storeAnalysis(track, result, "hash")
@@ -236,12 +236,11 @@ class PersistenceTest {
     }
 
     /**
-     * Upgrading from 1.1 (schema 3) to 1.2: a saved loop shorter than 70 % of the song is kept in the
-     * database but no longer played; a long one keeps playing; 1.1 analyses are marked for reanalysis
-     * and their old recommendations removed.
+     * Upgrading from 1.1 (schema 3) to 1.2: saved loops, short or long, are kept and keep playing; 1.1
+     * analyses are marked for reanalysis and their old recommendations removed.
      */
     @Test
-    fun migrationFromOneOneKeepsSavedLoopsAndAppliesTheSeventyPercentRule() {
+    fun migrationFromOneOneKeepsSavedLoops() {
         val name = "migration-3-4"
         ctx.deleteDatabase(name)
         migrations.createDatabase(name, 3).apply {
@@ -261,14 +260,13 @@ class PersistenceTest {
         Room.databaseBuilder(ctx, SeemlessDatabase::class.java, name).addMigrations(*SeemlessDatabase.MIGRATIONS).build().useDb { d ->
             runBlocking {
                 val repo = LoopRepository(ctx, d, SettingsRepository(ctx))
-                assertNotNull("the short loop is kept", d.loops().selection(1))
-                assertNull("but not played", repo.resolveForPlayback(d.tracks().byId(1)!!))
-                assertTrue(repo.state(1).selectionTooShort)
+                val short = repo.resolveForPlayback(d.tracks().byId(1)!!)
+                assertNotNull("the short loop keeps playing", short); assertEquals(441000L, short!!.startFrame)
                 val long = repo.resolveForPlayback(d.tracks().byId(2)!!)
                 assertNotNull("an 80 % loop keeps playing", long); assertEquals(220500L, long!!.startFrame)
                 assertEquals(AnalysisStatus.NEEDS_REANALYSIS.name, d.loops().analysis(1)!!.status)
                 assertTrue("old recommendations removed", d.loops().candidates(1).isEmpty())
-                assertFalse(1L in d.loops().loopableTrackIds(com.seemless.loopengine.LOOP_ALGORITHM_VERSION, true))
+                assertTrue(1L in d.loops().loopableTrackIds(com.seemless.loopengine.LOOP_ALGORITHM_VERSION, true))
                 assertTrue(2L in d.loops().loopableTrackIds(com.seemless.loopengine.LOOP_ALGORITHM_VERSION, true))
             }
         }

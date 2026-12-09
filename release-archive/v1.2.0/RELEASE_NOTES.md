@@ -1,19 +1,19 @@
 # Seemless 1.2.0
 
-Seemless 1.2.0 rebuilds Smart Loop around one rule: a loop must repeat at least 70 % of the song. It adds AutoMix for transitions between songs, and a set of library, statistics and appearance features.
+Seemless 1.2.0 rebuilds Smart Loop to pick the longest loop that repeats seamlessly, and brings a simpler Home screen. It adds AutoMix for transitions between songs, and a set of library, statistics and appearance features.
 
 ## Updating
 
-- Installs over 1.1.0 (same signing key, versionCode 4). Loops saved in 1.1.0 are kept; songs analysed by 1.1.0 are marked for reanalysis, and a saved loop shorter than 70 % of its song is kept but not played.
+- Installs over 1.1.0 (same signing key, versionCode 4). Loops saved in 1.1.0 are kept and keep playing; songs analysed by 1.1.0 are analysed again.
 - 1.0.0 and 2.0.0 were signed with a test key: uninstall them first (see the 1.1.0 notes).
 
 ## Smart Loop
 
-- New loop engine: loops of at least 70 % of the song's length (trailing silence excluded), never shorter; "No suitable long loop found" otherwise, with an optional thorough search.
-- Up to three candidates, each with start, end, length, share of the song, compatibility, confidence and an explanation.
+- New loop engine: the longest loop that repeats seamlessly comes first, with no minimum share of the song (at least 8 s); "No suitable loop found" otherwise, with an optional thorough search.
+- Up to three candidates, each with start, end, length, share of the song, compatibility, confidence and an explanation. Manual loops can be any length.
 - Song modes: Smart Loop, repeat the whole song, normal, and "Play this song once".
 - Loop settings behind the gear next to the Smart Loop button; an infinity indicator while a loop repeats; automatic detection can be switched off without losing saved loops.
-- Library scan reports how many songs have a long loop (desktop scan added).
+- Library scan reports how many songs have a loop (desktop scan added).
 
 ## AutoMix (new, off by default)
 
@@ -21,6 +21,11 @@ Seemless 1.2.0 rebuilds Smart Loop around one rule: a loop must repeat at least 
 - Mixes start on an 8-bar phrase in the outgoing song's outro; its tempo is adjusted by up to 6 % with the pitch unchanged so the beats line up; equal-power fades; the basslines are exchanged in the middle.
 - Same-album songs in order stay gapless; songs without a steady beat or too far apart in tempo get a crossfade; "No transition" keeps every song as it is.
 - Preview the next transition, or skip it for one song.
+
+## Home
+
+- "Library" with Playlists, Artists, Albums and Songs; "…" › Edit chooses which appear and in what order.
+- Recently Added: the newest albums and playlists.
 
 ## Also new
 
@@ -35,4 +40,4 @@ Seemless 1.2.0 rebuilds Smart Loop around one rule: a loop must repeat at least 
 
 ## Known limitations
 
-See *Known limitations* in the README. In short: Seemless is stricter than PyMusicLooper and rejects some loops it accepts; AutoMix assumes steady 4/4 music; Windows media overlay (SMTC) is not supported; tags are written for FLAC and MP3 only; Android identifies songs by their details, not by fingerprint; battery use has not been measured on a physical phone.
+See *Known limitations* in the README. In short: Seemless and PyMusicLooper do not always choose the same loop; AutoMix assumes steady 4/4 music; Windows media overlay (SMTC) is not supported; tags are written for FLAC and MP3 only; Android identifies songs by their details, not by fingerprint; battery use has not been measured on a physical phone.

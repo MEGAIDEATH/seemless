@@ -90,8 +90,8 @@ fun LoopEditorScreen(vm: PlayerViewModel, onBack: () -> Unit) {
         }
         val totalMs = totalFrames * 1000 / rate
         val usableMs = (analysis.usableFrames ?: totalFrames) * 1000 / rate
-        // Smart Loop rule: the loop repeats at least 70 % of the song (manual loops too)
-        val minMs = kotlin.math.ceil(com.seemless.loopengine.MIN_LOOP_COVERAGE * usableMs).toLong()
+        // a manual loop can be any length; markers just stay one second apart
+        val minMs = 1000L.coerceAtMost(totalMs)
         val hopMs = analysis.waveformHopSeconds * 1000
         val initial = (loop.loop?.let { it.startMs to it.endMs } ?: ui?.candidates?.firstOrNull()?.let { it.startMs to it.endMs } ?: (usableMs / 20 to usableMs / 20 + usableMs * 9 / 10))
             .let { (a, b) -> if (b - a >= minMs) a to b else a.coerceAtMost(totalMs - minMs) to (a.coerceAtMost(totalMs - minMs) + minMs) }
@@ -102,7 +102,7 @@ fun LoopEditorScreen(vm: PlayerViewModel, onBack: () -> Unit) {
         fun setB(v: Long) { bMs = v.coerceIn((aMs + minMs).coerceAtMost(totalMs), totalMs) }
         LaunchedEffect(aMs, bMs) { if (loop.previewing == -1) vm.stopPreview() }
 
-        Text("Drag the A and B markers, or tap a marker below to fine-tune it. The loop always repeats at least 70 % of the song.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(horizontal = 20.dp))
+        Text("Drag the A and B markers, or tap a marker below to fine-tune it.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(horizontal = 20.dp))
         Spacer(Modifier.height(8.dp))
         // overview
         Waveform(wave, 0, totalMs, hopMs, aMs, bMs, colors.accent, if (colors.isDark) Color(0xFF8E8E93) else Color(0xFF636366),

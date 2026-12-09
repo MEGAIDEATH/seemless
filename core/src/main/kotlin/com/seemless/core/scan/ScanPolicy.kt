@@ -8,7 +8,7 @@ enum class AnalysisStatus(val label: String) {
     WAITING("Waiting"),
     ANALYZING("Analyzing"),
     COMPLETED("Completed"),
-    NO_LOOP("No suitable long loop found"),
+    NO_LOOP("No suitable loop found"),
     FAILED("Failed"),
     NEEDS_REANALYSIS("Needs reanalysis");
 

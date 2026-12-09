@@ -200,7 +200,7 @@ class LoopCoordinator(
     fun saveManual(startFrame: Long, endFrame: Long, sampleRate: Int, onSaved: () -> Unit = {}) {
         val t = track ?: return
         scope.launch {
-            try { repo.saveManual(t, startFrame, endFrame, sampleRate) } catch (e: LoopTooShortException) {
+            try { repo.saveManual(t, startFrame, endFrame, sampleRate) } catch (e: IllegalArgumentException) {
                 _state.update { it.copy(message = e.message) }
                 return@launch
             }

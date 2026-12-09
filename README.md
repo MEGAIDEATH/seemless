@@ -11,7 +11,7 @@ A local music player for Android, Windows and Linux built around an **intelligen
 
 - **1.0.0** (`release/1.0.0`, commit `94e064c`): the loop engine described below.
 - **2.0.0** (`backup/2.0.0`, withdrawn): replaced section loops with whole-song repetition. Not continued.
-- **1.2.0** (this branch): Smart Loop rebuilt (70 % rule), AutoMix, and the additions under *What is new in 1.2.0*. Every earlier release is kept; see `RELEASE_HISTORY.md` and `release-history.bat`.
+- **1.2.0** (this branch): Smart Loop rebuilt (longest good loop), new Home screen, AutoMix, and the additions under *What is new in 1.2.0*. Every earlier release is kept; see `RELEASE_HISTORY.md` and `release-history.bat`.
 - **1.1.0**: 1.0's loop engine and loop behaviour, unchanged, plus the additions listed under *What is new in 1.1.0*. Loops saved in 1.0 keep playing after the update (the loop tables are not changed); from 2.0, its section loops are kept and its whole-song data is dropped. versionCode 3 is higher than both published builds, so 1.1.0 installs over either.
 
 ## Building
@@ -75,15 +75,15 @@ The loop engine has no Android dependency, so it is developed and tested on the 
 
 ## The loop engine
 
-### Detection (Smart Loop, algorithm 2)
-A Smart Loop must repeat at least **70 % of the song's usable length** (the song minus trailing silence of 0.3 s or more; the intro and quiet passages count). Shorter loops are never offered or played, the threshold is never lowered, and a song without one gets "No suitable long loop found". Manual loops follow the same rule.
+### Detection (Smart Loop, algorithm 3)
+Smart Loop recommends the **longest loop that repeats seamlessly**. There is no minimum share of the song: of the loops that pass the quality gates, the longest comes first (loops within 3 % of each other in length are ranked by score). A loop is at least 8 s long; a song without a good loop gets "No suitable loop found". Manual loops can be any length.
 
 1. **Streaming decode** → mono → decimation to ~22 kHz; 2048-sample frames every 512 samples. Files longer than 40 minutes are analysed up to 40 minutes.
 2. **Features per frame**: level, 32 log-spaced band energies (timbre), octave-weighted 12-bin chroma (harmony), spectral flux (onsets); tempo and beats by onset autocorrelation and dynamic-programming beat tracking.
-3. **Candidate points**: beats, onset peaks and a ~90 ms grid (every frame in a thorough search). Point pairs at least 70 % apart must agree in harmony and level before they are scored.
+3. **Candidate points**: beats, onset peaks and a ~90 ms grid (every frame in a thorough search). Point pairs at least 8 s apart must agree in harmony and level before they are scored; longer pairs are favoured.
 4. **Pair score** (coarse to fine): weighted windows of about 12 beats after A and after B are compared (what follows B must be what follows A), mostly on harmony, then timbre and onsets, minus loudness jumps; the window before the seam is compared too, and the rhythm must line up.
 5. **Sample refinement**: cross-correlation within ±12 ms finds the exact seam; clicks are measured on the rendered seam.
-6. **Gates**: harmony at the seam ≥ 0.82 and overall score ≥ 0.70. Of near-equal candidates the longest wins. Up to three distinct candidates (A, B, length, % of the song, compatibility, confidence, explanation); none is invented.
+6. **Gates**: harmony at the seam ≥ 0.82 and overall score ≥ 0.70. The longest good candidate is recommended first. Up to three distinct candidates (A, B, length, % of the song, compatibility, confidence, explanation); none is invented.
 
 The design follows the idea of [PyMusicLooper](https://github.com/arkrow/PyMusicLooper) (matching beat-aligned chroma and loudness around the seam), reimplemented in Kotlin without Python. A CI job compares both on nine real recordings ([results](https://github.com/MEGAIDEATH/seemless/blob/ci-results-reference/comparison.md)): they find the same loop on one, agree there is none on two, and differ on six. Seemless is stricter: it rejects four loops PyMusicLooper accepts (scores 0.63–0.93), and finds one PyMusicLooper does not.
 
@@ -117,7 +117,8 @@ An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to fin
 
 ## What is new in 1.2.0
 
-- **Smart Loop, rebuilt** (algorithm 2, see *Detection*): loops must cover at least 70 % of the song; up to three candidates with coverage, compatibility and confidence; "No suitable long loop found" instead of short loops; a slower thorough search on request; the same rule for manual loops. Loops saved by 1.1 are kept and re-checked.
+- **Smart Loop, rebuilt** (algorithm 3, see *Detection*): the longest loop that repeats seamlessly is recommended first, with no minimum share of the song; up to three candidates with length, share of the song, compatibility and confidence; a slower thorough search on request. Loops saved by 1.1 are kept and keep playing.
+- **Home**: "Library" with Playlists, Artists, Albums and Songs (choose and reorder them with "…" › Edit), then **Recently Added**, the newest albums and playlists.
 - **Clear song modes**: Smart Loop, repeat the whole song, normal; "Play this song once". Loop settings sit behind a gear next to the Smart Loop button; an infinity indicator replaces the progress bar while a loop repeats (desktop too); automatic detection can be switched off without losing saved loops.
 - **AutoMix** (off by default): beat-matched transitions between songs (see *AutoMix*), crossfade fallback, no-transition option, same-album gapless, per-transition preview and "Don't mix".
 - **Album gain and ReplayGain**: level by track or by album; ReplayGain tags are used when present.
@@ -178,7 +179,7 @@ An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to fin
 - `.lrc`/`.txt` files next to a song can only be read from folders added in Settings › Library (Android 11+ storage rules).
 - File identity uses a quick hash (size + three 64 KiB samples), not the whole file. An edit that keeps the exact size and changes none of the sampled bytes is not detected. When the size or sampled bytes do change, the saved loop is checked against the audio around A and B before it is used.
 - Analysis covers the first 40 minutes of a file; more than two channels are downmixed for analysis and playback.
-- Smart Loop needs a loop of at least 70 % of the song; songs whose repetition is shorter get "No suitable long loop found". On the reference recordings Seemless rejects some loops that PyMusicLooper accepts (see *Detection*).
+- Smart Loop offers no loop shorter than 8 s. On the reference recordings Seemless and PyMusicLooper do not always choose the same loop (see *Detection*).
 - AutoMix assumes a steady tempo and 4/4 bars; songs in other metres or with tempo changes get a crossfade or a less exact mix.
 - Windows: the media keys work in the background, but Seemless does not appear in the Windows media overlay (SMTC needs the WinRT media session, which is not used). Linux: MPRIS needs a session bus on a socket path, as systemd-based desktops provide (not an abstract socket); the Flatpak may own its name.
 - Tags can be written into FLAC and MP3 files; for other formats the metadata editor changes Seemless's library only. On Android, song identification matches by title, artist and length (no fingerprinting on the phone).

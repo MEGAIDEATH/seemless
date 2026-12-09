@@ -96,7 +96,7 @@ class Database(val file: File) : AutoCloseable {
             "CREATE TABLE IF NOT EXISTS folders (path TEXT PRIMARY KEY)",
             "PRAGMA user_version = 1",
         )
-        // 2 = Seemless 1.2: Smart Loop's 70 % rule (old analyses are redone, saved loops kept), favourites,
+        // 2 = Seemless 1.2: Smart Loop rebuilt (old analyses are redone, saved loops kept), favourites,
         // ratings, AutoMix cache, tag-edit backups
         if (version < 2) exec(
             "ALTER TABLE loop_analysis ADD COLUMN usableFrames INTEGER",
@@ -105,7 +105,7 @@ class Database(val file: File) : AutoCloseable {
             "ALTER TABLE loop_candidates ADD COLUMN confidence REAL NOT NULL DEFAULT 0",
             "ALTER TABLE loop_selections ADD COLUMN coverage REAL",
             "DELETE FROM loop_candidates WHERE trackId IN (SELECT trackId FROM loop_analysis WHERE IFNULL(algorithmVersion, 0) < 2)",
-            "UPDATE loop_analysis SET status = 'NEEDS_REANALYSIS', message = 'Smart Loop now looks for loops of at least 70 % of the song.' WHERE IFNULL(algorithmVersion, 0) < 2 AND status IN ('COMPLETED', 'NO_LOOP')",
+            "UPDATE loop_analysis SET status = 'NEEDS_REANALYSIS', message = 'Smart Loop was improved; this song will be analysed again.' WHERE IFNULL(algorithmVersion, 0) < 2 AND status IN ('COMPLETED', 'NO_LOOP')",
             "ALTER TABLE tracks ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE tracks ADD COLUMN rating INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE tracks ADD COLUMN disliked INTEGER NOT NULL DEFAULT 0",
@@ -123,6 +123,15 @@ class Database(val file: File) : AutoCloseable {
             "ALTER TABLE tracks ADD COLUMN rgAlbumPeak REAL",
             "PRAGMA user_version = 3",
         )
+        // 4: when a song joined the library (for Home's "Recently Added"; older songs use their file date)
+        if (version < 4) exec(
+            "ALTER TABLE tracks ADD COLUMN addedAt INTEGER",
+            "UPDATE tracks SET addedAt = modified",
+            "PRAGMA user_version = 4",
+        )
+        // results of an older detection algorithm are redone when the song plays or in a scan
+        update("UPDATE loop_analysis SET status = 'NEEDS_REANALYSIS', message = 'Smart Loop was improved; this song will be analysed again.' " +
+            "WHERE status IN ('COMPLETED', 'NO_LOOP') AND IFNULL(algorithmVersion, 0) < ?", com.seemless.loopengine.LOOP_ALGORITHM_VERSION)
     }
 
     fun exec(vararg sql: String) = conn.createStatement().use { s -> sql.forEach { s.execute(it.trimIndent()) } }
@@ -191,10 +200,10 @@ class Database(val file: File) : AutoCloseable {
     fun upsertTrack(t: DTrack): Long {
         val existing = trackByPath(t.path)
         return if (existing == null) insert(
-            "INSERT INTO tracks (path, size, modified, hash, title, artist, album, albumArtist, genre, trackNumber, discNumber, year, durationMs, codec, sampleRate, channels, bitDepth, hasArt, playable, available) " +
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)",
+            "INSERT INTO tracks (path, size, modified, hash, title, artist, album, albumArtist, genre, trackNumber, discNumber, year, durationMs, codec, sampleRate, channels, bitDepth, hasArt, playable, available, addedAt) " +
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)",
             t.path, t.size, t.modified, t.hash, t.title, t.artist, t.album, t.albumArtist, t.genre, t.trackNumber, t.discNumber, t.year, t.durationMs,
-            t.codec, t.sampleRate, t.channels, t.bitDepth, t.hasArt, t.playable,
+            t.codec, t.sampleRate, t.channels, t.bitDepth, t.hasArt, t.playable, System.currentTimeMillis(),
         ) else {
             update(
                 "UPDATE tracks SET size=?, modified=?, hash=?, title=?, artist=?, album=?, albumArtist=?, genre=?, trackNumber=?, discNumber=?, year=?, durationMs=?, codec=?, sampleRate=?, channels=?, bitDepth=?, hasArt=?, playable=?, available=1 WHERE id=?",
@@ -241,6 +250,19 @@ class Database(val file: File) : AutoCloseable {
     // ------------------------------------------------------------------ playlists
 
     data class Playlist(val id: Long, val name: String, val size: Int)
+
+    /** Home's "Recently Added": an album (key = its artist) or a playlist (key = its id). */
+    data class RecentItem(val kind: String, val title: String, val subtitle: String?, val key: String, val artTrackId: Long?, val addedAt: Long)
+
+    /** Newest albums and playlists together, newest first (an album is as new as its newest song). */
+    fun recentAlbumsAndPlaylists(limit: Int): List<RecentItem> = query(
+        "SELECT kind, title, subtitle, k, art, added FROM (" +
+            "SELECT 'album' AS kind, album AS title, COALESCE(albumArtist, artist) AS subtitle, IFNULL(COALESCE(albumArtist, artist), '') AS k, MIN(id) AS art, MAX(IFNULL(addedAt, modified)) AS added " +
+            "FROM tracks WHERE available = 1 AND album IS NOT NULL AND album != '' GROUP BY album, COALESCE(albumArtist, artist) " +
+            "UNION ALL SELECT 'playlist', p.name, 'Playlist', CAST(p.id AS TEXT), " +
+            "(SELECT e.trackId FROM playlist_entries e WHERE e.playlistId = p.id ORDER BY e.position LIMIT 1), p.createdAt FROM playlists p" +
+            ") ORDER BY added DESC LIMIT ?", limit,
+    ) { RecentItem(it.getString(1), it.getString(2), it.getString(3), it.getString(4), it.getLong(5).takeIf { _ -> !it.wasNull() }, it.getLong(6)) }
 
     fun playlists(): List<Playlist> = query("SELECT p.id, p.name, COUNT(e.id) FROM playlists p LEFT JOIN playlist_entries e ON e.playlistId = p.id GROUP BY p.id ORDER BY p.name COLLATE NOCASE") {
         Playlist(it.getLong(1), it.getString(2), it.getInt(3))

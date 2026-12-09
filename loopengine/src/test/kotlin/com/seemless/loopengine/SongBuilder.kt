@@ -134,7 +134,7 @@ object SongBuilder {
         trailingSilenceSec = trailingSilenceSec,
     )
 
-    /** Pop form where only the chorus and verse repeat, too close together for a 70 % loop. */
+    /** Pop form where only the chorus and verse repeat, so its best loop covers well under 70 % of the song. */
     fun popShortRepeats() = build(120.0, listOf(intro(), partA(), partB(), partA(), partB(), partC(), partB(), partD(4).copy(fadeOut = true)))
 
     /** Verse/chorus three times; the outro restarts the verse and fades. Loop: first verse → outro. */

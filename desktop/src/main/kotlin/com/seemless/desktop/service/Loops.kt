@@ -246,7 +246,7 @@ class Loops(private val db: Database) {
             it.getLong(11).takeIf { _ -> !it.wasNull() }, it.getInt(12) == 1)
     }
 
-    /** Song length for the 70 % rule, in frames at [rate]: the analysed usable length, else the duration. */
+    /** Song length without trailing silence, in frames at [rate]: the analysed usable length, else the duration. */
     fun usableFrames(t: DTrack, rate: Int): Long {
         val a = analysis(t.id)
         if (a?.usableFrames != null && (a.sampleRate ?: 0) > 0) return a.usableFrames * rate / a.sampleRate!!
@@ -275,8 +275,6 @@ class Loops(private val db: Database) {
     /** What loops for [t] now: a valid saved choice, else the best automatic loop (if allowed), else null. */
     fun resolve(t: DTrack): Resolved? {
         val sel = selection(t.id)
-        // a loop saved before the 70 % rule stays in the database but Smart Loop does not play it
-        if (sel != null && sel.valid && coverage(t, sel.startFrame, sel.endFrame, sel.sampleRate) < com.seemless.loopengine.MIN_LOOP_COVERAGE - 1e-9) return null
         if (sel != null && sel.valid) {
             val same = sel.fileSize == t.size && sel.fileModified == t.modified ||
                 (sel.hash != null && sel.hash == runCatching { FileChannelInput.open(t.file).use { FileIdentity.quickHash(it) } }.getOrNull())
@@ -288,7 +286,7 @@ class Loops(private val db: Database) {
         val a = analysis(t.id) ?: return null
         if (a.status != "COMPLETED" || (a.algorithmVersion ?: 0) < LOOP_ALGORITHM_VERSION) return null
         if (a.fileSize != t.size || a.fileModified != t.modified) { setStatus(t.id, "NEEDS_REANALYSIS", "The file changed since it was analysed."); return null }
-        val best = candidates(t.id).firstOrNull { it.coverage >= com.seemless.loopengine.MIN_LOOP_COVERAGE - 1e-9 } ?: return null
+        val best = candidates(t.id).firstOrNull() ?: return null
         return Resolved(t.id, best.startFrame, best.endFrame, best.sampleRate, best.crossfadeMs, best.correlation, LoopSelectionType.AUTO_DEFAULT, best.rank, false)
     }
 
@@ -304,7 +302,6 @@ class Loops(private val db: Database) {
     /** Loopable = a valid saved loop, or a current automatic one when automatic loops are used, for the unchanged file. */
     fun loopableIds(): Set<Long> = db.query(
         "SELECT t.id FROM tracks t LEFT JOIN loop_selections s ON s.trackId = t.id AND s.valid = 1 AND s.fileSize = t.size AND s.fileModified = t.modified " +
-            "AND (s.coverage >= 0.6999 OR (s.coverage IS NULL AND (s.endFrame - s.startFrame) * 1000.0 / s.sampleRate >= 0.6999 * t.durationMs)) " +
             "LEFT JOIN loop_analysis a ON a.trackId = t.id AND ? = 1 AND a.status = 'COMPLETED' AND a.algorithmVersion >= ? AND a.fileSize = t.size AND a.fileModified = t.modified " +
             "WHERE t.available = 1 AND t.playable = 1 AND t.unloopable = 0 AND (s.trackId IS NOT NULL OR a.trackId IS NOT NULL)", if (useAutomatic) 1 else 0, LOOP_ALGORITHM_VERSION) { it.getLong(1) }.toSet()
 
@@ -331,8 +328,6 @@ class Loops(private val db: Database) {
     /** Saves a manual loop; the seam is measured so the crossfade adapts to this choice. */
     fun saveManual(t: DTrack, start: Long, end: Long, rate: Int): Resolved {
         require(start >= 0 && end > start) { "B must be after A" }
-        val cov = coverage(t, start, end, rate)
-        require(cov >= com.seemless.loopengine.MIN_LOOP_COVERAGE - 1e-9) { "This loop covers ${(cov * 100).toInt()} % of the song. Smart Loop needs at least 70 %." }
         val rho = runCatching {
             Decoders.open(t.file).use { src ->
                 val k = src.sampleRate.toDouble() / rate

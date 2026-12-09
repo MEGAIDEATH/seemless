@@ -218,7 +218,7 @@ private fun JobCard(s: ScanUiState, onPause: () -> Unit, onResume: () -> Unit, o
                 s.etaMs?.let { Text("Estimated time left: ${formatEta(it)}", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText) }
             }
             Text(
-                "Total ${k.total} · Done ${k.done} · Waiting ${k.waiting} · Analysing ${k.analyzing}\nLong loops found (70 % of the song or more) ${k.completed} · No suitable long loop ${k.noLoop} · Failed ${k.failed}",
+                "Total ${k.total} · Done ${k.done} · Waiting ${k.waiting} · Analysing ${k.analyzing}\nLoops found ${k.completed} · No suitable loop ${k.noLoop} · Failed ${k.failed}",
                 style = MaterialTheme.typography.bodySmall, color = colors.secondaryText,
             )
             if (s.active) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

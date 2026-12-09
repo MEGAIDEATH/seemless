@@ -18,6 +18,18 @@ data class AlbumRow(
     val totalDurationMs: Long,
 )
 
+/** Something new in the library for Home's "Recently Added": an album or a playlist. */
+data class RecentItem(
+    /** "album" or "playlist". */
+    val kind: String,
+    val title: String,
+    val subtitle: String?,
+    /** Album: its artist; playlist: its id as text. Used to open it. */
+    val key: String,
+    val artTrackId: Long?,
+    val addedAt: Long,
+)
+
 data class ArtistRow(val artist: String, val trackCount: Int, val albumCount: Int, val firstTrackId: Long)
 data class GenreRow(val genre: String, val trackCount: Int, val firstTrackId: Long)
 data class FolderRow(val folder: String, val trackCount: Int)
@@ -133,6 +145,22 @@ interface TrackDao {
     )
     fun observeAlbums(): Flow<List<AlbumRow>>
 
+    /** Newest albums and playlists together, newest first (an album is as new as its newest song). */
+    @Query(
+        """SELECT * FROM (
+             SELECT 'album' AS kind, album AS title, COALESCE(albumArtist, artist) AS subtitle, IFNULL(COALESCE(albumArtist, artist), '') AS `key`,
+                    MIN(id) AS artTrackId, MAX(dateAdded) AS addedAt
+             FROM tracks WHERE available = 1 AND album IS NOT NULL AND album != ''
+             GROUP BY album, COALESCE(albumArtist, artist)
+             UNION ALL
+             SELECT 'playlist' AS kind, p.name AS title, 'Playlist' AS subtitle, CAST(p.id AS TEXT) AS `key`,
+                    (SELECT e.trackId FROM playlist_entries e WHERE e.playlistId = p.id ORDER BY e.position LIMIT 1) AS artTrackId,
+                    p.createdAt AS addedAt
+             FROM playlists p
+           ) ORDER BY addedAt DESC LIMIT :limit""",
+    )
+    fun observeRecentAlbumsAndPlaylists(limit: Int): Flow<List<RecentItem>>
+
     @Query(
         """SELECT artist, COUNT(*) AS trackCount, COUNT(DISTINCT album) AS albumCount, MIN(id) AS firstTrackId
            FROM tracks WHERE available = 1 AND artist IS NOT NULL AND artist != ''
@@ -245,15 +273,13 @@ interface LoopDao {
     fun observeTracksWithSavedLoops(): Flow<List<Long>>
 
     /**
-     * Tracks that can play with Smart Loop now: not marked unloopable, and either a valid saved loop
-     * covering at least 70 % of the song or an automatic result from the current algorithm (when
-     * automatic loops are used), both for the unchanged file. Loops saved before the 70 % rule that
-     * are shorter, songs awaiting analysis and songs with no long loop are excluded.
+     * Tracks that can play with Smart Loop now: not marked unloopable, and either a valid saved loop or
+     * an automatic result from the current algorithm (when automatic loops are used), both for the
+     * unchanged file. Songs awaiting analysis and songs with no loop are excluded.
      */
     @Query(
         "SELECT t.id FROM tracks t " +
             "LEFT JOIN loop_selections s ON s.trackId = t.id AND s.valid = 1 AND s.fileSize = t.sizeBytes AND s.fileModified = t.dateModified " +
-            "AND (s.coverage >= 0.6999 OR (s.coverage IS NULL AND (s.endFrame - s.startFrame) * 1000.0 / s.sampleRate >= 0.6999 * t.durationMs)) " +
             "LEFT JOIN loop_analysis a ON a.trackId = t.id AND :includeAuto = 1 AND a.status = 'COMPLETED' AND a.algorithmVersion >= :version " +
             "AND a.fileSize = t.sizeBytes AND a.fileModified = t.dateModified " +
             "WHERE t.available = 1 AND t.playable = 1 AND t.unloopable = 0 AND (s.trackId IS NOT NULL OR a.trackId IS NOT NULL)",
@@ -269,6 +295,13 @@ interface LoopDao {
             "UNION ALL SELECT trackId, createdAt AS at FROM loop_selections WHERE valid = 1) GROUP BY trackId",
     )
     suspend fun seamlessSavedDates(): List<TrackTime>
+
+    /** Results of an older detection algorithm are redone (a song is analysed again when it plays or in a scan). */
+    @Query(
+        """UPDATE loop_analysis SET status = 'NEEDS_REANALYSIS', message = 'Smart Loop was improved; this song will be analysed again.'
+           WHERE status IN ('COMPLETED', 'NO_LOOP') AND IFNULL(algorithmVersion, 0) < :version""",
+    )
+    suspend fun markOutdated(version: Int): Int
 
     /** Tracks left in ANALYZING by a process that died; reset so they are picked up again. */
     @Query("UPDATE loop_analysis SET status = 'WAITING' WHERE status = 'ANALYZING'")

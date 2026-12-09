@@ -130,9 +130,8 @@ fun LoopSheet(vm: PlayerViewModel, track: TrackEntity?, onEdit: () -> Unit, onOp
         when {
             state == null -> Unit
             status == AnalysisStatus.NO_LOOP -> Card {
-                Text("No suitable long loop found", style = MaterialTheme.typography.titleSmall)
-                Text("Smart Loop only uses loops that repeat at least 70 % of the song, so the song keeps its character. " +
-                    "Nothing that long repeats closely enough here." + if (state.analysis?.exhaustive == true) " A thorough search was already done." else "",
+                Text("No suitable loop found", style = MaterialTheme.typography.titleSmall)
+                Text("No part of this song repeats closely enough to loop without a noticeable jump." + if (state.analysis?.exhaustive == true) " A thorough search was already done." else "",
                     style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
                 if (state.analysis?.exhaustive != true) OutlinedButton(onClick = vm::reanalyzeThorough, enabled = !loop.analyzing) { Text("Search thoroughly (slower)") }
             }
@@ -154,11 +153,6 @@ fun LoopSheet(vm: PlayerViewModel, track: TrackEntity?, onEdit: () -> Unit, onOp
             }
         }
 
-        if (state?.selectionTooShort == true) Card {
-            Text("Saved loop not used", style = MaterialTheme.typography.titleSmall)
-            Text("Your saved loop repeats ${((state.selectionCoverage ?: 0.0) * 100).toInt()} % of the song. Smart Loop needs at least 70 %, " +
-                "so it is kept but not played. Choose a recommendation or set a longer loop.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
-        }
         if (!state?.candidates.isNullOrEmpty()) {
             Text("Recommended loops", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
             state!!.candidates.forEach { cand ->

@@ -74,6 +74,17 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             ensure(tracks.size >= 8) { "only ${tracks.size} tracks" }
             "${r.found} files, ${r.added} added, ${r.unplayable} unplayable in ${r.millis} ms"
         }
+        check("Home: Recently Added lists new albums and playlists, newest first") {
+            ensure(s.db.version >= 4) { "database version ${s.db.version}" }
+            val before = s.db.recentAlbumsAndPlaylists(24)
+            ensure(before.any { it.kind == "album" } || s.db.tracks().none { !it.album.isNullOrBlank() }) { "no albums: $before" }
+            val id = s.db.createPlaylist("Self-test new playlist")
+            try {
+                val after = s.db.recentAlbumsAndPlaylists(24)
+                ensure(after.first().kind == "playlist" && after.first().key == id.toString()) { "newest is ${after.first()}" }
+                "${before.count { it.kind == "album" }} albums; a new playlist comes first"
+            } finally { s.db.deletePlaylist(id) }
+        }
         val formats = StringBuilder()
         for (t in tracks.filter { it.playable }) check("decode ${t.file.name}") {
             val path = Decoders.pathFor(t.file)
@@ -119,7 +130,7 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             ensure(r.outcome == LoopAnalysisOutcome.FOUND) { "outcome ${r.outcome}: ${r.message}" }
             val c = r.candidates.first()
             ensure(r.loudness != null) { "no loudness from the analysis pass" }
-            ensure(r.candidates.all { it.coverage >= com.seemless.loopengine.MIN_LOOP_COVERAGE }) { "a recommendation under 70 %" }
+            ensure(r.candidates.all { it.durationMs >= com.seemless.loopengine.MIN_LOOP_SECONDS * 1000 - 1 }) { "a recommendation under ${com.seemless.loopengine.MIN_LOOP_SECONDS} s" }
             "A ${c.startMs} ms → B ${c.endMs} ms (${(c.coverage * 100).toInt()} % of the song), ${c.crossfadeMs} ms crossfade, score ${"%.2f".format(c.score)}, ${r.analysisMillis} ms"
         }
         check("rendered loop: intro untouched, then repeats of the loop without a gap") {
@@ -367,11 +378,12 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             ensure(sel.eligible.isNotEmpty() && s.db.tracks().first { it.file.name == "short.flac" }.id !in sel.eligible) { sel.summary }
             sel.summary
         }
-        check("Smart Loop refuses a manual loop under 70 % of the song") {
+        check("a short manual loop is accepted (no minimum share of the song)") {
             val t = s.db.tracks().first { it.file.name == "song.flac" }
-            val refused = runCatching { s.loops.saveManual(t, 8L * 44100, 40L * 44100, 44100) }.exceptionOrNull()
-            ensure(refused != null && refused.message!!.contains("70 %")) { "a 53 % loop was accepted" }
-            "refused: ${refused!!.message}"
+            s.loops.saveManual(t, 8L * 44100, 24L * 44100, 44100)
+            val r = s.loops.resolve(t)!!
+            ensure(r.type == LoopSelectionType.MANUAL && r.startFrame == 8L * 44100 && r.endFrame == 24L * 44100) { "$r" }
+            "16 s loop of a 60 s song saved and used"
         }
         check("manual loop is saved") {
             val t = pop!!

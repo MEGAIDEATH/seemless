@@ -230,7 +230,7 @@ class FeaturesTest {
         fun fresh(name: String, title: String) = Fixtures.trackWithPlainUri(name, title).copy(uri = Fixtures.uri(name).toString() + "?next=" + System.nanoTime())
         val a = c.db.tracks().byId(c.db.tracks().insert(fresh("short.flac", "Looping").copy(durationMs = 5_000)))!!
         val b = c.db.tracks().byId(c.db.tracks().insert(fresh("song.flac", "Following")))!!
-        c.loops.saveManual(a, 13_230L, 185_220L, 44100) // 0.3 s → 4.2 s of 5 s (Smart Loop needs at least 70 %)
+        c.loops.saveManual(a, 13_230L, 185_220L, 44100) // 0.3 s → 4.2 s of 5 s
         c.settings.update { it.copy(seamlessEnabled = true, playIntroOnce = true) }
         val queue = listOf(c.db.tracks().byId(a.id)!!, c.db.tracks().byId(b.id)!!)
         onMain { c.playback.play(queue, 0) }

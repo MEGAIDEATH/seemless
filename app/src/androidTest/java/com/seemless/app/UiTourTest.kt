@@ -6,6 +6,7 @@ import android.os.SystemClock
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
@@ -72,7 +73,7 @@ class UiTourTest {
         compose.waitForIdle()
     }
 
-    private fun click(text: String) = compose.onAllNodes(hasText(text)).onFirst().performClick()
+    private fun click(text: String) = compose.onAllNodes(hasText(text) and hasClickAction()).onFirst().performClick()
 
     @Test
     fun tourOfMainScreens() {
@@ -86,7 +87,7 @@ class UiTourTest {
     }
 
     private fun tour() {
-        waitFor("Listen Now", 30_000)
+        waitFor("Library", 30_000)
         runBlocking { c.scanManager.cancel() } // nothing left over from other tests
         // the library scan of the pushed fixtures finishes in the background; if the emulator's
         // media index is not ready, add the fixtures directly (the tour is about the screens)
@@ -95,8 +96,15 @@ class UiTourTest {
             // another test may have left this file in the table as unavailable: use a URI of its own
             c.db.tracks().insert(Fixtures.trackWithPlainUri("song.flac", "Fixture Song").let { it.copy(uri = it.uri + "?tour=" + System.nanoTime()) })
         }
-        waitFor("Scan Library for Loops")
-        shot("01-listen-now")
+        // Home: "Library" with Playlists, Artists, Albums, Songs, then Recently Added
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Songs") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        for (t in listOf("Playlists", "Artists", "Albums")) compose.onAllNodes(hasText(t) and hasClickAction()).onFirst().assertExists()
+        shot("01-home")
+        compose.onAllNodes(hasContentDescription("More")).onFirst().performClick()
+        waitFor("Edit"); click("Edit"); waitFor("Edit Library"); shot("01b-home-edit")
+        click("Cancel")
+        click("Artists"); shot("01c-home-artists")
+        pressBack()
 
         click("Library"); waitFor("Songs"); shot("02-library-songs")
         click("Albums"); shot("03-library-albums")

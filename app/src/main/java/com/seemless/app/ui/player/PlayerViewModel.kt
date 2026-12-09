@@ -142,7 +142,7 @@ class PlayerViewModel(private val c: AppContainer) : ViewModel() {
 }
 
 enum class SongMode(val label: String, val description: String) {
-    SMART_LOOP("Smart Loop", "The intro plays once, then the long loop repeats seamlessly"),
+    SMART_LOOP("Smart Loop", "The intro plays once, then the loop repeats seamlessly"),
     REPEAT_TRACK("Repeat song", "The whole song plays and starts again from the beginning"),
     NORMAL("Normal", "The whole song plays once, then the next song"),
     ;

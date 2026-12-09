@@ -27,7 +27,6 @@ import com.seemless.loopengine.LoopRegion
 import com.seemless.loopengine.PcmSource
 import com.seemless.loopengine.SeamSignature
 import com.seemless.loopengine.SmartLoopRules
-import com.seemless.loopengine.MIN_LOOP_COVERAGE
 import com.seemless.loopengine.readRegion
 import com.seemless.loopengine.toMono
 import kotlinx.coroutines.Dispatchers
@@ -65,7 +64,7 @@ data class LoopUiState(
     val analysis: LoopAnalysisEntity?,
     val candidates: List<LoopCandidateEntity>,
     val selection: LoopSelectionEntity?,
-    /** Song length for the 70 % rule in frames at [usableRate] (null until known). */
+    /** Song length without trailing silence, in frames at [usableRate] (null until known). */
     val usableFrames: Long? = null,
     val usableRate: Int = 44100,
 ) {
@@ -78,14 +77,7 @@ data class LoopUiState(
         val u = usableFrames ?: return null
         return SmartLoopRules.coverage(s.startFrame * usableRate / s.sampleRate, s.endFrame * usableRate / s.sampleRate, u)
     }
-
-    /** The saved loop is kept but too short for Smart Loop (it was made before the 70 % rule). */
-    val selectionTooShort: Boolean get() = selectionCoverage?.let { it < MIN_LOOP_COVERAGE - 1e-9 } == true
 }
-
-/** Raised when a loop covers less than 70 % of the song. */
-class LoopTooShortException(val coverage: Double) :
-    IllegalArgumentException("This loop covers ${(coverage * 100).toInt()} % of the song. Smart Loop needs at least 70 %.")
 
 /**
  * Persistence and priority logic for loops. The database is the source of truth.
@@ -117,7 +109,7 @@ class LoopRepository(
         else s
     }
 
-    /** Song length for the 70 % rule, in frames at [rate]. */
+    /** Song length without trailing silence, in frames at [rate]. */
     suspend fun usableFrames(track: TrackEntity, rate: Int): Long {
         val a = dao.analysis(track.id)
         if (a?.usableFrames != null && a.sampleRate != null && a.sampleRate > 0) return a.usableFrames * rate / a.sampleRate
@@ -129,12 +121,8 @@ class LoopRepository(
     suspend fun resolveForPlayback(track: TrackEntity): ResolvedLoop? = withContext(Dispatchers.IO) {
         val sel = dao.selection(track.id)
         if (sel != null && sel.valid) {
-            // a loop saved before the 70 % rule is kept, but Smart Loop does not play it
-            val cov = sel.coverage ?: SmartLoopRules.coverage(sel.startFrame, sel.endFrame, usableFrames(track, sel.sampleRate))
-            if (cov >= MIN_LOOP_COVERAGE - 1e-9) {
-                val ok = verifySelection(track, sel)
-                if (ok != null) return@withContext ok
-            } else return@withContext null
+            val ok = verifySelection(track, sel)
+            if (ok != null) return@withContext ok
         }
         if (!settings.current().useDetectedLoopByDefault) return@withContext null
         val a = dao.analysis(track.id) ?: return@withContext null
@@ -144,7 +132,7 @@ class LoopRepository(
             dao.setStatus(track.id, AnalysisStatus.NEEDS_REANALYSIS.name, "The file changed since it was analysed.")
             return@withContext null
         }
-        val best = dao.candidates(track.id).firstOrNull { it.algorithmVersion >= LOOP_ALGORITHM_VERSION && it.coverage >= MIN_LOOP_COVERAGE - 1e-9 } ?: return@withContext null
+        val best = dao.candidates(track.id).firstOrNull { it.algorithmVersion >= LOOP_ALGORITHM_VERSION } ?: return@withContext null
         ResolvedLoop(track.id, best.startFrame, best.endFrame, best.sampleRate, best.crossfadeMs, best.correlation, LoopSelectionType.AUTO_DEFAULT, best.rank, saved = false)
     }
 
@@ -207,8 +195,6 @@ class LoopRepository(
     /** Saves a manual loop. Manual loops are never replaced by automatic analysis. */
     suspend fun saveManual(track: TrackEntity, startFrame: Long, endFrame: Long, sampleRate: Int): ResolvedLoop? = withContext(Dispatchers.IO) {
         require(endFrame > startFrame) { "B must be after A" }
-        val cov = SmartLoopRules.coverage(startFrame, endFrame, usableFrames(track, sampleRate))
-        if (cov < MIN_LOOP_COVERAGE - 1e-9) throw LoopTooShortException(cov)
         // measure the seam so the crossfade adapts to this particular choice
         val rho = runCatching {
             PcmSources.open(context, track.uri.toUri()).use { src ->
@@ -256,7 +242,6 @@ class LoopRepository(
     suspend fun saveImported(track: TrackEntity, type: LoopSelectionType, startFrame: Long, endFrame: Long, sampleRate: Int, crossfadeMs: Int, correlation: Double, algo: Int?): ResolvedLoop =
         withContext(Dispatchers.IO) {
             require(startFrame >= 0 && endFrame > startFrame) { "The saved loop points are not valid" }
-            // loops imported from 1.1 exports may be shorter than 70 %: they are kept (not played) like any older loop
             save(track, if (type == LoopSelectionType.AUTO_DEFAULT) LoopSelectionType.AUTO_SELECTED else type, null, startFrame, endFrame, sampleRate, crossfadeMs, correlation, algo)
         }
 

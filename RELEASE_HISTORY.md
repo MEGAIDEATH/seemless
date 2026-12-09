@@ -7,7 +7,7 @@ Every release is kept: its source commit, its original build, its notes and chec
 | 1.0.0 | 2026-12-07 | Android | `94e064c` (branch `release/1.0.0`) | APK, debug key | 72 JVM, 22 instrumented: all pass |
 | 2.0.0 | 2026-12-08 | Android | `7ca3505` (branches `backup/2.0.0`, `main`) | APK, debug key | 77 JVM, 28 instrumented: all pass |
 | 1.1.0 | 2026-12-08 | Android, Windows, Linux | `71add82` (branch `dev/1.1.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 113 JVM, 40 instrumented, 42 desktop checks on each platform: all pass |
-| 1.2.0 | 2026-12-09 | Android, Windows, Linux | `d7823f0` (branch `dev/1.2.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 134 JVM, 42 instrumented, 52–53 desktop checks on each platform: all pass |
+| 1.2.0 | 2026-12-10 | Android, Windows, Linux | `d7823f0` (branch `dev/1.2.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 134 JVM, 42 instrumented, 52–53 desktop checks on each platform: all pass |
 
 The APKs of 1.0.0 and 2.0.0 are the original CI builds of those commits, published unchanged as GitHub Release assets. Nothing was rebuilt.
 
@@ -92,7 +92,8 @@ The APKs of 1.0.0 and 2.0.0 are the original CI builds of those commits, publish
 ## 1.1.0 → 1.2.0
 
 **Changed**
-- Smart Loop rebuilt: a loop must cover at least 70 % of the song (trailing silence excluded), or none is offered. Up to three candidates with share of the song, compatibility, confidence and an explanation; an optional thorough search. 1.1.0 loops are kept, and one shorter than 70 % is kept but not played.
+- Smart Loop rebuilt: the longest loop that repeats seamlessly is recommended first, with no minimum share of the song. Up to three candidates with share of the song, compatibility, confidence and an explanation; an optional thorough search. 1.1.0 loops are kept and keep playing.
+- Home screen: "Library" with Playlists, Artists, Albums and Songs ("…" › Edit), then Recently Added albums and playlists.
 - Song modes: Smart Loop, repeat the whole song, normal; "Play this song once".
 - Library order Playlists, Artists, Albums, Songs (also in Android Auto); Favorite Songs is a built-in playlist.
 

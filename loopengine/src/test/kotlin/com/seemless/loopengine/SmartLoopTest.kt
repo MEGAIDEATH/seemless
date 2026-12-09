@@ -10,9 +10,9 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /**
- * Smart Loop (algorithm version 2) on songs with a known structure. Every check that applies to all
- * songs: each recommendation covers at least 70 % of the usable song, lies inside it, and there are at
- * most three distinct recommendations.
+ * Smart Loop (algorithm version 3) on songs with a known structure. Every check that applies to all
+ * songs: the longest good loop comes first, each recommendation is at least [MIN_LOOP_SECONDS] long
+ * and lies inside the song, and there are at most three distinct recommendations.
  */
 class SmartLoopTest {
     private val sr = SongBuilder.SR
@@ -32,14 +32,18 @@ class SmartLoopTest {
         for (c in r.candidates) println("   %.2f → %.2f  cover %.0f%%  score %.2f  conf %.2f  xf %d  %s".format(
             c.startFrame.toDouble() / sr, c.endFrame.toDouble() / sr, c.coverage * 100, c.score, c.confidence, c.crossfadeMs, c.explanation))
         r.message?.let { println("   $it") }
-        checkInvariants(name, r, config.minCoverage)
+        checkInvariants(name, r, config.minLoopSeconds)
         return r
     }
 
-    private fun checkInvariants(name: String, r: LoopAnalysisResult, minCoverage: Double = MIN_LOOP_COVERAGE) {
+    private fun checkInvariants(name: String, r: LoopAnalysisResult, minSeconds: Double = MIN_LOOP_SECONDS) {
         assertTrue("$name: at most three", r.candidates.size <= 3)
+        // longest good loop first
+        r.candidates.firstOrNull()?.let { best ->
+            for (c in r.candidates) assertTrue("$name: a longer loop is not first", c.durationMs * 0.97 - 500 <= best.durationMs)
+        }
         for (c in r.candidates) {
-            assertTrue("$name: coverage ${c.coverage}", c.coverage >= minCoverage)
+            assertTrue("$name: loop of ${c.durationMs} ms", c.endFrame - c.startFrame >= (minSeconds * sr).toLong())
             assertEquals("$name: coverage matches the points", (c.endFrame - c.startFrame).toDouble() / r.usableFrames, c.coverage, 1e-9)
             assertTrue("$name: inside the song", c.startFrame >= 0 && c.endFrame <= r.totalFrames)
             assertTrue("$name: score range", c.score in 0.0..1.0 && c.confidence in 0.0..1.0)
@@ -51,7 +55,7 @@ class SmartLoopTest {
         }
         if (r.outcome == LoopAnalysisOutcome.NO_SUITABLE_LOOP) {
             assertTrue(r.candidates.isEmpty())
-            assertEquals("No suitable long loop found.".takeIf { r.usableFrames >= 4L * sr } ?: r.message, r.message)
+            assertTrue(r.message == "No suitable loop found." || r.message == "The track is too short for a loop.")
         }
     }
 
@@ -72,15 +76,12 @@ class SmartLoopTest {
     }
 
     @Test
-    fun shortRepeatsAreRejectedNotRecommended() {
+    fun shorterRepeatsAreFoundWithoutAMinimumShare() {
+        // the repeated part covers well under 70 % of this song: there is no minimum share any more
         val song = SongBuilder.popShortRepeats()
         val r = analyze("pop, short repeats", song)
-        assertEquals(LoopAnalysisOutcome.NO_SUITABLE_LOOP, r.outcome)
-        assertEquals("No suitable long loop found.", r.message)
-        // the same song does contain good shorter loops: they exist, and the 70 % rule is what rejects them
-        val short = analyze("pop, 30 % minimum (for comparison only)", song, LoopAnalysisConfig(minCoverage = 0.3))
-        assertEquals(LoopAnalysisOutcome.FOUND, short.outcome)
-        assertTrue(short.candidates.all { it.coverage < MIN_LOOP_COVERAGE })
+        assertEquals(LoopAnalysisOutcome.FOUND, r.outcome)
+        assertTrue(r.candidates.first().coverage < 0.70)
     }
 
     @Test
@@ -165,14 +166,16 @@ class SmartLoopTest {
     }
 
     @Test
-    fun thoroughSearchAgreesAndKeepsTheRule() {
+    fun thoroughSearchAgrees() {
         val song = SongBuilder.loopForm()
         val r = analyze("loop form, thorough", song, LoopAnalysisConfig(exhaustive = true))
         assertTrue(r.exhaustive)
         assertEquals(LoopAnalysisOutcome.FOUND, r.outcome)
         assertEquals(song.start("A", 1) - song.start("A"), (r.candidates.first().endFrame - r.candidates.first().startFrame).toDouble() / sr, 0.03)
+        val normal = analyze("pop short repeats", SongBuilder.popShortRepeats())
         val pop = analyze("pop short repeats, thorough", SongBuilder.popShortRepeats(), LoopAnalysisConfig(exhaustive = true))
-        assertEquals(LoopAnalysisOutcome.NO_SUITABLE_LOOP, pop.outcome)
+        assertEquals(LoopAnalysisOutcome.FOUND, pop.outcome)
+        assertEquals(normal.candidates.first().durationMs.toDouble(), pop.candidates.first().durationMs.toDouble(), 1000.0)
     }
 
     /** Intro once, then the loop repeats with no gap and no click; switching it off plays the outro. */
@@ -230,11 +233,12 @@ class SmartLoopTest {
     }
 
     @Test
-    fun rulesForManualLoops() {
-        val usable = 100L * sr
-        assertTrue(SmartLoopRules.isLongEnough(5L * sr, 75L * sr, usable))
-        assertFalse(SmartLoopRules.isLongEnough(5L * sr, 74L * sr, usable))
-        assertEquals(70L * sr, SmartLoopRules.minimumFrames(usable))
+    fun longestGoodLoopComesFirst() {
+        val bd = ScoreBreakdown(1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
+        fun c(sec: Int, score: Double) = LoopCandidate(0, sec.toLong() * sr, sr, score, bd, 1.0, 6, null, "x")
+        val order = LoopAnalyzer.longestGoodOrder(listOf(c(20, 0.95), c(60, 0.75), c(59, 0.80), c(40, 0.90)))
+        assertEquals(listOf(59 to 0.80, 60 to 0.75, 40 to 0.90, 20 to 0.95), order.map { (it.durationMs / 1000).toInt() to it.score })
+        assertEquals(0.25, SmartLoopRules.coverage(0, 25L * sr, 100L * sr), 1e-9)
     }
 
     @Test

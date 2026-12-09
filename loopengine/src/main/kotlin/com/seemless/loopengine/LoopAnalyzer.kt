@@ -11,12 +11,12 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.sqrt
 
-/** Smart Loop never accepts a loop shorter than this share of the song's usable length. */
-const val MIN_LOOP_COVERAGE = 0.70
+/** Shortest loop Smart Loop offers, in seconds: anything shorter is a stutter, not a loop of the song. */
+const val MIN_LOOP_SECONDS = 8.0
 
 data class LoopAnalysisConfig(
-    /** Shortest loop, as a share of the usable track length. Never lowered automatically. */
-    val minCoverage: Double = MIN_LOOP_COVERAGE,
+    /** Shortest loop in seconds. There is no minimum share of the song: the longest good loop wins. */
+    val minLoopSeconds: Double = MIN_LOOP_SECONDS,
     /** Candidates below this compatibility are not recommended. */
     val minAcceptableScore: Double = 0.70,
     val maxCandidates: Int = 3,
@@ -30,7 +30,7 @@ data class LoopAnalysisConfig(
 )
 
 /**
- * Smart Loop analysis (algorithm version 2). Finds long loop regions A→B inside a song: the intro
+ * Smart Loop analysis (algorithm version 3). Finds loop regions A→B inside a song: the intro
  * 0..A plays once, A..B repeats, B..end is the outro.
  *
  * Design (independent implementation; the overall method follows the published approach of
@@ -42,9 +42,8 @@ data class LoopAnalysisConfig(
  *  2. Usable length T: the song up to its last audible sound (trailing silence of 0.3 s or more is
  *     not counted; the intro and quiet passages inside the song always count).
  *  3. Possible loop points: tracked beats, onset peaks and a ~90 ms grid (thorough search: every frame).
- *  4. Every pair (A, B) with B − A ≥ 70 % of T is considered; the two points must be the same musical
- *     moment (near-identical pitch-class profile, level within 3.5 dB). Nothing shorter is ever
- *     generated, so nothing shorter can be recommended.
+ *  4. Every pair (A, B) at least [MIN_LOOP_SECONDS] apart is considered; the two points must be the
+ *     same musical moment (near-identical pitch-class profile, level within 3.5 dB).
  *  5. Scoring: what follows A against what follows B and what precedes A against what precedes B
  *     (weighted toward the boundary; chroma, band energies, onset pattern), loudness jumps over 0.2 s
  *     and 1 s, rhythmic fit of the loop length to the beat grid.
@@ -52,8 +51,8 @@ data class LoopAnalysisConfig(
  *     joint search of A and B (±5 ms) minimising the step and slope change at the jump in every
  *     channel. Residual clicks lower the score.
  *  7. Up to three distinct loops whose harmony around A and B is clearly alike (not just the same key)
- *     and whose score reaches [LoopAnalysisConfig.minAcceptableScore], longer loops preferred among
- *     near-equal scores. If none qualifies: "No suitable long loop found."
+ *     and whose score reaches [LoopAnalysisConfig.minAcceptableScore]. Of those good loops the longest
+ *     is recommended first (no minimum share of the song). If none qualifies: "No suitable loop found."
  */
 class LoopAnalyzer(private val config: LoopAnalysisConfig = LoopAnalysisConfig()) {
 
@@ -123,8 +122,8 @@ class LoopAnalyzer(private val config: LoopAnalysisConfig = LoopAnalysisConfig()
                 loudness = loudness, usableFrames = usableFrames, exhaustive = config.exhaustive,
             )
 
-            if (f.frames < 64 || usableFrames < sr * 4L) {
-                return result(LoopAnalysisOutcome.NO_SUITABLE_LOOP, emptyList(), null, "The track is too short for a long loop.")
+            if (f.frames < 64 || usableFrames < ceil(config.minLoopSeconds * sr).toLong() + sr) {
+                return result(LoopAnalysisOutcome.NO_SUITABLE_LOOP, emptyList(), null, "The track is too short for a loop.")
             }
             if (cancel.isCancelled()) throw AnalysisCancelledException()
             val grid = BeatTracker.track(f)
@@ -138,7 +137,7 @@ class LoopAnalyzer(private val config: LoopAnalysisConfig = LoopAnalysisConfig()
 
             // sample-level refinement of the best pairs, on re-decoded audio
             val refiner = SampleRefiner(source, sr, ch)
-            val minFrames = ceil(config.minCoverage * usableFrames).toLong()
+            val minFrames = ceil(config.minLoopSeconds * sr).toLong()
             val finals = ArrayList<LoopCandidate>()
             val top = scored.take(MAX_REFINED)
             for ((i, p) in top.withIndex()) {
@@ -172,20 +171,18 @@ class LoopAnalyzer(private val config: LoopAnalysisConfig = LoopAnalysisConfig()
                 progress.onProgress(0.85f + 0.15f * (i + 1) / top.size)
             }
             val chosen = select(finals.filter { it.breakdown.harmony >= MIN_CONTEXT_HARMONY })
-            val accepted = chosen.filter { it.score >= config.minAcceptableScore && it.coverage >= config.minCoverage - 1e-9 }
+            val accepted = chosen.filter { it.score >= config.minAcceptableScore }
             return if (accepted.isEmpty()) result(LoopAnalysisOutcome.NO_SUITABLE_LOOP, emptyList(), grid, NO_LONG_LOOP_MESSAGE)
             else result(LoopAnalysisOutcome.FOUND, accepted, grid, null)
         }
     }
 
-    /** Best first; near-equal scores favour the longer loop; candidates must differ by more than 1 s at A or B. */
+    /**
+     * Longest good loop first (see [longestGoodOrder]); candidates must differ by more than 1 s at A or B.
+     */
     private fun select(all: List<LoopCandidate>): List<LoopCandidate> {
         if (all.isEmpty()) return emptyList()
-        val sorted = all.sortedByDescending { it.score }.toMutableList()
-        val best = sorted.first().score
-        val nearTop = sorted.filter { it.score >= best - 0.01 }
-        val longest = nearTop.maxBy { it.endFrame - it.startFrame }
-        sorted.remove(longest); sorted.add(0, longest)
+        val sorted = longestGoodOrder(all.filter { it.score >= config.minAcceptableScore })
         val out = ArrayList<LoopCandidate>()
         for (c in sorted) {
             val sr = c.sampleRate.toDouble()
@@ -225,13 +222,28 @@ class LoopAnalyzer(private val config: LoopAnalysisConfig = LoopAnalysisConfig()
     }
 
     companion object {
-        const val NO_LONG_LOOP_MESSAGE = "No suitable long loop found."
+        const val NO_LONG_LOOP_MESSAGE = "No suitable loop found."
+        /**
+         * Orders good loops longest first. Loops almost as long as the longest remaining one (within 3 %
+         * or half a second) count as the same length, and among those the better score goes first.
+         */
+        fun longestGoodOrder(good: List<LoopCandidate>): List<LoopCandidate> {
+            fun len(c: LoopCandidate) = (c.endFrame - c.startFrame).toDouble() / c.sampleRate
+            val left = good.sortedWith(compareByDescending<LoopCandidate> { len(it) }.thenByDescending { it.score }).toMutableList()
+            val out = ArrayList<LoopCandidate>(left.size)
+            while (left.isNotEmpty()) {
+                val longest = len(left.first())
+                val pick = left.filter { len(it) >= longest * 0.97 - 0.5 }.maxBy { it.score }
+                left.remove(pick); out += pick
+            }
+            return out
+        }
         /** How many of the best pairs are refined to the sample. */
         const val MAX_REFINED = 24
     }
 }
 
-/** Where the song ends for the 70 % rule: its last audible sound, not trailing silence. */
+/** Where the song ends: its last audible sound, not trailing silence. */
 object UsableLength {
     /** Trailing silence shorter than this is part of the song. */
     const val MIN_TRAILING_SILENCE_S = 0.3
@@ -287,7 +299,7 @@ internal class PairSearch(
     private val nb = f.bandCount
     private val silence = UsableLength.silenceDb(f)
     private val bandFloor: Float = run { var mx = -200f; for (v in f.bandsDb) if (v > mx) mx = v; mx - 80f }
-    private val minLen = ceil(config.minCoverage * usableHops).toInt()
+    private val minLen = max(2, ceil(config.minLoopSeconds / f.hopSeconds).toInt())
     /** Comparison window on each side of a loop point: ~12 beats, 2–8 s. */
     private val window: Int = run {
         val sec = if (grid.isReliable) 12 * grid.periodHops * f.hopSeconds else 6.0
@@ -310,12 +322,10 @@ internal class PairSearch(
         }
         val set = java.util.TreeSet<Int>()
         for (b in grid.beats) if (b in 0 until end) set += b
-        // a regular grid (~90 ms) so music without a clear beat still gets candidates; only the first
-        // 30 % (possible A) and the last part (possible B) can ever form a long loop
+        // a regular grid (~90 ms) so music without a clear beat still gets candidates
         val gridStep = max(2, (0.09 / f.hopSeconds).roundToInt())
-        val aMax = end - minLen
         var g = 0
-        while (g < end) { if (g <= aMax || g >= minLen) set += g; g += gridStep }
+        while (g < end) { set += g; g += gridStep }
         // onset peaks: local maxima above the median, at least ~70 ms apart
         val sorted = f.onset.copyOf().also { it.sort() }
         val median = sorted[sorted.size / 2]
@@ -420,7 +430,8 @@ internal class PairSearch(
                 if (cd < POINT_COS) continue
                 val ld = abs(f.rmsDb[a] - f.rmsDb[b])
                 if (ld > 3.5) continue
-                val cost = (1.0 - cd) * 10 + ld / 3.5
+                // the best-matching points, with longer pairs favoured so the longest good loop is kept
+                val cost = (1.0 - cd) * 10 + ld / 3.5 - 0.5 * (b - a).toDouble() / usableHops
                 if (heap.size < keep) heap += longArrayOf(a.toLong(), b.toLong(), cost.toRawBits())
                 else if (cost < Double.fromBits(heap.peek()[2])) { heap.poll(); heap += longArrayOf(a.toLong(), b.toLong(), cost.toRawBits()) }
             }
@@ -469,8 +480,12 @@ internal class PairSearch(
                 loudnessPenalty = cliffPenalty, levelJumpDb = max(post ?: 0.0, pre ?: 0.0), beats = beats,
             )
         }
-        // 3. best first, near-duplicates (within ~50 ms at both points) removed
-        out.sortByDescending { it.score }
+        // 3. good pairs first, longest first among them (the refined score moves a little, hence the
+        // margin), then the rest by score; near-duplicates (within ~50 ms at both points) removed
+        val margin = config.minAcceptableScore - 0.05
+        out.sortWith(compareByDescending<ScoredPair> { it.score >= margin }
+            .thenByDescending { if (it.score >= margin) it.b - it.a else 0 }
+            .thenByDescending { it.score })
         val dedup = ArrayList<ScoredPair>()
         val tol = max(1, (0.05 / f.hopSeconds).roundToInt())
         for (p in out) {
@@ -594,16 +609,10 @@ internal class SampleRefiner(private val source: PcmSource, private val sr: Int,
     }
 }
 
-/** Rules every loop, automatic or manual, must meet before Smart Loop plays it. */
+/** Shared helpers for loop length. There is no minimum share of the song. */
 object SmartLoopRules {
-    /** Share of the usable song between [startFrame] and [endFrame]. */
+    /** Share of the usable song between [startFrame] and [endFrame] (shown to the user, not a rule). */
     fun coverage(startFrame: Long, endFrame: Long, usableFrames: Long): Double =
         if (usableFrames <= 0) 0.0 else (endFrame - startFrame).toDouble() / usableFrames
-
-    fun isLongEnough(startFrame: Long, endFrame: Long, usableFrames: Long): Boolean =
-        coverage(startFrame, endFrame, usableFrames) >= MIN_LOOP_COVERAGE - 1e-9
-
-    /** Shortest loop length in frames for a song with [usableFrames]. */
-    fun minimumFrames(usableFrames: Long): Long = ceil(MIN_LOOP_COVERAGE * usableFrames).toLong()
 }
 

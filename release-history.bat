@@ -12,7 +12,7 @@ echo.
 echo   1  Version 1.0.0   (2026-12-07)  Android
 echo   2  Version 2.0.0   (2026-12-08)  Android
 echo   3  Version 1.1.0   (2026-12-08)  Android, Windows, Linux
-echo   4  Version 1.2.0   (2026-12-09)  Android, Windows, Linux
+echo   4  Version 1.2.0   (2026-12-10)  Android, Windows, Linux
 echo   5  What changed:   1.0.0 to 2.0.0
 echo   6  What changed:   2.0.0 to 1.1.0
 echo   7  What changed:   1.1.0 to 1.2.0
@@ -58,7 +58,8 @@ echo VERSION 1.2.0  -  Android, Windows, Linux
 echo Source commit d7823f0 (branch dev/1.2.0). Android APK signed with the release key.
 echo Files: APK, MSI, portable ZIP, AppImage, Flatpak (GitHub Release v1.2.0).
 echo.
-echo   - Smart Loop rebuilt: a loop covers at least 70%% of the song, or none is offered.
+echo   - Smart Loop rebuilt: the longest loop that repeats seamlessly comes first.
+echo   - Home: Library sections (Edit to choose) and Recently Added.
 echo   - Song modes: Smart Loop, repeat whole song, normal; play this song once.
 echo   - AutoMix: beat-matched transitions between songs (off by default).
 echo   - Album gain and ReplayGain tags.
@@ -149,8 +150,8 @@ goto menu
 cls
 echo 1.1.0  TO  1.2.0
 echo.
-echo CHANGED   Smart Loop: loops must cover at least 70%% of the song;
-echo           library order Playlists, Artists, Albums, Songs.
+echo CHANGED   Smart Loop: longest seamless loop first, no minimum share of the song;
+echo           new Home screen; library order Playlists, Artists, Albums, Songs.
 echo NEW       AutoMix, album gain and ReplayGain, metadata editor and identification,
 echo           statistics dashboard, medal achievements, themes, visualizer styles,
 echo           Linux MPRIS, Windows background media keys.

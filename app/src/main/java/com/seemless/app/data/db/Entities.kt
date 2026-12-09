@@ -109,7 +109,7 @@ data class LoopAnalysisEntity(
     val analysisMillis: Long? = null,
     val truncated: Boolean = false,
     val updatedAt: Long = System.currentTimeMillis(),
-    /** Song length for the 70 % rule, in frames at [sampleRate] (trailing silence excluded). */
+    /** Song length without trailing silence, in frames at [sampleRate] (trailing silence excluded). */
     val usableFrames: Long? = null,
     /** The thorough search was used. */
     @ColumnInfo(defaultValue = "0") val exhaustive: Boolean = false,
@@ -181,7 +181,7 @@ data class LoopSelectionEntity(
     @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val signatureB: ByteArray?,
     /** False when the file changed and the loop could not be verified; it is then not applied. */
     val valid: Boolean = true,
-    /** Share of the usable song when saved (null for loops saved before 1.2). Below 70 % the loop is kept but not played. */
+    /** Share of the usable song when saved (null for loops saved before 1.2); shown to the user. */
     val coverage: Double? = null,
 ) {
     val startMs: Long get() = startFrame * 1000 / sampleRate

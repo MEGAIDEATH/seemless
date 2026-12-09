@@ -217,32 +217,6 @@ fun openFile(): File? {
 
 // ---------------------------------------------------------------------- library screens
 
-@Composable
-fun HomeScreen(onSection: (Section) -> Unit) {
-    val s = LocalServices.current
-    val tracks = tracksState()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Title("Listen Now", "${tracks.size} songs")
-        if (tracks.isEmpty()) Column(Modifier.padding(28.dp)) {
-            Text("Add a music folder to start.")
-            Button(onClick = { chooseFolder()?.let { s.db.addFolder(it.absolutePath); scanAsync(s) } }) { Text("Add music folder") }
-        } else {
-            Column(Modifier.padding(horizontal = 28.dp)) { PlayButtons(tracks) }
-            Text("Recently added", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 28.dp, top = 16.dp))
-            Row(Modifier.padding(start = 28.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                tracks.sortedByDescending { it.id }.distinctBy { it.album }.take(6).forEach { t ->
-                    Column(Modifier.width(150.dp).clickable { s.player.play(tracks.filter { it.album == t.album }, 0) }) {
-                        Artwork(t, 150.dp, 8.dp)
-                        Text(t.displayAlbum, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
-                        Text(t.displayArtist, maxLines = 1, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            TextButton(onClick = { onSection(Section.RECAP) }, modifier = Modifier.padding(start = 20.dp, top = 12.dp)) { Text("Your listening recap →") }
-        }
-    }
-}
-
 fun chooseFolder(): File? {
     val c = JFileChooser().apply { fileSelectionMode = JFileChooser.DIRECTORIES_ONLY; dialogTitle = "Choose a music folder" }
     return if (c.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) c.selectedFile else null
@@ -272,7 +246,7 @@ fun SongsScreen() {
 fun AlbumsScreen() {
     val s = LocalServices.current
     val tracks = tracksState()
-    var open by remember { mutableStateOf<String?>(null) }
+    var open by remember { mutableStateOf<String?>(OpenRequest.album.also { OpenRequest.album = null }) }
     var favTick by remember { mutableStateOf(0) }
     var onlyFav by remember { mutableStateOf(false) }
     val favs = remember(favTick) { s.db.favoriteKeys("ALBUM") }
@@ -357,7 +331,7 @@ fun PlaylistsScreen() {
     val s = LocalServices.current
     var tick by remember { mutableIntStateOf(0) }
     val lists by produceState(emptyList<com.seemless.desktop.data.Database.Playlist>(), tick) { value = withContext(Dispatchers.IO) { s.db.playlists() } }
-    var open by remember { mutableStateOf<Long?>(null) }
+    var open by remember { mutableStateOf<Long?>(OpenRequest.playlist.also { OpenRequest.playlist = null }) }
     var name by remember { mutableStateOf("") }
     val o = open
     Column {
@@ -475,7 +449,7 @@ fun NowPlayingScreen() {
                 null, "WAITING", "NEEDS_REANALYSIS" -> OutlinedButton(onClick = { s.loops.analyze(t) { s.player.applyLoop() } }) { Text("Find loops") }
                 "ANALYZING" -> LinearProgressIndicator(Modifier.fillMaxWidth())
                 "NO_LOOP" -> Column {
-                    Text("No suitable long loop found. Smart Loop only uses loops that repeat at least 70 % of the song." + if (analysis?.exhaustive == true) " A thorough search was already done." else "", style = MaterialTheme.typography.bodySmall)
+                    Text("No suitable loop found: no part of this song repeats closely enough to loop without a noticeable jump." + if (analysis?.exhaustive == true) " A thorough search was already done." else "", style = MaterialTheme.typography.bodySmall)
                     if (analysis?.exhaustive != true) OutlinedButton(onClick = { s.loops.analyze(t, thorough = true) { s.player.applyLoop() } }) { Text("Search thoroughly (slower)") }
                 }
                 "FAILED" -> Text("Analysis failed: ${analysis?.message}", style = MaterialTheme.typography.bodySmall)
@@ -500,7 +474,7 @@ fun NowPlayingScreen() {
             TextButton(onClick = { showDesc = !showDesc }) { Text(if (showDesc) "Hide description" else "Read description") }
             if (showDesc) {
                 Text("With Smart Loop on, the intro plays once, then the song plays until the loop end (B) and continues from the loop start (A) so smoothly that the repeat is not heard. " +
-                    "Every loop repeats at least 70 % of the song. When looping stops, the current pass finishes and the outro plays. " +
+                    "Smart Loop picks the longest part that repeats seamlessly. When looping stops, the current pass finishes and the outro plays. " +
                     "Loop points are found by comparing harmony, sound and beat around every candidate pair, then aligned to the sample.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 analysis?.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -536,8 +510,8 @@ private fun LoopEditor(t: DTrack, a: com.seemless.desktop.service.AnalysisInfo, 
     val s = LocalServices.current
     val rate = a.sampleRate ?: return
     val total = a.totalFrames ?: return
-    // Smart Loop rule: at least 70 % of the song (manual loops too)
-    val minLen = com.seemless.loopengine.SmartLoopRules.minimumFrames(a.usableFrames ?: total).coerceAtMost(total)
+    // a manual loop can be any length; the markers just stay one second apart
+    val minLen = rate.toLong().coerceAtMost(total)
     var la by remember { mutableStateOf(start?.let { it.first.first * rate / it.second } ?: (total / 20)) }
     var lb by remember { mutableStateOf(start?.let { it.first.second * rate / it.second } ?: (total / 20 + total * 9 / 10)) }
     var msg by remember { mutableStateOf<String?>(null) }
@@ -564,7 +538,7 @@ private fun LoopEditor(t: DTrack, a: com.seemless.desktop.service.AnalysisInfo, 
             for ((label, d) in listOf("-1s" to -rate.toLong(), "-100ms" to -rate / 10L, "-10ms" to -rate / 100L, "+10ms" to rate / 100L, "+100ms" to rate / 10L, "+1s" to rate.toLong()))
                 TextButton(onClick = { la = (aa + d).coerceIn(0, total - minLen) }) { Text(label) }
         }
-        Text("Loop end (B) ${fmtPrecise(bb * 1000 / rate)} · length ${fmt((bb - aa) * 1000 / rate)} · ${(100 * (bb - aa) / (a.usableFrames ?: total).coerceAtLeast(1))} % of the song (at least 70 %)")
+        Text("Loop end (B) ${fmtPrecise(bb * 1000 / rate)} · length ${fmt((bb - aa) * 1000 / rate)} · ${(100 * (bb - aa) / (a.usableFrames ?: total).coerceAtLeast(1))} % of the song")
         Slider(bb.toFloat() / total, { lb = (it * total).toLong() })
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for ((label, d) in listOf("-1s" to -rate.toLong(), "-100ms" to -rate / 10L, "-10ms" to -rate / 100L, "+10ms" to rate / 100L, "+100ms" to rate / 10L, "+1s" to rate.toLong()))
@@ -804,7 +778,7 @@ fun SettingsScreen() {
         }
         Section("Seamless loops")
         Toggle("Smart Loop", s.player.state.collectAsState().value.seamless) { s.player.setSeamless(it) }
-        // library scan: every song analysed once; the counts follow the 70 % rule
+        // library scan: every song analysed once
         val ls = s.loops.scan
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!ls.running) {
@@ -817,7 +791,7 @@ fun SettingsScreen() {
         }
         if (ls.total > 0) {
             LinearProgressIndicator(progress = { ls.done.toFloat() / ls.total }, modifier = Modifier.width(420.dp))
-            Text("${ls.done} of ${ls.total}" + (ls.current?.let { " · analysing $it" } ?: "") + "\nLong loops found (70 % of the song or more) ${ls.withLoop} · No suitable long loop ${ls.noLoop} · Failed ${ls.failed}" +
+            Text("${ls.done} of ${ls.total}" + (ls.current?.let { " · analysing $it" } ?: "") + "\nLoops found ${ls.withLoop} · No suitable loop ${ls.noLoop} · Failed ${ls.failed}" +
                 if (!ls.running && ls.done < ls.total) " · stopped; start again to continue" else "", style = MaterialTheme.typography.bodySmall)
         }
         Toggle("Play the intro first (let the song develop once before it starts looping)", s.loops.playIntroOnce) { s.loops.savePlayIntroOnce(it); tick++ }

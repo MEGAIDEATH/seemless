@@ -45,7 +45,7 @@ class RealMusicTest {
             for (c in r.candidates.drop(1)) report.append("    also %.2f-%.2f, %.0f%%, score %.2f\n".format(c.startFrame / sr, c.endFrame / sr, c.coverage * 100, c.score))
             for (c in r.candidates) {
                 assertTrue("${f.name}: loop outside the song", c.startFrame >= 0 && c.endFrame <= r.totalFrames)
-                assertTrue("${f.name}: loop shorter than 70 %", c.coverage >= MIN_LOOP_COVERAGE)
+                assertTrue("${f.name}: loop shorter than $MIN_LOOP_SECONDS s", c.endFrame - c.startFrame >= (MIN_LOOP_SECONDS * r.sampleRate).toLong())
             }
             if (r.outcome == LoopAnalysisOutcome.FOUND) assertNoGap(f, factory, best!!)
             if (json.length > 2) json.append(",\n")

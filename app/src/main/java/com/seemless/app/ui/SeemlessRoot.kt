@@ -76,6 +76,7 @@ import com.seemless.app.ui.info.TrackInfoScreen
 import com.seemless.app.ui.library.CollectionScreen
 import com.seemless.app.ui.library.LibraryDest
 import com.seemless.app.ui.library.LibraryScreen
+import com.seemless.app.ui.library.LibraryTab
 import com.seemless.app.ui.loop.LoopEditorScreen
 import com.seemless.app.ui.loop.ScanScreen
 import com.seemless.app.ui.player.MiniPlayer
@@ -200,7 +201,20 @@ private fun AppShell(c: AppContainer, settings: AppSettings, destination: Mutabl
                     } else {
                         val empty: @Composable () -> Unit = { LibraryEmpty(c, libState) }
                         NavHost(nav, startDestination = "home", modifier = Modifier.statusBarsPadding()) {
-                            composable("home") { HomeScreen(onOpenScan = { nav.navigate("loops") { launchSingleTop = true } }, onSettings = { nav.navigate("settings") }, empty = empty) }
+                            composable("home") {
+                                HomeScreen(
+                                    onOpenTab = { nav.navigate("library/${it.name}") },
+                                    onOpenAlbum = { album, artist -> openDest(LibraryDest.Album(album, artist)) },
+                                    onOpenPlaylist = { nav.navigate("playlist/$it") },
+                                    onSettings = { nav.navigate("settings") }, empty = empty,
+                                )
+                            }
+                            composable("library/{tab}") { e ->
+                                val tab = LibraryTab.entries.firstOrNull { it.name == e.arguments?.getString("tab") } ?: LibraryTab.SONGS
+                                LibraryScreen(openDest, onSettings = { nav.navigate("settings") }, empty = empty,
+                                    onOpenPlaylist = { nav.navigate("playlist/$it") }, onSearch = { nav.navigate("search") { launchSingleTop = true } },
+                                    initialTab = tab, onOpenSmart = { nav.navigate("smart/${Uri.encode(it)}") })
+                            }
                             composable("library") {
                                 LibraryScreen(openDest, onSettings = { nav.navigate("settings") }, empty = empty,
                                     onOpenPlaylist = { nav.navigate("playlist/$it") }, onSearch = { nav.navigate("search") { launchSingleTop = true } },

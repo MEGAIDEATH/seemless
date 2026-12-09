@@ -80,6 +80,8 @@ data class AppSettings(
     /** Frequency bars on Now Playing (off by default: it costs a little CPU). */
     val visualizer: Boolean = false,
     val visualizerStyle: VisualizerStyle = VisualizerStyle.BARS,
+    /** Library shortcuts on the Home screen, in order (names of LibraryTab); changed with "..." → Edit. */
+    val homeItems: String = "PLAYLISTS,ARTISTS,ALBUMS,SONGS",
     val useDetectedLoopByDefault: Boolean = true,
     val crossfadeMode: CrossfadeMode = CrossfadeMode.AUTO,
     val analyzeOnDemand: Boolean = true,
@@ -138,6 +140,7 @@ class SettingsRepository(private val context: Context) {
         val gapless = booleanPreferencesKey("gapless")
         val visualizer = booleanPreferencesKey("visualizer")
         val visualizerStyle = stringPreferencesKey("visualizer_style")
+        val homeItems = stringPreferencesKey("home_items")
         val crossfade = stringPreferencesKey("crossfade")
         val useDetected = booleanPreferencesKey("use_detected")
         val analyzeOnDemand = booleanPreferencesKey("analyze_on_demand")
@@ -194,6 +197,7 @@ class SettingsRepository(private val context: Context) {
             gapless = p[K.gapless] ?: true,
             visualizer = p[K.visualizer] ?: false,
             visualizerStyle = p[K.visualizerStyle]?.let { v -> VisualizerStyle.entries.firstOrNull { it.name == v } } ?: VisualizerStyle.BARS,
+            homeItems = p[K.homeItems] ?: "PLAYLISTS,ARTISTS,ALBUMS,SONGS",
             crossfadeMode = p[K.crossfade]?.let { runCatching { CrossfadeMode.valueOf(it) }.getOrNull() } ?: CrossfadeMode.AUTO,
             useDetectedLoopByDefault = p[K.useDetected] ?: true,
             analyzeOnDemand = p[K.analyzeOnDemand] ?: true,
@@ -256,6 +260,7 @@ class SettingsRepository(private val context: Context) {
             p[K.gapless] = n.gapless
             p[K.visualizer] = n.visualizer
             p[K.visualizerStyle] = n.visualizerStyle.name
+            p[K.homeItems] = n.homeItems
             p[K.launchPage] = n.launchPage.name
             p[K.normTarget] = n.normalizationTargetLufs
             p[K.eqEnabled] = n.eqEnabled

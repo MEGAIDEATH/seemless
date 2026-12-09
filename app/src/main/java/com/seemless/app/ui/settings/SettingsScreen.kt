@@ -224,7 +224,7 @@ fun SettingsScreen(onBack: () -> Unit, onEqualizer: () -> Unit = {}, onDuplicate
             ToggleRow("Automatic loop detection", if (s.analyzeOnDemand) "Finds a loop the first time a song plays with Smart Loop on" else "Off: only loops already found or saved are used; nothing is deleted", s.analyzeOnDemand) { v -> update { it.copy(analyzeOnDemand = v) } }
             Separator(startPadding = 16.dp)
             ChoiceRow("Transition crossfade", CrossfadeMode.entries, s.crossfadeMode, { it.label }) { v -> update { it.copy(crossfadeMode = v) } }
-            Text("Smart Loop only uses loops that repeat at least 70 % of a song, so the song keeps its shape: the intro plays once, the long loop repeats, and when looping stops the outro plays.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(16.dp))
+            Text("Smart Loop picks the longest part of the song that repeats seamlessly: the intro plays once, the loop repeats, and when looping stops the outro plays.", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.padding(16.dp))
         }
 
         Section("AutoMix")

@@ -2,12 +2,13 @@
 
 All released versions. Full comparisons between versions are in `RELEASE_HISTORY.md`.
 
-## [1.2.0] - 2026-12-09
+## [1.2.0] - 2026-12-10
 
 ### Changed
-- Smart Loop rebuilt (algorithm 2): loops must cover at least 70 % of the song; up to three candidates with coverage, compatibility and confidence; thorough search on request. Loops from 1.1 are kept and re-checked against the new rule.
+- Smart Loop rebuilt (algorithm 3): the longest loop that repeats seamlessly is recommended first, with no minimum share of the song; up to three candidates with length, compatibility and confidence; thorough search on request. Loops from 1.1 are kept and keep playing.
 - Song modes: Smart Loop, repeat the whole song, normal; "Play this song once".
 - Library order Playlists, Artists, Albums, Songs; Favorite Songs is a built-in playlist.
+- Home screen: "Library" with Playlists, Artists, Albums and Songs (chosen and ordered with "…" › Edit), then Recently Added albums and playlists.
 
 ### Added
 - Release archive and history (`release-archive/`, `RELEASE_HISTORY.md`, `release-history.bat`).

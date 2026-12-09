@@ -62,7 +62,7 @@ abstract class SeemlessDatabase : RoomDatabase() {
         /**
          * 1 = Seemless 1.0, 2 = Seemless 2.0 (withdrawn), 3 = Seemless 1.1 (1.0's section loops).
          * Both earlier schemas migrate to 3; nothing is ever rebuilt destructively.
-         * 4 = Seemless 1.2 (Smart Loop with the 70 % rule, AutoMix cache, favourite artists/albums, tag backups).
+         * 4 = Seemless 1.2 (Smart Loop rebuilt, AutoMix cache, favourite artists/albums, tag backups).
          */
         const val VERSION = 4
         const val NAME = "seemless.db"
@@ -200,10 +200,8 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
 }
 
 /**
- * 1.1 → 1.2. Smart Loop (algorithm 2) only accepts loops of at least 70 % of the song, so the 1.0/1.1
- * analyses are marked for reanalysis and their cached recommendations removed (they are recomputed).
- * Loops the user saved or chose are kept untouched; the app does not play one that covers less than
- * 70 % of the song, but it stays in the database.
+ * 1.1 → 1.2. Smart Loop was rebuilt, so the 1.0/1.1 analyses are marked for reanalysis and their
+ * cached recommendations removed (they are recomputed). Loops the user saved or chose are kept and used.
  */
 val MIGRATION_3_4 = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -214,7 +212,7 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         db.execSQL("ALTER TABLE `loop_selections` ADD COLUMN `coverage` REAL")
         db.execSQL("DELETE FROM `loop_candidates` WHERE `algorithmVersion` < 2")
         db.execSQL(
-            "UPDATE `loop_analysis` SET `status` = 'NEEDS_REANALYSIS', `message` = 'Smart Loop now looks for loops of at least 70 % of the song.' " +
+            "UPDATE `loop_analysis` SET `status` = 'NEEDS_REANALYSIS', `message` = 'Smart Loop was improved; this song will be analysed again.' " +
                 "WHERE IFNULL(`algorithmVersion`, 0) < 2 AND `status` IN ('COMPLETED', 'NO_LOOP')",
         )
         db.execSQL("ALTER TABLE `tracks` ADD COLUMN `rgTrackGain` REAL")

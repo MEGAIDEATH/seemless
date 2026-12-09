@@ -91,7 +91,7 @@ object SeemlessColors {
 }
 
 enum class Section(val title: String, val icon: ImageVector) {
-    HOME("Listen Now", Icons.Filled.Home), PLAYLISTS("Playlists", Icons.Filled.PlaylistPlay), ARTISTS("Artists", Icons.Filled.Person),
+    HOME("Home", Icons.Filled.Home), PLAYLISTS("Playlists", Icons.Filled.PlaylistPlay), ARTISTS("Artists", Icons.Filled.Person),
     ALBUMS("Albums", Icons.Filled.Album), SONGS("Songs", Icons.Filled.MusicNote), NOW_PLAYING("Now Playing", Icons.Filled.AllInclusive),
     QUEUE("Queue", Icons.AutoMirrored.Filled.QueueMusic), RECAP("Listening Recap", Icons.Filled.Insights), ACHIEVEMENTS("Achievements", Icons.Filled.EmojiEvents),
     SETTINGS("Settings", Icons.Filled.Settings),
