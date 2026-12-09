@@ -2,16 +2,17 @@
 
 A local music player for Android, Windows and Linux built around an **intelligent seamless loop engine**: it finds sections of a song whose end flows naturally back into its beginning, remembers the loop you choose forever, and can analyse your whole library in advance.
 
-- Package: `com.seemless.app` · Version 1.1.0 (versionCode 3) · minSdk 26 (Android 8.0) · targetSdk 35
+- Package: `com.seemless.app` · Version 1.2.0 (versionCode 4) · minSdk 26 (Android 8.0) · targetSdk 35
 - Desktop: Windows (MSI) and Linux (AppImage, Flatpak `io.github.megaideath.Seemless`), same engine and data format
 - Kotlin · Jetpack Compose (Material 3, custom design) · Media3 session · Room · DataStore · WorkManager · Coroutines/Flow · Compose Multiplatform on desktop
-- Everything runs on the device. No account, no cloud, no uploads. Network access happens only for the optional artwork lookup and for the scrobbling services you connect.
+- Everything runs on the device. No account, no cloud, no uploads. Network access happens only for the optional artwork lookup, song identification when you ask for it, and the scrobbling services you connect.
 
 ## Version history
 
 - **1.0.0** (`release/1.0.0`, commit `94e064c`): the loop engine described below.
 - **2.0.0** (`backup/2.0.0`, withdrawn): replaced section loops with whole-song repetition. Not continued.
-- **1.1.0** (this branch): 1.0's loop engine and loop behaviour, unchanged, plus the additions listed under *What is new in 1.1.0*. Loops saved in 1.0 keep playing after the update (the loop tables are not changed); from 2.0, its section loops are kept and its whole-song data is dropped. versionCode 3 is higher than both published builds, so 1.1.0 installs over either.
+- **1.2.0** (this branch): Smart Loop rebuilt (70 % rule), AutoMix, and the additions under *What is new in 1.2.0*. Every earlier release is kept; see `RELEASE_HISTORY.md` and `release-history.bat`.
+- **1.1.0**: 1.0's loop engine and loop behaviour, unchanged, plus the additions listed under *What is new in 1.1.0*. Loops saved in 1.0 keep playing after the update (the loop tables are not changed); from 2.0, its section loops are kept and its whole-song data is dropped. versionCode 3 is higher than both published builds, so 1.1.0 installs over either.
 
 ## Building
 
@@ -114,6 +115,20 @@ Only formats that are decoded, looped and checked by the automated tests are lis
 
 An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to find which, and Track info shows the real codec. Other files play on Android when the device has a decoder; the library checks and marks files it cannot play. On the desktop, FFmpeg comes from the LGPL build of `org.bytedeco:ffmpeg` (dynamically linked); no GPL component is bundled. See `LICENSE-THIRD-PARTY.txt`.
 
+## What is new in 1.2.0
+
+- **Smart Loop, rebuilt** (algorithm 2, see *Detection*): loops must cover at least 70 % of the song; up to three candidates with coverage, compatibility and confidence; "No suitable long loop found" instead of short loops; a slower thorough search on request; the same rule for manual loops. Loops saved by 1.1 are kept and re-checked.
+- **Clear song modes**: Smart Loop, repeat the whole song, normal; "Play this song once". Loop settings sit behind a gear next to the Smart Loop button; an infinity indicator replaces the progress bar while a loop repeats (desktop too); automatic detection can be switched off without losing saved loops.
+- **AutoMix** (off by default): beat-matched transitions between songs (see *AutoMix*), crossfade fallback, no-transition option, same-album gapless, per-transition preview and "Don't mix".
+- **Album gain and ReplayGain**: level by track or by album; ReplayGain tags are used when present.
+- **Library**: Playlists, Artists, Albums, Songs in that order; a built-in **Favorite Songs** playlist; favourite artists and albums with a "Favourites only" filter.
+- **Metadata editor**: change a song's details in Seemless's library, or write them into FLAC and MP3 files after confirming (a copy of the original is kept; Undo in Track info). **Identify song**: MusicBrainz by title, artist and length on every platform; AcoustID fingerprints on Windows and Linux when Chromaprint's `fpcalc` is installed and you enter your AcoustID key. No audio is uploaded.
+- **Statistics dashboard**: doughnuts (genres, artists), bars (top artists, albums), listening over time, listening by hour, calendar heatmap; daily to all-time and custom ranges; tap for values.
+- **Achievements** as a grid of Seemless's own medals, grey until unlocked, each unlocked one shareable or savable as an image. Recap artwork is smaller.
+- **Themes**: OLED Black, Midnight, Deep Violet, Aurora, Warm Paper, Graphite, Ocean, Dark Emerald, Rose Dusk and a custom background, plus an accent taken from the playing song's artwork.
+- **Visualizer styles**: frequency bars, spectrum, waveform, circular, ambient.
+- **Desktop**: Linux MPRIS (desktop media controls and keys), Windows media keys in the background.
+
 ## What is new in 1.1.0
 
 - **Volume normalisation** (on by default, switch in Settings): integrated loudness (BS.1770-4 / EBU R128) and 4× oversampled true peak are measured once per file, in the same decoding pass as loop analysis, and stored. Playback applies a gain towards −18 LUFS that never pushes the true peak above −1 dBTP (range +12 / −24 dB, no limiter, no compression). Files are never changed. Gain changes glide over 0.75 s; a loop's two sides are the same file, so the gain is identical across every crossfade.
@@ -165,8 +180,8 @@ An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to fin
 - Analysis covers the first 40 minutes of a file; more than two channels are downmixed for analysis and playback.
 - Smart Loop needs a loop of at least 70 % of the song; songs whose repetition is shorter get "No suitable long loop found". On the reference recordings Seemless rejects some loops that PyMusicLooper accepts (see *Detection*).
 - AutoMix assumes a steady tempo and 4/4 bars; songs in other metres or with tempo changes get a crossfade or a less exact mix.
-- Desktop media keys work only while the Seemless window has focus. Windows system media controls (SMTC) and Linux MPRIS are not implemented yet.
-- There is no tag editor yet: Seemless does not write to music files.
+- Windows: the media keys work in the background, but Seemless does not appear in the Windows media overlay (SMTC needs the WinRT media session, which is not used). Linux: MPRIS needs a session bus (the Flatpak is allowed to own its name).
+- Tags can be written into FLAC and MP3 files; for other formats the metadata editor changes Seemless's library only. On Android, song identification matches by title, artist and length (no fingerprinting on the phone).
 - The visualizer is drawn from the audio as it is rendered, about a third of a second before it is heard on Android.
 - All measurements below come from an emulator in CI; there are no real-device battery measurements yet.
 
