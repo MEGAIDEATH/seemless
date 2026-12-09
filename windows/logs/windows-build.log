@@ -13,9 +13,9 @@ For more details see https://docs.gradle.org/8.14.3/release-notes.html
 
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
-> Task :loopengine:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :desktop:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :desktop:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :loopengine:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :desktop:convertXmlValueResourcesForMain NO-SOURCE
 > Task :core:processResources NO-SOURCE
 > Task :desktop:copyNonXmlValueResourcesForMain NO-SOURCE
@@ -35,9 +35,9 @@ Daemon will be stopped at the end of the build
 > Task :downloadWix
 Download https://github.com/wixtoolset/wix3/releases/download/wix3112rtm/wix311-binaries.zip
 
+> Task :loopengine:compileKotlin
 > Task :desktop:checkRuntime
 > Task :unzipWix
-> Task :loopengine:compileKotlin
 > Task :desktop:createRuntimeImage
 > Task :desktop:prepareAppResources NO-SOURCE
 > Task :desktop:unpackDefaultComposeDesktopJvmApplicationResources
@@ -51,9 +51,10 @@ Download https://github.com/wixtoolset/wix3/releases/download/wix3112rtm/wix311-
 > Task :core:jar
 
 > Task :desktop:compileKotlin
-w: file:///D:/a/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/Main.kt:53:20 'fun painterResource(resourcePath: String): Painter' is deprecated. Migrate to the Compose resources library. See https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-images-resources.html If you need to load resources specificly from Java classpath, you should still use the new resource library and use a snippet from https://github.com/JetBrains/compose-multiplatform-core/pull/1457.
-w: file:///D:/a/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/Main.kt:65:80 'fun painterResource(resourcePath: String): Painter' is deprecated. Migrate to the Compose resources library. See https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-images-resources.html If you need to load resources specificly from Java classpath, you should still use the new resource library and use a snippet from https://github.com/JetBrains/compose-multiplatform-core/pull/1457.
-w: file:///D:/a/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/Main.kt:77:20 'fun painterResource(resourcePath: String): Painter' is deprecated. Migrate to the Compose resources library. See https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-images-resources.html If you need to load resources specificly from Java classpath, you should still use the new resource library and use a snippet from https://github.com/JetBrains/compose-multiplatform-core/pull/1457.
+w: file:///D:/a/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/Main.kt:71:20 'fun painterResource(resourcePath: String): Painter' is deprecated. Migrate to the Compose resources library. See https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-images-resources.html If you need to load resources specificly from Java classpath, you should still use the new resource library and use a snippet from https://github.com/JetBrains/compose-multiplatform-core/pull/1457.
+w: file:///D:/a/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/Main.kt:83:80 'fun painterResource(resourcePath: String): Painter' is deprecated. Migrate to the Compose resources library. See https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-images-resources.html If you need to load resources specificly from Java classpath, you should still use the new resource library and use a snippet from https://github.com/JetBrains/compose-multiplatform-core/pull/1457.
+w: file:///D:/a/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/Main.kt:95:20 'fun painterResource(resourcePath: String): Painter' is deprecated. Migrate to the Compose resources library. See https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-images-resources.html If you need to load resources specificly from Java classpath, you should still use the new resource library and use a snippet from https://github.com/JetBrains/compose-multiplatform-core/pull/1457.
+w: file:///D:/a/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/ui/Achievements.kt:121:37 'fun quadraticBezierTo(x1: Float, y1: Float, x2: Float, y2: Float): Unit' is deprecated. Use quadraticTo() for consistency with cubicTo().
 w: file:///D:/a/seemless/seemless/desktop/src/main/kotlin/com/seemless/desktop/ui/App.kt:94:80 'val Icons.Filled.PlaylistPlay: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistPlay.
 
 > Task :desktop:compileJava NO-SOURCE
@@ -68,7 +69,7 @@ The distribution is written to D:\a\seemless\seemless\desktop\build\compose\bina
 
 > Task :desktop:createDistributable
 The distribution is written to D:\a\seemless\seemless\desktop\build\compose\binaries\main\app
-gradle/actions: Writing build results to D:\a\_temp\.gradle-actions\build-results\__run-1796805442604.json
+gradle/actions: Writing build results to D:\a\_temp\.gradle-actions\build-results\__run-1796806774048.json
 
 [Incubating] Problems report is available at: file:///D:/a/seemless/seemless/build/reports/problems/problems-report.html
 
@@ -78,5 +79,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 2m 54s
+BUILD SUCCESSFUL in 3m 27s
 17 actionable tasks: 17 executed
