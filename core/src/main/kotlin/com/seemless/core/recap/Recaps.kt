@@ -187,6 +187,17 @@ object PeriodRecaps {
      */
     fun build(period: RecapPeriod, anyDay: LocalDate, days: List<DaySummary>, today: LocalDate, previousDays: List<DaySummary> = emptyList(), unlocked: List<Pair<String, LocalDate>> = emptyList()): PeriodRecap {
         val (start, end) = range(period, anyDay)
+        return buildSpan(period, start, end, days, today, previousDays, unlocked)
+    }
+
+    /**
+     * Any date range (statistics for all time or a custom range): [period] only tells the kind of
+     * comparison, which needs [previousDays]; without them there is none.
+     */
+    fun buildRange(start: LocalDate, end: LocalDate, days: List<DaySummary>, today: LocalDate): PeriodRecap =
+        buildSpan(RecapPeriod.MONTH, start, end, days, today, emptyList(), emptyList())
+
+    private fun buildSpan(period: RecapPeriod, start: LocalDate, end: LocalDate, days: List<DaySummary>, today: LocalDate, previousDays: List<DaySummary>, unlocked: List<Pair<String, LocalDate>>): PeriodRecap {
         val inside = days.filter { it.date in start..end }.sortedBy { it.date }
         fun merge(sel: (DaySummary) -> Map<String, Tally>): Map<String, Tally> {
             val m = HashMap<String, Tally>()

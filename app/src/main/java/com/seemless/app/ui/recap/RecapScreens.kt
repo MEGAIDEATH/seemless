@@ -2,6 +2,9 @@ package com.seemless.app.ui.recap
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.ui.semantics.contentDescription
@@ -93,6 +96,7 @@ fun RecapScreen(onAchievements: () -> Unit) {
     var anchor by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
     var compare by rememberSaveable { mutableStateOf(false) }
     var calendar by rememberSaveable { mutableStateOf(false) }
+    var stats by rememberSaveable { mutableStateOf(false) }
     val date = LocalDate.ofEpochDay(anchor)
     val changes by remember { c.recaps.observeChanges() }.collectAsState(initial = null)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -101,10 +105,12 @@ fun RecapScreen(onAchievements: () -> Unit) {
         }
         // scrolls sideways on narrow screens instead of squeezing the last chips
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (p in RecapPeriod.entries) FilterChip(selected = period == p && !compare && !calendar, onClick = { period = p; compare = false; calendar = false }, label = { Text(p.title(), maxLines = 1, softWrap = false) })
-            FilterChip(selected = calendar, onClick = { calendar = !calendar; compare = false }, label = { Text("Calendar") })
-            FilterChip(selected = compare, onClick = { compare = !compare; calendar = false }, label = { Text("Compare") })
+            FilterChip(selected = stats, onClick = { stats = !stats; compare = false; calendar = false }, label = { Text("Statistics") })
+            for (p in RecapPeriod.entries) FilterChip(selected = period == p && !compare && !calendar && !stats, onClick = { period = p; compare = false; calendar = false; stats = false }, label = { Text(p.title(), maxLines = 1, softWrap = false) })
+            FilterChip(selected = calendar, onClick = { calendar = !calendar; compare = false; stats = false }, label = { Text("Calendar") })
+            FilterChip(selected = compare, onClick = { compare = !compare; calendar = false; stats = false }, label = { Text("Compare") })
         }
+        if (stats) { StatsDashboard(changes); Spacer(Modifier.height(140.dp)); return@Column }
         if (compare) { CompareYears(); return@Column }
         if (calendar) {
             CalendarView(date, changes, onMonth = { anchor = it.toEpochDay() }, onDay = { anchor = it.toEpochDay(); period = RecapPeriod.DAY; calendar = false })
@@ -233,7 +239,7 @@ private fun Feature(caption: String, t: Tally?, detail: String) {
     if (t == null) return
     val colors = LocalSeemlessColors.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp)).background(colors.card).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        t.artTrackId?.let { ArtworkById(it, size = 64.dp, corner = 10.dp) } ?: Box(Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(colors.accent.copy(alpha = 0.3f)))
+        t.artTrackId?.let { ArtworkById(it, size = 44.dp, corner = 8.dp) } ?: Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(colors.accent.copy(alpha = 0.3f)))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(caption.uppercase(), style = MaterialTheme.typography.labelSmall, color = colors.accentText, letterSpacing = 1.sp)
@@ -251,7 +257,7 @@ private fun TopList(title: String, items: List<Tally>, byPlays: Boolean) {
     items.forEachIndexed { i, t ->
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = colors.accentText, modifier = Modifier.width(28.dp))
-            t.artTrackId?.let { ArtworkById(it, size = 40.dp) }
+            t.artTrackId?.let { ArtworkById(it, size = 30.dp) }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(t.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -310,7 +316,7 @@ private fun DayView(d: DaySummary, listens: List<ListenEntity>) {
     val fmt = DateTimeFormatter.ofPattern("HH:mm")
     listens.forEach { l ->
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            l.trackId?.let { ArtworkById(it, size = 40.dp) }
+            l.trackId?.let { ArtworkById(it, size = 30.dp) }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(l.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -439,62 +445,84 @@ fun AchievementsScreen(onBack: () -> Unit) {
     val c = LocalContainer.current
     val colors = LocalSeemlessColors.current
     val list by produceState(emptyList<AchievementState>()) { c.recaps.checkAchievements(); value = c.recaps.achievements(); c.db.achievements().markAllSeen() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            Text("Achievements", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        }
-        val unlocked = list.count { it.unlocked }
-        Text("$unlocked of ${list.size} unlocked", color = colors.secondaryText, modifier = Modifier.padding(horizontal = 16.dp))
-        for ((cat, items) in list.groupBy { it.def.category }) {
-            SectionHeader(cat.title)
-            items.forEach { AchievementRow(it) }
-        }
-        Spacer(Modifier.height(140.dp))
-    }
-}
-
-@Composable
-private fun AchievementRow(a: AchievementState) {
-    val colors = LocalSeemlessColors.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Badge(a)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(a.def.title, style = MaterialTheme.typography.titleSmall, color = if (a.unlocked) MaterialTheme.colorScheme.onBackground else colors.secondaryText)
-            Text(a.def.description, style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
-            if (a.unlocked) Text("Unlocked ${a.unlockedAt!!.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))}", style = MaterialTheme.typography.labelSmall, color = colors.accentText)
-            else {
-                LinearProgressIndicator(progress = { a.fraction }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), drawStopIndicator = {})
-                Text("${"%,d".format(a.progress.coerceAtMost(a.def.target))} / ${"%,d".format(a.def.target)}", style = MaterialTheme.typography.labelSmall, color = colors.secondaryText)
+    var open by remember { mutableStateOf<AchievementState?>(null) }
+    val unlocked = list.count { it.unlocked }
+    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+        androidx.compose.foundation.lazy.grid.GridCells.Adaptive(104.dp), Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 140.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                    Text("Achievements", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                }
+                Text("$unlocked of ${list.size} unlocked · in colour when unlocked, grey while locked", color = colors.secondaryText, modifier = Modifier.padding(horizontal = 4.dp))
             }
         }
-    }
-}
-
-/** Original badge artwork: a ring in the category's colour with a symbol, filled once unlocked. */
-@Composable
-private fun Badge(a: AchievementState) {
-    val colors = LocalSeemlessColors.current
-    val hue = when (a.def.category) {
-        AchievementCategory.TIME -> Color(0xFFFF9F0A); AchievementCategory.ARTISTS -> Color(0xFFBF5AF2); AchievementCategory.TRACKS -> Color(0xFF0A84FF)
-        AchievementCategory.ALBUMS -> Color(0xFF30D158); AchievementCategory.GENRES -> Color(0xFFFF375F); AchievementCategory.DAYS -> Color(0xFF64D2FF)
-        AchievementCategory.RECAPS -> Color(0xFFFFD60A); AchievementCategory.SEAMLESS -> colors.accent
-        AchievementCategory.PLAYS -> Color(0xFF5E5CE6); AchievementCategory.COLLECTION -> Color(0xFFAC8E68)
-    }
-    val icon = when (a.def.category) {
-        AchievementCategory.TIME -> Icons.Filled.Schedule; AchievementCategory.ARTISTS -> Icons.Filled.Person; AchievementCategory.TRACKS -> Icons.Filled.MusicNote
-        AchievementCategory.ALBUMS -> Icons.Filled.Album; AchievementCategory.GENRES -> Icons.Filled.Category; AchievementCategory.DAYS -> Icons.Filled.CalendarMonth
-        AchievementCategory.RECAPS -> Icons.Filled.EmojiEvents; AchievementCategory.SEAMLESS -> Icons.Filled.AllInclusive
-        AchievementCategory.PLAYS -> Icons.Filled.PlayArrow; AchievementCategory.COLLECTION -> Icons.Filled.LibraryMusic
-    }
-    Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(52.dp)) {
-            if (a.unlocked) drawCircle(Brush.radialGradient(listOf(hue, hue.copy(alpha = 0.6f))))
-            else drawCircle(hue.copy(alpha = 0.15f))
-            drawArc(hue, -90f, 360f * a.fraction, false, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4.dp.toPx()))
+        for ((cat, group) in list.groupBy { it.def.category }) {
+            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { SectionHeader(cat.title) }
+            items(group.size) { i -> AchievementTile(group[i]) { open = group[i] } }
         }
-        Icon(icon, null, tint = if (a.unlocked) Color.White else hue, modifier = Modifier.size(24.dp))
+    }
+    open?.let { a -> AchievementDialog(a) { open = null } }
+}
+
+/** One grid cell: medal, name and progress or unlock date. */
+@Composable
+private fun AchievementTile(a: AchievementState, onClick: () -> Unit) {
+    val colors = LocalSeemlessColors.current
+    Column(
+        Modifier.clip(RoundedCornerShape(14.dp)).background(colors.card).clickable(onClick = onClick).padding(8.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "${a.def.title}, ${if (a.unlocked) "unlocked" else "locked, ${(a.fraction * 100).toInt()} percent"}" },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Badge(a, 64.dp)
+        Spacer(Modifier.height(6.dp))
+        Text(a.def.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            color = if (a.unlocked) MaterialTheme.colorScheme.onBackground else colors.secondaryText)
+        if (a.unlocked) Text(a.unlockedAt!!.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)), style = MaterialTheme.typography.labelSmall, color = colors.accentText)
+        else LinearProgressIndicator(progress = { a.fraction }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), drawStopIndicator = {})
     }
 }
 
+/** Details of one achievement; unlocked ones can be shared or saved as an image (only when the user chooses). */
+@Composable
+private fun AchievementDialog(a: AchievementState, onDismiss: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var saved by remember { mutableStateOf<String?>(null) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Badge(a, 96.dp) },
+        title = { Text(a.def.title, textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Text(a.def.description, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(a.def.category.title, style = MaterialTheme.typography.labelMedium)
+                if (a.unlocked) Text("Unlocked ${a.unlockedAt!!.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))}", style = MaterialTheme.typography.labelMedium)
+                else Text("${"%,d".format(a.progress.coerceAtMost(a.def.target))} of ${"%,d".format(a.def.target)}", style = MaterialTheme.typography.labelMedium)
+                saved?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            if (a.unlocked) androidx.compose.material3.TextButton(onClick = { com.seemless.app.recap.AchievementArt.share(ctx, a) }) { Text("Share image") }
+        },
+        dismissButton = {
+            Row {
+                if (a.unlocked) androidx.compose.material3.TextButton(onClick = {
+                    saved = if (com.seemless.app.recap.AchievementArt.save(ctx, a) != null) "Saved to Pictures/Seemless" else "Couldn't save here; use Share image instead"
+                }) { Text("Save image") }
+                androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Close") }
+            }
+        },
+    )
+}
+
+/** Seemless's medal for the achievement (see AchievementArt); grey until unlocked. */
+@Composable
+private fun Badge(a: AchievementState, size: androidx.compose.ui.unit.Dp) {
+    Canvas(Modifier.size(size)) {
+        drawIntoCanvas { c -> com.seemless.app.recap.AchievementArt.drawMedal(c.nativeCanvas, a, this.size.minDimension) }
+    }
+}

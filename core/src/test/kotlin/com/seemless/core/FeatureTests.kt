@@ -208,6 +208,14 @@ class RecapTest {
         assertEquals(31, month.activeDays); assertNotNull(month.change)
         assertEquals("Lullaby", year.topTracks.first().label.let { it }.let { if (it == "Lullaby") it else year.topTracks.first { t -> t.label == "Lullaby" }.label })
         assertTrue(month.milestones.contains("Music every day this month"))
+        // any range: all time equals the sum of the days, with no comparison; ranges split into halves add up
+        val first0 = days.minOf { it.date }; val last0 = days.maxOf { it.date }
+        val all = PeriodRecaps.buildRange(first0, last0, days, today)
+        assertEquals(days.sumOf { it.listenedMs }, all.listenedMs); assertNull(all.change)
+        assertEquals(all.listenedMs, all.dailyMs.sumOf { it.second })
+        val mid = first0.plusDays(40)
+        assertEquals(all.listenedMs, PeriodRecaps.buildRange(first0, mid, days, today).listenedMs + PeriodRecaps.buildRange(mid.plusDays(1), last0, days, today).listenedMs)
+        assertEquals(all.plays, days.sumOf { it.plays })
         // JSON round trips for the stored daily summary and the permanent yearly archive
         val d0 = days.first()
         assertEquals(d0.listenedMs, DayRecapBuilder.fromJson(DayRecapBuilder.toJson(d0)).listenedMs)

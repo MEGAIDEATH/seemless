@@ -125,6 +125,14 @@ class RecapRepository(private val db: SeemlessDatabase) {
         PeriodRecaps.build(period, anyDay, days.filter { it.date >= start }, today(), days.filter { it.date < start }, unlocked)
     }
 
+    /** Statistics for a range of days (inclusive); a null [start] means from the first day with listening. */
+    suspend fun range(start: LocalDate?, end: LocalDate): PeriodRecap = withContext(Dispatchers.IO) {
+        ensureBuilt()
+        val s = start ?: db.recaps().allDays().minOfOrNull { LocalDate.parse(it.date) } ?: end
+        val days = db.recaps().days(s.toString(), end.toString()).map { DayRecapBuilder.fromJson(it.json) }
+        PeriodRecaps.buildRange(s, end, days, today())
+    }
+
     /** Archives every finished year that has listening and is not archived yet. */
     suspend fun finalizeCompletedYears() = withContext(Dispatchers.IO) {
         val thisYear = today().year

@@ -104,7 +104,7 @@ class UiTourTest {
         click("Recap"); waitFor("Listening Recap"); shot("05b-recap-daily")
         click("Yearly"); shot("05c-recap-yearly")
         compose.onAllNodes(hasContentDescription("Achievements")).onFirst().performClick()
-        waitFor("Achievements"); compose.waitUntil(10_000) { compose.onAllNodes(hasText("First Milestone")).fetchSemanticsNodes().isNotEmpty() }
+        waitFor("Achievements"); compose.waitUntil(10_000) { compose.onAllNodes(hasText("First Steps")).fetchSemanticsNodes().isNotEmpty() }
         shot("05d-achievements")
         pressBack()
         click("Library"); click("Playlists"); shot("05e-library-playlists")
