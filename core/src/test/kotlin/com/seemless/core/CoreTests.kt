@@ -440,6 +440,18 @@ class TagReaderTest {
     }
 
     @Test
+    fun replayGainTagsFromId3AndVorbis() {
+        fun txxx(desc: String, v: String) = byteArrayOf(3) + desc.toByteArray() + byteArrayOf(0) + v.toByteArray()
+        val tag = TagFixtures.id3v24(listOf("TIT2" to TagFixtures.text("RG"), "TXXX" to txxx("replaygain_track_gain", "-6.48 dB"), "TXXX" to txxx("REPLAYGAIN_ALBUM_GAIN", "+1,25 dB"), "TXXX" to txxx("REPLAYGAIN_TRACK_PEAK", "0.988")))
+        val t = TagReader.read(ByteArrayInput(tag + ByteArray(64))).replayGain!!
+        assertEquals(-6.48, t.trackGainDb!!, 1e-9); assertEquals(1.25, t.albumGainDb!!, 1e-9); assertEquals(0.988, t.trackPeak!!, 1e-9); assertNull(t.albumPeak)
+        val f = TagFixtures.flac(listOf("TITLE=x", "REPLAYGAIN_ALBUM_GAIN=-3.10 dB", "REPLAYGAIN_ALBUM_PEAK=1.02"), null)
+        val v = TagReader.read(ByteArrayInput(f)).replayGain!!
+        assertNull(v.trackGainDb); assertEquals(-3.10, v.albumGainDb!!, 1e-9); assertEquals(1.02, v.albumPeak!!, 1e-9)
+        assertNull(TagReader.read(ByteArrayInput(TagFixtures.flac(listOf("TITLE=none"), null))).replayGain)
+    }
+
+    @Test
     fun id3v23Utf16() {
         val tag = TagFixtures.id3v23(listOf("TIT2" to TagFixtures.text("Title UTF16 ñ", enc = 1), "TYER" to TagFixtures.text("1999", 0)))
         val t = TagReader.read(ByteArrayInput(tag + ByteArray(32)))

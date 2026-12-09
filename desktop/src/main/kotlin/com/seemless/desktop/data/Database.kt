@@ -115,6 +115,14 @@ class Database(val file: File) : AutoCloseable {
             "CREATE TABLE IF NOT EXISTS tag_backups (id INTEGER PRIMARY KEY AUTOINCREMENT, trackId INTEGER NOT NULL, path TEXT NOT NULL, backupPath TEXT NOT NULL, changes TEXT NOT NULL, createdAt INTEGER NOT NULL, restoredAt INTEGER)",
             "PRAGMA user_version = 2",
         )
+        // 3: ReplayGain tags (read at scan time) for album gain / ReplayGain normalisation
+        if (version < 3) exec(
+            "ALTER TABLE tracks ADD COLUMN rgTrackGain REAL",
+            "ALTER TABLE tracks ADD COLUMN rgAlbumGain REAL",
+            "ALTER TABLE tracks ADD COLUMN rgTrackPeak REAL",
+            "ALTER TABLE tracks ADD COLUMN rgAlbumPeak REAL",
+            "PRAGMA user_version = 3",
+        )
     }
 
     fun exec(vararg sql: String) = conn.createStatement().use { s -> sql.forEach { s.execute(it.trimIndent()) } }
@@ -204,6 +212,18 @@ class Database(val file: File) : AutoCloseable {
     }
 
     fun setUnloopable(id: Long, v: Boolean) = update("UPDATE tracks SET unloopable = ? WHERE id = ?", v, id)
+    fun setReplayGain(id: Long, rg: com.seemless.core.metadata.ReplayGainTags?) =
+        update("UPDATE tracks SET rgTrackGain = ?, rgAlbumGain = ?, rgTrackPeak = ?, rgAlbumPeak = ? WHERE id = ?", rg?.trackGainDb, rg?.albumGainDb, rg?.trackPeak, rg?.albumPeak, id)
+
+    /** Per track: album key, length (s) and ReplayGain tags, for loudness normalisation. */
+    data class GainInfo(val id: Long, val albumKey: String?, val durationSec: Double, val rg: com.seemless.core.metadata.ReplayGainTags?)
+    fun gainInfo(): List<GainInfo> = query("SELECT id, album, albumArtist, artist, durationMs, rgTrackGain, rgAlbumGain, rgTrackPeak, rgAlbumPeak FROM tracks") { r ->
+        fun dbl(i: Int) = r.getDouble(i).takeUnless { r.wasNull() }
+        val album = r.getString(2)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+        val key = album?.let { it + "\u001f" + (r.getString(3) ?: r.getString(4) ?: "").trim().lowercase() }
+        val rg = com.seemless.core.metadata.ReplayGainTags(dbl(6), dbl(7), dbl(8), dbl(9)).takeUnless { it.isEmpty }
+        GainInfo(r.getLong(1), key, r.getLong(5) / 1000.0, rg)
+    }
     /** Favourite artists ("ARTIST", lower-case name) and albums ("ALBUM", lower-case album + U+001F + album artist). */
     fun favoriteKeys(kind: String): Set<String> = query("SELECT key FROM favorite_groups WHERE kind = ?", kind) { it.getString(1) }.toSet()
     fun setFavoriteGroup(kind: String, key: String, on: Boolean) {

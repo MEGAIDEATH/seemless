@@ -36,6 +36,10 @@ data class TrackWithStatus(
 
 @Dao
 interface TrackDao {
+    /** What the loudness normalisation needs about every track (album grouping, length, ReplayGain tags). */
+    @Query("SELECT id, album, albumArtist, artist, durationMs, rgTrackGain, rgAlbumGain, rgTrackPeak, rgAlbumPeak FROM tracks")
+    suspend fun gainInfo(): List<GainInfoRow>
+
     @Query("SELECT * FROM tracks WHERE album = :album AND hasEmbeddedArt = 1 AND available = 1 ORDER BY discNumber, trackNumber LIMIT 20")
     suspend fun withEmbeddedArtInAlbum(album: String): List<TrackEntity>
 
@@ -503,4 +507,11 @@ object FavoriteKeys {
     const val ALBUM = "ALBUM"
     fun artist(name: String) = name.trim().lowercase()
     fun album(album: String, artist: String?) = album.trim().lowercase() + "\u001f" + (artist ?: "").trim().lowercase()
+}
+
+data class GainInfoRow(
+    val id: Long, val album: String?, val albumArtist: String?, val artist: String?, val durationMs: Long,
+    val rgTrackGain: Double?, val rgAlbumGain: Double?, val rgTrackPeak: Double?, val rgAlbumPeak: Double?,
+) {
+    val albumKey: String? get() = album?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let { it + "\u001f" + (albumArtist ?: artist ?: "").trim().lowercase() }
 }

@@ -28,7 +28,7 @@ class AppContainer(private val context: Context) {
     val loops by lazy { LoopRepository(context, db, settings) }
     val loudness by lazy { com.seemless.app.loudness.LoudnessRepository(context, db, settings, appScope) }
     val analysisRunner by lazy { LoopAnalysisRunner(context, db, loops, loudness) }
-    val library by lazy { LibraryScanner(context, db, settings, loops) }
+    val library by lazy { LibraryScanner(context, db, settings, loops) { loudness.refreshInfo() } }
     val artwork by lazy { ArtworkRepository(context, db, settings) }
     val lyrics by lazy { LyricsRepository(context, db, settings) }
     val recaps by lazy { com.seemless.app.recap.RecapRepository(db) }

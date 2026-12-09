@@ -73,6 +73,8 @@ class LibraryScanner(
     private val db: SeemlessDatabase,
     private val settings: SettingsRepository,
     private val loops: LoopRepository,
+    /** Called after a scan, e.g. so album gain and ReplayGain see new tags. */
+    private val afterScan: suspend () -> Unit = {},
 ) {
     private val extractor = MetadataExtractor(context)
     private val mutex = Mutex()
@@ -200,6 +202,7 @@ class LibraryScanner(
         flush()
         val gone = vanished.filter { it.available }.map { it.id }
         if (gone.isNotEmpty()) gone.chunked(500).forEach { db.tracks().markUnavailable(it) }
+        runCatching { afterScan() }
         return LibraryScanState.Done(found.size, added, updated, gone.size, reconnected, unplayable)
     }
 
@@ -252,6 +255,10 @@ class LibraryScanner(
             quickHash = hash,
             hasEmbeddedArt = t.hasPicture,
             hasLyrics = t.lyrics.isNotEmpty(),
+            rgTrackGain = t.replayGain?.trackGainDb,
+            rgAlbumGain = t.replayGain?.albumGainDb,
+            rgTrackPeak = t.replayGain?.trackPeak,
+            rgAlbumPeak = t.replayGain?.albumPeak,
             playable = m.playable,
             unsupportedReason = m.unsupportedReason,
             source = f.source,

@@ -60,7 +60,33 @@ object LoudnessNormalization {
     }
 
     fun linear(gainDb: Double): Float = 10.0.pow(gainDb / 20.0).toFloat()
+
+    /**
+     * Album loudness from its tracks' measurements: the duration-weighted power average of their
+     * integrated loudness (silent tracks left out) and the highest peak. Every track of the album
+     * then gets the same gain, so the loudness differences between its songs stay as mastered.
+     */
+    fun album(tracks: List<Pair<LoudnessResult, Double>>): LoudnessResult? {
+        val sound = tracks.filter { !it.first.isSilent && it.second > 0 }
+        if (sound.isEmpty()) return null
+        var power = 0.0; var dur = 0.0
+        for ((r, d) in sound) { power += d * 10.0.pow(r.integratedLufs / 10); dur += d }
+        val first = sound.first().first
+        return LoudnessResult(10 * kotlin.math.log10(power / dur), sound.maxOf { it.first.truePeakDb }, sound.maxOf { it.first.samplePeakDb }, first.sampleRate, first.channels, dur)
+    }
+
+    /**
+     * A ReplayGain tag as a measurement (ReplayGain 2 refers to -18 LUFS). Without a peak tag the
+     * peak is unknown, so the gain is never raised above 0 dB.
+     */
+    fun fromReplayGain(gainDb: Double, peakLinear: Double?): LoudnessResult {
+        val peakDb = peakLinear?.takeIf { it > 0 }?.let { 20 * kotlin.math.log10(it) } ?: PEAK_CEILING_DB
+        return LoudnessResult(-18.0 - gainDb, peakDb, peakDb, 0, 0, 0.0)
+    }
 }
+
+/** Whether songs are levelled one by one or album by album. */
+enum class GainMode(val label: String) { TRACK("Track gain"), ALBUM("Album gain") }
 
 /**
  * Streaming BS.1770-4 meter: K-weighting (high shelf + high pass designed for the actual sample

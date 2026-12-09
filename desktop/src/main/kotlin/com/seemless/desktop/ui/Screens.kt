@@ -697,6 +697,12 @@ fun SettingsScreen() {
             for (v in com.seemless.loopengine.LoudnessNormalization.TARGETS)
                 FilterChip(s.loops.targetLufs == v, { s.loops.setTarget(v); s.player.state.value.current?.let { c -> s.loops.onChanged(c.id) }; tick++ }, { Text("%.0f LUFS".format(v)) })
         }
+        if (s.loops.normalizationEnabled) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Level by")
+            for (m in com.seemless.loopengine.GainMode.entries)
+                FilterChip(s.loops.gainMode == m, { s.loops.setGainMode(m); s.player.state.value.current?.let { c -> s.loops.onChanged(c.id) }; tick++ }, { Text(m.label) })
+        }
+        if (s.loops.normalizationEnabled) Toggle("Use ReplayGain tags when a file has them", s.loops.useReplayGain) { s.loops.setUseReplayGain(it); s.player.state.value.current?.let { c -> s.loops.onChanged(c.id) }; tick++ }
         Section("AutoMix")
         Toggle("AutoMix (blends one song into the next on the beat; Smart Loop is separate)", s.autoMix.enabled) { s.autoMix.setEnabled(it); tick++ }
         if (s.autoMix.enabled) {

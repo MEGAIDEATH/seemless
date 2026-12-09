@@ -21,6 +21,8 @@ class Library(private val db: Database) {
     }
 
     @Volatile var progress: Pair<Int, Int> = 0 to 0; private set
+    /** Called after each scan (album gain and ReplayGain read the new tags). */
+    var onScanned: () -> Unit = {}
 
     fun scan(onProgress: (Int, Int) -> Unit = { _, _ -> }): ScanReport {
         val t0 = System.currentTimeMillis()
@@ -33,11 +35,13 @@ class Library(private val db: Database) {
             if (existing != null && existing.size == f.length() && existing.modified == f.lastModified()) return@forEachIndexed
             val t = read(f)
             if (!t.playable) bad++
-            db.upsertTrack(t)
+            val id = db.upsertTrack(t)
+            db.setReplayGain(id, runCatching { FileChannelInput.open(f).use { TagReader.read(it).replayGain } }.getOrNull())
             if (existing == null) added++ else updated++
         }
         db.markMissing(files.map { it.absolutePath }.toSet(), roots.map { it.absolutePath })
         progress = files.size to files.size
+        runCatching { onScanned() }
         return ScanReport(files.size, added, updated, bad, System.currentTimeMillis() - t0)
     }
 

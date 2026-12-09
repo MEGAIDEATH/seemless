@@ -63,6 +63,12 @@ class Loops(private val db: Database) {
     @Volatile var targetLufs: Double = db.setting("normTarget")?.toDoubleOrNull() ?: LoudnessNormalization.TARGET_LUFS
         private set
     @Volatile var normalizationEnabled = db.flag("normalization", true)
+    @Volatile var gainMode: com.seemless.loopengine.GainMode = db.setting("gainMode")?.let { v -> com.seemless.loopengine.GainMode.entries.firstOrNull { it.name == v } } ?: com.seemless.loopengine.GainMode.TRACK
+        private set
+    @Volatile var useReplayGain: Boolean = db.flag("replayGain", true)
+        private set
+    private val info = ConcurrentHashMap<Long, Database.GainInfo>()
+    @Volatile private var albums: Map<String, LoudnessResult> = emptyMap()
     @Volatile var useAutomatic = db.flag("useDetectedLoop", true)
     @Volatile var playIntroOnce = db.flag("playIntroOnce", true)
     /** Fixed crossfade in ms, or null for the adaptive one. */
@@ -74,18 +80,51 @@ class Loops(private val db: Database) {
             LoudnessNormalization.VERSION) { it.getLong(1) to LoudnessResult(it.getDouble(2), it.getDouble(3), it.getDouble(4), 0, 0, 0.0) }
             .forEach { (id, r) -> measured[id] = r }
         db.query("SELECT trackId, manualDb FROM gain_manual") { it.getLong(1) to it.getDouble(2) }.forEach { (id, m) -> manual[id] = m }
-        (measured.keys + manual.keys).toSet().forEach(::recompute)
+        refreshGainInfo()
     }
 
+    /** Album grouping and ReplayGain tags of the library (call after a scan). */
+    fun refreshGainInfo() {
+        info.clear(); db.gainInfo().forEach { info[it.id] = it }
+        recomputeAll()
+    }
+
+    private fun recomputeAll() {
+        if (gainMode == com.seemless.loopengine.GainMode.ALBUM) {
+            albums = info.values.filter { it.albumKey != null }.groupBy { it.albumKey!! }.mapNotNull { (k, members) ->
+                LoudnessNormalization.album(members.mapNotNull { m -> measured[m.id]?.let { it to m.durationSec } })?.let { k to it }
+            }.toMap()
+        }
+        val ids = HashSet<Long>(measured.keys); ids += manual.keys
+        info.values.forEach { if (it.rg != null) ids += it.id }
+        ids.forEach(::recompute)
+    }
+
+    /** Album mode: the album's ReplayGain tag or its measured songs combined; track mode: the song's tag or measurement. */
+    private fun basis(id: Long): LoudnessResult? {
+        val i = info[id]
+        val key = i?.albumKey
+        val rg = i?.rg
+        if (gainMode == com.seemless.loopengine.GainMode.ALBUM && key != null) {
+            if (useReplayGain && rg != null) rg.albumGainDb?.let { return LoudnessNormalization.fromReplayGain(it, rg.albumPeak) }
+            albums[key]?.let { return it }
+        }
+        if (useReplayGain && rg != null) rg.trackGainDb?.let { return LoudnessNormalization.fromReplayGain(it, rg.trackPeak) }
+        return measured[id]
+    }
+
+    fun setGainMode(m: com.seemless.loopengine.GainMode) { gainMode = m; db.setSetting("gainMode", m.name); recomputeAll() }
+    fun setUseReplayGain(on: Boolean) { useReplayGain = on; db.setSetting("replayGain", on.toString()); recomputeAll() }
+
     private fun recompute(id: Long) {
-        val r = measured[id]; val m = manual[id]
+        val r = basis(id); val m = manual[id]
         if (r == null && m == null) { gains.remove(id); return }
         gains[id] = LoudnessNormalization.linear(LoudnessNormalization.decide(r, targetLufs, m ?: 0.0).appliedDb)
     }
 
-    fun decision(id: Long) = LoudnessNormalization.decide(measured[id], targetLufs, manual[id] ?: 0.0)
+    fun decision(id: Long) = LoudnessNormalization.decide(basis(id), targetLufs, manual[id] ?: 0.0)
     fun manualDb(id: Long): Double? = manual[id]
-    fun setTarget(lufs: Double) { targetLufs = lufs; db.setSetting("normTarget", lufs.toString()); (measured.keys + manual.keys).toSet().forEach(::recompute) }
+    fun setTarget(lufs: Double) { targetLufs = lufs; db.setSetting("normTarget", lufs.toString()); recomputeAll() }
     fun setManual(id: Long, dbValue: Double) {
         val v = dbValue.coerceIn(-LoudnessNormalization.MANUAL_RANGE_DB, LoudnessNormalization.MANUAL_RANGE_DB)
         db.update("INSERT OR REPLACE INTO gain_manual(trackId, manualDb) VALUES (?,?)", id, v); manual[id] = v; recompute(id); onChanged(id)
@@ -102,7 +141,8 @@ class Loops(private val db: Database) {
     fun storeLoudness(t: DTrack, r: LoudnessResult) {
         db.update("INSERT OR REPLACE INTO loudness(trackId, lufs, truePeak, samplePeak, version, fileSize, fileModified) VALUES (?,?,?,?,?,?,?)",
             t.id, r.integratedLufs, r.truePeakDb, r.samplePeakDb, LoudnessNormalization.VERSION, t.size, t.modified)
-        measured[t.id] = r; recompute(t.id)
+        measured[t.id] = r
+        if (gainMode == com.seemless.loopengine.GainMode.ALBUM) recomputeAll() else recompute(t.id)
         onChanged(t.id)
     }
 

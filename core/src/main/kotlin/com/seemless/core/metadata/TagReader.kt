@@ -21,6 +21,20 @@ data class AudioTechInfo(
     val totalSamples: Long? = null,
 )
 
+/** ReplayGain values from tags (dB and linear peak); any may be missing. */
+data class ReplayGainTags(val trackGainDb: Double? = null, val albumGainDb: Double? = null, val trackPeak: Double? = null, val albumPeak: Double? = null) {
+    val isEmpty get() = trackGainDb == null && albumGainDb == null
+
+    companion object {
+        /** From REPLAYGAIN_* key/value pairs (keys upper case), e.g. "-6.48 dB", "0.988". */
+        fun from(get: (String) -> String?): ReplayGainTags? {
+            fun num(k: String) = get(k)?.trim()?.replace(',', '.')?.let { Regex("^[+-]?[0-9]*\\.?[0-9]+").find(it)?.value?.toDoubleOrNull() }
+            val r = ReplayGainTags(num("REPLAYGAIN_TRACK_GAIN"), num("REPLAYGAIN_ALBUM_GAIN"), num("REPLAYGAIN_TRACK_PEAK"), num("REPLAYGAIN_ALBUM_PEAK"))
+            return r.takeUnless { it.isEmpty }
+        }
+    }
+}
+
 data class TagData(
     val title: String? = null,
     val artist: String? = null,
@@ -36,6 +50,7 @@ data class TagData(
     val picture: EmbeddedPicture? = null,
     val tech: AudioTechInfo? = null,
     val container: String? = null,
+    val replayGain: ReplayGainTags? = null,
 ) {
     /** Fills missing fields of this tag from [other] (used to merge ID3v2 + ID3v1 etc.). */
     fun orElse(other: TagData?): TagData {
@@ -44,7 +59,7 @@ data class TagData(
             title ?: other.title, artist ?: other.artist, album ?: other.album, albumArtist ?: other.albumArtist,
             trackNumber ?: other.trackNumber, discNumber ?: other.discNumber, year ?: other.year, genre ?: other.genre,
             composer ?: other.composer, lyrics.ifEmpty { other.lyrics }, hasPicture || other.hasPicture,
-            picture ?: other.picture, tech ?: other.tech, container ?: other.container,
+            picture ?: other.picture, tech ?: other.tech, container ?: other.container, replayGain ?: other.replayGain,
         )
     }
 }
@@ -152,6 +167,7 @@ object Id3v2 {
             pos += if (major == 4) syncsafe(eh, 0).toLong() else (be32(eh, 0) + 4).toLong()
         }
         val text = HashMap<String, String>()
+        val txxx = HashMap<String, String>()
         val lyrics = ArrayList<LyricsDocument>()
         var hasPicture = false
         var picture: EmbeddedPicture? = null
@@ -191,6 +207,7 @@ object Id3v2 {
                     val desc = decodeText(body.copyOfRange(1, descEnd), enc).trim().uppercase()
                     val value = decodeText(body.copyOfRange(descEnd, body.size), enc)
                     if (desc == "LYRICS" || desc == "UNSYNCEDLYRICS" || desc == "UNSYNCED LYRICS") lyricsFromText(value)?.let { lyrics += it }
+                    else if (desc.startsWith("REPLAYGAIN_")) txxx[desc] = value.trimEnd('\u0000')
                 }
                 id.startsWith("T") && body.isNotEmpty() -> text[id] = decodeText(body.copyOfRange(1, body.size), body[0].toInt())
             }
@@ -209,6 +226,7 @@ object Id3v2 {
             lyrics = lyrics,
             hasPicture = hasPicture,
             picture = picture,
+            replayGain = ReplayGainTags.from { txxx[it] },
         )
         return tag to end
     }
@@ -316,6 +334,7 @@ internal class VorbisComments {
             trackNumber = parseNumber(f("TRACKNUMBER", "TRACK")), discNumber = parseNumber(f("DISCNUMBER", "DISC")),
             year = parseYear(f("DATE", "YEAR", "ORIGINALDATE")), genre = f("GENRE"), composer = f("COMPOSER"),
             lyrics = lyr.distinctBy { it.synced }, hasPicture = hasPicture, picture = picture,
+            replayGain = ReplayGainTags.from { f(it) },
         )
     }
 }
@@ -595,6 +614,7 @@ object Mp4 {
             title = str("©nam"), artist = str("©ART"), album = str("©alb"), albumArtist = str("aART"),
             trackNumber = pair("trkn"), discNumber = pair("disk"), year = parseYear(str("©day")), genre = genre,
             composer = str("©wrt"), lyrics = lyr, hasPicture = hasPic, picture = pic, tech = tech, container = "MP4",
+            replayGain = ReplayGainTags.from { freeform[it] },
         )
     }
 

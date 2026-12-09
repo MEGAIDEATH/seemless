@@ -299,6 +299,12 @@ fun SettingsScreen(onBack: () -> Unit, onEqualizer: () -> Unit = {}, onDuplicate
                 ChoiceRow("Target loudness", com.seemless.loopengine.LoudnessNormalization.TARGETS, s.normalizationTargetLufs, { "%.0f LUFS".format(it) + if (it == -18.0) " (recommended)" else "" }) { v ->
                     update { it.copy(normalizationTargetLufs = v) }
                 }
+                Separator(startPadding = 16.dp)
+                ChoiceRow("Level by", com.seemless.loopengine.GainMode.entries, s.normalizationMode, { it.label + if (it == com.seemless.loopengine.GainMode.ALBUM) " (keeps an album's song-to-song levels)" else "" }) { v ->
+                    update { it.copy(normalizationMode = v) }
+                }
+                Separator(startPadding = 16.dp)
+                ToggleRow("Use ReplayGain tags", "When a file has them; otherwise Seemless measures the song once", s.useReplayGain) { v -> update { it.copy(useReplayGain = v) } }
             }
         }
 

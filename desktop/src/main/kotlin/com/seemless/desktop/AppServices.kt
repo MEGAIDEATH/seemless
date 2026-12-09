@@ -28,7 +28,7 @@ class AppServices(dataDir: File = Paths.dataDir(), sink: AudioSink = JavaSoundSi
     val dataDir = dataDir.apply { mkdirs() }
     val db = Database(File(dataDir, "seemless.db"))
     val library = Library(db)
-    val loops = Loops(db)
+    val loops = Loops(db).also { l -> library.onScanned = { l.refreshGainInfo() } }
     val scrobbles = Scrobbles(db, CredentialStore(File(dataDir, "credentials")), lastFmBase, lbBase)
     val history = History(db, scrobbles)
     val engine = DesktopEngine(sink)

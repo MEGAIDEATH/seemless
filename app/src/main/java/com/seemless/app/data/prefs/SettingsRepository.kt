@@ -79,6 +79,10 @@ data class AppSettings(
     val lastFmEnabled: Boolean = false,
     val listenBrainzEnabled: Boolean = false,
     /** AutoMix: transitions between different songs (never inside a song; Smart Loop is separate). */
+    /** Track or album gain. */
+    val normalizationMode: com.seemless.loopengine.GainMode = com.seemless.loopengine.GainMode.TRACK,
+    /** Use ReplayGain tags when a file has them (instead of measuring). */
+    val useReplayGain: Boolean = true,
     val autoMixEnabled: Boolean = false,
     val autoMixMode: MixMode = MixMode.BEAT_MATCHED,
     val autoMixCrossfadeSec: Int = 6,
@@ -134,6 +138,8 @@ class SettingsRepository(private val context: Context) {
         val normalization = booleanPreferencesKey("normalization")
         val lastFm = booleanPreferencesKey("lastfm_enabled")
         val listenBrainz = booleanPreferencesKey("listenbrainz_enabled")
+        val normMode = stringPreferencesKey("normalization_mode")
+        val replayGain = booleanPreferencesKey("replaygain")
         val autoMix = booleanPreferencesKey("automix")
         val autoMixMode = stringPreferencesKey("automix_mode")
         val autoMixCrossfade = intPreferencesKey("automix_crossfade")
@@ -181,6 +187,8 @@ class SettingsRepository(private val context: Context) {
             normalizationEnabled = p[K.normalization] ?: true,
             lastFmEnabled = p[K.lastFm] ?: false,
             listenBrainzEnabled = p[K.listenBrainz] ?: false,
+            normalizationMode = p[K.normMode]?.let { v -> com.seemless.loopengine.GainMode.entries.firstOrNull { it.name == v } } ?: com.seemless.loopengine.GainMode.TRACK,
+            useReplayGain = p[K.replayGain] ?: true,
             autoMixEnabled = p[K.autoMix] ?: false,
             autoMixMode = p[K.autoMixMode]?.let { v -> MixMode.entries.firstOrNull { it.name == v } } ?: MixMode.BEAT_MATCHED,
             autoMixCrossfadeSec = (p[K.autoMixCrossfade] ?: 6).coerceIn(1, 12),
@@ -232,6 +240,8 @@ class SettingsRepository(private val context: Context) {
             p[K.normalization] = n.normalizationEnabled
             p[K.lastFm] = n.lastFmEnabled
             p[K.listenBrainz] = n.listenBrainzEnabled
+            p[K.normMode] = n.normalizationMode.name
+            p[K.replayGain] = n.useReplayGain
             p[K.autoMix] = n.autoMixEnabled
             p[K.autoMixMode] = n.autoMixMode.name
             p[K.autoMixCrossfade] = n.autoMixCrossfadeSec

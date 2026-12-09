@@ -1,10 +1,12 @@
 package com.seemless.loopengine
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import kotlin.math.PI
+import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.sin
 
@@ -102,5 +104,29 @@ class LoudnessTest {
         val vIn = rms(song, 0, verse.size); val cIn = rms(song, verse.size, song.size)
         val vOut = rms(out, 0, verse.size); val cOut = rms(out, verse.size, song.size)
         assertEquals(cIn / vIn, cOut / vOut, 1e-6)
+    }
+
+    @Test
+    fun albumGainKeepsTheSongsRelativeLevels() {
+        fun r(lufs: Double, peak: Double) = LoudnessResult(lufs, peak, peak, 44100, 2, 0.0)
+        // a quiet ballad (-24) and a loud single (-12) of equal length: album loudness is the power average
+        val album = LoudnessNormalization.album(listOf(r(-24.0, -10.0) to 200.0, r(-12.0, -2.5) to 200.0, r(-80.0, -80.0) to 30.0))!!
+        assertEquals(10 * log10((10.0.pow(-2.4) + 10.0.pow(-1.2)) / 2), album.integratedLufs, 1e-9)
+        assertEquals(-2.5, album.truePeakDb, 1e-9)
+        // the same gain for both songs, limited by the album's highest peak
+        val d = LoudnessNormalization.decide(album, -18.0, 0.0)
+        assertEquals(-18.0 - album.integratedLufs, d.appliedDb, 1e-9)
+        assertNull(LoudnessNormalization.album(listOf(r(-80.0, -80.0) to 10.0)))
+    }
+
+    @Test
+    fun replayGainTagBecomesAFixedGain() {
+        val tagged = LoudnessNormalization.fromReplayGain(-6.5, 0.98)
+        assertEquals(-11.5, tagged.integratedLufs, 1e-9)
+        assertEquals(-6.5, LoudnessNormalization.decide(tagged, -18.0, 0.0).appliedDb, 1e-9)
+        // a positive gain without a peak tag is not applied above 0 dB
+        val quiet = LoudnessNormalization.fromReplayGain(4.0, null)
+        assertEquals(LoudnessNormalization.PEAK_CEILING_DB - quiet.truePeakDb, LoudnessNormalization.decide(quiet, -18.0, 0.0).appliedDb, 1e-9)
+        assertEquals(0.0, LoudnessNormalization.decide(quiet, -18.0, 0.0).appliedDb, 1e-9)
     }
 }
