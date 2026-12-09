@@ -7,7 +7,7 @@ Every release is kept: its source commit, its original build, its notes and chec
 | 1.0.0 | 2026-12-07 | Android | `94e064c` (branch `release/1.0.0`) | APK, debug key | 72 JVM, 22 instrumented: all pass |
 | 2.0.0 | 2026-12-08 | Android | `7ca3505` (branches `backup/2.0.0`, `main`) | APK, debug key | 77 JVM, 28 instrumented: all pass |
 | 1.1.0 | 2026-12-08 | Android, Windows, Linux | `71add82` (branch `dev/1.1.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 113 JVM, 40 instrumented, 42 desktop checks on each platform: all pass |
-| 1.2.0 | 2026-12-10 | Android, Windows, Linux | `d7823f0` (branch `dev/1.2.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 134 JVM, 42 instrumented, 52–53 desktop checks on each platform: all pass |
+| 1.2.0 | 2026-12-10 | Android, Windows, Linux | `3f6713a` (branch `dev/1.2.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 134 JVM, 42 instrumented, 53–54 desktop checks on each platform: all pass |
 
 The APKs of 1.0.0 and 2.0.0 are the original CI builds of those commits, published unchanged as GitHub Release assets. Nothing was rebuilt.
 
@@ -109,7 +109,9 @@ The APKs of 1.0.0 and 2.0.0 are the original CI builds of those commits, publish
 - AutoMix beat grid aligned to the audio (it was about 16 ms early) and downbeats placed correctly.
 - The looping indicator no longer keeps the interface busy every frame.
 
-**Tests**: 113 → 134 JVM, 40 → 42 instrumented, 42 → 53 desktop checks on Linux (52 on Windows and in the Flatpak, where the MPRIS check does not apply).
+**Tests**: 113 → 134 JVM, 40 → 42 instrumented, 42 → 54 desktop checks on Linux (53 on Windows and in the Flatpak, where the MPRIS check does not apply).
+
+**Replaced build**: 1.2.0 was first published on 2026-12-09 from `d7823f0` with a rule that a loop must cover at least 70 % of the song. At the user's request that rule was dropped and the Home screen redesigned, and 1.2.0 was republished from `3f6713a`; the first build is not kept as a release.
 
 **What remained**: no Windows media overlay (SMTC); tags are written for FLAC and MP3 only; Android identifies songs from their details, not by fingerprint; MPRIS needs a session bus on a socket path; AutoMix assumes steady 4/4 music; no real-device battery measurement.
 

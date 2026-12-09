@@ -55,7 +55,7 @@ goto menu
 :v120
 cls
 echo VERSION 1.2.0  -  Android, Windows, Linux
-echo Source commit d7823f0 (branch dev/1.2.0). Android APK signed with the release key.
+echo Source commit 3f6713a (branch dev/1.2.0). Android APK signed with the release key.
 echo Files: APK, MSI, portable ZIP, AppImage, Flatpak (GitHub Release v1.2.0).
 echo.
 echo   - Smart Loop rebuilt: the longest loop that repeats seamlessly comes first.
@@ -68,7 +68,7 @@ echo   - Metadata editor with Undo; song identification.
 echo   - Statistics dashboard; achievement medals; themes and artwork accent.
 echo   - Linux MPRIS; Windows media keys in the background.
 echo.
-echo TESTS     134 JVM + 42 instrumented + 52 to 53 desktop checks per platform, all passing
+echo TESTS     134 JVM + 42 instrumented + 53 to 54 desktop checks per platform, all passing
 echo LIMITS    No Windows media overlay (SMTC). Tags written for FLAC and MP3 only.
 echo           Installs over 1.1.0 (same signing key).
 echo.
@@ -156,7 +156,7 @@ echo NEW       AutoMix, album gain and ReplayGain, metadata editor and identific
 echo           statistics dashboard, medal achievements, themes, visualizer styles,
 echo           Linux MPRIS, Windows background media keys.
 echo FIXED     AutoMix beat grid and downbeats; looping indicator kept the UI busy.
-echo TESTS     113 to 134 JVM, 40 to 42 instrumented, 42 to 53 desktop checks.
+echo TESTS     113 to 134 JVM, 40 to 42 instrumented, 42 to 54 desktop checks.
 echo REMAINED  No SMTC; tags only for FLAC and MP3; Android identification by details only.
 echo.
 pause
