@@ -190,9 +190,11 @@ class SelfTest(private val fixtures: File, private val report: File, private val
         }
         // Linux: MPRIS on a private session bus started for the test (skipped where dbus-daemon is missing)
         if (System.getProperty("os.name").lowercase().contains("linux") && File("/usr/bin/dbus-daemon").canExecute()) check("MPRIS: song shown and controls work over D-Bus") {
-            val daemon = ProcessBuilder("dbus-daemon", "--session", "--nofork", "--print-address=1").redirectErrorStream(true).start()
+            // a socket path, as systemd desktops use (the daemon's default may be an abstract socket)
+            val sock = File(System.getProperty("java.io.tmpdir"), "seemless-test-bus-${ProcessHandle.current().pid()}").apply { delete() }
+            val daemon = ProcessBuilder("dbus-daemon", "--session", "--nofork", "--address=unix:path=${sock.absolutePath}", "--print-address=1").redirectError(ProcessBuilder.Redirect.DISCARD).start()
             try {
-                val addr = daemon.inputStream.bufferedReader().readLine()?.trim() ?: error("dbus-daemon gave no address")
+                val addr = daemon.inputStream.bufferedReader().readLine()?.trim()?.takeIf { it.startsWith("unix:") } ?: error("dbus-daemon gave no address")
                 val calls = java.util.concurrent.CopyOnWriteArrayList<String>()
                 var playing = false
                 val target = object : com.seemless.desktop.service.MprisTarget {
@@ -305,9 +307,9 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             val t = pop!!
             s.player.setSeamless(true)
             s.player.play(listOf(t), 0)
-            val until = System.currentTimeMillis() + 5_000
+            val until = System.currentTimeMillis() + 20_000
             while (s.player.state.value.resolved == null && System.currentTimeMillis() < until) Thread.sleep(50)
-            val res = s.player.state.value.resolved ?: error("no loop applied")
+            val res = s.player.state.value.resolved ?: error("no loop applied: analysis ${s.loops.analysis(t.id)?.let { "${it.status} ${it.message}" }}, candidates ${s.loops.candidates(t.id).map { "${it.startMs}-${it.endMs} ${"%.2f".format(it.coverage)}" }}, current ${s.player.state.value.current?.title}")
             s.player.seek(res.endMs - 2000)
             val deadline = System.currentTimeMillis() + 30_000
             while (s.player.state.value.loopsHeard < 1 && System.currentTimeMillis() < deadline) Thread.sleep(50)

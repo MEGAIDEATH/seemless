@@ -180,7 +180,7 @@ An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to fin
 - Analysis covers the first 40 minutes of a file; more than two channels are downmixed for analysis and playback.
 - Smart Loop needs a loop of at least 70 % of the song; songs whose repetition is shorter get "No suitable long loop found". On the reference recordings Seemless rejects some loops that PyMusicLooper accepts (see *Detection*).
 - AutoMix assumes a steady tempo and 4/4 bars; songs in other metres or with tempo changes get a crossfade or a less exact mix.
-- Windows: the media keys work in the background, but Seemless does not appear in the Windows media overlay (SMTC needs the WinRT media session, which is not used). Linux: MPRIS needs a session bus (the Flatpak is allowed to own its name).
+- Windows: the media keys work in the background, but Seemless does not appear in the Windows media overlay (SMTC needs the WinRT media session, which is not used). Linux: MPRIS needs a session bus on a socket path, as systemd-based desktops provide (not an abstract socket); the Flatpak may own its name.
 - Tags can be written into FLAC and MP3 files; for other formats the metadata editor changes Seemless's library only. On Android, song identification matches by title, artist and length (no fingerprinting on the phone).
 - The visualizer is drawn from the audio as it is rendered, about a third of a second before it is heard on Android.
 - All measurements below come from an emulator in CI; there are no real-device battery measurements yet.

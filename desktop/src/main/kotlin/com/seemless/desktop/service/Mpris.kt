@@ -52,7 +52,10 @@ class Mpris private constructor(private val target: MprisTarget, private val con
         private const val ROOT = "org.mpris.MediaPlayer2"
         private const val PLAYER = "org.mpris.MediaPlayer2.Player"
 
-        /** Starts on Linux with a session bus; null elsewhere or when the bus is not reachable. */
+        /**
+         * Starts on Linux with a session bus at a socket path (systemd desktops: /run/user/…/bus);
+         * null elsewhere, or when the bus is not reachable or uses an abstract socket.
+         */
         fun start(target: MprisTarget, busName: String = "org.mpris.MediaPlayer2.seemless", address: String? = System.getenv("DBUS_SESSION_BUS_ADDRESS")): Mpris? {
             if (!System.getProperty("os.name").lowercase().contains("linux")) return null
             if (address.isNullOrBlank()) return null
