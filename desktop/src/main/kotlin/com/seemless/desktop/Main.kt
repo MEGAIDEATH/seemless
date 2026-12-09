@@ -42,6 +42,24 @@ fun main(args: Array<String>) {
         val dark = remember { services.db.setting("theme") != "light" }
         val state = rememberWindowState(size = DpSize(1280.dp, 820.dp))
         fun quit() { services.close(); exitApplication() }
+        // Linux: MPRIS (desktop media controls, media keys, lock screen); raising shows the window
+        val mpris = remember {
+            val artDir = File(services.dataDir, "mpris-art").apply { mkdirs() }
+            com.seemless.desktop.service.Mpris.start(services.player.mprisTarget(
+                onRaise = { java.awt.EventQueue.invokeLater { visible = true; mini = false } },
+                onQuit = { java.awt.EventQueue.invokeLater { quit() } },
+                // the cover as a small file the desktop can show (embedded art is written once per song)
+                artUrl = { t ->
+                    val f = File(artDir, "${t.id}-${t.modified}.img")
+                    if (!f.isFile) services.library.artwork(t)?.let { runCatching { f.writeBytes(it.data) } }
+                    f.takeIf { it.isFile }?.toURI()?.toString()
+                },
+            ))
+        }
+        LaunchedEffect(st.current?.id, st.playing) { mpris?.update() }
+        // Windows: media keys also work in the background
+        remember { com.seemless.desktop.service.WindowsMediaKeys.start({ services.player.toggle() }, { services.player.userNext() }, { services.player.previous() }, { services.player.pause() }) }
+        androidx.compose.runtime.DisposableEffect(Unit) { onDispose { mpris?.close() } }
         if (smokeSeconds != null) LaunchedEffect(Unit) {
             services.db.tracks().firstOrNull()?.let { services.player.play(services.db.tracks(), 0) }
             File(services.dataDir, "smoke-window.txt").writeText("window shown; tracks=${services.db.tracks().size}; output=${services.engine.outputDescription}\n")

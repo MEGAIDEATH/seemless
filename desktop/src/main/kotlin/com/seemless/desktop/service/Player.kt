@@ -271,6 +271,24 @@ class Player(
     }
     fun jumpTo(i: Int) { if (i in _state.value.queue.indices) { _state.value = _state.value.copy(index = i); load(EndReason.USER_SELECTED, true) } }
     fun seek(ms: Long) = engine.seekTo(token, ms)
+
+    /** For MPRIS (Linux desktop media controls). */
+    fun mprisTarget(onRaise: () -> Unit, onQuit: () -> Unit, artUrl: (DTrack) -> String?) = object : MprisTarget {
+        override fun now(): MprisTarget.Now {
+            val s = _state.value
+            val t = s.current
+            return MprisTarget.Now(t?.id, t?.title, listOfNotNull(t?.artist), t?.album, t?.durationMs ?: 0, t?.let(artUrl), s.playing, t != null)
+        }
+        override fun positionMs() = this@Player.positionMs()
+        override fun playPause() = toggle()
+        override fun play() { if (!engine.isPlaying) toggle() }
+        override fun pause() = this@Player.pause()
+        override fun next() = userNext()
+        override fun previous() = this@Player.previous()
+        override fun seekTo(ms: Long) = seek(ms)
+        override fun raise() = onRaise()
+        override fun quit() = onQuit()
+    }
     fun positionMs() = engine.positionMs()
     fun durationMs() = engine.durationMs().takeIf { it > 0 } ?: (_state.value.current?.durationMs ?: 0)
 

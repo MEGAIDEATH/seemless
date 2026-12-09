@@ -29,6 +29,12 @@ dependencies {
     implementation(compose.materialIconsExtended)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.sqlite.jdbc)
+    // MPRIS on Linux (D-Bus; MIT licence); unused on Windows
+    implementation("com.github.hypfvieh:dbus-java-core:5.2.2")
+    implementation("com.github.hypfvieh:dbus-java-transport-native-unixsocket:5.2.2")
+    implementation("org.slf4j:slf4j-nop:2.0.17")
+    // global media keys on Windows (Apache 2.0)
+    implementation("net.java.dev.jna:jna-platform:5.15.0")
     // FFmpeg (LGPL build of the JavaCPP presets; no -gpl artifacts) for every format Seemless does not decode itself
     implementation(libs.bytedeco.ffmpeg)
     implementation("org.bytedeco:ffmpeg:${libs.versions.bytedecoFfmpeg.get()}:$osClassifier")
@@ -59,7 +65,8 @@ compose.desktop {
             vendor = "Seemless"
             copyright = "Seemless contributors"
             licenseFile.set(rootProject.file("LICENSE-THIRD-PARTY.txt"))
-            modules("java.sql", "java.naming", "jdk.unsupported", "jdk.httpserver", "java.net.http", "jdk.crypto.ec", "java.desktop", "java.management", "java.prefs")
+            modules("java.sql", "java.naming", "jdk.unsupported", "jdk.httpserver", "java.net.http", "jdk.crypto.ec", "java.desktop", "java.management", "java.prefs",
+                "jdk.security.auth", "java.xml", "jdk.net")
             windows {
                 iconFile.set(project.file("packaging/seemless.ico"))
                 menu = true

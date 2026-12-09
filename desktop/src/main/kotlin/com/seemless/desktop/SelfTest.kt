@@ -187,6 +187,41 @@ class SelfTest(private val fixtures: File, private val report: File, private val
             for (i in 0 until frames * 2) ensure(kotlin.math.abs(heard[i] - value(i) / 32768f) < 1e-3f) { "frame $i: ${heard[i]} instead of ${value(i) / 32768f} (gap or lost samples at the join)" }
             "${frames * 2} frames, no gap at frame $frames; visualizer bands active"
         }
+        // Linux: MPRIS on a private session bus started for the test (skipped where dbus-daemon is missing)
+        if (System.getProperty("os.name").lowercase().contains("linux") && File("/usr/bin/dbus-daemon").canExecute()) check("MPRIS: song shown and controls work over D-Bus") {
+            val daemon = ProcessBuilder("dbus-daemon", "--session", "--nofork", "--print-address=1").redirectErrorStream(true).start()
+            try {
+                val addr = daemon.inputStream.bufferedReader().readLine()?.trim() ?: error("dbus-daemon gave no address")
+                val calls = java.util.concurrent.CopyOnWriteArrayList<String>()
+                var playing = false
+                val target = object : com.seemless.desktop.service.MprisTarget {
+                    override fun now() = com.seemless.desktop.service.MprisTarget.Now(5, "Fixture Song", listOf("Seemless"), "Fixtures", 60_000, null, playing, true)
+                    override fun positionMs() = 1_000L
+                    override fun playPause() { playing = !playing; calls += "PlayPause" }
+                    override fun play() { calls += "Play" }
+                    override fun pause() { calls += "Pause" }
+                    override fun next() { calls += "Next" }
+                    override fun previous() { calls += "Previous" }
+                    override fun seekTo(ms: Long) { calls += "Seek $ms" }
+                    override fun raise() { calls += "Raise" }
+                    override fun quit() { calls += "Quit" }
+                }
+                val m = com.seemless.desktop.service.Mpris.start(target, address = addr) ?: error("MPRIS did not start")
+                fun send(vararg a: String): String {
+                    val p = ProcessBuilder(listOf("dbus-send", "--bus=$addr", "--print-reply", "--dest=org.mpris.MediaPlayer2.seemless", "/org/mpris/MediaPlayer2") + a).redirectErrorStream(true).start()
+                    return p.inputStream.bufferedReader().readText().also { p.waitFor() }
+                }
+                val title = send("org.freedesktop.DBus.Properties.Get", "string:org.mpris.MediaPlayer2.Player", "string:Metadata")
+                ensure("Fixture Song" in title) { "metadata: $title" }
+                send("org.mpris.MediaPlayer2.Player.PlayPause"); send("org.mpris.MediaPlayer2.Player.Next"); send("org.mpris.MediaPlayer2.Player.Seek", "int64:2000000")
+                val status = send("org.freedesktop.DBus.Properties.Get", "string:org.mpris.MediaPlayer2.Player", "string:PlaybackStatus")
+                m.close()
+                ensure(calls.toList() == listOf("PlayPause", "Next", "Seek 3000")) { "calls $calls" }
+                ensure("Playing" in status) { "status $status" }
+                "metadata, play/pause, next and seek over D-Bus"
+            } finally { daemon.destroy() }
+        }
+
         check("AutoMix: tempo and beats measured, the next song mixed in on the beat and taking over") {
             val fa = Decoders.factory(File(fixtures, "song.flac")); val fb = Decoders.factory(File(fixtures, "song_quiet.flac"))
             val ma = com.seemless.loopengine.MixAnalyzer.analyze(fa); val mb = com.seemless.loopengine.MixAnalyzer.analyze(fb)
