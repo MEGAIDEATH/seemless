@@ -146,8 +146,9 @@ jobs:
         if: always()
         run: |
           mkdir -p ci-out/apk ci-out/reports ci-out/schemas
-          cp app/build/outputs/apk/debug/app-debug.apk ci-out/apk/Seemless-1.1.0-debug.apk 2>/dev/null || true
-          cp app/build/outputs/apk/release/app-release.apk ci-out/apk/Seemless-1.1.0.apk 2>/dev/null || true
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          cp app/build/outputs/apk/debug/app-debug.apk ci-out/apk/Seemless-$V-debug.apk 2>/dev/null || true
+          cp app/build/outputs/apk/release/app-release.apk ci-out/apk/Seemless-$V.apk 2>/dev/null || true
           cp -r app/build/reports/lint-results-debug.* ci-out/reports/ 2>/dev/null || true
           for m in loopengine core; do mkdir -p ci-out/test-results/$m; cp -r $m/build/test-results/test/*.xml ci-out/test-results/$m/ 2>/dev/null || true; done
           mkdir -p ci-out/test-results/app-unit; cp -r app/build/test-results/testDebugUnitTest/*.xml ci-out/test-results/app-unit/ 2>/dev/null || true

@@ -35,6 +35,20 @@ jobs:
           cp all/windows/Seemless-$V.msi all/windows/Seemless-$V-windows-portable.zip rel/
           cp all/linux/Seemless-$V-x86_64.AppImage rel/
           cp all/flatpak/Seemless-$V.flatpak rel/
+          # documents: format matrix and limitations (README), release history, and the test and performance results
+          cp README.md rel/Seemless-$V-README.md
+          cp RELEASE_HISTORY.md rel/Seemless-RELEASE_HISTORY.md
+          {
+            echo "Seemless $V — test results and measurements from the release build ($GITHUB_SHA)"; echo
+            echo "== Android (JVM tests, lint, instrumented tests on an API 34 emulator)"; cat all/seemless-ci-out/SUMMARY.txt; echo
+            echo "== Smart Loop on real recordings"; cat all/seemless-ci-out/real-music-results.txt 2>/dev/null; echo
+            echo "== Performance measured during the instrumented tests (emulator)"; grep -h "SeemlessPerf" all/seemless-ci-out/logs/perf-from-tests.log 2>/dev/null | sed 's/^.*SeemlessPerf: //'; echo
+            echo "== Cold start (am start -W, emulator)"; cat all/seemless-ci-out/logs/cold-start.log 2>/dev/null; echo
+            echo "== Memory when idle (emulator)"; head -40 all/seemless-ci-out/logs/meminfo-idle.txt 2>/dev/null; echo
+            for f in all/linux/selftest-dist/selftest-phase*.txt all/linux/selftest-appimage/selftest-phase*.txt all/windows/selftest/selftest-phase*.txt all/flatpak/selftest/selftest-phase*.txt; do
+              [ -f "$f" ] && { echo "== Desktop self-test: $f"; cat "$f"; echo; }
+            done
+          } > rel/Seemless-$V-tests-and-performance.txt
           (cd rel && sha256sum * > SHA256SUMS.txt)
           cat rel/SHA256SUMS.txt
           {
@@ -63,10 +77,11 @@ jobs:
             cat rel/SHA256SUMS.txt
             echo '```'
             echo
-            echo "The format support matrix and known limitations are in the README."
+            echo "The format support matrix and known limitations are in the README (attached as Seemless-$V-README.md); the history of every release is in Seemless-RELEASE_HISTORY.md, and the full test and performance results in Seemless-$V-tests-and-performance.txt."
           } > notes.md
       - name: Create the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "v$V" rel/* --target "$GITHUB_SHA" --title "Seemless $V" --notes-file notes.md
+          # never replaces an existing release: creating one that exists fails
+          gh release create "v$V" rel/* --target "$GITHUB_SHA" --title "Seemless $V" --notes-file notes.md --latest
