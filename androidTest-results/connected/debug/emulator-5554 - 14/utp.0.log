@@ -1,0 +1,128 @@
+INFO: Constructing runner from config.
+INFO: Configuring Android Instrumentation driver: android_instrumentation_runtime {
+  instrumentation_info {
+    app_package: "com.seemless.app"
+    test_package: "com.seemless.app.test"
+    test_runner_class: "androidx.test.runner.AndroidJUnitRunner"
+  }
+  instrumentation_args {
+    args_map {
+      key: "additionalTestOutputDir"
+      value: "/sdcard/Android/media/com.seemless.app/additional_test_output"
+    }
+  }
+}
+am_instrument_timeout: 31536000
+
+INFO: Configuring AndroidTestApkInstallerPlugin: apks_to_install {
+  apk_paths: "/home/runner/work/seemless/seemless/app/build/outputs/apk/debug/app-debug.apk"
+  install_options {
+  }
+  uninstall_after_test: true
+}
+apks_to_install {
+  apk_paths: "/home/runner/work/seemless/seemless/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+  install_options {
+  }
+  uninstall_after_test: true
+}
+
+INFO: No installables found in test fixture. Nothing to install.
+INFO: Installing [/home/runner/work/seemless/seemless/app/build/outputs/apk/debug/app-debug.apk] on device emulator-5554.
+INFO: Installing [/home/runner/work/seemless/seemless/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk] on device emulator-5554.
+INFO: Start logcat streaming.
+INFO: Running Android Instrumentation driver.
+INFO: Copying files from device to host: /sdcard/Android/media/com.seemless.app/additional_test_output to /home/runner/work/seemless/seemless/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/emulator-5554 - 14
+INFO: Stop logcat streaming.
+INFO: Uninstalling com.seemless.app for device emulator-5554.
+INFO: Uninstalling com.seemless.app.test for device emulator-5554.
+INFO: Execute com.seemless.app.ArtworkTest.songsOfOneAlbumKeepTheirOwnCovers: PASSED
+INFO: Execute com.seemless.app.DecodingTest.seekingIsSampleAccurateAcrossDecoders: PASSED
+INFO: Execute com.seemless.app.DecodingTest.decodesEveryFormat: PASSED
+INFO: Execute com.seemless.app.DecodingTest.embeddedLyricsFromFlac: PASSED
+INFO: Execute com.seemless.app.DecodingTest.corruptFilesFailGracefully: PASSED
+INFO: Execute com.seemless.app.DecodingTest.metadataAndTechnicalInfo: PASSED
+INFO: Execute com.seemless.app.FeaturesTest.alacPlaysThroughTheProductionDecoderBitExactly: PASSED
+INFO: Execute com.seemless.app.FeaturesTest.androidAutoBrowsesTheLibraryAndPlaysInTheBackground: PASSED
+INFO: Execute com.seemless.app.FeaturesTest.normalisationGainIsStoredAndUsedForPlayback: PASSED
+INFO: Execute com.seemless.app.FeaturesTest.nextWhileLoopingLetsTheSongFinishThenMovesOn: PASSED
+INFO: Execute com.seemless.app.FeaturesTest.scrobblesAreQueuedOfflineAndSentOnceToBothServices: PASSED
+INFO: Execute com.seemless.app.FeaturesTest.exportAndImportMoveLoopsAndFlagsToAnotherLibrary: PASSED
+INFO: Execute com.seemless.app.FeaturesTest.alacSongGetsTheSameLoopAndLoudnessAsItsFlac: PASSED
+INFO: Execute com.seemless.app.FeaturesTest.autoMixBlendsIntoTheNextSongAndTakesOver: PASSED
+INFO: Execute com.seemless.app.FeaturesTest.gaplessPlaybackJoinsTwoTracksSampleExactly: PASSED
+INFO: Execute com.seemless.app.FeaturesTest.loopableShuffleOnlyUsesSongsWithValidLoops: PASSED
+INFO: Execute com.seemless.app.FeaturesTest.recapsAchievementsAndYearlyArchives: PASSED
+INFO: Execute com.seemless.app.FeaturesTest.unloopableTrackPlaysToItsEndAndTheQueueMovesOnEvenWithRepeatOne: PASSED
+INFO: Execute com.seemless.app.FeaturesTest.normalisationTargetAndManualCorrectionPersist: PASSED
+INFO: Execute com.seemless.app.FeaturesTest.normalisationBringsQuietAndLoudVersionsToTheSameLoudness: PASSED
+INFO: Execute com.seemless.app.LoopPipelineTest.detectsPhraseLoopsInEncodedAudio: PASSED
+INFO: Execute com.seemless.app.LoopPipelineTest.engineLoopsThroughAudioTrackAndNeverEnds: PASSED
+INFO: Execute com.seemless.app.LoopPipelineTest.seamsAreContinuousThroughRealDecoders: PASSED
+INFO: Execute com.seemless.app.LoopPipelineTest.nonRepeatingAudioHasNoLoop: PASSED
+INFO: Execute com.seemless.app.MediaSessionTest.browseTreeAndPlaybackThroughSession: PASSED
+SEVERE: Execute com.seemless.app.NavigationTest.launchPageSettingsAndSearchState: FAILED
+java.lang.AssertionError: java.lang.AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'ContentDescription = 'Search' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:175)
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+at androidx.compose.ui.test.ActionsKt.performTouchInput(Actions.kt:394)
+at androidx.compose.ui.test.Actions_androidKt.performClickImpl(Actions.android.kt:20)
+at androidx.compose.ui.test.ActionsKt.performClick(Actions.kt:54)
+at com.seemless.app.NavigationTest.launchPageSettingsAndSearchState(NavigationTest.kt:67)
+
+java.lang.AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'ContentDescription = 'Search' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:175)
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+at androidx.compose.ui.test.ActionsKt.performTouchInput(Actions.kt:394)
+at androidx.compose.ui.test.Actions_androidKt.performClickImpl(Actions.android.kt:20)
+at androidx.compose.ui.test.ActionsKt.performClick(Actions.kt:54)
+at com.seemless.app.NavigationTest.launchPageSettingsAndSearchState(NavigationTest.kt:67)
+INFO: Execute com.seemless.app.PersistenceTest.currentSchemaOpensFromVersionOne: PASSED
+INFO: Execute com.seemless.app.PersistenceTest.unloopableFlagPersistsAcrossRestart: PASSED
+INFO: Execute com.seemless.app.PersistenceTest.skipCountsPersistAndReset: PASSED
+INFO: Execute com.seemless.app.PersistenceTest.modifiedFileInvalidatesLoopInsteadOfApplyingOldTimestamps: PASSED
+INFO: Execute com.seemless.app.PersistenceTest.movedFileReconnectsSavedLoop: PASSED
+INFO: Execute com.seemless.app.PersistenceTest.migrationFromOneZeroKeepsLoopsAndHistory: PASSED
+INFO: Execute com.seemless.app.PersistenceTest.missingFilesAreMarkedNotDeleted: PASSED
+INFO: Execute com.seemless.app.PersistenceTest.manualLoopIsSavedRestoredAndNeverOverwrittenByAnalysis: PASSED
+INFO: Execute com.seemless.app.PersistenceTest.priorityChosenCandidateThenDefaultThenNone: PASSED
+INFO: Execute com.seemless.app.PersistenceTest.migrationFromTwoZeroKeepsSectionLoopsAndDropsFullSongData: PASSED
+INFO: Execute com.seemless.app.PersistenceTest.playlistsCreateEditReorder: PASSED
+INFO: Execute com.seemless.app.PersistenceTest.migrationFromOneOneKeepsSavedLoops: PASSED
+INFO: Execute com.seemless.app.PersistenceTest.touchedButIdenticalFileKeepsLoop: PASSED
+INFO: Execute com.seemless.app.ScanWorkerTest.scansSelectedTracksSkipsValidAnalysisAndClassifiesOutcomes: PASSED
+INFO: Execute com.seemless.app.ScanWorkerTest.pauseResumeCancelAndRecoveryAfterInterruption: PASSED
+SEVERE: Execute com.seemless.app.UiTourTest.tourOfMainScreens: FAILED
+java.lang.AssertionError: java.lang.AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'ContentDescription = 'Settings' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:175)
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+at androidx.compose.ui.test.ActionsKt.performTouchInput(Actions.kt:394)
+at androidx.compose.ui.test.Actions_androidKt.performClickImpl(Actions.android.kt:20)
+at androidx.compose.ui.test.ActionsKt.performClick(Actions.kt:54)
+at com.seemless.app.UiTourTest.tour(UiTourTest.kt:169)
+at com.seemless.app.UiTourTest.tourOfMainScreens(UiTourTest.kt:81)
+
+java.lang.AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'ContentDescription = 'Settings' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:175)
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+at androidx.compose.ui.test.ActionsKt.performTouchInput(Actions.kt:394)
+at androidx.compose.ui.test.Actions_androidKt.performClickImpl(Actions.android.kt:20)
+at androidx.compose.ui.test.ActionsKt.performClick(Actions.kt:54)
+at com.seemless.app.UiTourTest.tour(UiTourTest.kt:169)
+at com.seemless.app.UiTourTest.tourOfMainScreens(UiTourTest.kt:81)
