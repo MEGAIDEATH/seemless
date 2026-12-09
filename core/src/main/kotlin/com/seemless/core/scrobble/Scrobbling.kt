@@ -168,7 +168,7 @@ class LastFmClient(
 class ListenBrainzClient(
     private val http: HttpTransport,
     private val base: String = "https://api.listenbrainz.org",
-    private val clientVersion: String = "1.1.0",
+    private val clientVersion: String = "1.2.0",
 ) {
     /** Returns the user name for a valid token, null for an invalid one; throws on network errors. */
     @Suppress("UNCHECKED_CAST")

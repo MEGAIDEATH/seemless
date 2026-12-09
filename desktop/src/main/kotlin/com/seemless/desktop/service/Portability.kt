@@ -41,7 +41,7 @@ class Portability(private val db: Database, private val loops: Loops) {
                 t.unloopable, loop, loud?.let { LoopArchive.Normalization(it.integratedLufs, it.truePeakDb, 1) },
             )
         }
-        out.outputStream().use { LoopArchive.writeZip(LoopArchive.Archive(LoopArchive.SCHEMA_VERSION, Instant.now(), "1.1.0", History.platformName(), scope, entries), it) }
+        out.outputStream().use { LoopArchive.writeZip(LoopArchive.Archive(LoopArchive.SCHEMA_VERSION, Instant.now(), "1.2.0", History.platformName(), scope, entries), it) }
         return entries.size
     }
 

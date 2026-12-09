@@ -61,15 +61,15 @@ jobs:
           mkdir -p $D/usr/share/metainfo && cp desktop/packaging/io.github.megaideath.Seemless.metainfo.xml $D/usr/share/metainfo/seemless.appdata.xml
           wget -q -O appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool
-          ARCH=x86_64 ./appimagetool --appimage-extract-and-run --no-appstream $D out/Seemless-1.1.0-x86_64.AppImage 2>&1 | tee out/logs/appimagetool.log
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run --no-appstream $D out/Seemless-1.2.0-x86_64.AppImage 2>&1 | tee out/logs/appimagetool.log
           ls -la out/*.AppImage
-          file out/Seemless-1.1.0-x86_64.AppImage | tee -a out/logs/appimagetool.log
+          file out/Seemless-1.2.0-x86_64.AppImage | tee -a out/logs/appimagetool.log
       - name: AppImage self-test and window smoke test
         id: appimage_test
         if: steps.appimage.outcome == 'success'
         continue-on-error: true
         run: |
-          A=out/Seemless-1.1.0-x86_64.AppImage
+          A=out/Seemless-1.2.0-x86_64.AppImage
           $A --self-test $PWD/fixtures $PWD/out/selftest-appimage --phase 1; echo "appimage-phase1=$?" >> out/logs/selftest-exit.txt
           $A --self-test $PWD/fixtures $PWD/out/selftest-appimage --phase 2; echo "appimage-phase2=$?" >> out/logs/selftest-exit.txt
           export SEEMLESS_DATA_DIR=$PWD/out/smoke-data
@@ -102,7 +102,7 @@ jobs:
           ls -la $F
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: Seemless-1.1.0.flatpak
+          bundle: Seemless-1.2.0.flatpak
           manifest-path: desktop/packaging/flatpak/io.github.megaideath.Seemless.yml
           cache: false
           upload-artifact: false
@@ -113,7 +113,7 @@ jobs:
           mkdir -p flatpak-out
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//24.08 2>&1 | tail -3
-          flatpak install --user -y --noninteractive --bundle Seemless-1.1.0.flatpak 2>&1 | tail -3
+          flatpak install --user -y --noninteractive --bundle Seemless-1.2.0.flatpak 2>&1 | tail -3
           flatpak info --user io.github.megaideath.Seemless | tee flatpak-out/info.txt
           flatpak run --user --filesystem=$PWD io.github.megaideath.Seemless --self-test $PWD/fixtures $PWD/flatpak-out/selftest --phase 1 > flatpak-out/run1.log 2>&1; echo "flatpak-phase1=$?" | tee -a flatpak-out/exit.txt
           flatpak run --user --filesystem=$PWD io.github.megaideath.Seemless --self-test $PWD/fixtures $PWD/flatpak-out/selftest --phase 2 > flatpak-out/run2.log 2>&1; echo "flatpak-phase2=$?" | tee -a flatpak-out/exit.txt
@@ -122,7 +122,7 @@ jobs:
       - name: Collect
         if: always()
         run: |
-          cp Seemless-1.1.0.flatpak flatpak-out/ 2>/dev/null || true
+          cp Seemless-1.2.0.flatpak flatpak-out/ 2>/dev/null || true
           echo "flatpak-test: ${{ steps.flatpak_test.outcome }}" > flatpak-out/SUMMARY.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -145,9 +145,9 @@ jobs:
           set -o pipefail
           mkdir -p wout/logs wout/shots
           ./gradlew --no-daemon --stacktrace :desktop:test :desktop:packageMsi :desktop:createDistributable 2>&1 | tee wout/logs/windows-build.log
-          cp desktop/build/compose/binaries/main/msi/*.msi wout/Seemless-1.1.0.msi
+          cp desktop/build/compose/binaries/main/msi/*.msi wout/Seemless-1.2.0.msi
           # portable: the same application folder, run without installing
-          (cd desktop/build/compose/binaries/main/app && 7z a -tzip -bd "$GITHUB_WORKSPACE/wout/Seemless-1.1.0-windows-portable.zip" Seemless > /dev/null)
+          (cd desktop/build/compose/binaries/main/app && 7z a -tzip -bd "$GITHUB_WORKSPACE/wout/Seemless-1.2.0-windows-portable.zip" Seemless > /dev/null)
           ls -la wout
       - name: Install, self-test the installed app, restart check, window smoke test
         id: wintest
@@ -155,7 +155,7 @@ jobs:
         shell: pwsh
         run: |
           $log = "wout\logs"
-          Start-Process msiexec.exe -ArgumentList '/i', "$PWD\wout\Seemless-1.1.0.msi", '/qn', '/l*v', "$PWD\$log\msi-install.log" -Wait
+          Start-Process msiexec.exe -ArgumentList '/i', "$PWD\wout\Seemless-1.2.0.msi", '/qn', '/l*v', "$PWD\$log\msi-install.log" -Wait
           $exe = Get-ChildItem -Path "$env:LOCALAPPDATA", "$env:ProgramFiles" -Recurse -Filter Seemless.exe -ErrorAction SilentlyContinue | Select-Object -First 1
           "installed: $($exe.FullName)" | Tee-Object -FilePath "$log\installed.txt"
           $p1 = Start-Process $exe.FullName -ArgumentList '--self-test', "$PWD\fixtures", "$PWD\wout\selftest", '--phase', '1' -Wait -PassThru
@@ -194,10 +194,10 @@ jobs:
                    linux/selftest-appimage/selftest-phase1.txt linux/selftest-appimage/selftest-phase2.txt \
                    windows/selftest/selftest-phase1.txt windows/selftest/selftest-phase2.txt \
                    flatpak/selftest/selftest-phase1.txt flatpak/selftest/selftest-phase2.txt; do ok "$f" || r=1; done
-          test -f linux/Seemless-1.1.0-x86_64.AppImage || { echo "no AppImage"; r=1; }
-          test -f windows/Seemless-1.1.0.msi || { echo "no MSI"; r=1; }
-          test -f windows/Seemless-1.1.0-windows-portable.zip || { echo "no portable ZIP"; r=1; }
-          test -f flatpak/Seemless-1.1.0.flatpak || { echo "no Flatpak"; r=1; }
+          test -f linux/Seemless-1.2.0-x86_64.AppImage || { echo "no AppImage"; r=1; }
+          test -f windows/Seemless-1.2.0.msi || { echo "no MSI"; r=1; }
+          test -f windows/Seemless-1.2.0-windows-portable.zip || { echo "no portable ZIP"; r=1; }
+          test -f flatpak/Seemless-1.2.0.flatpak || { echo "no Flatpak"; r=1; }
           ls linux/shots windows/shots 2>/dev/null || true
           exit $r
 

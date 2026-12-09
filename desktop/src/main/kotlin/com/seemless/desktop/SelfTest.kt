@@ -55,7 +55,7 @@ class SelfTest(private val fixtures: File, private val report: File, private val
     fun run(): Int {
         report.mkdirs()
         val data = File(report, "data")
-        lines += "Seemless 1.1.0 self-test phase $phase on ${System.getProperty("os.name")} ${System.getProperty("os.arch")}, Java ${System.getProperty("java.version")}"
+        lines += "Seemless 1.2.0 self-test phase $phase on ${System.getProperty("os.name")} ${System.getProperty("os.arch")}, Java ${System.getProperty("java.version")}"
         if (phase == 1) phaseOne(data) else phaseTwo(data)
         lines += if (failures == 0) "ALL CHECKS PASSED" else "$failures CHECK(S) FAILED"
         File(report, "selftest-phase$phase.txt").writeText(lines.joinToString("\n") + "\n")
