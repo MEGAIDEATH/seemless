@@ -146,9 +146,10 @@ class UiTourTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Hide description")).fetchSemanticsNodes().isNotEmpty() }
         shot("09a-read-description")
         pressBack()
-        // with a loop in use the progress bar becomes the infinity indicator
-        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Smart Loop progress:", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        shot("09b-infinity-progress")
+        // with a loop in use the normal progress bar stays (no infinity indicator)
+        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Playback position", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(compose.onAllNodes(hasContentDescription("Smart Loop progress:", substring = true)).fetchSemanticsNodes().isEmpty())
+        shot("09b-progress-with-loop")
         compose.onAllNodes(hasContentDescription("Loop settings")).onFirst().performClick()
         waitFor("Loop settings")
         assertTrue("selection must be saved", runBlocking { c.db.loops().selection(tracks[flac].id) != null })

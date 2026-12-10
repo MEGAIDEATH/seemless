@@ -2,10 +2,10 @@ package com.seemless.loopengine
 
 /** Version of the detection algorithm. Stored with every analysis so stale results can be found. */
 /**
- * Version 3: Smart Loop, longest good loop (no minimum share of the song). Version 2 required 70 % of
- * the song; version 1 was the 1.0 section-loop detector.
+ * Version 4: the 1.0 section-loop detector, restored (same as version 1). Versions 2 and 3 were the
+ * 1.2 Smart Loop rebuilds (70 % minimum, then longest good loop), both withdrawn.
  */
-const val LOOP_ALGORITHM_VERSION = 3
+const val LOOP_ALGORITHM_VERSION = 4
 
 /** Per-component scores, each 0..1. */
 data class ScoreBreakdown(

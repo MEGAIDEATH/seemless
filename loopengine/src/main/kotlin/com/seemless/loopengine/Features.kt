@@ -112,6 +112,8 @@ class FeatureExtractor(
     val frameSize: Int,
     val hop: Int,
     val bandCount: Int = 32,
+    /** Octave-weighted chroma (AutoMix); the loop detector uses plain chroma, as in 1.0. */
+    val weightChroma: Boolean = true,
 ) {
     private val fft = Fft(frameSize)
     private val window = DoubleArray(frameSize) { 0.5 - 0.5 * cos(2.0 * PI * it / frameSize) }
@@ -222,7 +224,7 @@ class FeatureExtractor(
             }
             prevLogMag[k] = logMag
             val c = chromaBin[k]
-            if (c >= 0) chroma[c] += mag * chromaWeight[k]
+            if (c >= 0) chroma[c] += if (weightChroma) mag * chromaWeight[k] else mag
         }
         onsets.add(if (hasPrev) flux.toFloat() else 0f)
         hasPrev = true

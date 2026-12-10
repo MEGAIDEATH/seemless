@@ -191,9 +191,7 @@ fun NowPlayingScreen(vm: PlayerViewModel, onCollapse: () -> Unit, onEditLoop: ()
             }
             if (settings?.visualizer == true) Visualizer(s.isPlaying, fg, settings?.visualizerStyle ?: com.seemless.app.data.prefs.VisualizerStyle.BARS)
             Spacer(Modifier.height(12.dp))
-            val activeLoop = loop.loop?.takeIf { loop.behavior == com.seemless.core.playback.EndBehavior.SEAMLESS_LOOP && loop.previewing == null }
-            if (activeLoop != null) InfinityProgress(s.isPlaying, vm::position, activeLoop.startMs, activeLoop.endMs, loop.transitions, fg, fg2) { vm.seekTo(it); position = it }
-            else ProgressBar(position, s.durationMs, loop.loop?.takeIf { loop.enabled }?.let { it.startMs to it.endMs }, fg, fg2) { vm.seekTo(it); position = it }
+            ProgressBar(position, s.durationMs, loop.loop?.takeIf { loop.enabled }?.let { it.startMs to it.endMs }, fg, fg2) { vm.seekTo(it); position = it }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = vm::previous, modifier = Modifier.size(64.dp)) { Icon(Icons.Filled.FastRewind, "Previous", tint = fg, modifier = Modifier.size(40.dp)) }
@@ -377,65 +375,6 @@ private fun LoopChip(loop: com.seemless.app.loop.LoopPlaybackState, fg: Color, f
 }
 
 /** Thin Apple-style scrubber: tap or drag anywhere; thickens while dragging; shows loop A/B. */
-/**
- * Shown instead of the progress bar while Smart Loop repeats a loop: the music has no end, so the
- * position travels around an infinity sign (the intro is the lead-in on the left). Dragging moves
- * within the loop.
- */
-@Composable
-private fun InfinityProgress(playing: Boolean, position: () -> Long, aMs: Long, bMs: Long, passes: Int, fg: Color, fg2: Color, onSeek: (Long) -> Unit) {
-    val accent = LocalSeemlessColors.current.accent
-    var pos by remember { mutableLongStateOf(position()) }
-    LaunchedEffect(playing) {
-        pos = position()
-        // 25 updates a second: smooth for a loop of 40 s or more, and leaves Compose idle in between
-        while (playing) { delay(40); pos = position() }
-    }
-    val len = (bMs - aMs).coerceAtLeast(1)
-    val inIntro = pos < aMs
-    val frac = if (inIntro) (pos.toFloat() / aMs.coerceAtLeast(1)) else ((pos - aMs).toFloat() / len).coerceIn(0f, 1f)
-    Column {
-        Canvas(
-            Modifier.fillMaxWidth().height(52.dp)
-                .semantics { contentDescription = if (inIntro) "Smart Loop progress: intro, the loop starts at ${formatDuration(aMs)}" else "Smart Loop progress: loop ${passes + 1}, ${(frac * 100).toInt()} % through the loop" }
-                .pointerInput(aMs, bMs) {
-                    detectTapGestures { o -> onSeek(aMs + ((o.x / size.width).coerceIn(0f, 1f) * len).toLong()) }
-                },
-        ) {
-            val cx = size.width / 2; val cy = size.height / 2
-            val ax = size.width * 0.34f
-            fun pt(t: Double): Offset {
-                val d = 1 + kotlin.math.sin(t) * kotlin.math.sin(t)
-                return Offset(cx + (ax * kotlin.math.cos(t) / d).toFloat(), cy + (ax * kotlin.math.sin(t) * kotlin.math.cos(t) / d).toFloat() * 1.25f)
-            }
-            // full sign, faint
-            val path = androidx.compose.ui.graphics.Path()
-            for (i in 0..200) { val p = pt(2 * Math.PI * i / 200); if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y) }
-            drawPath(path, fg.copy(alpha = 0.22f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f, cap = StrokeCap.Round))
-            // the intro is a lead-in line ending at the sign's right tip (where the loop starts)
-            val start = pt(0.0)
-            val lead = Offset(size.width - 4f, cy)
-            if (inIntro) {
-                drawLine(fg.copy(alpha = 0.22f), lead, start, strokeWidth = 5f, cap = StrokeCap.Round)
-                val p = Offset(lead.x + (start.x - lead.x) * frac, cy)
-                drawLine(fg, lead, p, strokeWidth = 5f, cap = StrokeCap.Round)
-                drawCircle(accent, 8f, p)
-            } else {
-                val done = androidx.compose.ui.graphics.Path()
-                val steps = (200 * frac).toInt().coerceAtLeast(1)
-                for (i in 0..steps) { val p = pt(2 * Math.PI * frac * i / steps); if (i == 0) done.moveTo(p.x, p.y) else done.lineTo(p.x, p.y) }
-                drawPath(done, accent, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f, cap = StrokeCap.Round))
-                drawCircle(accent, 9f, pt(2 * Math.PI * frac))
-            }
-        }
-        Row(Modifier.fillMaxWidth()) {
-            Text(if (inIntro) "Intro · ${formatDuration(pos)}" else "Loop ${passes + 1}", style = MaterialTheme.typography.labelMedium, color = fg2)
-            Spacer(Modifier.weight(1f))
-            Text("Smart Loop · ${formatDuration(aMs)} – ${formatDuration(bMs)}", style = MaterialTheme.typography.labelMedium, color = fg2)
-        }
-    }
-}
-
 @Composable
 private fun ProgressBar(position: Long, duration: Long, loop: Pair<Long, Long>?, fg: Color, fg2: Color, onSeek: (Long) -> Unit) {
     var dragging by remember { mutableStateOf<Float?>(null) }

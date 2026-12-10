@@ -44,10 +44,7 @@ class LoopPipelineTest {
             val k = Math.round(best.durationMs.toDouble() / bar4)
             assertTrue("$name loop ${best.durationMs} ms is not a whole number of 4-bar sections", k >= 1 && abs(best.durationMs - k * bar4) < 80)
             assertTrue("$name loop starts in intro", best.startMs >= Fixtures.INTRO_MS - 500)
-            // the longest good loop is the whole body; the outro continues the groove while it fades,
-            // so the loop may reach into it, but no further than its first bar
-            assertTrue("$name loop is shorter than the body", best.endMs >= Fixtures.BODY_END_MS - bar4 / 2)
-            assertTrue("$name loop ends deep in the outro", best.endMs <= Fixtures.BODY_END_MS + 2_000)
+            assertTrue("$name loop ends in outro", best.endMs <= Fixtures.BODY_END_MS + 500)
         }
     }
 

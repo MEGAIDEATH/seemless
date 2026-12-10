@@ -11,7 +11,7 @@ A local music player for Android, Windows and Linux built around an **intelligen
 
 - **1.0.0** (`release/1.0.0`, commit `94e064c`): the loop engine described below.
 - **2.0.0** (`backup/2.0.0`, withdrawn): replaced section loops with whole-song repetition. Not continued.
-- **1.2.0** (this branch): Smart Loop rebuilt (longest good loop), new Home screen, AutoMix, and the additions under *What is new in 1.2.0*. Every earlier release is kept; see `RELEASE_HISTORY.md` and `release-history.bat`.
+- **1.2.0** (this branch): the 1.0 Smart Loop detector, new Home screen, AutoMix, and the additions under *What is new in 1.2.0*. Every earlier release is kept; see `RELEASE_HISTORY.md` and `release-history.bat`.
 - **1.1.0**: 1.0's loop engine and loop behaviour, unchanged, plus the additions listed under *What is new in 1.1.0*. Loops saved in 1.0 keep playing after the update (the loop tables are not changed); from 2.0, its section loops are kept and its whole-song data is dropped. versionCode 3 is higher than both published builds, so 1.1.0 installs over either.
 
 ## Building
@@ -75,17 +75,18 @@ The loop engine has no Android dependency, so it is developed and tested on the 
 
 ## The loop engine
 
-### Detection (Smart Loop, algorithm 3)
-Smart Loop recommends the **longest loop that repeats seamlessly**. There is no minimum share of the song: of the loops that pass the quality gates, the longest comes first (loops within 3 % of each other in length are ranked by score). A loop is at least 8 s long; a song without a good loop gets "No suitable loop found". Manual loops can be any length.
+### Detection (Smart Loop: the 1.0 detector)
+Smart Loop uses the loop detector of Seemless 1.0 (restored in 1.2.0): it finds the best-scoring internal sections that repeat seamlessly, best score first. A thorough search uses a finer coarse grid (0.1 s instead of 0.25 s).
 
-1. **Streaming decode** → mono → decimation to ~22 kHz; 2048-sample frames every 512 samples. Files longer than 40 minutes are analysed up to 40 minutes.
-2. **Features per frame**: level, 32 log-spaced band energies (timbre), octave-weighted 12-bin chroma (harmony), spectral flux (onsets); tempo and beats by onset autocorrelation and dynamic-programming beat tracking.
-3. **Candidate points**: beats, onset peaks and a ~90 ms grid (every frame in a thorough search). Point pairs at least 8 s apart must agree in harmony and level before they are scored; longer pairs are favoured.
-4. **Pair score** (coarse to fine): weighted windows of about 12 beats after A and after B are compared (what follows B must be what follows A), mostly on harmony, then timbre and onsets, minus loudness jumps; the window before the seam is compared too, and the rhythm must line up.
-5. **Sample refinement**: cross-correlation within ±12 ms finds the exact seam; clicks are measured on the rendered seam.
-6. **Gates**: harmony at the seam ≥ 0.82 and overall score ≥ 0.70. The longest good candidate is recommended first. Up to three distinct candidates (A, B, length, % of the song, compatibility, confidence, explanation); none is invented.
+1. **Streaming decode** → mono → 31-tap windowed-sinc decimation to ~22–24 kHz. Memory is proportional to the number of analysis hops (~23 ms each), never to the file size; files longer than 40 minutes are analysed up to 40 minutes.
+2. **Features per hop**: RMS level, peak (for the waveform), zero-crossing rate, 32 log-spaced band energies (timbre), 12-bin chroma (harmony), spectral flux (onsets).
+3. **Tempo and beats**: autocorrelation of the onset envelope with a log-normal tempo prior and octave correction, then dynamic-programming beat tracking (Ellis 2007).
+4. **Exhaustive coarse search** over every (A, length) pair of a time-lag similarity matrix: the *context around A* (±3 s) is compared with the *context around B*, because what precedes B must flow into what follows A. Coarse frames are 1-second windows sampled every 0.25 s so rhythmic content stays comparable for any loop length.
+5. **Refinement** at hop resolution, snapping A and B to tracked beats, and scoring: timbre, harmony, loudness match at the seam, beat/bar/phrase alignment, loop length, plus penalties for near-silence, fade-outs and level jumps.
+6. **Sample-level seam alignment**: A is shifted by up to one hop to maximise the normalised cross-correlation of the waveforms around A and B (re-decoded from the file); the correlation also selects the crossfade curve and length.
+7. **Top three** distinct candidates with a 0–100 % score and a plain-language explanation. Below 55 % Seemless says no suitable loop was found and offers manual selection.
 
-The design follows the idea of [PyMusicLooper](https://github.com/arkrow/PyMusicLooper) (matching beat-aligned chroma and loudness around the seam), reimplemented in Kotlin without Python. A CI job compares both on nine real recordings, each with its own defaults ([results](https://github.com/MEGAIDEATH/seemless/blob/ci-results-reference/comparison.md)): they find the same loop on one, agree there is none on one, and differ on seven. Seemless usually chooses a longer loop than PyMusicLooper's best-scoring one; on one recording (pibble) it finds none where PyMusicLooper finds a loop (score 0.93).
+A CI job compares Smart Loop with [PyMusicLooper](https://github.com/arkrow/PyMusicLooper) on nine real recordings, each with its own defaults ([results](https://github.com/MEGAIDEATH/seemless/blob/ci-results-reference/comparison.md)).
 
 ### Playback
 `LoopRenderer` uses **two decoders**: the primary plays forward; ~2 s before B a second decoder is positioned sample-accurately just before A. Across the crossfade both are decoded in lock-step and mixed with a **correlation-adaptive constant-power curve** (equal-gain for phase-aligned material, equal-power for uncorrelated textures — no dip, no +3 dB bump), then the second decoder becomes the primary. No seek ever happens in the audible path. The intro plays once; disabling the loop lets the song continue to its real end; enabling it past B fades back into the loop. Both sides of a seam must agree on frame numbering to the sample, so every decoder path numbers its output exactly: WAV/AIFF are read directly; MP3 is fed frame by frame from Seemless's own frame index and counted (Android's MP3 seeking is approximate); Ogg Vorbis is fed packet by packet from an Ogg page index and numbered from the pages' granule positions (Android's Ogg extractor mislabels audio after a seek by up to 1024 samples depending on block sizes); for AAC and others a per-file post-seek correction is measured once by comparing a seek against linear decoding.
@@ -117,9 +118,9 @@ An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to fin
 
 ## What is new in 1.2.0
 
-- **Smart Loop, rebuilt** (algorithm 3, see *Detection*): the longest loop that repeats seamlessly is recommended first, with no minimum share of the song; up to three candidates with length, share of the song, compatibility and confidence; a slower thorough search on request. Loops saved by 1.1 are kept and keep playing.
+- **Smart Loop**: the 1.0 loop detector (see *Detection*); up to three candidates with length, share of the song, compatibility and confidence; a slower thorough search on request. Loops saved by 1.1 are kept and keep playing.
 - **Home**: "Library" with Playlists, Artists, Albums and Songs (choose and reorder them with "…" › Edit), then **Recently Added**, the newest albums and playlists.
-- **Clear song modes**: Smart Loop, repeat the whole song, normal; "Play this song once". Loop settings sit behind a gear next to the Smart Loop button; an infinity indicator replaces the progress bar while a loop repeats (desktop too); automatic detection can be switched off without losing saved loops.
+- **Clear song modes**: Smart Loop, repeat the whole song, normal; "Play this song once". Loop settings sit behind a gear next to the Smart Loop button; automatic detection can be switched off without losing saved loops.
 - **AutoMix** (off by default): beat-matched transitions between songs (see *AutoMix*), crossfade fallback, no-transition option, same-album gapless, per-transition preview and "Don't mix".
 - **Album gain and ReplayGain**: level by track or by album; ReplayGain tags are used when present.
 - **Library**: Playlists, Artists, Albums, Songs in that order; a built-in **Favorite Songs** playlist; favourite artists and albums with a "Favourites only" filter.
@@ -179,7 +180,6 @@ An `.m4a` can hold AAC or ALAC; Seemless reads the MP4 sample description to fin
 - `.lrc`/`.txt` files next to a song can only be read from folders added in Settings › Library (Android 11+ storage rules).
 - File identity uses a quick hash (size + three 64 KiB samples), not the whole file. An edit that keeps the exact size and changes none of the sampled bytes is not detected. When the size or sampled bytes do change, the saved loop is checked against the audio around A and B before it is used.
 - Analysis covers the first 40 minutes of a file; more than two channels are downmixed for analysis and playback.
-- Smart Loop offers no loop shorter than 8 s. On the reference recordings Seemless and PyMusicLooper do not always choose the same loop (see *Detection*).
 - AutoMix assumes a steady tempo and 4/4 bars; songs in other metres or with tempo changes get a crossfade or a less exact mix.
 - Windows: the media keys work in the background, but Seemless does not appear in the Windows media overlay (SMTC needs the WinRT media session, which is not used). Linux: MPRIS needs a session bus on a socket path, as systemd-based desktops provide (not an abstract socket); the Flatpak may own its name.
 - Tags can be written into FLAC and MP3 files; for other formats the metadata editor changes Seemless's library only. On Android, song identification matches by title, artist and length (no fingerprinting on the phone).

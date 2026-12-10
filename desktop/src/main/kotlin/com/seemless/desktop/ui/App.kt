@@ -205,9 +205,7 @@ fun PlayerBar(onOpen: () -> Unit) {
                 IconButton(onClick = onOpen, enabled = t != null) { Icon(Icons.Filled.Settings, "Loop settings", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             val dur = s.player.durationMs().coerceAtLeast(1)
-            val loopRegion = st.resolved?.takeIf { st.behavior == EndBehavior.SEAMLESS_LOOP }
-            if (loopRegion != null) InfinityProgress(pos, loopRegion.startMs, loopRegion.endMs, st.loopsHeard, 480.dp) { s.player.seek(it) }
-            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(fmt(pos), style = MaterialTheme.typography.labelSmall)
                 Slider(value = dragging ?: (pos.toFloat() / dur).coerceIn(0f, 1f), onValueChange = { dragging = it },
                     onValueChangeFinished = { dragging?.let { s.player.seek((it * dur).toLong()) }; dragging = null }, modifier = Modifier.width(420.dp))

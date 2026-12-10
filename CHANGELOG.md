@@ -5,14 +5,14 @@ All released versions. Full comparisons between versions are in `RELEASE_HISTORY
 ## [1.2.0] - 2026-12-10
 
 ### Changed
-- Smart Loop rebuilt (algorithm 3): the longest loop that repeats seamlessly is recommended first, with no minimum share of the song; up to three candidates with length, compatibility and confidence; thorough search on request. Loops from 1.1 are kept and keep playing.
+- Smart Loop keeps the 1.0 loop detector (restored after two withdrawn rebuilds); up to three candidates with length, compatibility and confidence; thorough search on request. Loops from 1.1 are kept and keep playing.
 - Song modes: Smart Loop, repeat the whole song, normal; "Play this song once".
 - Library order Playlists, Artists, Albums, Songs; Favorite Songs is a built-in playlist.
 - Home screen: "Library" with Playlists, Artists, Albums and Songs (chosen and ordered with "…" › Edit), then Recently Added albums and playlists.
 
 ### Added
 - Release archive and history (`release-archive/`, `RELEASE_HISTORY.md`, `release-history.bat`).
-- Infinity progress indicator while looping, loop settings beside the Smart Loop button, automatic-detection switch; desktop library loop scan.
+- Loop settings beside the Smart Loop button, automatic-detection switch; desktop library loop scan.
 - AutoMix: beat-matched transitions between songs (tempo, downbeats, key, sections; WSOLA time-stretch; equal-power fades; bass exchange), crossfade fallback, same-album gapless, preview and per-transition opt-out.
 - Album gain and ReplayGain tags.
 - Favourite artists and albums with a "Favourites only" filter.

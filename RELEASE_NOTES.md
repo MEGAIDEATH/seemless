@@ -1,6 +1,6 @@
 # Seemless 1.2.0
 
-Seemless 1.2.0 rebuilds Smart Loop to pick the longest loop that repeats seamlessly, and brings a simpler Home screen. It adds AutoMix for transitions between songs, and a set of library, statistics and appearance features.
+Seemless 1.2.0 keeps the Smart Loop detector of 1.0 and brings a simpler Home screen. It adds AutoMix for transitions between songs, and a set of library, statistics and appearance features.
 
 ## Updating
 
@@ -9,10 +9,10 @@ Seemless 1.2.0 rebuilds Smart Loop to pick the longest loop that repeats seamles
 
 ## Smart Loop
 
-- New loop engine: the longest loop that repeats seamlessly comes first, with no minimum share of the song (at least 8 s); "No suitable loop found" otherwise, with an optional thorough search.
+- Loop detection is the 1.0 detector (best-scoring seamless section first); "No suitable loop found" otherwise, with an optional thorough search.
 - Up to three candidates, each with start, end, length, share of the song, compatibility, confidence and an explanation. Manual loops can be any length.
 - Song modes: Smart Loop, repeat the whole song, normal, and "Play this song once".
-- Loop settings behind the gear next to the Smart Loop button; an infinity indicator while a loop repeats; automatic detection can be switched off without losing saved loops.
+- Loop settings behind the gear next to the Smart Loop button; automatic detection can be switched off without losing saved loops.
 - Library scan reports how many songs have a loop (desktop scan added).
 
 ## AutoMix (new, off by default)
