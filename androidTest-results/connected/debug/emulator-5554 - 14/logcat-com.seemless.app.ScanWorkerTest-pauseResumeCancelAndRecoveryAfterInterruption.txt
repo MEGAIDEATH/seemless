@@ -1,495 +1,492 @@
-12-10 05:12:07.618  6539  6563 I TestRunner: started: pauseResumeCancelAndRecoveryAfterInterruption(com.seemless.app.ScanWorkerTest)
-12-10 05:12:07.642  6539  6563 I WM-TestForegroundUpdate: setForegroundAsync for c4e68c9b-9260-43ef-9e96-68ac2c9b994e
-12-10 05:12:07.658  6539  6666 I SeemlessPerf: ogg index: 62 pages, 2646000 samples, trailer 4
-12-10 05:12:07.659  6539  6666 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-10 05:12:07.659  6539  7334 D CCodec  : allocate(c2.android.vorbis.decoder)
-12-10 05:12:07.660  6539  7334 I CCodec  : setting up 'default' as default (vendor) store
-12-10 05:12:07.661  6539  7334 I CCodec  : Created component [c2.android.vorbis.decoder]
-12-10 05:12:07.662  6539  7334 D CCodecConfig: read media type: audio/vorbis
-12-10 05:12:07.663  6539  7334 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-10 05:12:07.663  6539  7334 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-10 05:12:07.663  6539  7334 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-10 05:12:07.663  6539  7334 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-10 05:12:07.664  6539  7334 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-10 05:12:07.664  6539  7334 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-10 05:12:07.664  6539  7334 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-10 05:12:07.665  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:07.665  6539  7334 D CCodecConfig: c2 config diff is Dict {
-12-10 05:12:07.665  6539  7334 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-10 05:12:07.665  6539  7334 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 32768
-12-10 05:12:07.665  6539  7334 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-10 05:12:07.665  6539  7334 D CCodecConfig:   string input.media-type.value = "audio/vorbis"
-12-10 05:12:07.665  6539  7334 D CCodecConfig:   string output.media-type.value = "audio/raw"
-12-10 05:12:07.665  6539  7334 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
-12-10 05:12:07.665  6539  7334 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
-12-10 05:12:07.665  6539  7334 D CCodecConfig: }
-12-10 05:12:07.667  6539  7334 D MediaCodec: flushMediametrics
-12-10 05:12:07.668  6539  7334 D CCodec  : [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
-12-10 05:12:07.668  6539  7334 D CCodecConfig: no c2 equivalents for csd-1
-12-10 05:12:07.668  6539  7334 D CCodecConfig: no c2 equivalents for track-id
-12-10 05:12:07.668  6539  7334 D CCodecConfig: no c2 equivalents for durationUs
-12-10 05:12:07.668  6539  7334 D CCodecConfig: no c2 equivalents for flags
-12-10 05:12:07.669  6539  7334 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 160000
-12-10 05:12:07.669  6539  7334 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
-12-10 05:12:07.669  6539  7334 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
-12-10 05:12:07.670  6539  7334 W Codec2Client: query -- param skipped: index = 1107298332.
-12-10 05:12:07.670  6539  7334 D CCodec  : encoding statistics level = 0
-12-10 05:12:07.670  6539  7334 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-10 05:12:07.670  6539  7334 D CCodec  :   int32_t bitrate = 160000
-12-10 05:12:07.670  6539  7334 D CCodec  :   int32_t channel-count = 2
-12-10 05:12:07.670  6539  7334 D CCodec  :   int32_t max-input-size = 32768
-12-10 05:12:07.670  6539  7334 D CCodec  :   string mime = "audio/vorbis"
-12-10 05:12:07.670  6539  7334 D CCodec  :   int32_t sample-rate = 44100
-12-10 05:12:07.670  6539  7334 D CCodec  : }
-12-10 05:12:07.670  6539  7334 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-10 05:12:07.670  6539  7334 D CCodec  :   int32_t channel-count = 2
-12-10 05:12:07.670  6539  7334 D CCodec  :   string mime = "audio/raw"
-12-10 05:12:07.670  6539  7334 D CCodec  :   int32_t sample-rate = 44100
-12-10 05:12:07.670  6539  7334 D CCodec  :   int32_t channel-mask = 3
-12-10 05:12:07.670  6539  7334 D CCodec  :   int32_t android._config-pcm-encoding = 4
-12-10 05:12:07.670  6539  7334 D CCodec  : }
-12-10 05:12:07.671  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:07.671  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:07.672  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:07.672  6539  7334 D CCodecBufferChannel: [c2.android.vorbis.decoder#708] Created input block pool with allocatorID 16 => poolID 224 - OK (0)
-12-10 05:12:07.672  6539  6580 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfac7428 : 0(0 size) total buffers - 0(0 size) used buffers - 23/29 (recycle/alloc) - 5/18 (fetch/transfer)
-12-10 05:12:07.673  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfac7428 cached: 0/0M, 0/0% in use; allocs: 29, 79% recycled; transfers: 18, 72% unfetched
-12-10 05:12:07.673  6539  7334 I CCodecBufferChannel: [c2.android.vorbis.decoder#708] Created output block pool with allocatorID 16 => poolID 233 - OK
-12-10 05:12:07.673  6539  7334 D CCodecBufferChannel: [c2.android.vorbis.decoder#708] Configured output block pool ids 233 => OK
-12-10 05:12:07.673  6539  6580 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfaaa7f8 : 0(0 size) total buffers - 0(0 size) used buffers - 8/13 (recycle/alloc) - 2/6 (fetch/transfer)
-12-10 05:12:07.673  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfaaa7f8 cached: 0/0M, 0/0% in use; allocs: 13, 62% recycled; transfers: 6, 67% unfetched
-12-10 05:12:07.673   479  7335 D SimpleC2Component: Using output block pool with poolID 233 => got 233 - 0
-12-10 05:12:07.673  6539  6580 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfab9d18 : 0(0 size) total buffers - 0(0 size) used buffers - 62/67 (recycle/alloc) - 5/94 (fetch/transfer)
-12-10 05:12:07.673  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfab9d18 cached: 0/0M, 0/0% in use; allocs: 67, 93% recycled; transfers: 94, 95% unfetched
-12-10 05:12:07.675  6539  6666 I SeemlessPerf: decoder c2.android.vorbis.decoder for audio/vorbis: 44100 Hz, 2 ch, 16-bit output
-12-10 05:12:07.676  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:07.676  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:07.676  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:07.716  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:07.716  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:07.717  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:07.720   479   836 D BufferPoolAccessor2.0: evictor expired: 5, evicted: 0
-12-10 05:12:07.721  6539  6579 D BufferPoolAccessor2.0: evictor expired: 8, evicted: 0
-12-10 05:12:08.471   838   838 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-10 05:12:09.871  5279  5279 D BoundBrokerSvc: onUnbind: Intent { act=com.google.firebase.dynamiclinks.service.START pkg=com.google.android.gms }
-12-10 05:12:10.518  5203  5203 W DiscoveryManager: BroadcastReceiver not registered
-12-10 05:12:10.519  5203  7186 I DiscoveryManager: Filter criteria(null) scannerFlags(0)
-12-10 05:12:10.519  5203  7186 W DatabaseProcessor: processLocalDevices: failed to get the network info with non-null networkId.
-12-10 05:12:10.721   479   836 D BufferPoolAccessor2.0: bufferpool2 0x72cfd1639778 : 0(0 size) total buffers - 0(0 size) used buffers - 339/340 (recycle/alloc) - 1/340 (fetch/transfer)
-12-10 05:12:10.721   479   836 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
-12-10 05:12:10.721  6539  6579 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfabd498 : 0(0 size) total buffers - 0(0 size) used buffers - 355/360 (recycle/alloc) - 5/680 (fetch/transfer)
-12-10 05:12:10.722  6539  6579 D BufferPoolAccessor2.0: evictor expired: 2, evicted: 1
-12-10 05:12:11.008  5203  5203 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.auth.account.data.service.START pkg=com.google.android.gms }
-12-10 05:12:11.475   838   838 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-10 05:12:11.520  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:11.521  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:11.521  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:11.568  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:11.568  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:11.568  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:11.624  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:11.625  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:11.625  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:11.665  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:11.665  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:11.665  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:11.713  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:11.713  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:11.713  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:11.721   479   836 D BufferPoolAccessor2.0: bufferpool2 0x72cfd162ea08 : 0(0 size) total buffers - 0(0 size) used buffers - 2663/2666 (recycle/alloc) - 3/2666 (fetch/transfer)
-12-10 05:12:11.721   479   836 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
-12-10 05:12:11.722  6539  6579 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfabd6e8 : 0(0 size) total buffers - 0(0 size) used buffers - 2793/2800 (recycle/alloc) - 10/5330 (fetch/transfer)
-12-10 05:12:11.722  6539  6579 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
-12-10 05:12:11.757  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:11.757  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:11.757  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:11.811  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:11.811  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:11.811  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:11.865  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:11.865  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:11.866  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:11.925  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:11.925  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:11.925  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:11.979  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:11.979  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:11.979  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.034  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.035  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.035  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.081  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.081  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.081  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.132  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.132  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.132  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.181  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.181  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.181  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.239  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.239  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.239  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.281  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.281  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.281  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.322  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.322  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.322  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.371  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.371  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.371  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.427  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.427  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.427  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.479  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.479  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.479  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.528  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.528  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.528  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.567  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.567  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.567  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.615  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.615  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.615  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.667  6539  7334 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.667  6539  7334 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.667  6539  7334 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.679  6539  7334 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfac6f88 : 5(163840 size) total buffers - 4(131072 size) used buffers - 6275/6280 (recycle/alloc) - 6/12293 (fetch/transfer)
-12-10 05:12:12.679   479  7335 D BufferPoolAccessor2.0: bufferpool2 0x72cfd162fa38 : 1(32768 size) total buffers - 1(32768 size) used buffers - 6144/6145 (recycle/alloc) - 1/6118 (fetch/transfer)
-12-10 05:12:12.721   479   836 D BufferPoolAccessor2.0: evictor expired: 2, evicted: 0
-12-10 05:12:12.722  6539  6579 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfabbfc8 : 0(0 size) total buffers - 0(0 size) used buffers - 547/554 (recycle/alloc) - 9/898 (fetch/transfer)
-12-10 05:12:12.722  6539  6579 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfac8458 : 0(0 size) total buffers - 0(0 size) used buffers - 8/13 (recycle/alloc) - 2/6 (fetch/transfer)
-12-10 05:12:12.722  6539  6579 D BufferPoolAccessor2.0: evictor expired: 7, evicted: 2
-12-10 05:12:12.723  6539  7334 D CCodecBufferChannel: [c2.android.vorbis.decoder#708] MediaCodec discarded an unknown buffer
-12-10 05:12:12.723  6539  7334 D CCodecBufferChannel: [c2.android.vorbis.decoder#708] MediaCodec discarded an unknown buffer
-12-10 05:12:12.723  6539  7334 D CCodecBufferChannel: [c2.android.vorbis.decoder#708] MediaCodec discarded an unknown buffer
-12-10 05:12:12.723  6539  7334 D CCodecBufferChannel: [c2.android.vorbis.decoder#708] MediaCodec discarded an unknown buffer
-12-10 05:12:12.724  6539  7334 D MediaCodec: flushMediametrics
-12-10 05:12:12.724  6539  7334 D MediaCodec: flushMediametrics
-12-10 05:12:12.724  6539  7334 W MediaCodec: no metrics handle found
-12-10 05:12:12.725   479   496 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 05:12:12.725   479   496 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 05:12:12.725  6539  7336 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 05:12:12.731  6539  6563 I WM-TestProgressUpdater: Updating progress for c4e68c9b-9260-43ef-9e96-68ac2c9b994e (Data {pending : 2})
-12-10 05:12:12.732  6539  6563 I WM-TestForegroundUpdate: setForegroundAsync for c4e68c9b-9260-43ef-9e96-68ac2c9b994e
-12-10 05:12:12.847  6539  6666 I SeemlessPerf: ogg index: 62 pages, 2646000 samples, trailer 4
-12-10 05:12:12.847  6539  6666 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-10 05:12:12.848  6539  7337 D CCodec  : allocate(c2.android.vorbis.decoder)
-12-10 05:12:12.848  6539  7337 I CCodec  : setting up 'default' as default (vendor) store
-12-10 05:12:12.849  6539  7337 I CCodec  : Created component [c2.android.vorbis.decoder]
-12-10 05:12:12.849  6539  7337 D CCodecConfig: read media type: audio/vorbis
-12-10 05:12:12.850  6539  7337 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-10 05:12:12.850  6539  7337 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-10 05:12:12.850  6539  7337 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-10 05:12:12.850  6539  7337 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-10 05:12:12.850  6539  7337 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-10 05:12:12.850  6539  7337 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-10 05:12:12.850  6539  7337 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-10 05:12:12.851  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.851  6539  7337 D CCodecConfig: c2 config diff is Dict {
-12-10 05:12:12.851  6539  7337 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-10 05:12:12.851  6539  7337 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 32768
-12-10 05:12:12.851  6539  7337 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-10 05:12:12.851  6539  7337 D CCodecConfig:   string input.media-type.value = "audio/vorbis"
-12-10 05:12:12.851  6539  7337 D CCodecConfig:   string output.media-type.value = "audio/raw"
-12-10 05:12:12.851  6539  7337 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
-12-10 05:12:12.851  6539  7337 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
-12-10 05:12:12.851  6539  7337 D CCodecConfig: }
-12-10 05:12:12.852  6539  7337 D MediaCodec: flushMediametrics
-12-10 05:12:12.852  6539  7337 D CCodec  : [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
-12-10 05:12:12.852  6539  7337 D CCodecConfig: no c2 equivalents for csd-1
-12-10 05:12:12.852  6539  7337 D CCodecConfig: no c2 equivalents for track-id
-12-10 05:12:12.852  6539  7337 D CCodecConfig: no c2 equivalents for durationUs
-12-10 05:12:12.852  6539  7337 D CCodecConfig: no c2 equivalents for flags
-12-10 05:12:12.852  6539  7337 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 160000
-12-10 05:12:12.852  6539  7337 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
-12-10 05:12:12.852  6539  7337 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
-12-10 05:12:12.852  6539  7337 W Codec2Client: query -- param skipped: index = 1107298332.
-12-10 05:12:12.852  6539  7337 D CCodec  : encoding statistics level = 0
-12-10 05:12:12.852  6539  7337 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-10 05:12:12.852  6539  7337 D CCodec  :   int32_t bitrate = 160000
-12-10 05:12:12.852  6539  7337 D CCodec  :   int32_t channel-count = 2
-12-10 05:12:12.852  6539  7337 D CCodec  :   int32_t max-input-size = 32768
-12-10 05:12:12.852  6539  7337 D CCodec  :   string mime = "audio/vorbis"
-12-10 05:12:12.852  6539  7337 D CCodec  :   int32_t sample-rate = 44100
-12-10 05:12:12.852  6539  7337 D CCodec  : }
-12-10 05:12:12.852  6539  7337 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-10 05:12:12.852  6539  7337 D CCodec  :   int32_t channel-count = 2
-12-10 05:12:12.852  6539  7337 D CCodec  :   string mime = "audio/raw"
-12-10 05:12:12.852  6539  7337 D CCodec  :   int32_t sample-rate = 44100
-12-10 05:12:12.852  6539  7337 D CCodec  :   int32_t channel-mask = 3
-12-10 05:12:12.852  6539  7337 D CCodec  :   int32_t android._config-pcm-encoding = 4
-12-10 05:12:12.852  6539  7337 D CCodec  : }
-12-10 05:12:12.852  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.853  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.853  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.854   479   873 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x72cfd162ea08 cached: 0/0M, 0/0% in use; allocs: 2666, 100% recycled; transfers: 2666, 100% unfetched
-12-10 05:12:12.854   479   873 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x72cfd1639778 cached: 0/0M, 0/0% in use; allocs: 340, 100% recycled; transfers: 340, 100% unfetched
-12-10 05:12:12.854  6539  7337 D CCodecBufferChannel: [c2.android.vorbis.decoder#951] Created input block pool with allocatorID 16 => poolID 225 - OK (0)
-12-10 05:12:12.855  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfabd6e8 cached: 0/0M, 0/0% in use; allocs: 2800, 100% recycled; transfers: 5330, 100% unfetched
-12-10 05:12:12.855  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfabd498 cached: 0/0M, 0/0% in use; allocs: 360, 99% recycled; transfers: 680, 99% unfetched
-12-10 05:12:12.855  6539  7337 I CCodecBufferChannel: [c2.android.vorbis.decoder#951] Created output block pool with allocatorID 16 => poolID 234 - OK
-12-10 05:12:12.855  6539  7337 D CCodecBufferChannel: [c2.android.vorbis.decoder#951] Configured output block pool ids 234 => OK
-12-10 05:12:12.855  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfabbfc8 cached: 0/0M, 0/0% in use; allocs: 554, 99% recycled; transfers: 898, 99% unfetched
-12-10 05:12:12.855   479  7338 D SimpleC2Component: Using output block pool with poolID 234 => got 234 - 0
-12-10 05:12:12.855  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfac8458 cached: 0/0M, 0/0% in use; allocs: 13, 62% recycled; transfers: 6, 67% unfetched
-12-10 05:12:12.857  6539  6666 I SeemlessPerf: decoder c2.android.vorbis.decoder for audio/vorbis: 44100 Hz, 2 ch, 16-bit output
-12-10 05:12:12.857  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.857  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.857  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:12.889  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:12.889  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:12.889  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:14.052   838   838 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-10 05:12:14.477   838   838 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-10 05:12:14.727  1451  1533 I VoiceInputManagerWrapper: VoiceInputManagerWrapper.shutdownVoiceInternal():95 shutdownVoiceInternal()
-12-10 05:12:15.876  1021  1325 D BtGatt.ScanManager: uid 10132 isForeground true scanMode -1
-12-10 05:12:15.877  1021  1325 D BtGatt.ScanManager: uid 10132 isForeground true scanMode -1
-12-10 05:12:15.878  1021  1325 D BtGatt.ScanManager: uid 10132 isForeground true scanMode 1
-12-10 05:12:16.613  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:16.614  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:16.614  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:16.667  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:16.668  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:16.668  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:16.723  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:16.723  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:16.723  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:16.763  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:16.763  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:16.763  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:16.808  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:16.808  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:16.808  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:16.853  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:16.853  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:16.853  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:16.908  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:16.908  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:16.908  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:16.957  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:16.957  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:16.957  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.012  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.012  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.012  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.061  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.061  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.061  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.116  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.116  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.116  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.163  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.163  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.163  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.215  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.215  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.215  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.271  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.271  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.271  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.327  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.327  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.327  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.365  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.365  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.365  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.403  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.403  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.403  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.451  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.452  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.452  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.479   838   838 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-10 05:12:17.507  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.507  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.507  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.551  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.551  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.551  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.600  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.600  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.600  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.638  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.639  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.639  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.679  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.680  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.680  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.722   479   836 D BufferPoolAccessor2.0: bufferpool2 0x72cfd162fa38 : 0(0 size) total buffers - 0(0 size) used buffers - 6246/6247 (recycle/alloc) - 1/6221 (fetch/transfer)
-12-10 05:12:17.722   479   836 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
-12-10 05:12:17.723  6539  6579 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfac6f88 : 0(0 size) total buffers - 0(0 size) used buffers - 6378/6383 (recycle/alloc) - 6/12498 (fetch/transfer)
-12-10 05:12:17.723  6539  6579 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
-12-10 05:12:17.728  6539  7337 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.728  6539  7337 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.728  6539  7337 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.786  6539  7337 D CCodecBufferChannel: [c2.android.vorbis.decoder#951] MediaCodec discarded an unknown buffer
-12-10 05:12:17.786  6539  7337 D CCodecBufferChannel: [c2.android.vorbis.decoder#951] MediaCodec discarded an unknown buffer
-12-10 05:12:17.786  6539  7337 D CCodecBufferChannel: [c2.android.vorbis.decoder#951] MediaCodec discarded an unknown buffer
-12-10 05:12:17.786  6539  7337 D CCodecBufferChannel: [c2.android.vorbis.decoder#951] MediaCodec discarded an unknown buffer
-12-10 05:12:17.787   479   479 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 05:12:17.788   479   479 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 05:12:17.788  6539  7337 D MediaCodec: flushMediametrics
-12-10 05:12:17.789  6539  7337 D MediaCodec: flushMediametrics
-12-10 05:12:17.789  6539  7337 W MediaCodec: no metrics handle found
-12-10 05:12:17.790  6539  7339 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 05:12:17.796  6539  6563 I WM-TestProgressUpdater: Updating progress for c4e68c9b-9260-43ef-9e96-68ac2c9b994e (Data {pending : 1})
-12-10 05:12:17.798  6539  6563 I WM-TestForegroundUpdate: setForegroundAsync for c4e68c9b-9260-43ef-9e96-68ac2c9b994e
-12-10 05:12:17.915  6539  6667 I SeemlessPerf: ogg index: 62 pages, 2646000 samples, trailer 4
-12-10 05:12:17.916  6539  6667 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-10 05:12:17.917  6539  7340 D CCodec  : allocate(c2.android.vorbis.decoder)
-12-10 05:12:17.917  6539  7340 I CCodec  : setting up 'default' as default (vendor) store
-12-10 05:12:17.918  6539  7340 I CCodec  : Created component [c2.android.vorbis.decoder]
-12-10 05:12:17.919  6539  7340 D CCodecConfig: read media type: audio/vorbis
-12-10 05:12:17.920  6539  7340 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-10 05:12:17.920  6539  7340 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-10 05:12:17.920  6539  7340 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-10 05:12:17.920  6539  7340 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-10 05:12:17.921  6539  7340 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-10 05:12:17.921  6539  7340 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-10 05:12:17.921  6539  7340 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-10 05:12:17.922  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.922  6539  7340 D CCodecConfig: c2 config diff is Dict {
-12-10 05:12:17.922  6539  7340 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-10 05:12:17.922  6539  7340 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 32768
-12-10 05:12:17.922  6539  7340 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-10 05:12:17.922  6539  7340 D CCodecConfig:   string input.media-type.value = "audio/vorbis"
-12-10 05:12:17.922  6539  7340 D CCodecConfig:   string output.media-type.value = "audio/raw"
-12-10 05:12:17.922  6539  7340 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
-12-10 05:12:17.922  6539  7340 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
-12-10 05:12:17.922  6539  7340 D CCodecConfig: }
-12-10 05:12:17.923  6539  7340 D MediaCodec: flushMediametrics
-12-10 05:12:17.923  6539  7340 D CCodec  : [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
-12-10 05:12:17.924  6539  7340 D CCodecConfig: no c2 equivalents for csd-1
-12-10 05:12:17.924  6539  7340 D CCodecConfig: no c2 equivalents for track-id
-12-10 05:12:17.924  6539  7340 D CCodecConfig: no c2 equivalents for durationUs
-12-10 05:12:17.924  6539  7340 D CCodecConfig: no c2 equivalents for flags
-12-10 05:12:17.925  6539  7340 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 160000
-12-10 05:12:17.925  6539  7340 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
-12-10 05:12:17.925  6539  7340 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
-12-10 05:12:17.925  6539  7340 W Codec2Client: query -- param skipped: index = 1107298332.
-12-10 05:12:17.925  6539  7340 D CCodec  : encoding statistics level = 0
-12-10 05:12:17.925  6539  7340 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-10 05:12:17.925  6539  7340 D CCodec  :   int32_t bitrate = 160000
-12-10 05:12:17.925  6539  7340 D CCodec  :   int32_t channel-count = 2
-12-10 05:12:17.925  6539  7340 D CCodec  :   int32_t max-input-size = 32768
-12-10 05:12:17.925  6539  7340 D CCodec  :   string mime = "audio/vorbis"
-12-10 05:12:17.925  6539  7340 D CCodec  :   int32_t sample-rate = 44100
-12-10 05:12:17.925  6539  7340 D CCodec  : }
-12-10 05:12:17.925  6539  7340 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-10 05:12:17.925  6539  7340 D CCodec  :   int32_t channel-count = 2
-12-10 05:12:17.925  6539  7340 D CCodec  :   string mime = "audio/raw"
-12-10 05:12:17.925  6539  7340 D CCodec  :   int32_t sample-rate = 44100
-12-10 05:12:17.925  6539  7340 D CCodec  :   int32_t channel-mask = 3
-12-10 05:12:17.925  6539  7340 D CCodec  :   int32_t android._config-pcm-encoding = 4
-12-10 05:12:17.925  6539  7340 D CCodec  : }
-12-10 05:12:17.925  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.926  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.926  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.927   479   479 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x72cfd162fa38 cached: 0/0M, 0/0% in use; allocs: 6247, 100% recycled; transfers: 6221, 100% unfetched
-12-10 05:12:17.927  6539  7340 D CCodecBufferChannel: [c2.android.vorbis.decoder#621] Created input block pool with allocatorID 16 => poolID 226 - OK (0)
-12-10 05:12:17.928  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfac6f88 cached: 0/0M, 0/0% in use; allocs: 6383, 100% recycled; transfers: 12498, 100% unfetched
-12-10 05:12:17.928  6539  7340 I CCodecBufferChannel: [c2.android.vorbis.decoder#621] Created output block pool with allocatorID 16 => poolID 235 - OK
-12-10 05:12:17.928  6539  7340 D CCodecBufferChannel: [c2.android.vorbis.decoder#621] Configured output block pool ids 235 => OK
-12-10 05:12:17.929   479  7341 D SimpleC2Component: Using output block pool with poolID 235 => got 235 - 0
-12-10 05:12:17.931  6539  6667 I SeemlessPerf: decoder c2.android.vorbis.decoder for audio/vorbis: 44100 Hz, 2 ch, 16-bit output
-12-10 05:12:17.931  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.931  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.931  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:17.960  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:17.960  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:17.960  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:18.722   479   836 D BufferPoolAccessor2.0: evictor expired: 2, evicted: 0
-12-10 05:12:18.723  6539  6579 D BufferPoolAccessor2.0: evictor expired: 4, evicted: 0
-12-10 05:12:21.675  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:21.675  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:21.675  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:21.720  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:21.721  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:21.721  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:21.773  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:21.773  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:21.773  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:21.812  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:21.812  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:21.812  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:21.856  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:21.856  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:21.856  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:21.898  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:21.898  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:21.898  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:21.950  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:21.950  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:21.950  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:21.996  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:21.996  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:21.996  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.049  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.049  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.049  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.094  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.094  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.094  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.147  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.147  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.147  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.191  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.191  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.191  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.241  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.241  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.241  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.292  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.292  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.292  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.344  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.344  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.344  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.381  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.381  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.381  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.424  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.424  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.424  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.471  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.471  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.471  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.523  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.523  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.523  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.567  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.567  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.567  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.623  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.623  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.624  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.662  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.662  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.662  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.702  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.702  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.702  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.723   479   836 D BufferPoolAccessor2.0: bufferpool2 0x72cfd1639778 : 0(0 size) total buffers - 0(0 size) used buffers - 6246/6247 (recycle/alloc) - 1/6221 (fetch/transfer)
-12-10 05:12:22.723   479   836 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
-12-10 05:12:22.724  6539  6579 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfac6898 : 0(0 size) total buffers - 0(0 size) used buffers - 6378/6383 (recycle/alloc) - 6/12498 (fetch/transfer)
-12-10 05:12:22.724  6539  6579 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
-12-10 05:12:22.751  6539  7340 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
-12-10 05:12:22.752  6539  7340 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 05:12:22.752  6539  7340 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 05:12:22.805  6539  7340 D CCodecBufferChannel: [c2.android.vorbis.decoder#621] MediaCodec discarded an unknown buffer
-12-10 05:12:22.805  6539  7340 D CCodecBufferChannel: [c2.android.vorbis.decoder#621] MediaCodec discarded an unknown buffer
-12-10 05:12:22.805  6539  7340 D CCodecBufferChannel: [c2.android.vorbis.decoder#621] MediaCodec discarded an unknown buffer
-12-10 05:12:22.805  6539  7340 D CCodecBufferChannel: [c2.android.vorbis.decoder#621] MediaCodec discarded an unknown buffer
-12-10 05:12:22.806  6539  7340 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 05:12:22.806   479   479 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 05:12:22.806   479   479 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 05:12:22.808  6539  7340 D MediaCodec: flushMediametrics
-12-10 05:12:22.809  6539  7340 D MediaCodec: flushMediametrics
-12-10 05:12:22.809  6539  7340 W MediaCodec: no metrics handle found
-12-10 05:12:22.814  6539  6563 I WM-TestProgressUpdater: Updating progress for c4e68c9b-9260-43ef-9e96-68ac2c9b994e (Data {pending : 0})
-12-10 05:12:22.816  6539  6563 I WM-TestForegroundUpdate: setForegroundAsync for c4e68c9b-9260-43ef-9e96-68ac2c9b994e
-12-10 05:12:22.929  6539  6563 I TestRunner: finished: pauseResumeCancelAndRecoveryAfterInterruption(com.seemless.app.ScanWorkerTest)
+12-10 05:51:42.676  6631  6651 I TestRunner: started: pauseResumeCancelAndRecoveryAfterInterruption(com.seemless.app.ScanWorkerTest)
+12-10 05:51:42.702  6631  6651 I WM-TestForegroundUpdate: setForegroundAsync for 47caab92-d415-4009-926d-06a6ef8ac096
+12-10 05:51:42.718  6631  6734 I SeemlessPerf: ogg index: 62 pages, 2646000 samples, trailer 4
+12-10 05:51:42.718  6631  6734 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-10 05:51:42.719  6631  7646 D CCodec  : allocate(c2.android.vorbis.decoder)
+12-10 05:51:42.719  6631  7646 I CCodec  : setting up 'default' as default (vendor) store
+12-10 05:51:42.720  6631  7646 I CCodec  : Created component [c2.android.vorbis.decoder]
+12-10 05:51:42.721  6631  7646 D CCodecConfig: read media type: audio/vorbis
+12-10 05:51:42.721  6631  7646 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-10 05:51:42.722  6631  7646 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-10 05:51:42.722  6631  7646 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-10 05:51:42.722  6631  7646 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-10 05:51:42.722  6631  7646 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-10 05:51:42.722  6631  7646 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-10 05:51:42.722  6631  7646 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-10 05:51:42.723  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:42.723  6631  7646 D CCodecConfig: c2 config diff is Dict {
+12-10 05:51:42.723  6631  7646 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-10 05:51:42.723  6631  7646 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 32768
+12-10 05:51:42.723  6631  7646 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-10 05:51:42.723  6631  7646 D CCodecConfig:   string input.media-type.value = "audio/vorbis"
+12-10 05:51:42.723  6631  7646 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-10 05:51:42.723  6631  7646 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+12-10 05:51:42.723  6631  7646 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
+12-10 05:51:42.723  6631  7646 D CCodecConfig: }
+12-10 05:51:42.725  6631  7646 D MediaCodec: flushMediametrics
+12-10 05:51:42.725  6631  7646 D CCodec  : [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+12-10 05:51:42.725  6631  7646 D CCodecConfig: no c2 equivalents for csd-1
+12-10 05:51:42.725  6631  7646 D CCodecConfig: no c2 equivalents for track-id
+12-10 05:51:42.725  6631  7646 D CCodecConfig: no c2 equivalents for durationUs
+12-10 05:51:42.725  6631  7646 D CCodecConfig: no c2 equivalents for flags
+12-10 05:51:42.725  6631  7646 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 160000
+12-10 05:51:42.725  6631  7646 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-10 05:51:42.725  6631  7646 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-10 05:51:42.725  6631  7646 W Codec2Client: query -- param skipped: index = 1107298332.
+12-10 05:51:42.725  6631  7646 D CCodec  : encoding statistics level = 0
+12-10 05:51:42.725  6631  7646 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-10 05:51:42.725  6631  7646 D CCodec  :   int32_t bitrate = 160000
+12-10 05:51:42.725  6631  7646 D CCodec  :   int32_t channel-count = 2
+12-10 05:51:42.725  6631  7646 D CCodec  :   int32_t max-input-size = 32768
+12-10 05:51:42.725  6631  7646 D CCodec  :   string mime = "audio/vorbis"
+12-10 05:51:42.725  6631  7646 D CCodec  :   int32_t sample-rate = 44100
+12-10 05:51:42.725  6631  7646 D CCodec  : }
+12-10 05:51:42.725  6631  7646 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-10 05:51:42.725  6631  7646 D CCodec  :   int32_t channel-count = 2
+12-10 05:51:42.725  6631  7646 D CCodec  :   string mime = "audio/raw"
+12-10 05:51:42.725  6631  7646 D CCodec  :   int32_t sample-rate = 44100
+12-10 05:51:42.725  6631  7646 D CCodec  :   int32_t channel-mask = 3
+12-10 05:51:42.725  6631  7646 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-10 05:51:42.725  6631  7646 D CCodec  : }
+12-10 05:51:42.725  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:42.726  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:42.726  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:42.726  6631  7646 D CCodecBufferChannel: [c2.android.vorbis.decoder#821] Created input block pool with allocatorID 16 => poolID 224 - OK (0)
+12-10 05:51:42.727  6631  6666 D BufferPoolAccessor2.0: bufferpool2 0x7ccd27a072e8 : 0(0 size) total buffers - 0(0 size) used buffers - 790/795 (recycle/alloc) - 5/1320 (fetch/transfer)
+12-10 05:51:42.727  6631  6666 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7ccd27a072e8 cached: 0/0M, 0/0% in use; allocs: 795, 99% recycled; transfers: 1320, 100% unfetched
+12-10 05:51:42.727  6631  6666 D BufferPoolAccessor2.0: bufferpool2 0x7ccd279f8018 : 0(0 size) total buffers - 0(0 size) used buffers - 62/67 (recycle/alloc) - 5/94 (fetch/transfer)
+12-10 05:51:42.727  6631  6666 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7ccd279f8018 cached: 0/0M, 0/0% in use; allocs: 67, 93% recycled; transfers: 94, 95% unfetched
+12-10 05:51:42.727  6631  6666 D BufferPoolAccessor2.0: bufferpool2 0x7ccd27a069a8 : 0(0 size) total buffers - 0(0 size) used buffers - 23/29 (recycle/alloc) - 5/18 (fetch/transfer)
+12-10 05:51:42.727  6631  6666 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7ccd27a069a8 cached: 0/0M, 0/0% in use; allocs: 29, 79% recycled; transfers: 18, 72% unfetched
+12-10 05:51:42.728  6631  6666 D BufferPoolAccessor2.0: bufferpool2 0x7ccd279f9bd8 : 0(0 size) total buffers - 0(0 size) used buffers - 8/13 (recycle/alloc) - 2/6 (fetch/transfer)
+12-10 05:51:42.728  6631  6666 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7ccd279f9bd8 cached: 0/0M, 0/0% in use; allocs: 13, 62% recycled; transfers: 6, 67% unfetched
+12-10 05:51:42.728  6631  6666 D BufferPoolAccessor2.0: bufferpool2 0x7ccd279f8958 : 0(0 size) total buffers - 0(0 size) used buffers - 62/67 (recycle/alloc) - 5/94 (fetch/transfer)
+12-10 05:51:42.728  6631  6666 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7ccd279f8958 cached: 0/0M, 0/0% in use; allocs: 67, 93% recycled; transfers: 94, 95% unfetched
+12-10 05:51:42.728  6631  7646 I CCodecBufferChannel: [c2.android.vorbis.decoder#821] Created output block pool with allocatorID 16 => poolID 233 - OK
+12-10 05:51:42.728  6631  7646 D CCodecBufferChannel: [c2.android.vorbis.decoder#821] Configured output block pool ids 233 => OK
+12-10 05:51:42.728   472  7647 D SimpleC2Component: Using output block pool with poolID 233 => got 233 - 0
+12-10 05:51:42.730  6631  6734 I SeemlessPerf: decoder c2.android.vorbis.decoder for audio/vorbis: 44100 Hz, 2 ch, 16-bit output
+12-10 05:51:42.730  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:42.730  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:42.730  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:42.767  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:42.767  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:42.767  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:42.803   472   836 D BufferPoolAccessor2.0: evictor expired: 5, evicted: 0
+12-10 05:51:42.845  6631  6665 D BufferPoolAccessor2.0: evictor expired: 6, evicted: 0
+12-10 05:51:45.804   472   836 D BufferPoolAccessor2.0: bufferpool2 0x75be4688f998 : 0(0 size) total buffers - 0(0 size) used buffers - 339/340 (recycle/alloc) - 1/340 (fetch/transfer)
+12-10 05:51:45.804   472   836 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-10 05:51:45.846  6631  6665 D BufferPoolAccessor2.0: bufferpool2 0x7ccd279ea468 : 0(0 size) total buffers - 0(0 size) used buffers - 355/360 (recycle/alloc) - 5/680 (fetch/transfer)
+12-10 05:51:45.846  6631  6665 D BufferPoolAccessor2.0: evictor expired: 4, evicted: 1
+12-10 05:51:46.151  5150  5150 D BoundBrokerSvc: onUnbind: Intent { act=com.google.firebase.dynamiclinks.service.START pkg=com.google.android.gms }
+12-10 05:51:46.501  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:46.502  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:46.502  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:46.560  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:46.560  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:46.560  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:46.624  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:46.625  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:46.625  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:46.672  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:46.672  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:46.672  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:46.726  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:46.726  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:46.726  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:46.780  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:46.781  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:46.781  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:46.804   472   836 D BufferPoolAccessor2.0: bufferpool2 0x75be46890778 : 0(0 size) total buffers - 0(0 size) used buffers - 2663/2666 (recycle/alloc) - 3/2666 (fetch/transfer)
+12-10 05:51:46.804   472   836 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-10 05:51:46.843  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:46.844  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:46.844  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:46.846  6631  6665 D BufferPoolAccessor2.0: bufferpool2 0x7ccd279f7b78 : 0(0 size) total buffers - 0(0 size) used buffers - 2793/2800 (recycle/alloc) - 10/5330 (fetch/transfer)
+12-10 05:51:46.846  6631  6665 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-10 05:51:46.900  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:46.901  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:46.901  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:46.965  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:46.965  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:46.965  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.023  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.023  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.023  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.089  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.089  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.089  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.145  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.145  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.145  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.206  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.207  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.207  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.244   838   838 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-10 05:51:47.265  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.266  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.266  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.332  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.332  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.332  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.379  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.379  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.379  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.430  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.430  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.430  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.488  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.488  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.488  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.555  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.555  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.555  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.606  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.606  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.606  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.672  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.672  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.672  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.719  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.719  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.719  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.730  6631  7646 D BufferPoolAccessor2.0: bufferpool2 0x7ccd279f8ba8 : 5(163840 size) total buffers - 4(131072 size) used buffers - 6101/6106 (recycle/alloc) - 5/11963 (fetch/transfer)
+12-10 05:51:47.739   472  7647 D BufferPoolAccessor2.0: bufferpool2 0x75be4688d6e8 : 1(32768 size) total buffers - 1(32768 size) used buffers - 5995/5996 (recycle/alloc) - 1/5971 (fetch/transfer)
+12-10 05:51:47.771  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.771  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.771  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.796  5095  5095 W DiscoveryManager: BroadcastReceiver not registered
+12-10 05:51:47.797  5095  7153 I DiscoveryManager: Filter criteria(null) scannerFlags(0)
+12-10 05:51:47.798  5095  7153 W DatabaseProcessor: processLocalDevices: failed to get the network info with non-null networkId.
+12-10 05:51:47.804   472   836 D BufferPoolAccessor2.0: evictor expired: 2, evicted: 0
+12-10 05:51:47.838  6631  7646 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:47.838  6631  7646 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:47.838  6631  7646 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:47.846  6631  6665 D BufferPoolAccessor2.0: bufferpool2 0x7ccd279ff858 : 0(0 size) total buffers - 0(0 size) used buffers - 547/554 (recycle/alloc) - 9/898 (fetch/transfer)
+12-10 05:51:47.846  6631  6665 D BufferPoolAccessor2.0: bufferpool2 0x7ccd279fff48 : 0(0 size) total buffers - 0(0 size) used buffers - 8/13 (recycle/alloc) - 2/6 (fetch/transfer)
+12-10 05:51:47.846  6631  6665 D BufferPoolAccessor2.0: evictor expired: 7, evicted: 2
+12-10 05:51:47.925  6631  7646 D CCodecBufferChannel: [c2.android.vorbis.decoder#821] MediaCodec discarded an unknown buffer
+12-10 05:51:47.925  6631  7646 D CCodecBufferChannel: [c2.android.vorbis.decoder#821] MediaCodec discarded an unknown buffer
+12-10 05:51:47.925  6631  7646 D CCodecBufferChannel: [c2.android.vorbis.decoder#821] MediaCodec discarded an unknown buffer
+12-10 05:51:47.925  6631  7646 D CCodecBufferChannel: [c2.android.vorbis.decoder#821] MediaCodec discarded an unknown buffer
+12-10 05:51:47.927   472   878 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:51:47.927   472   878 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:51:47.927  6631  7646 D MediaCodec: flushMediametrics
+12-10 05:51:47.928  6631  7649 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:51:47.928  6631  7646 D MediaCodec: flushMediametrics
+12-10 05:51:47.928  6631  7646 W MediaCodec: no metrics handle found
+12-10 05:51:47.935  6631  6651 I WM-TestProgressUpdater: Updating progress for 47caab92-d415-4009-926d-06a6ef8ac096 (Data {pending : 2})
+12-10 05:51:47.937  6631  6651 I WM-TestForegroundUpdate: setForegroundAsync for 47caab92-d415-4009-926d-06a6ef8ac096
+12-10 05:51:48.053  6631  6734 I SeemlessPerf: ogg index: 62 pages, 2646000 samples, trailer 4
+12-10 05:51:48.053  6631  6734 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-10 05:51:48.053  6631  7650 D CCodec  : allocate(c2.android.vorbis.decoder)
+12-10 05:51:48.054  6631  7650 I CCodec  : setting up 'default' as default (vendor) store
+12-10 05:51:48.055  6631  7650 I CCodec  : Created component [c2.android.vorbis.decoder]
+12-10 05:51:48.055  6631  7650 D CCodecConfig: read media type: audio/vorbis
+12-10 05:51:48.056  6631  7650 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-10 05:51:48.056  6631  7650 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-10 05:51:48.057  6631  7650 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-10 05:51:48.057  6631  7650 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-10 05:51:48.057  6631  7650 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-10 05:51:48.057  6631  7650 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-10 05:51:48.057  6631  7650 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-10 05:51:48.058  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:48.058  6631  7650 D CCodecConfig: c2 config diff is Dict {
+12-10 05:51:48.058  6631  7650 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-10 05:51:48.058  6631  7650 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 32768
+12-10 05:51:48.058  6631  7650 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-10 05:51:48.058  6631  7650 D CCodecConfig:   string input.media-type.value = "audio/vorbis"
+12-10 05:51:48.058  6631  7650 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-10 05:51:48.058  6631  7650 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+12-10 05:51:48.058  6631  7650 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
+12-10 05:51:48.058  6631  7650 D CCodecConfig: }
+12-10 05:51:48.059  6631  7650 D MediaCodec: flushMediametrics
+12-10 05:51:48.059  6631  7650 D CCodec  : [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+12-10 05:51:48.059  6631  7650 D CCodecConfig: no c2 equivalents for csd-1
+12-10 05:51:48.059  6631  7650 D CCodecConfig: no c2 equivalents for track-id
+12-10 05:51:48.059  6631  7650 D CCodecConfig: no c2 equivalents for durationUs
+12-10 05:51:48.059  6631  7650 D CCodecConfig: no c2 equivalents for flags
+12-10 05:51:48.059  6631  7650 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 160000
+12-10 05:51:48.059  6631  7650 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-10 05:51:48.059  6631  7650 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-10 05:51:48.060  6631  7650 W Codec2Client: query -- param skipped: index = 1107298332.
+12-10 05:51:48.060  6631  7650 D CCodec  : encoding statistics level = 0
+12-10 05:51:48.060  6631  7650 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-10 05:51:48.060  6631  7650 D CCodec  :   int32_t bitrate = 160000
+12-10 05:51:48.060  6631  7650 D CCodec  :   int32_t channel-count = 2
+12-10 05:51:48.060  6631  7650 D CCodec  :   int32_t max-input-size = 32768
+12-10 05:51:48.060  6631  7650 D CCodec  :   string mime = "audio/vorbis"
+12-10 05:51:48.060  6631  7650 D CCodec  :   int32_t sample-rate = 44100
+12-10 05:51:48.060  6631  7650 D CCodec  : }
+12-10 05:51:48.060  6631  7650 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-10 05:51:48.060  6631  7650 D CCodec  :   int32_t channel-count = 2
+12-10 05:51:48.060  6631  7650 D CCodec  :   string mime = "audio/raw"
+12-10 05:51:48.060  6631  7650 D CCodec  :   int32_t sample-rate = 44100
+12-10 05:51:48.060  6631  7650 D CCodec  :   int32_t channel-mask = 3
+12-10 05:51:48.060  6631  7650 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-10 05:51:48.060  6631  7650 D CCodec  : }
+12-10 05:51:48.060  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:48.061  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:48.061  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:48.062   472   878 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x75be46890778 cached: 0/0M, 0/0% in use; allocs: 2666, 100% recycled; transfers: 2666, 100% unfetched
+12-10 05:51:48.062   472   878 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x75be4688f998 cached: 0/0M, 0/0% in use; allocs: 340, 100% recycled; transfers: 340, 100% unfetched
+12-10 05:51:48.062  6631  7650 D CCodecBufferChannel: [c2.android.vorbis.decoder#22] Created input block pool with allocatorID 16 => poolID 225 - OK (0)
+12-10 05:51:48.063  6631  6666 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7ccd279f7b78 cached: 0/0M, 0/0% in use; allocs: 2800, 100% recycled; transfers: 5330, 100% unfetched
+12-10 05:51:48.063  6631  6666 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7ccd279ea468 cached: 0/0M, 0/0% in use; allocs: 360, 99% recycled; transfers: 680, 99% unfetched
+12-10 05:51:48.063  6631  6666 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7ccd279ff858 cached: 0/0M, 0/0% in use; allocs: 554, 99% recycled; transfers: 898, 99% unfetched
+12-10 05:51:48.064  6631  6666 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7ccd279fff48 cached: 0/0M, 0/0% in use; allocs: 13, 62% recycled; transfers: 6, 67% unfetched
+12-10 05:51:48.064  6631  7650 I CCodecBufferChannel: [c2.android.vorbis.decoder#22] Created output block pool with allocatorID 16 => poolID 234 - OK
+12-10 05:51:48.064  6631  7650 D CCodecBufferChannel: [c2.android.vorbis.decoder#22] Configured output block pool ids 234 => OK
+12-10 05:51:48.065   472  7651 D SimpleC2Component: Using output block pool with poolID 234 => got 234 - 0
+12-10 05:51:48.067  6631  6734 I SeemlessPerf: decoder c2.android.vorbis.decoder for audio/vorbis: 44100 Hz, 2 ch, 16-bit output
+12-10 05:51:48.067  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:48.067  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:48.067  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:48.103  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:48.103  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:48.103  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:51.058  1468  1579 I VoiceInputManagerWrapper: VoiceInputManagerWrapper.shutdownVoiceInternal():95 shutdownVoiceInternal()
+12-10 05:51:51.792  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:51.792  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:51.792  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:51.849  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:51.849  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:51.849  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:51.913  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:51.913  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:51.913  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:51.959  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:51.959  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:51.959  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.010  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.010  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.010  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.067  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.067  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.067  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.135  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.135  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.135  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.192  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.192  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.192  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.256  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.256  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.256  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.313  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.313  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.313  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.374  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.374  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.374  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.428  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.428  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.428  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.488  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.488  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.488  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.547  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.547  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.547  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.611  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.611  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.611  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.659  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.660  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.660  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.703  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.703  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.703  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.766  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.766  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.767  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.805   472   836 D BufferPoolAccessor2.0: bufferpool2 0x75be4688d6e8 : 0(0 size) total buffers - 0(0 size) used buffers - 6246/6247 (recycle/alloc) - 1/6221 (fetch/transfer)
+12-10 05:51:52.805   472   836 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-10 05:51:52.833  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.833  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.833  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.847  6631  6665 D BufferPoolAccessor2.0: bufferpool2 0x7ccd279f8ba8 : 0(0 size) total buffers - 0(0 size) used buffers - 6379/6384 (recycle/alloc) - 5/12498 (fetch/transfer)
+12-10 05:51:52.847  6631  6665 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-10 05:51:52.884  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.884  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.884  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.943  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.943  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.943  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:52.990  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:52.990  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:52.990  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:53.038  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:53.038  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:53.038  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:53.095  6631  7650 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:53.095  6631  7650 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:53.095  6631  7650 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:53.159  6631  7650 D CCodecBufferChannel: [c2.android.vorbis.decoder#22] MediaCodec discarded an unknown buffer
+12-10 05:51:53.159  6631  7650 D CCodecBufferChannel: [c2.android.vorbis.decoder#22] MediaCodec discarded an unknown buffer
+12-10 05:51:53.159  6631  7650 D CCodecBufferChannel: [c2.android.vorbis.decoder#22] MediaCodec discarded an unknown buffer
+12-10 05:51:53.159  6631  7650 D CCodecBufferChannel: [c2.android.vorbis.decoder#22] MediaCodec discarded an unknown buffer
+12-10 05:51:53.160  6631  7650 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:51:53.160   472   878 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:51:53.160   472   878 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:51:53.160  6631  7650 D BufferPoolAccessor2.0: bufferpool2 0x7ccd279ed748 : 0(0 size) total buffers - 0(0 size) used buffers - 6379/6384 (recycle/alloc) - 5/12498 (fetch/transfer)
+12-10 05:51:53.161  6631  7650 D MediaCodec: flushMediametrics
+12-10 05:51:53.161   472   878 D BufferPoolAccessor2.0: bufferpool2 0x75be4688f998 : 0(0 size) total buffers - 0(0 size) used buffers - 6246/6247 (recycle/alloc) - 1/6221 (fetch/transfer)
+12-10 05:51:53.161  6631  7650 D MediaCodec: flushMediametrics
+12-10 05:51:53.161  6631  7650 W MediaCodec: no metrics handle found
+12-10 05:51:53.169  6631  6651 I WM-TestProgressUpdater: Updating progress for 47caab92-d415-4009-926d-06a6ef8ac096 (Data {pending : 1})
+12-10 05:51:53.170  6631  6651 I WM-TestForegroundUpdate: setForegroundAsync for 47caab92-d415-4009-926d-06a6ef8ac096
+12-10 05:51:53.284  6631  6734 I SeemlessPerf: ogg index: 62 pages, 2646000 samples, trailer 4
+12-10 05:51:53.285  6631  6734 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-10 05:51:53.286  6631  7653 D CCodec  : allocate(c2.android.vorbis.decoder)
+12-10 05:51:53.286  6631  7653 I CCodec  : setting up 'default' as default (vendor) store
+12-10 05:51:53.287  6631  7653 I CCodec  : Created component [c2.android.vorbis.decoder]
+12-10 05:51:53.287  6631  7653 D CCodecConfig: read media type: audio/vorbis
+12-10 05:51:53.288  6631  7653 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-10 05:51:53.288  6631  7653 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-10 05:51:53.288  6631  7653 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-10 05:51:53.289  6631  7653 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-10 05:51:53.289  6631  7653 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-10 05:51:53.289  6631  7653 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-10 05:51:53.289  6631  7653 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-10 05:51:53.289  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:53.289  6631  7653 D CCodecConfig: c2 config diff is Dict {
+12-10 05:51:53.289  6631  7653 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-10 05:51:53.289  6631  7653 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 32768
+12-10 05:51:53.289  6631  7653 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-10 05:51:53.289  6631  7653 D CCodecConfig:   string input.media-type.value = "audio/vorbis"
+12-10 05:51:53.289  6631  7653 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-10 05:51:53.289  6631  7653 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+12-10 05:51:53.289  6631  7653 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
+12-10 05:51:53.289  6631  7653 D CCodecConfig: }
+12-10 05:51:53.290  6631  7653 D MediaCodec: flushMediametrics
+12-10 05:51:53.290  6631  7653 D CCodec  : [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+12-10 05:51:53.290  6631  7653 D CCodecConfig: no c2 equivalents for csd-1
+12-10 05:51:53.291  6631  7653 D CCodecConfig: no c2 equivalents for track-id
+12-10 05:51:53.291  6631  7653 D CCodecConfig: no c2 equivalents for durationUs
+12-10 05:51:53.291  6631  7653 D CCodecConfig: no c2 equivalents for flags
+12-10 05:51:53.291  6631  7653 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 160000
+12-10 05:51:53.291  6631  7653 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-10 05:51:53.291  6631  7653 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-10 05:51:53.291  6631  7653 W Codec2Client: query -- param skipped: index = 1107298332.
+12-10 05:51:53.291  6631  7653 D CCodec  : encoding statistics level = 0
+12-10 05:51:53.291  6631  7653 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-10 05:51:53.291  6631  7653 D CCodec  :   int32_t bitrate = 160000
+12-10 05:51:53.291  6631  7653 D CCodec  :   int32_t channel-count = 2
+12-10 05:51:53.291  6631  7653 D CCodec  :   int32_t max-input-size = 32768
+12-10 05:51:53.291  6631  7653 D CCodec  :   string mime = "audio/vorbis"
+12-10 05:51:53.291  6631  7653 D CCodec  :   int32_t sample-rate = 44100
+12-10 05:51:53.291  6631  7653 D CCodec  : }
+12-10 05:51:53.292  6631  7653 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-10 05:51:53.292  6631  7653 D CCodec  :   int32_t channel-count = 2
+12-10 05:51:53.292  6631  7653 D CCodec  :   string mime = "audio/raw"
+12-10 05:51:53.292  6631  7653 D CCodec  :   int32_t sample-rate = 44100
+12-10 05:51:53.292  6631  7653 D CCodec  :   int32_t channel-mask = 3
+12-10 05:51:53.292  6631  7653 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-10 05:51:53.292  6631  7653 D CCodec  : }
+12-10 05:51:53.292  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:53.292  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:53.292  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:53.293  6631  7653 D CCodecBufferChannel: [c2.android.vorbis.decoder#253] Created input block pool with allocatorID 16 => poolID 226 - OK (0)
+12-10 05:51:53.293   472   878 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x75be4688d6e8 cached: 0/0M, 0/0% in use; allocs: 6247, 100% recycled; transfers: 6221, 100% unfetched
+12-10 05:51:53.294  6631  7653 I CCodecBufferChannel: [c2.android.vorbis.decoder#253] Created output block pool with allocatorID 16 => poolID 235 - OK
+12-10 05:51:53.294  6631  7653 D CCodecBufferChannel: [c2.android.vorbis.decoder#253] Configured output block pool ids 235 => OK
+12-10 05:51:53.294  6631  6666 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7ccd279f8ba8 cached: 0/0M, 0/0% in use; allocs: 6384, 100% recycled; transfers: 12498, 100% unfetched
+12-10 05:51:53.294   472  7654 D SimpleC2Component: Using output block pool with poolID 235 => got 235 - 0
+12-10 05:51:53.296  6631  6734 I SeemlessPerf: decoder c2.android.vorbis.decoder for audio/vorbis: 44100 Hz, 2 ch, 16-bit output
+12-10 05:51:53.296  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:53.296  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:53.296  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:53.330  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:53.330  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:53.331  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:53.806   472   836 D BufferPoolAccessor2.0: evictor expired: 2, evicted: 0
+12-10 05:51:53.847  6631  6665 D BufferPoolAccessor2.0: evictor expired: 4, evicted: 0
+12-10 05:51:56.951  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:56.952  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:56.952  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.006  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.006  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.006  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.070  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.070  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.070  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.120  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.120  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.120  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.172  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.172  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.172  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.222  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.222  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.222  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.245   838   838 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-10 05:51:57.276  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.277  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.277  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.326  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.326  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.326  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.388  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.388  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.388  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.444  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.444  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.445  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.509  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.510  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.510  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.562  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.562  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.562  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.637  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.637  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.637  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.713  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.713  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.713  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.779  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.779  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.779  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.826  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.826  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.826  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.879  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.879  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.879  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:57.937  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:57.937  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:57.937  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:58.003  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:58.003  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:58.003  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:58.055  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:58.055  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:58.055  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:58.114  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:58.114  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:58.114  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:58.164  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:58.164  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:58.164  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:58.213  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:58.213  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:58.213  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:58.268  6631  7653 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-10 05:51:58.269  6631  7653 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:51:58.269  6631  7653 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:51:58.332  6631  7653 D CCodecBufferChannel: [c2.android.vorbis.decoder#253] MediaCodec discarded an unknown buffer
+12-10 05:51:58.332  6631  7653 D CCodecBufferChannel: [c2.android.vorbis.decoder#253] MediaCodec discarded an unknown buffer
+12-10 05:51:58.332  6631  7653 D CCodecBufferChannel: [c2.android.vorbis.decoder#253] MediaCodec discarded an unknown buffer
+12-10 05:51:58.332  6631  7653 D CCodecBufferChannel: [c2.android.vorbis.decoder#253] MediaCodec discarded an unknown buffer
+12-10 05:51:58.333  6631  7653 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:51:58.333   472  6743 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:51:58.333   472  6743 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:51:58.334  6631  7653 D BufferPoolAccessor2.0: bufferpool2 0x7ccd27a072e8 : 0(0 size) total buffers - 0(0 size) used buffers - 6377/6382 (recycle/alloc) - 5/12498 (fetch/transfer)
+12-10 05:51:58.334   472   878 D BufferPoolAccessor2.0: bufferpool2 0x75be46888a98 : 0(0 size) total buffers - 0(0 size) used buffers - 6246/6247 (recycle/alloc) - 1/6221 (fetch/transfer)
+12-10 05:51:58.334  6631  7653 D MediaCodec: flushMediametrics
+12-10 05:51:58.335  6631  7653 D MediaCodec: flushMediametrics
+12-10 05:51:58.335  6631  7653 W MediaCodec: no metrics handle found
+12-10 05:51:58.340  6631  6651 I WM-TestProgressUpdater: Updating progress for 47caab92-d415-4009-926d-06a6ef8ac096 (Data {pending : 0})
+12-10 05:51:58.342  6631  6651 I WM-TestForegroundUpdate: setForegroundAsync for 47caab92-d415-4009-926d-06a6ef8ac096
+12-10 05:51:58.453  6631  6651 I TestRunner: finished: pauseResumeCancelAndRecoveryAfterInterruption(com.seemless.app.ScanWorkerTest)
