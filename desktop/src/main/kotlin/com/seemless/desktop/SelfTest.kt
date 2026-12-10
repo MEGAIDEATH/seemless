@@ -92,8 +92,10 @@ class SelfTest(private val fixtures: File, private val report: File, private val
                 val buf = FloatArray(8192 * src.channels); var n = 0L
                 while (true) { val k = src.read(buf, 8192); if (k <= 0) break; n += k }
                 ensure(n > 0) { "nothing decoded" }
-                // a deliberately truncated file decodes what is there; every other file decodes to its stated length
-                if (src.totalFrames > 0 && !t.file.name.startsWith("truncated")) ensure(abs(n - src.totalFrames) <= src.sampleRate / 10) { "decoded $n frames, header says ${src.totalFrames}" }
+                // a deliberately truncated or corrupt file decodes what is there (corrupt.mp3 is random bytes,
+                // which now and then contain something that looks like an MP3 header); every other file
+                // decodes to its stated length
+                if (src.totalFrames > 0 && !t.file.name.startsWith("truncated") && !t.file.name.startsWith("corrupt")) ensure(abs(n - src.totalFrames) <= src.sampleRate / 10) { "decoded $n frames, header says ${src.totalFrames}" }
                 // sample-accurate seek: frames at an arbitrary position equal a straight read
                 val at = (n / 3).coerceAtLeast(1)
                 val straight = Decoders.open(t.file).use { it.readRegion(0, (at + 64).toInt()) }.copyOfRange((at * src.channels).toInt(), ((at + 64) * src.channels).toInt())
