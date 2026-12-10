@@ -846,7 +846,7 @@ fun SettingsScreen() {
         Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(alsoArchives, { alsoArchives = it }); Text("Also delete yearly recaps and achievements"); TextButton(onClick = { s.history.clear(alsoArchives); Refresh.bump(); msg = "Listening history cleared." }) { Text("Clear history") } }
         msg?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 8.dp)) }
         Section("About")
-        Text("Seemless 1.2.0 · decoding: Seemless (WAV, AIFF, ALAC) and FFmpeg ${runCatching { org.bytedeco.ffmpeg.global.avutil.av_version_info().getString() }.getOrDefault("")} (LGPL) · data in ${s.dataDir}", style = MaterialTheme.typography.bodySmall)
+        Text("Seemless 1.2.1 · decoding: Seemless (WAV, AIFF, ALAC) and FFmpeg ${runCatching { org.bytedeco.ffmpeg.global.avutil.av_version_info().getString() }.getOrDefault("")} (LGPL) · data in ${s.dataDir}", style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(40.dp))
     }
 }

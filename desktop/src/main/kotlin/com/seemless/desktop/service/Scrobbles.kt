@@ -111,8 +111,8 @@ class CredentialStore(private val dir: File) {
 
 /** Opt-in Last.fm and ListenBrainz scrobbling on the desktop (same rules and queue as Android). */
 class Scrobbles(private val db: Database, val credentials: CredentialStore, lastFmBase: String = "https://ws.audioscrobbler.com/2.0/", lbBase: String = "https://api.listenbrainz.org") {
-    private val http = UrlConnectionTransport(userAgent = "Seemless/1.2.0 (desktop)")
-    private val lb = ListenBrainzClient(http, lbBase, "1.2.0")
+    private val http = UrlConnectionTransport(userAgent = "Seemless/1.2.1 (desktop)")
+    private val lb = ListenBrainzClient(http, lbBase, "1.2.1")
     private val lfBase = lastFmBase
     private val exec = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "SeemlessScrobble").apply { isDaemon = true } }
     @Volatile var lastError: String? = null; private set

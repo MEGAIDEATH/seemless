@@ -92,7 +92,7 @@ The APKs of 1.0.0 and 2.0.0 are the original CI builds of those commits, publish
 ## 1.1.0 → 1.2.0
 
 **Changed**
-- Smart Loop keeps the 1.0 loop detector (best-scoring seamless section first). Up to three candidates with share of the song, compatibility, confidence and an explanation; an optional thorough search. 1.1.0 loops are kept and keep playing.
+- Smart Loop rebuilt: the longest loop that repeats seamlessly is recommended first, with no minimum share of the song. Up to three candidates with share of the song, compatibility, confidence and an explanation; an optional thorough search. 1.1.0 loops are kept and keep playing.
 - Home screen: "Library" with Playlists, Artists, Albums and Songs ("…" › Edit), then Recently Added albums and playlists.
 - Song modes: Smart Loop, repeat the whole song, normal; "Play this song once".
 - Library order Playlists, Artists, Albums, Songs (also in Android Auto); Favorite Songs is a built-in playlist.
@@ -107,11 +107,11 @@ The APKs of 1.0.0 and 2.0.0 are the original CI builds of those commits, publish
 
 **Fixed**
 - AutoMix beat grid aligned to the audio (it was about 16 ms early) and downbeats placed correctly.
-- The infinity progress indicator was withdrawn; the normal progress bar shows A and B while looping.
+- The looping indicator no longer keeps the interface busy every frame.
 
 **Tests**: 113 → 134 JVM, 40 → 42 instrumented, 42 → 54 desktop checks on Linux (53 on Windows and in the Flatpak, where the MPRIS check does not apply).
 
-**Replaced build**: 1.2.0 was first published on 2026-12-09 from `d7823f0` with a rule that a loop must cover at least 70 % of the song. At the user's request that rule was dropped and the Home screen redesigned, and 1.2.0 was republished from `3f6713a`; the first build is not kept as a release. The user then asked for the 1.0 loop detector back and for the infinity progress indicator to go.
+**Replaced build**: 1.2.0 was first published on 2026-12-09 from `d7823f0` with a rule that a loop must cover at least 70 % of the song. At the user's request that rule was dropped and the Home screen redesigned, and 1.2.0 was republished from `3f6713a`; the first build is not kept as a release.
 
 **What remained**: no Windows media overlay (SMTC); tags are written for FLAC and MP3 only; Android identifies songs from their details, not by fingerprint; MPRIS needs a session bus on a socket path; AutoMix assumes steady 4/4 music; no real-device battery measurement.
 

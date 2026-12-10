@@ -28,7 +28,7 @@ import kotlin.system.exitProcess
 fun main(args: Array<String>) {
     when (args.firstOrNull()) {
         "--self-test" -> exitProcess(SelfTest(File(args[1]), File(args[2]), args.getOrNull(4)?.toIntOrNull() ?: 1).run())
-        "--version" -> { println("Seemless 1.2.0"); return }
+        "--version" -> { println("Seemless 1.2.1"); return }
     }
     val smokeSeconds = args.indexOf("--smoke-window").takeIf { it >= 0 }?.let { args.getOrNull(it + 1)?.toLongOrNull() }
     val smokeDir = args.indexOf("--smoke-folder").takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }
