@@ -191,6 +191,7 @@ fun NowPlayingScreen(vm: PlayerViewModel, onCollapse: () -> Unit, onEditLoop: ()
             }
             if (settings?.visualizer == true) Visualizer(s.isPlaying, fg, settings?.visualizerStyle ?: com.seemless.app.data.prefs.VisualizerStyle.BARS)
             Spacer(Modifier.height(12.dp))
+            val activeLoop = loop.loop?.takeIf { loop.behavior == com.seemless.core.playback.EndBehavior.SEAMLESS_LOOP && loop.previewing == null }
             ProgressBar(position, s.durationMs, loop.loop?.takeIf { loop.enabled }?.let { it.startMs to it.endMs }, fg, fg2) { vm.seekTo(it); position = it }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
