@@ -1,0 +1,637 @@
+
+*û
+x
+ArtworkTestcom.seemless.app!songsOfOneAlbumKeepTheirOwnCovers2±Ëÿ¿¿§“:±ËÿÄÓùÚB
+emulator-5554primary"œ
+
+logcatandroidπ
+∂/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.ArtworkTest-songsOfOneAlbumKeepTheirOwnCovers.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo®
+}
+DecodingTestcom.seemless.app%seekingIsSampleAccurateAcrossDecoders2±ËÿÄ⁄÷˝:∂Ëÿ¿åõøB
+emulator-5554primary"‘
+
+logcatandroidæ
+ª/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.DecodingTest-seekingIsSampleAccurateAcrossDecoders.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoÅ
+i
+DecodingTestcom.seemless.appdecodesEveryFormat2∂Ëÿ¿ûè¡:¿ËÿÄŒ“YB
+emulator-5554primary"¡
+
+logcatandroid´
+®/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.DecodingTest-decodesEveryFormat.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoà
+l
+DecodingTestcom.seemless.appembeddedLyricsFromFlac2¿Ëÿ¿‰É\:¿ËÿÄÈ¿\B
+emulator-5554primary"≈
+
+logcatandroidØ
+¨/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.DecodingTest-embeddedLyricsFromFlac.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoë
+q
+DecodingTestcom.seemless.appcorruptFilesFailGracefully2¿Ëÿ¿ˇÒ^:¿Ëÿ¿∂¸öB
+emulator-5554primary"…
+
+logcatandroid≥
+∞/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.DecodingTest-corruptFilesFailGracefully.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoé
+p
+DecodingTestcom.seemless.appmetadataAndTechnicalInfo2¿ËÿÄƒ≥ú:¿ËÿÄö“¿B
+emulator-5554primary"«
+
+logcatandroid±
+Æ/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.DecodingTest-metadataAndTechnicalInfo.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoª
+Ü
+FeaturesTestcom.seemless.app.alacPlaysThroughTheProductionDecoderBitExactly2¿ËÿÄ£Ã¡:≈ËÿÄÅ¿™B
+emulator-5554primary"›
+
+logcatandroid«
+ƒ/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.FeaturesTest-alacPlaysThroughTheProductionDecoderBitExactly.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoƒ
+ä
+FeaturesTestcom.seemless.app3androidAutoBrowsesTheLibraryAndPlaysInTheBackground2≈Ëÿ¿é˜´:…Ëÿ¿∏∆B
+emulator-5554primary"‚
+
+logcatandroidÃ
+…/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.FeaturesTest-androidAutoBrowsesTheLibraryAndPlaysInTheBackground.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo≥
+Å
+FeaturesTestcom.seemless.app+normalisationGainIsStoredAndUsedForPlayback2…Ëÿ¿¡¿:ÀËÿÄ¬◊/B
+emulator-5554primary"⁄
+
+logcatandroidƒ
+¡/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.FeaturesTest-normalisationGainIsStoredAndUsedForPlayback.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo∂
+É
+FeaturesTestcom.seemless.app,nextWhileLoopingLetsTheSongFinishThenMovesOn2ÀËÿÄÀ—0:‘ËÿÄœâäB
+emulator-5554primary"€
+
+logcatandroid≈
+¬/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.FeaturesTest-nextWhileLoopingLetsTheSongFinishThenMovesOn.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo√
+ä
+FeaturesTestcom.seemless.app2scrobblesAreQueuedOfflineAndSentOnceToBothServices2‘ËÿÄÿÉã:‘Ëÿ¿†ÙßB
+emulator-5554primary"·
+
+logcatandroidÀ
+»/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.FeaturesTest-scrobblesAreQueuedOfflineAndSentOnceToBothServices.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoæ
+á
+FeaturesTestcom.seemless.app0exportAndImportMoveLoopsAndFlagsToAnotherLibrary2‘Ëÿ¿©Ó®:’Ëÿ¿ÉòDB
+emulator-5554primary"ﬂ
+
+logcatandroid…
+∆/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.FeaturesTest-exportAndImportMoveLoopsAndFlagsToAnotherLibrary.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¥
+Ç
+FeaturesTestcom.seemless.app+alacSongGetsTheSameLoopAndLoudnessAsItsFlac2’Ëÿ¿åíE:ŸËÿ¿¢«öB
+emulator-5554primary"⁄
+
+logcatandroidƒ
+¡/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.FeaturesTest-alacSongGetsTheSameLoopAndLoudnessAsItsFlac.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoØ
+Ä
+FeaturesTestcom.seemless.app(autoMixBlendsIntoTheNextSongAndTakesOver2ŸËÿ¿´¡õ:ÛËÿÄË§öB
+emulator-5554primary"◊
+
+logcatandroid¡
+æ/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.FeaturesTest-autoMixBlendsIntoTheNextSongAndTakesOver.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo≥
+Ç
+FeaturesTestcom.seemless.app*gaplessPlaybackJoinsTwoTracksSampleExactly2ÛËÿ¿Ï·ö:¸ËÿÄâïÔB
+emulator-5554primary"Ÿ
+
+logcatandroid√
+¿/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.FeaturesTest-gaplessPlaybackJoinsTwoTracksSampleExactly.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo≥
+Ç
+FeaturesTestcom.seemless.app*loopableShuffleOnlyUsesSongsWithValidLoops2¸ËÿÄíè:˛ËÿÄœÄêB
+emulator-5554primary"Ÿ
+
+logcatandroid√
+¿/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.FeaturesTest-loopableShuffleOnlyUsesSongsWithValidLoops.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo§
+{
+FeaturesTestcom.seemless.app#recapsAchievementsAndYearlyArchives2˛ËÿÄÿ˙ê:ñÒËÿ¿‡ÊB
+emulator-5554primary"“
+
+logcatandroidº
+π/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.FeaturesTest-recapsAchievementsAndYearlyArchives.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo›
+ó
+FeaturesTestcom.seemless.app?unloopableTrackPlaysToItsEndAndTheQueueMovesOnEvenWithRepeatOne2ñÒËÿÄÂ£Ò:õÒËÿ¿ùÍÑB
+emulator-5554primary"Ó
+
+logcatandroidÿ
+’/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.FeaturesTest-unloopableTrackPlaysToItsEndAndTheQueueMovesOnEvenWithRepeatOne.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoπ
+Ö
+FeaturesTestcom.seemless.app-normalisationTargetAndManualCorrectionPersist2õÒËÿÄ¥õá:ùÒËÿÄñ¨€B
+emulator-5554primary"‹
+
+logcatandroid∆
+√/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.FeaturesTest-normalisationTargetAndManualCorrectionPersist.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoŒ
+è
+FeaturesTestcom.seemless.app8normalisationBringsQuietAndLoudVersionsToTheSameLoudness2ùÒËÿ¿¨››:†ÒËÿ¿Ωö/B
+emulator-5554primary"Á
+
+logcatandroid—
+Œ/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.FeaturesTest-normalisationBringsQuietAndLoudVersionsToTheSameLoudness.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo•
+{
+LoopPipelineTestcom.seemless.app detectsPhraseLoopsInEncodedAudio2†ÒËÿ¿œé1:ÆÒËÿ¿±±˘B
+emulator-5554primary"”
+
+logcatandroidΩ
+∫/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.LoopPipelineTest-detectsPhraseLoopsInEncodedAudio.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo∂
+É
+LoopPipelineTestcom.seemless.app(engineLoopsThroughAudioTrackAndNeverEnds2ÆÒËÿÄ∂Ó˘:ÈÒËÿ¿±®B
+emulator-5554primary"€
+
+logcatandroid≈
+¬/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.LoopPipelineTest-engineLoopsThroughAudioTrackAndNeverEnds.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo±
+Å
+LoopPipelineTestcom.seemless.app%seamsAreContinuousThroughRealDecoders2ÈÒËÿ¿∫¢Ä:èÚËÿÄ–¿∫B
+emulator-5554primary"ÿ
+
+logcatandroid¬
+ø/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.LoopPipelineTest-seamsAreContinuousThroughRealDecoders.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoô
+u
+LoopPipelineTestcom.seemless.appnonRepeatingAudioHasNoLoop2èÚËÿ¿ÊÒº:ëÚËÿÄ∂‹B
+emulator-5554primary"Õ
+
+logcatandroid∑
+¥/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.LoopPipelineTest-nonRepeatingAudioHasNoLoop.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo™
+}
+MediaSessionTestcom.seemless.app#browseTreeAndPlaybackThroughSession2ëÚËÿ¿∫ô:ôÚËÿ¿®Æ~B
+emulator-5554primary"÷
+
+logcatandroid¿
+Ω/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.MediaSessionTest-browseTreeAndPlaybackThroughSession.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo°
+y
+NavigationTestcom.seemless.app launchPageSettingsAndSearchState2ôÚËÿ¿ù·ä:†ÚËÿÄ§ËB
+emulator-5554primary"—
+
+logcatandroidª
+∏/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.NavigationTest-launchPageSettingsAndSearchState.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¢
+y
+PersistenceTestcom.seemless.app currentSchemaOpensFromVersionOne2†ÚËÿ¿íã:†ÚËÿ¿Ê÷NB
+emulator-5554primary"“
+
+logcatandroidº
+π/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.PersistenceTest-currentSchemaOpensFromVersionOne.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo©
+}
+PersistenceTestcom.seemless.app#unloopableFlagPersistsAcrossRestart2†ÚËÿÄÙçP:†ÚËÿÄ¥íçB
+emulator-5554primary"’
+
+logcatandroidø
+º/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.PersistenceTest-unloopableFlagPersistsAcrossRestart.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoñ
+t
+PersistenceTestcom.seemless.appskipCountsPersistAndReset2†ÚËÿ¿ √è:†ÚËÿ¿øˆõB
+emulator-5554primary"À
+
+logcatandroidµ
+≤/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.PersistenceTest-skipCountsPersistAndReset.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo◊
+î
+PersistenceTestcom.seemless.app9modifiedFileInvalidatesLoopInsteadOfApplyingOldTimestamps2†ÚËÿÄ÷ßû:†ÚËÿ¿Ÿ—÷B
+emulator-5554primary"Î
+
+logcatandroid’
+“/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.PersistenceTest-modifiedFileInvalidatesLoopInsteadOfApplyingOldTimestamps.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoõ
+v
+PersistenceTestcom.seemless.appmovedFileReconnectsSavedLoop2†ÚËÿ¿‚À◊:°ÚËÿ¿˙ùCB
+emulator-5554primary"Œ
+
+logcatandroid∏
+µ/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.PersistenceTest-movedFileReconnectsSavedLoop.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¥
+Ç
+PersistenceTestcom.seemless.app(migrationFromOneZeroKeepsLoopsAndHistory2°ÚËÿÄˇ⁄C:°ÚËÿ¿ÖÙ∞B
+emulator-5554primary"⁄
+
+logcatandroidƒ
+¡/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.PersistenceTest-migrationFromOneZeroKeepsLoopsAndHistory.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¢
+z
+PersistenceTestcom.seemless.appmissingFilesAreMarkedNotDeleted2°ÚËÿ¿éÓ±:°ÚËÿ¿éÓ±B
+emulator-5554primary"—
+
+logcatandroidª
+∏/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.PersistenceTest-missingFilesAreMarkedNotDeleted.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo—
+ë
+PersistenceTestcom.seemless.app6manualLoopIsSavedRestoredAndNeverOverwrittenByAnalysis2°ÚËÿ¿óË≤:£ÚËÿ¿Ìè—B
+emulator-5554primary"Ë
+
+logcatandroid“
+œ/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.PersistenceTest-manualLoopIsSavedRestoredAndNeverOverwrittenByAnalysis.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoπ
+Ö
+PersistenceTestcom.seemless.app*priorityChosenCandidateThenDefaultThenNone2£ÚËÿ¿ˆâ“:•ÚËÿ¿˝π⁄B
+emulator-5554primary"‹
+
+logcatandroid∆
+√/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.PersistenceTest-priorityChosenCandidateThenDefaultThenNone.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo÷
+ì
+PersistenceTestcom.seemless.app9migrationFromTwoZeroKeepsSectionLoopsAndDropsFullSongData2•ÚËÿÄÇ˜⁄:¶ÚËÿ¿¥†.B
+emulator-5554primary"Î
+
+logcatandroid’
+“/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.PersistenceTest-migrationFromTwoZeroKeepsSectionLoopsAndDropsFullSongData.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoñ
+s
+PersistenceTestcom.seemless.appplaylistsCreateEditReorder2¶ÚËÿ¿Ωö/:¶ÚËÿ¿Ωö/B
+emulator-5554primary"Ã
+
+logcatandroid∂
+≥/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.PersistenceTest-playlistsCreateEditReorder.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¶
+{
+PersistenceTestcom.seemless.app"migrationFromOneOneKeepsSavedLoops2¶ÚËÿÄÀ—0:¶ÚËÿÄ°TB
+emulator-5554primary"‘
+
+logcatandroidæ
+ª/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.PersistenceTest-migrationFromOneOneKeepsSavedLoops.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo£
+z
+PersistenceTestcom.seemless.app touchedButIdenticalFileKeepsLoop2¶ÚËÿÄ™ÍU:¶ÚËÿ¿—ÍùB
+emulator-5554primary"“
+
+logcatandroidº
+π/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.PersistenceTest-touchedButIdenticalFileKeepsLoop.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo◊
+î
+ScanWorkerTestcom.seemless.app:scansSelectedTracksSkipsValidAnalysisAndClassifiesOutcomes2¶ÚËÿÄ÷ßû:´ÚËÿ¿‰å÷B
+emulator-5554primary"Î
+
+logcatandroid’
+“/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.ScanWorkerTest-scansSelectedTracksSkipsValidAnalysisAndClassifiesOutcomes.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoº
+Ü
+ScanWorkerTestcom.seemless.app-pauseResumeCancelAndRecoveryAfterInterruption2´ÚËÿÄÈ…÷:ªÚËÿ¿ÇÍB
+emulator-5554primary"ﬁ
+
+logcatandroid»
+≈/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.ScanWorkerTest-pauseResumeCancelAndRecoveryAfterInterruption.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo˚
+f
+
+UiTourTestcom.seemless.apptourOfMainScreens2ªÚËÿ¿˜ú:ÓÚËÿÄ˙°ñB
+emulator-5554primary"æ
+
+logcatandroid®
+•/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/logcat-com.seemless.app.UiTourTest-tourOfMainScreens.txt"ó
+
+device-infoandroid}
+{/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/device-info.pb"ò
+
+device-info.meminfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"ò
+
+device-info.cpuinfoandroidv
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo" *˛
+c
+test-results.logOcom.google.testing.platform.runtime.android.driver.AndroidInstrumentationDriverà
+Ö/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/testlog/test-results.log 2
+text/plain
