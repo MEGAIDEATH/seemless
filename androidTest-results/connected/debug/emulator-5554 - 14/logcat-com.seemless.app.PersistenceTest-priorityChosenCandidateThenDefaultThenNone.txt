@@ -1,255 +1,315 @@
-12-10 04:52:49.374  6155  6177 I TestRunner: started: priorityChosenCandidateThenDefaultThenNone(com.seemless.app.PersistenceTest)
-12-10 04:52:49.393  6155  6177 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-10 04:52:49.393  6155  7187 D CCodec  : allocate(c2.android.raw.decoder)
-12-10 04:52:49.394  6155  7187 I CCodec  : setting up 'default' as default (vendor) store
-12-10 04:52:49.395  6155  7187 I CCodec  : Created component [c2.android.raw.decoder]
-12-10 04:52:49.396  6155  7187 D CCodecConfig: read media type: audio/raw
-12-10 04:52:49.397  6155  7187 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-10 04:52:49.397  6155  7187 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-10 04:52:49.397  6155  7187 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-10 04:52:49.397  6155  7187 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-10 04:52:49.397  6155  7187 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-10 04:52:49.397  6155  7187 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-10 04:52:49.397  6155  7187 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-10 04:52:49.398  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:49.398  6155  7187 D CCodecConfig: c2 config diff is Dict {
-12-10 04:52:49.398  6155  7187 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-10 04:52:49.398  6155  7187 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
-12-10 04:52:49.398  6155  7187 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-10 04:52:49.398  6155  7187 D CCodecConfig:   string input.media-type.value = "audio/raw"
-12-10 04:52:49.398  6155  7187 D CCodecConfig:   string output.media-type.value = "audio/raw"
-12-10 04:52:49.398  6155  7187 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
-12-10 04:52:49.398  6155  7187 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
-12-10 04:52:49.398  6155  7187 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
-12-10 04:52:49.398  6155  7187 D CCodecConfig: }
-12-10 04:52:49.399  6155  7187 D MediaCodec: flushMediametrics
-12-10 04:52:49.399  6155  7187 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
-12-10 04:52:49.399  6155  7187 D CCodecConfig: no c2 equivalents for track-id
-12-10 04:52:49.399  6155  7187 D CCodecConfig: no c2 equivalents for durationUs
-12-10 04:52:49.399  6155  7187 D CCodecConfig: no c2 equivalents for bits-per-sample
-12-10 04:52:49.399  6155  7187 D CCodecConfig: no c2 equivalents for flags
-12-10 04:52:49.400  6155  7187 D CCodecConfig: config failed => CORRUPTED
-12-10 04:52:49.400  6155  7187 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
-12-10 04:52:49.400  6155  7187 W Codec2Client: query -- param skipped: index = 1107298332.
-12-10 04:52:49.400  6155  7187 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
-12-10 04:52:49.400  6155  7187 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
-12-10 04:52:49.400  6155  7187 D CCodec  : encoding statistics level = 0
-12-10 04:52:49.400  6155  7187 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-10 04:52:49.400  6155  7187 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-10 04:52:49.400  6155  7187 D CCodec  :   int32_t bitrate = 64000
-12-10 04:52:49.400  6155  7187 D CCodec  :   int32_t channel-count = 2
-12-10 04:52:49.400  6155  7187 D CCodec  :   int32_t max-input-size = 65536
-12-10 04:52:49.400  6155  7187 D CCodec  :   string mime = "audio/raw"
-12-10 04:52:49.400  6155  7187 D CCodec  :   int32_t pcm-encoding = 4
-12-10 04:52:49.400  6155  7187 D CCodec  :   int32_t sample-rate = 44100
-12-10 04:52:49.400  6155  7187 D CCodec  : }
-12-10 04:52:49.400  6155  7187 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-10 04:52:49.400  6155  7187 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-10 04:52:49.400  6155  7187 D CCodec  :   int32_t channel-count = 2
-12-10 04:52:49.400  6155  7187 D CCodec  :   string mime = "audio/raw"
-12-10 04:52:49.400  6155  7187 D CCodec  :   int32_t pcm-encoding = 4
-12-10 04:52:49.400  6155  7187 D CCodec  :   int32_t sample-rate = 44100
-12-10 04:52:49.400  6155  7187 D CCodec  :   int32_t android._config-pcm-encoding = 4
-12-10 04:52:49.400  6155  7187 D CCodec  : }
-12-10 04:52:49.400  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:49.400  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:49.400  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:49.401  6155  7187 D CCodecBufferChannel: [c2.android.raw.decoder#805] Created input block pool with allocatorID 16 => poolID 215 - OK (0)
-12-10 04:52:49.401  6155  7187 I CCodecBufferChannel: [c2.android.raw.decoder#805] Created output block pool with allocatorID 16 => poolID 225 - OK
-12-10 04:52:49.401  6155  7187 D CCodecBufferChannel: [c2.android.raw.decoder#805] Configured output block pool ids 225 => OK
-12-10 04:52:49.401   482  7188 D SimpleC2Component: Using output block pool with poolID 225 => got 225 - 0
-12-10 04:52:49.404  6155  6177 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
-12-10 04:52:49.404  6155  6177 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
-12-10 04:52:49.405  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:49.405  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:49.405  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:49.408  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:49.408  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:49.408  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:50.185  1059  1097 D SliceBuilder: Creating slice for: com.android.settings.gestures.DoubleTapPowerPreferenceController
-12-10 04:52:50.189  1059  1097 D SliceBuilder: Creating slice for: com.android.settings.accessibility.MagnificationGesturesPreferenceController
-12-10 04:52:50.940  6155  6191 D BufferPoolAccessor2.0: bufferpool2 0x771be1889a38 : 0(0 size) total buffers - 0(0 size) used buffers - 23/29 (recycle/alloc) - 6/18 (fetch/transfer)
-12-10 04:52:50.940   482   841 D BufferPoolAccessor2.0: evictor expired: 3, evicted: 0
-12-10 04:52:50.940  6155  6191 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
-12-10 04:52:51.537   843   843 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-10 04:52:51.629  6155  6164 W om.seemless.app: Cleared Reference was only reachable from finalizer (only reported once)
-12-10 04:52:51.916  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:51.917  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:51.917  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:51.923  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:51.924  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:51.924  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:51.931  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:51.931  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:51.931  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:51.936  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:51.937  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:51.937  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:51.940   482   841 D BufferPoolAccessor2.0: evictor expired: 35, evicted: 0
-12-10 04:52:51.941  6155  6191 D BufferPoolAccessor2.0: bufferpool2 0x771be1867628 : 0(0 size) total buffers - 0(0 size) used buffers - 60/66 (recycle/alloc) - 6/94 (fetch/transfer)
-12-10 04:52:51.941  6155  6191 D BufferPoolAccessor2.0: bufferpool2 0x771be183b038 : 0(0 size) total buffers - 0(0 size) used buffers - 62/67 (recycle/alloc) - 5/94 (fetch/transfer)
-12-10 04:52:51.941  6155  6191 D BufferPoolAccessor2.0: bufferpool2 0x771be185d1f8 : 0(0 size) total buffers - 0(0 size) used buffers - 8/13 (recycle/alloc) - 2/6 (fetch/transfer)
-12-10 04:52:51.941  6155  6191 D BufferPoolAccessor2.0: bufferpool2 0x771be184ca58 : 0(0 size) total buffers - 0(0 size) used buffers - 62/67 (recycle/alloc) - 5/94 (fetch/transfer)
-12-10 04:52:51.941  6155  6191 D BufferPoolAccessor2.0: bufferpool2 0x771be18516a8 : 0(0 size) total buffers - 0(0 size) used buffers - 24/29 (recycle/alloc) - 3/18 (fetch/transfer)
-12-10 04:52:51.941  6155  6191 D BufferPoolAccessor2.0: bufferpool2 0x771be184e868 : 0(0 size) total buffers - 0(0 size) used buffers - 24/29 (recycle/alloc) - 3/18 (fetch/transfer)
-12-10 04:52:51.942  6155  6191 D BufferPoolAccessor2.0: bufferpool2 0x771be1853018 : 0(0 size) total buffers - 0(0 size) used buffers - 40/45 (recycle/alloc) - 5/50 (fetch/transfer)
-12-10 04:52:51.942  6155  6191 D BufferPoolAccessor2.0: evictor expired: 37, evicted: 7
-12-10 04:52:51.945  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:51.945  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:51.945  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:51.951  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:51.951  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:51.951  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:51.958  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:51.958  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:51.958  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:51.963  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:51.964  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:51.964  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:51.971  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:51.971  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:51.971  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:51.977  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:51.977  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:51.977  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:51.984  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:51.984  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:51.984  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:51.988  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:51.988  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:51.988  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:51.994  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:51.995  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:51.995  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:51.998  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:51.998  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:51.998  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.005  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.005  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:52.005  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.009  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.009  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:52.009  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.016  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.016  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:52.016  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.020  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.020  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:52.020  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.026  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.026  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:52.026  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.031  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.032  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:52.032  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.039  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.039  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:52.039  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.043  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.043  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:52.043  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.050  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.051  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:52.051  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.055  6155  7187 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.056  6155  7187 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:52.056  6155  7187 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.061  6155  7187 D CCodecBufferChannel: [c2.android.raw.decoder#805] MediaCodec discarded an unknown buffer
-12-10 04:52:52.062  6155  7187 D CCodecBufferChannel: [c2.android.raw.decoder#805] MediaCodec discarded an unknown buffer
-12-10 04:52:52.062  6155  7187 D CCodecBufferChannel: [c2.android.raw.decoder#805] MediaCodec discarded an unknown buffer
-12-10 04:52:52.062  6155  7187 D CCodecBufferChannel: [c2.android.raw.decoder#805] MediaCodec discarded an unknown buffer
-12-10 04:52:52.063   482   879 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 04:52:52.063  6155  7187 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 04:52:52.063   482   879 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7abf0a86a2a8 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
-12-10 04:52:52.063  6155  7187 D MediaCodec: flushMediametrics
-12-10 04:52:52.064  6155  7187 D MediaCodec: flushMediametrics
-12-10 04:52:52.064  6155  7187 W MediaCodec: no metrics handle found
-12-10 04:52:52.076  6155  7023 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-10 04:52:52.077  6155  7192 D CCodec  : allocate(c2.android.raw.decoder)
-12-10 04:52:52.077  6155  7192 I CCodec  : setting up 'default' as default (vendor) store
-12-10 04:52:52.078  6155  7192 I CCodec  : Created component [c2.android.raw.decoder]
-12-10 04:52:52.079  6155  7192 D CCodecConfig: read media type: audio/raw
-12-10 04:52:52.080  6155  7192 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-10 04:52:52.080  6155  7192 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-10 04:52:52.080  6155  7192 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-10 04:52:52.080  6155  7192 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-10 04:52:52.080  6155  7192 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-10 04:52:52.081  6155  7192 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-10 04:52:52.081  6155  7192 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-10 04:52:52.081  6155  7192 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.082  6155  7192 D CCodecConfig: c2 config diff is Dict {
-12-10 04:52:52.082  6155  7192 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-10 04:52:52.082  6155  7192 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
-12-10 04:52:52.082  6155  7192 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-10 04:52:52.082  6155  7192 D CCodecConfig:   string input.media-type.value = "audio/raw"
-12-10 04:52:52.082  6155  7192 D CCodecConfig:   string output.media-type.value = "audio/raw"
-12-10 04:52:52.082  6155  7192 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
-12-10 04:52:52.082  6155  7192 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
-12-10 04:52:52.082  6155  7192 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
-12-10 04:52:52.082  6155  7192 D CCodecConfig: }
-12-10 04:52:52.083  6155  7192 D MediaCodec: flushMediametrics
-12-10 04:52:52.083  6155  7192 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
-12-10 04:52:52.083  6155  7192 D CCodecConfig: no c2 equivalents for track-id
-12-10 04:52:52.083  6155  7192 D CCodecConfig: no c2 equivalents for durationUs
-12-10 04:52:52.083  6155  7192 D CCodecConfig: no c2 equivalents for bits-per-sample
-12-10 04:52:52.083  6155  7192 D CCodecConfig: no c2 equivalents for flags
-12-10 04:52:52.083  6155  7192 D CCodecConfig: config failed => CORRUPTED
-12-10 04:52:52.084  6155  7192 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
-12-10 04:52:52.084  6155  7192 W Codec2Client: query -- param skipped: index = 1107298332.
-12-10 04:52:52.084  6155  7192 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
-12-10 04:52:52.084  6155  7192 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
-12-10 04:52:52.084  6155  7192 D CCodec  : encoding statistics level = 0
-12-10 04:52:52.084  6155  7192 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-10 04:52:52.084  6155  7192 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-10 04:52:52.084  6155  7192 D CCodec  :   int32_t bitrate = 64000
-12-10 04:52:52.084  6155  7192 D CCodec  :   int32_t channel-count = 2
-12-10 04:52:52.084  6155  7192 D CCodec  :   int32_t max-input-size = 65536
-12-10 04:52:52.084  6155  7192 D CCodec  :   string mime = "audio/raw"
-12-10 04:52:52.084  6155  7192 D CCodec  :   int32_t pcm-encoding = 4
-12-10 04:52:52.084  6155  7192 D CCodec  :   int32_t sample-rate = 44100
-12-10 04:52:52.084  6155  7192 D CCodec  : }
-12-10 04:52:52.084  6155  7192 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-10 04:52:52.084  6155  7192 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-10 04:52:52.084  6155  7192 D CCodec  :   int32_t channel-count = 2
-12-10 04:52:52.084  6155  7192 D CCodec  :   string mime = "audio/raw"
-12-10 04:52:52.084  6155  7192 D CCodec  :   int32_t pcm-encoding = 4
-12-10 04:52:52.084  6155  7192 D CCodec  :   int32_t sample-rate = 44100
-12-10 04:52:52.084  6155  7192 D CCodec  :   int32_t android._config-pcm-encoding = 4
-12-10 04:52:52.084  6155  7192 D CCodec  : }
-12-10 04:52:52.084  6155  7192 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.085  6155  7192 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:52.085  6155  7192 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.085  6155  7192 D CCodecBufferChannel: [c2.android.raw.decoder#160] Created input block pool with allocatorID 16 => poolID 216 - OK (0)
-12-10 04:52:52.085  6155  6192 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x771be1889a38 cached: 0/0M, 0/0% in use; allocs: 29, 79% recycled; transfers: 18, 67% unfetched
-12-10 04:52:52.086  6155  6192 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x771be185d1f8 cached: 0/0M, 0/0% in use; allocs: 13, 62% recycled; transfers: 6, 67% unfetched
-12-10 04:52:52.086  6155  6192 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x771be1867628 cached: 0/0M, 0/0% in use; allocs: 66, 91% recycled; transfers: 94, 94% unfetched
-12-10 04:52:52.086  6155  6192 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x771be1853018 cached: 0/0M, 0/0% in use; allocs: 45, 89% recycled; transfers: 50, 90% unfetched
-12-10 04:52:52.086  6155  6192 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x771be184e868 cached: 0/0M, 0/0% in use; allocs: 29, 83% recycled; transfers: 18, 83% unfetched
-12-10 04:52:52.086  6155  6192 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x771be183b038 cached: 0/0M, 0/0% in use; allocs: 67, 93% recycled; transfers: 94, 95% unfetched
-12-10 04:52:52.086  6155  7192 I CCodecBufferChannel: [c2.android.raw.decoder#160] Created output block pool with allocatorID 16 => poolID 226 - OK
-12-10 04:52:52.086  6155  6192 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x771be18516a8 cached: 0/0M, 0/0% in use; allocs: 29, 83% recycled; transfers: 18, 83% unfetched
-12-10 04:52:52.086  6155  7192 D CCodecBufferChannel: [c2.android.raw.decoder#160] Configured output block pool ids 226 => OK
-12-10 04:52:52.086  6155  6192 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x771be184ca58 cached: 0/0M, 0/0% in use; allocs: 67, 93% recycled; transfers: 94, 95% unfetched
-12-10 04:52:52.086   482  7193 D SimpleC2Component: Using output block pool with poolID 226 => got 226 - 0
-12-10 04:52:52.088  6155  7023 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
-12-10 04:52:52.089  6155  7023 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
-12-10 04:52:52.089  6155  7192 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.090  6155  7192 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:52.090  6155  7192 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.091  6155  7192 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.092  6155  7192 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:52.092  6155  7192 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.107  6155  7192 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:52.107  6155  7192 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:52.107  6155  7192 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:52.122  6155  7192 D CCodecBufferChannel: [c2.android.raw.decoder#160] MediaCodec discarded an unknown buffer
-12-10 04:52:52.122  6155  7192 D CCodecBufferChannel: [c2.android.raw.decoder#160] MediaCodec discarded an unknown buffer
-12-10 04:52:52.122  6155  7192 D CCodecBufferChannel: [c2.android.raw.decoder#160] MediaCodec discarded an unknown buffer
-12-10 04:52:52.122  6155  7192 D CCodecBufferChannel: [c2.android.raw.decoder#160] MediaCodec discarded an unknown buffer
-12-10 04:52:52.124  6155  7192 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 04:52:52.124   482   913 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 04:52:52.125   482  6556 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7abf0a864188 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
-12-10 04:52:52.125  6155  7192 D MediaCodec: flushMediametrics
-12-10 04:52:52.125  6155  7192 D MediaCodec: flushMediametrics
-12-10 04:52:52.125  6155  7192 W MediaCodec: no metrics handle found
-12-10 04:52:52.131  6155  6177 I TestRunner: finished: priorityChosenCandidateThenDefaultThenNone(com.seemless.app.PersistenceTest)
+12-10 05:11:59.358  6539  6563 I TestRunner: started: priorityChosenCandidateThenDefaultThenNone(com.seemless.app.PersistenceTest)
+12-10 05:11:59.371  6539  6563 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-10 05:11:59.371  6539  7296 D CCodec  : allocate(c2.android.raw.decoder)
+12-10 05:11:59.372  6539  7296 I CCodec  : setting up 'default' as default (vendor) store
+12-10 05:11:59.373  6539  7296 I CCodec  : Created component [c2.android.raw.decoder]
+12-10 05:11:59.373  6539  7296 D CCodecConfig: read media type: audio/raw
+12-10 05:11:59.374  6539  7296 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-10 05:11:59.375  6539  7296 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-10 05:11:59.375  6539  7296 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-10 05:11:59.375  6539  7296 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-10 05:11:59.375  6539  7296 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-10 05:11:59.375  6539  7296 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-10 05:11:59.375  6539  7296 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-10 05:11:59.376  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:11:59.376  6539  7296 D CCodecConfig: c2 config diff is Dict {
+12-10 05:11:59.376  6539  7296 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-10 05:11:59.376  6539  7296 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-10 05:11:59.376  6539  7296 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-10 05:11:59.376  6539  7296 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-10 05:11:59.376  6539  7296 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-10 05:11:59.376  6539  7296 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-10 05:11:59.376  6539  7296 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-10 05:11:59.376  6539  7296 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-10 05:11:59.376  6539  7296 D CCodecConfig: }
+12-10 05:11:59.379  6539  7296 D MediaCodec: flushMediametrics
+12-10 05:11:59.379  6539  7296 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-10 05:11:59.379  6539  7296 D CCodecConfig: no c2 equivalents for track-id
+12-10 05:11:59.379  6539  7296 D CCodecConfig: no c2 equivalents for durationUs
+12-10 05:11:59.379  6539  7296 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-10 05:11:59.379  6539  7296 D CCodecConfig: no c2 equivalents for flags
+12-10 05:11:59.380  6539  7296 D CCodecConfig: config failed => CORRUPTED
+12-10 05:11:59.380  6539  7296 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
+12-10 05:11:59.380  6539  7296 W Codec2Client: query -- param skipped: index = 1107298332.
+12-10 05:11:59.380  6539  7296 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-10 05:11:59.380  6539  7296 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-10 05:11:59.380  6539  7296 D CCodec  : encoding statistics level = 0
+12-10 05:11:59.380  6539  7296 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-10 05:11:59.380  6539  7296 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-10 05:11:59.380  6539  7296 D CCodec  :   int32_t bitrate = 64000
+12-10 05:11:59.380  6539  7296 D CCodec  :   int32_t channel-count = 2
+12-10 05:11:59.380  6539  7296 D CCodec  :   int32_t max-input-size = 65536
+12-10 05:11:59.380  6539  7296 D CCodec  :   string mime = "audio/raw"
+12-10 05:11:59.380  6539  7296 D CCodec  :   int32_t pcm-encoding = 4
+12-10 05:11:59.380  6539  7296 D CCodec  :   int32_t sample-rate = 44100
+12-10 05:11:59.380  6539  7296 D CCodec  : }
+12-10 05:11:59.380  6539  7296 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-10 05:11:59.380  6539  7296 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-10 05:11:59.380  6539  7296 D CCodec  :   int32_t channel-count = 2
+12-10 05:11:59.380  6539  7296 D CCodec  :   string mime = "audio/raw"
+12-10 05:11:59.380  6539  7296 D CCodec  :   int32_t pcm-encoding = 4
+12-10 05:11:59.380  6539  7296 D CCodec  :   int32_t sample-rate = 44100
+12-10 05:11:59.380  6539  7296 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-10 05:11:59.380  6539  7296 D CCodec  : }
+12-10 05:11:59.380  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:11:59.381  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:11:59.381  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:11:59.381  6539  7296 D CCodecBufferChannel: [c2.android.raw.decoder#446] Created input block pool with allocatorID 16 => poolID 215 - OK (0)
+12-10 05:11:59.382  6539  7296 I CCodecBufferChannel: [c2.android.raw.decoder#446] Created output block pool with allocatorID 16 => poolID 224 - OK
+12-10 05:11:59.382  6539  7296 D CCodecBufferChannel: [c2.android.raw.decoder#446] Configured output block pool ids 224 => OK
+12-10 05:11:59.383   479  7297 D SimpleC2Component: Using output block pool with poolID 224 => got 224 - 0
+12-10 05:11:59.385  6539  6563 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-10 05:11:59.385  6539  6563 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
+12-10 05:11:59.386  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:11:59.386  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:11:59.386  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:11:59.389  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:11:59.389  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:11:59.389  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:11:59.877  5203  5203 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.clearcut.bootcount.service.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentBoundBrokerService }
+12-10 05:12:00.034   838   910 D EGL_emulation: app_time_stats: avg=2247.22ms min=25.58ms max=4468.86ms count=2
+12-10 05:12:00.036  1534  1684 I AiAiEcho: Predicting[0]:
+12-10 05:12:00.036  1534  1684 I AiAiEcho: EchoTargets:
+12-10 05:12:00.036  1534  1684 I AiAiEcho: Filtered by AiAi flag check:
+12-10 05:12:00.036  1534  1684 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:
+12-10 05:12:00.037  1534  1684 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-10 05:12:00.047   838   838 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: Could not register for notifications with InnerTube:
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: abqx: zvm: Precondition check failed.
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at abqn.apply(Unknown Source:4)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at yyi.r(PG:5)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at yyi.b(PG:2)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at abqp.d(PG:4)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at agsb.c(PG:63)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at agsb.i(PG:4)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at agsb.c(PG:92)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at agsb.j(PG:38)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at agsb.d(PG:3)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at agrz.run(Unknown Source:2)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at smg.run(PG:2)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at java.lang.Thread.run(Thread.java:1012)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at snu.run(PG:5)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: Caused by: zvm: Precondition check failed.
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at abpb.e(PG:5)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at zhp.f(PG:1)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at zhp.e(PG:1)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at zgl.run(PG:19)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at aosb.run(PG:3)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at yxr.run(PG:11)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at java.lang.Thread.run(Thread.java:1012)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: Caused by: efc
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	at zgl.run(PG:13)
+12-10 05:12:00.148  1678  2634 W YouTubeMusic: 	... 5 more
+12-10 05:12:00.718  6539  6579 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfab6ed8 : 0(0 size) total buffers - 0(0 size) used buffers - 23/29 (recycle/alloc) - 5/18 (fetch/transfer)
+12-10 05:12:00.718  6539  6579 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-10 05:12:00.719   479   836 D BufferPoolAccessor2.0: evictor expired: 4, evicted: 0
+12-10 05:12:01.719  6539  6579 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfabe278 : 0(0 size) total buffers - 0(0 size) used buffers - 40/45 (recycle/alloc) - 5/50 (fetch/transfer)
+12-10 05:12:01.719  6539  6579 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfaba658 : 0(0 size) total buffers - 0(0 size) used buffers - 62/67 (recycle/alloc) - 5/94 (fetch/transfer)
+12-10 05:12:01.719  6539  6579 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfa9b9c8 : 0(0 size) total buffers - 0(0 size) used buffers - 8/13 (recycle/alloc) - 2/6 (fetch/transfer)
+12-10 05:12:01.719  6539  6579 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfac7d68 : 0(0 size) total buffers - 0(0 size) used buffers - 62/67 (recycle/alloc) - 5/94 (fetch/transfer)
+12-10 05:12:01.719  6539  6579 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfac86a8 : 0(0 size) total buffers - 0(0 size) used buffers - 24/29 (recycle/alloc) - 3/18 (fetch/transfer)
+12-10 05:12:01.719  6539  6579 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfad2198 : 0(0 size) total buffers - 0(0 size) used buffers - 24/29 (recycle/alloc) - 3/18 (fetch/transfer)
+12-10 05:12:01.719   479   836 D BufferPoolAccessor2.0: evictor expired: 40, evicted: 0
+12-10 05:12:01.719  6539  6579 D BufferPoolAccessor2.0: bufferpool2 0x7b9ccfacb988 : 0(0 size) total buffers - 0(0 size) used buffers - 62/67 (recycle/alloc) - 5/94 (fetch/transfer)
+12-10 05:12:01.719  6539  6579 D BufferPoolAccessor2.0: evictor expired: 45, evicted: 7
+12-10 05:12:01.782  5279  7300 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+12-10 05:12:01.802  5279  7300 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2318189190800+mlkit.ocr.common,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
+12-10 05:12:01.807  5279  7300 I GmsDebugLogger: [73] 1801
+12-10 05:12:01.810  5279  7300 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
+12-10 05:12:01.811  5279  7300 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-10 05:12:01.814  5279  7300 W ChimeraConfigService: Retry attempt was throttled. [CONTEXT service_id=264 ]
+12-10 05:12:01.814  5279  7300 I ChimeraConfigurator: Update complete: success
+12-10 05:12:01.820  5279  7300 I GmsModuleFndr: Beginning GMS chimera module scan
+12-10 05:12:01.825  5279  7300 I ModuleSetMgr: Computing pending module set with APKs: [[AdsFdrDynamite.integ:231004600100000], [Cronetdynamite:231818190800], [Dynamiteloader:231818190000], [Dynamitemodulesa:231818190000], [Dynamitemodulesc:231818190000], [Googlecertificates:231818190000], [Mapsdynamite:231818190000], [Measurementdynamite:231818190000]]
+12-10 05:12:01.831  5279  7300 I ModuleSetMgr: Pending container module APKs: []
+12-10 05:12:01.831  5279  7300 I ModuleSetMgr: Pending non-container module APKs: []
+12-10 05:12:01.844  5279  7300 I ChimeraConfigurator: Checking 1 listeners. All downloaded: false
+12-10 05:12:01.844  5279  7300 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-10 05:12:01.846  5279  7298 W Vision  : Request for optional module download of ocr failed. Request again.
+12-10 05:12:01.846  5279  7298 W Vision  : Would have logged:
+12-10 05:12:01.846  5279  7298 W Vision  : # dsae@37884fe7
+12-10 05:12:01.846  5279  7298 I Vision  : Schedule retrying download ocr at 385666 with backoff 20 seconds
+12-10 05:12:01.850  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.850  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.850  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.854  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.854  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.854  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.859  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.859  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.860  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.862  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.863  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.863  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.867  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.868  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.868  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.872  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.872  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.872  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.877  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.877  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.878  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.881  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.881  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.881  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.886  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.887  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.887  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.891  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.891  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.891  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.897  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.897  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.897  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.900  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.900  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.900  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.906   336  7306 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 10132 0}
+12-10 05:12:01.907  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.907   336  7307 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-10 05:12:01.908  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.908  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.908   336  7308 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-10 05:12:01.908   336  7308 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x701cffa5c8d0
+12-10 05:12:01.909   336  7308 I resolv  : doQuery: rcode=0, ancount=8, return value=176
+12-10 05:12:01.911  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.911  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.911  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.916  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.917  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.917  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.920  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.920  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.920  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.925  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.925  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.925  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.927   336  7307 I resolv  : res_nsend: used send_dg 272 terrno: 0
+12-10 05:12:01.927   336  7307 I resolv  : doQuery: rcode=0, ancount=8, return value=272
+12-10 05:12:01.930  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.930  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.930  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.935  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.936  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.936  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.940  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.940  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.940  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.946  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.946  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.946  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.950  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.950  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.950  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.957  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.957  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.957  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.961  6539  7296 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.961  6539  7296 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.961  6539  7296 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.967  6539  7296 D CCodecBufferChannel: [c2.android.raw.decoder#446] MediaCodec discarded an unknown buffer
+12-10 05:12:01.967  6539  7296 D CCodecBufferChannel: [c2.android.raw.decoder#446] MediaCodec discarded an unknown buffer
+12-10 05:12:01.967  6539  7296 D CCodecBufferChannel: [c2.android.raw.decoder#446] MediaCodec discarded an unknown buffer
+12-10 05:12:01.967  6539  7296 D CCodecBufferChannel: [c2.android.raw.decoder#446] MediaCodec discarded an unknown buffer
+12-10 05:12:01.968   479  7024 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x72cfd162b4d8 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
+12-10 05:12:01.969   479  7024 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:12:01.969  6539  7296 D MediaCodec: flushMediametrics
+12-10 05:12:01.970  6539  7296 D MediaCodec: flushMediametrics
+12-10 05:12:01.970  6539  7296 W MediaCodec: no metrics handle found
+12-10 05:12:01.970  6539  7309 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:12:01.981  6539  6575 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-10 05:12:01.982  6539  7310 D CCodec  : allocate(c2.android.raw.decoder)
+12-10 05:12:01.982  6539  7310 I CCodec  : setting up 'default' as default (vendor) store
+12-10 05:12:01.983  6539  7310 I CCodec  : Created component [c2.android.raw.decoder]
+12-10 05:12:01.984  6539  7310 D CCodecConfig: read media type: audio/raw
+12-10 05:12:01.984  6539  7310 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-10 05:12:01.984  6539  7310 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-10 05:12:01.984  6539  7310 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-10 05:12:01.984  6539  7310 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-10 05:12:01.984  6539  7310 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-10 05:12:01.985  6539  7310 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-10 05:12:01.985  6539  7310 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-10 05:12:01.985  6539  7310 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.985  6539  7310 D CCodecConfig: c2 config diff is Dict {
+12-10 05:12:01.985  6539  7310 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-10 05:12:01.985  6539  7310 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-10 05:12:01.985  6539  7310 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-10 05:12:01.985  6539  7310 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-10 05:12:01.985  6539  7310 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-10 05:12:01.985  6539  7310 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-10 05:12:01.985  6539  7310 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-10 05:12:01.985  6539  7310 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-10 05:12:01.985  6539  7310 D CCodecConfig: }
+12-10 05:12:01.986  6539  7310 D MediaCodec: flushMediametrics
+12-10 05:12:01.986  6539  7310 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-10 05:12:01.986  6539  7310 D CCodecConfig: no c2 equivalents for track-id
+12-10 05:12:01.986  6539  7310 D CCodecConfig: no c2 equivalents for durationUs
+12-10 05:12:01.987  6539  7310 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-10 05:12:01.987  6539  7310 D CCodecConfig: no c2 equivalents for flags
+12-10 05:12:01.987  6539  7310 D CCodecConfig: config failed => CORRUPTED
+12-10 05:12:01.987  6539  7310 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
+12-10 05:12:01.987  6539  7310 W Codec2Client: query -- param skipped: index = 1107298332.
+12-10 05:12:01.987  6539  7310 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-10 05:12:01.987  6539  7310 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-10 05:12:01.987  6539  7310 D CCodec  : encoding statistics level = 0
+12-10 05:12:01.987  6539  7310 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-10 05:12:01.987  6539  7310 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-10 05:12:01.987  6539  7310 D CCodec  :   int32_t bitrate = 64000
+12-10 05:12:01.987  6539  7310 D CCodec  :   int32_t channel-count = 2
+12-10 05:12:01.987  6539  7310 D CCodec  :   int32_t max-input-size = 65536
+12-10 05:12:01.987  6539  7310 D CCodec  :   string mime = "audio/raw"
+12-10 05:12:01.987  6539  7310 D CCodec  :   int32_t pcm-encoding = 4
+12-10 05:12:01.987  6539  7310 D CCodec  :   int32_t sample-rate = 44100
+12-10 05:12:01.987  6539  7310 D CCodec  : }
+12-10 05:12:01.987  6539  7310 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-10 05:12:01.987  6539  7310 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-10 05:12:01.987  6539  7310 D CCodec  :   int32_t channel-count = 2
+12-10 05:12:01.987  6539  7310 D CCodec  :   string mime = "audio/raw"
+12-10 05:12:01.987  6539  7310 D CCodec  :   int32_t pcm-encoding = 4
+12-10 05:12:01.987  6539  7310 D CCodec  :   int32_t sample-rate = 44100
+12-10 05:12:01.987  6539  7310 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-10 05:12:01.987  6539  7310 D CCodec  : }
+12-10 05:12:01.987  6539  7310 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.987  6539  7310 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.987  6539  7310 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.988  6539  7310 D CCodecBufferChannel: [c2.android.raw.decoder#282] Created input block pool with allocatorID 16 => poolID 216 - OK (0)
+12-10 05:12:01.988  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfab6ed8 cached: 0/0M, 0/0% in use; allocs: 29, 79% recycled; transfers: 18, 72% unfetched
+12-10 05:12:01.989  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfa9b9c8 cached: 0/0M, 0/0% in use; allocs: 13, 62% recycled; transfers: 6, 67% unfetched
+12-10 05:12:01.989  6539  7310 I CCodecBufferChannel: [c2.android.raw.decoder#282] Created output block pool with allocatorID 16 => poolID 225 - OK
+12-10 05:12:01.989  6539  7310 D CCodecBufferChannel: [c2.android.raw.decoder#282] Configured output block pool ids 225 => OK
+12-10 05:12:01.989  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfac7d68 cached: 0/0M, 0/0% in use; allocs: 67, 93% recycled; transfers: 94, 95% unfetched
+12-10 05:12:01.990  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfabe278 cached: 0/0M, 0/0% in use; allocs: 45, 89% recycled; transfers: 50, 90% unfetched
+12-10 05:12:01.990   479  7311 D SimpleC2Component: Using output block pool with poolID 225 => got 225 - 0
+12-10 05:12:01.990  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfad2198 cached: 0/0M, 0/0% in use; allocs: 29, 83% recycled; transfers: 18, 83% unfetched
+12-10 05:12:01.991  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfacb988 cached: 0/0M, 0/0% in use; allocs: 67, 93% recycled; transfers: 94, 95% unfetched
+12-10 05:12:01.991  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfac86a8 cached: 0/0M, 0/0% in use; allocs: 29, 83% recycled; transfers: 18, 83% unfetched
+12-10 05:12:01.992  6539  6580 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7b9ccfaba658 cached: 0/0M, 0/0% in use; allocs: 67, 93% recycled; transfers: 94, 95% unfetched
+12-10 05:12:01.993  6539  6575 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-10 05:12:01.994  6539  6575 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
+12-10 05:12:01.995  6539  7310 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.995  6539  7310 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.995  6539  7310 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:01.997  6539  7310 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:01.997  6539  7310 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:01.997  6539  7310 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:02.021  6539  7310 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:12:02.021  6539  7310 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:12:02.021  6539  7310 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:12:02.035  6539  7310 D CCodecBufferChannel: [c2.android.raw.decoder#282] MediaCodec discarded an unknown buffer
+12-10 05:12:02.035  6539  7310 D CCodecBufferChannel: [c2.android.raw.decoder#282] MediaCodec discarded an unknown buffer
+12-10 05:12:02.035  6539  7310 D CCodecBufferChannel: [c2.android.raw.decoder#282] MediaCodec discarded an unknown buffer
+12-10 05:12:02.035  6539  7310 D CCodecBufferChannel: [c2.android.raw.decoder#282] MediaCodec discarded an unknown buffer
+12-10 05:12:02.036  6539  7310 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:12:02.037  6539  7310 D MediaCodec: flushMediametrics
+12-10 05:12:02.037  6539  7310 D MediaCodec: flushMediametrics
+12-10 05:12:02.037  6539  7310 W MediaCodec: no metrics handle found
+12-10 05:12:02.038   479  7023 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:12:02.038   479   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x72cfd1631ce8 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
+12-10 05:12:02.045  6539  6563 I TestRunner: finished: priorityChosenCandidateThenDefaultThenNone(com.seemless.app.PersistenceTest)

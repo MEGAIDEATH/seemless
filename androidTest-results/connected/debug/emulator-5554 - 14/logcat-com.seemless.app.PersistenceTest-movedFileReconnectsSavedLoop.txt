@@ -1,174 +1,193 @@
-12-10 04:52:46.317  6155  6177 I TestRunner: started: movedFileReconnectsSavedLoop(com.seemless.app.PersistenceTest)
-12-10 04:52:46.319  1484  1681 I SP      : Sync for next-word-predictor succeeded in 1427 ms: {added: [tflite-nwp-be541314788c7304827a9710c3ac4edb], metadata: false
-12-10 04:52:46.320  1484  1558 W LatinCommonCountersMetricsProcessor: LatinCommonCountersMetricsProcessor.processSuperpacksForegroundDownload():1082 processSuperpacksForegroundDownload(): undesired kc_tflite_model
-12-10 04:52:46.338  6155  6186 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-10 04:52:46.338  6155  7171 D CCodec  : allocate(c2.android.raw.decoder)
-12-10 04:52:46.339  6155  7171 I CCodec  : setting up 'default' as default (vendor) store
-12-10 04:52:46.341  1484  1681 I SP      : Sync for expressive_concepts_triggering succeeded in 1434 ms: {added: [2022011819_en], metadata: false
-12-10 04:52:46.344  6155  7171 I CCodec  : Created component [c2.android.raw.decoder]
-12-10 04:52:46.344  6155  7171 D CCodecConfig: read media type: audio/raw
-12-10 04:52:46.345  6155  7171 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-10 04:52:46.345  6155  7171 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-10 04:52:46.345  6155  7171 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-10 04:52:46.345  6155  7171 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-10 04:52:46.345  6155  7171 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-10 04:52:46.345  6155  7171 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-10 04:52:46.345  6155  7171 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-10 04:52:46.346  6155  7171 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:46.346  6155  7171 D CCodecConfig: c2 config diff is Dict {
-12-10 04:52:46.346  6155  7171 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-10 04:52:46.346  6155  7171 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
-12-10 04:52:46.346  6155  7171 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-10 04:52:46.346  6155  7171 D CCodecConfig:   string input.media-type.value = "audio/raw"
-12-10 04:52:46.346  6155  7171 D CCodecConfig:   string output.media-type.value = "audio/raw"
-12-10 04:52:46.346  6155  7171 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
-12-10 04:52:46.346  6155  7171 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
-12-10 04:52:46.346  6155  7171 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
-12-10 04:52:46.346  6155  7171 D CCodecConfig: }
-12-10 04:52:46.347  6155  7171 D MediaCodec: flushMediametrics
-12-10 04:52:46.347  6155  7171 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
-12-10 04:52:46.347  6155  7171 D CCodecConfig: no c2 equivalents for track-id
-12-10 04:52:46.347  6155  7171 D CCodecConfig: no c2 equivalents for durationUs
-12-10 04:52:46.348  6155  7171 D CCodecConfig: no c2 equivalents for bits-per-sample
-12-10 04:52:46.348  6155  7171 D CCodecConfig: no c2 equivalents for flags
-12-10 04:52:46.348  6155  7171 D CCodecConfig: config failed => CORRUPTED
-12-10 04:52:46.348  6155  7171 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
-12-10 04:52:46.348  6155  7171 W Codec2Client: query -- param skipped: index = 1107298332.
-12-10 04:52:46.348  6155  7171 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
-12-10 04:52:46.348  6155  7171 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
-12-10 04:52:46.348  6155  7171 D CCodec  : encoding statistics level = 0
-12-10 04:52:46.348  6155  7171 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-10 04:52:46.348  6155  7171 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-10 04:52:46.348  6155  7171 D CCodec  :   int32_t bitrate = 64000
-12-10 04:52:46.348  6155  7171 D CCodec  :   int32_t channel-count = 2
-12-10 04:52:46.348  6155  7171 D CCodec  :   int32_t max-input-size = 65536
-12-10 04:52:46.348  6155  7171 D CCodec  :   string mime = "audio/raw"
-12-10 04:52:46.348  6155  7171 D CCodec  :   int32_t pcm-encoding = 4
-12-10 04:52:46.348  6155  7171 D CCodec  :   int32_t sample-rate = 44100
-12-10 04:52:46.348  6155  7171 D CCodec  : }
-12-10 04:52:46.349  6155  7171 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-10 04:52:46.349  6155  7171 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-10 04:52:46.349  6155  7171 D CCodec  :   int32_t channel-count = 2
-12-10 04:52:46.349  6155  7171 D CCodec  :   string mime = "audio/raw"
-12-10 04:52:46.349  6155  7171 D CCodec  :   int32_t pcm-encoding = 4
-12-10 04:52:46.349  6155  7171 D CCodec  :   int32_t sample-rate = 44100
-12-10 04:52:46.349  6155  7171 D CCodec  :   int32_t android._config-pcm-encoding = 4
-12-10 04:52:46.349  6155  7171 D CCodec  : }
-12-10 04:52:46.349  6155  7171 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:46.349  1484  1681 I SP      : GC for 'next-word-predictor' (10) with ttl of 0 ms took 0 ms (0/0/0)
-12-10 04:52:46.350  1484  1681 I SP      : GC for 'expressive_concepts_triggering' (10) with ttl of 0 ms took 0 ms (0/0/0)
-12-10 04:52:46.351  1484  1681 I SP      : <==== Finishing job {m:b:u:l, fg}, 354 ms. elapsed since start
-12-10 04:52:46.351  1484  1681 I SuperpacksForegroundTaskService: SuperpacksForegroundTaskService.finishJob():54 SuperpacksForegroundTaskService.finishJob()
-12-10 04:52:46.354  1484  1681 I SP      : Download stopped: kc_tflite_model:tflite-kc-en_us_secagg-20220805_235142, succeeded foreground, size: 38169
-12-10 04:52:46.355  6155  7171 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:46.355  6155  7171 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:46.356  6155  7171 D CCodecBufferChannel: [c2.android.raw.decoder#451] Created input block pool with allocatorID 16 => poolID 210 - OK (0)
-12-10 04:52:46.357  6155  7171 I CCodecBufferChannel: [c2.android.raw.decoder#451] Created output block pool with allocatorID 16 => poolID 220 - OK
-12-10 04:52:46.357  6155  7171 D CCodecBufferChannel: [c2.android.raw.decoder#451] Configured output block pool ids 220 => OK
-12-10 04:52:46.358   482  7172 D SimpleC2Component: Using output block pool with poolID 220 => got 220 - 0
-12-10 04:52:46.360  6155  6186 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
-12-10 04:52:46.360  6155  6186 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
-12-10 04:52:46.361  6155  7171 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:46.361  6155  7171 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:46.361  6155  7171 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:46.363  6155  7171 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:46.363  6155  7171 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:46.363  6155  7171 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:46.366  6155  7171 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:46.366  6155  7171 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:46.366  6155  7171 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:46.369  6155  7171 D CCodecBufferChannel: [c2.android.raw.decoder#451] MediaCodec discarded an unknown buffer
-12-10 04:52:46.369  6155  7171 D CCodecBufferChannel: [c2.android.raw.decoder#451] MediaCodec discarded an unknown buffer
-12-10 04:52:46.369  6155  7171 D CCodecBufferChannel: [c2.android.raw.decoder#451] MediaCodec discarded an unknown buffer
-12-10 04:52:46.369  6155  7171 D CCodecBufferChannel: [c2.android.raw.decoder#451] MediaCodec discarded an unknown buffer
-12-10 04:52:46.370   482   879 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 04:52:46.371  6155  7171 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 04:52:46.372   482   879 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7abf0a8694c8 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
-12-10 04:52:46.372  6155  7171 D MediaCodec: flushMediametrics
-12-10 04:52:46.373  6155  7171 D MediaCodec: flushMediametrics
-12-10 04:52:46.373  6155  7171 W MediaCodec: no metrics handle found
-12-10 04:52:46.376  6155  6186 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-10 04:52:46.376  6155  7174 D CCodec  : allocate(c2.android.raw.decoder)
-12-10 04:52:46.377  6155  7174 I CCodec  : setting up 'default' as default (vendor) store
-12-10 04:52:46.379  6155  7174 I CCodec  : Created component [c2.android.raw.decoder]
-12-10 04:52:46.380  6155  7174 D CCodecConfig: read media type: audio/raw
-12-10 04:52:46.382  6155  7174 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-10 04:52:46.383  6155  7174 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-10 04:52:46.383  6155  7174 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-10 04:52:46.383  6155  7174 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-10 04:52:46.383  6155  7174 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-10 04:52:46.383  6155  7174 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-10 04:52:46.383  6155  7174 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-10 04:52:46.384  6155  7174 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:46.384  6155  7174 D CCodecConfig: c2 config diff is Dict {
-12-10 04:52:46.384  6155  7174 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-10 04:52:46.384  6155  7174 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
-12-10 04:52:46.384  6155  7174 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-10 04:52:46.384  6155  7174 D CCodecConfig:   string input.media-type.value = "audio/raw"
-12-10 04:52:46.384  6155  7174 D CCodecConfig:   string output.media-type.value = "audio/raw"
-12-10 04:52:46.384  6155  7174 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
-12-10 04:52:46.384  6155  7174 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
-12-10 04:52:46.384  6155  7174 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
-12-10 04:52:46.384  6155  7174 D CCodecConfig: }
-12-10 04:52:46.386  6155  7174 D MediaCodec: flushMediametrics
-12-10 04:52:46.386  6155  7174 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
-12-10 04:52:46.386  6155  7174 D CCodecConfig: no c2 equivalents for track-id
-12-10 04:52:46.386  6155  7174 D CCodecConfig: no c2 equivalents for durationUs
-12-10 04:52:46.386  6155  7174 D CCodecConfig: no c2 equivalents for bits-per-sample
-12-10 04:52:46.386  6155  7174 D CCodecConfig: no c2 equivalents for flags
-12-10 04:52:46.387  6155  7174 D CCodecConfig: config failed => CORRUPTED
-12-10 04:52:46.388  6155  7174 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
-12-10 04:52:46.388  6155  7174 W Codec2Client: query -- param skipped: index = 1107298332.
-12-10 04:52:46.388  6155  7174 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
-12-10 04:52:46.388  6155  7174 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
-12-10 04:52:46.388  6155  7174 D CCodec  : encoding statistics level = 0
-12-10 04:52:46.388  6155  7174 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-10 04:52:46.388  6155  7174 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-10 04:52:46.388  6155  7174 D CCodec  :   int32_t bitrate = 64000
-12-10 04:52:46.388  6155  7174 D CCodec  :   int32_t channel-count = 2
-12-10 04:52:46.388  6155  7174 D CCodec  :   int32_t max-input-size = 65536
-12-10 04:52:46.388  6155  7174 D CCodec  :   string mime = "audio/raw"
-12-10 04:52:46.388  6155  7174 D CCodec  :   int32_t pcm-encoding = 4
-12-10 04:52:46.388  6155  7174 D CCodec  :   int32_t sample-rate = 44100
-12-10 04:52:46.388  6155  7174 D CCodec  : }
-12-10 04:52:46.388  6155  7174 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-10 04:52:46.388  6155  7174 D CCodec  :   int32_t android._codec-pcm-encoding = 4
-12-10 04:52:46.388  6155  7174 D CCodec  :   int32_t channel-count = 2
-12-10 04:52:46.388  6155  7174 D CCodec  :   string mime = "audio/raw"
-12-10 04:52:46.388  6155  7174 D CCodec  :   int32_t pcm-encoding = 4
-12-10 04:52:46.388  6155  7174 D CCodec  :   int32_t sample-rate = 44100
-12-10 04:52:46.388  6155  7174 D CCodec  :   int32_t android._config-pcm-encoding = 4
-12-10 04:52:46.388  6155  7174 D CCodec  : }
-12-10 04:52:46.388  6155  7174 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:46.389  6155  7174 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:46.389  6155  7174 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:46.389  6155  7174 D CCodecBufferChannel: [c2.android.raw.decoder#473] Created input block pool with allocatorID 16 => poolID 211 - OK (0)
-12-10 04:52:46.390  6155  7174 I CCodecBufferChannel: [c2.android.raw.decoder#473] Created output block pool with allocatorID 16 => poolID 221 - OK
-12-10 04:52:46.390  6155  7174 D CCodecBufferChannel: [c2.android.raw.decoder#473] Configured output block pool ids 221 => OK
-12-10 04:52:46.391   482  7175 D SimpleC2Component: Using output block pool with poolID 221 => got 221 - 0
-12-10 04:52:46.394  6155  6186 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
-12-10 04:52:46.395  6155  6186 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
-12-10 04:52:46.396  6155  7174 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:46.396  6155  7174 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:46.396  6155  7174 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:46.397  1484  1681 I SP      : Sync for transformer_expression succeeded in 1466 ms: {added: [2023012316_en], metadata: false
-12-10 04:52:46.401  6155  7174 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:46.401  6155  7174 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:46.401  6155  7174 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:46.404  1484  1681 I SP      : Sync for kc_tflite_model succeeded in 460 ms: {added: [tflite-kc-en_us_secagg-20220805_235142], metadata: false
-12-10 04:52:46.410  1484  1681 I SP      : GC for 'transformer_expression' (10) with ttl of 0 ms took 0 ms (0/0/0)
-12-10 04:52:46.410  1484  1681 I SP      : GC for 'kc_tflite_model' (10) with ttl of 0 ms took 0 ms (0/0/0)
-12-10 04:52:46.421  6155  7174 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
-12-10 04:52:46.422  6155  7174 W Codec2Client: query -- param skipped: index = 1342179345.
-12-10 04:52:46.422  6155  7174 W Codec2Client: query -- param skipped: index = 2415921170.
-12-10 04:52:46.439  6155  7174 D CCodecBufferChannel: [c2.android.raw.decoder#473] MediaCodec discarded an unknown buffer
-12-10 04:52:46.439  6155  7174 D CCodecBufferChannel: [c2.android.raw.decoder#473] MediaCodec discarded an unknown buffer
-12-10 04:52:46.439  6155  7174 D CCodecBufferChannel: [c2.android.raw.decoder#473] MediaCodec discarded an unknown buffer
-12-10 04:52:46.439  6155  7174 D CCodecBufferChannel: [c2.android.raw.decoder#473] MediaCodec discarded an unknown buffer
-12-10 04:52:46.441   482   913 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7abf0a86a2a8 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
-12-10 04:52:46.441  6155  7174 D MediaCodec: flushMediametrics
-12-10 04:52:46.441  6155  7174 D MediaCodec: flushMediametrics
-12-10 04:52:46.441  6155  7174 W MediaCodec: no metrics handle found
-12-10 04:52:46.442   482   913 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 04:52:46.442  6155  7176 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
-12-10 04:52:46.459  6155  6177 I TestRunner: finished: movedFileReconnectsSavedLoop(com.seemless.app.PersistenceTest)
+12-10 05:11:56.217  6539  6563 I TestRunner: started: movedFileReconnectsSavedLoop(com.seemless.app.PersistenceTest)
+12-10 05:11:56.220  1085  1085 D SearchTargetUtil:  query= size=15
+12-10 05:11:56.220  1085  1085 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=nasa probe solar system edge,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=nasa probe solar system edge searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: a2dd05a1-5e52-4d62-88fc-28681eda2d41
+12-10 05:11:56.220  1085  1085 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=barneys sweaters at costco,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=barneys sweaters at costco searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 8a8e0c75-9890-4a20-96d3-fb39e290b9da
+12-10 05:11:56.220  1085  1085 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=gadi eisenkot new israeli government,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=gadi eisenkot new israeli government searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 78063918-9f2b-4286-bb98-dc4605782234
+12-10 05:11:56.220  1085  1085 D SearchTargetUtil: layoutType=extra_tall_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{bitmap_url=data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5OjcBCgoKDQwNGg8PGjclHyU3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3N//AABEIADAAMAMBEQACEQEDEQH/xAAaAAACAwEBAAAAAAAAAAAAAAAGBwAEBQMB/8QALxAAAQMDAwIEBAcBAAAAAAAAAQIDBAAFERIhMQZBEyJRYRQycYEjkbHB0fDxB//EABoBAAMAAwEAAAAAAAAAAAAAAAADBAIFBgH/xAAtEQABBAECAwcDBQAAAAAAAAABAAIDESEEMRITQQVRcYGRwfCx4fEVImGh0f/aAAwDAQACEQMRAD8AeNCEBdWX+Y1c0iJOZTCaWWnGEK/EUruSewHGP6JWautRy+HA69EuZp4LBVCVdw6ChjGUKGovElJT37+tWSTOElNaK/u1MCQ3c2sjq6VJlw4wgvlpopKlpbX+JkcDnj+KTqpmjhvZeNNbqf8AM+r7i1e2bTc5TkiNKJQ34x1KaXjIwfQ4xj1xxvnCN2aT43m6Tjp6epQhIXqR9bV5uZSEnE+Qc9/nNQFtvOVM7cryBd33UgOK0+ENGAkeZOM4BJ23KfXYCsjBG6zW5vz2vHyyStrpdO+WLiDtseHrvj27ldkSFTC3GjFSTJCkBZUkhtHrkcebb86RKI2jjYPLOTt9PZIIHKJL76bV5fPdZ3TUB2F1jbmpiVpfRMbxkfN5hTdPM2SnM2UIaWPop/1eqVKEJC3XW51DdEsILqnJ7+hKE6ifOcYAqZ7I37HKmzxFVYkiCgSFr8VuWytDqSrUApSeUYHfUOSOD7UthMYoquOdzIywuNHovXp5ZW64nQXn2xr0IIQjJzt68D7jvikzDnEAnAWMs55fLb4+q1Omrr8bdLWiWErW3MZ0PKO+NQpMWnEMwc00D0SGvc6g5O+tynqUISbn2W4sdSy5sVwMuMzHlsnCSNCyrsfUbcVppdeyBxx1I8x+UNjdZXO3WSVOhyZsWbi4vOqdcZeTpDpODkHbBJz7ccVPPq2GSn5CzZG5zbBytC82B+Qyv4JpC35BTu+QpDAG5CdvoBntq+8zdXFFRccfx18VRJp3USN1Z6esUuPJtxlNW8BEhBVoZ8+xB2I2G9Mg1cUs7Q0OyRvsk8p7W2aTPrpkpShCDJTi5L81rwo7iUSlA60k9/cVx2tkZFO9pu7P5+3rapb+5uFzlOBbC0tMqBIwfDwD9d8VBJIHvB7u/r40nMPAbXCPLuXitodh6WEnJCVgk/UlWf3rIyNq+IH1/wAT3vjIPCDfktWPvNYUUnKnk8njfNV6LU83WMFYtSvBDDlFNdmo1KEIF6ot96gzpEi0ID0SV51J3JZcwAeOxxn0znjvp9Z2ZHPLzSvQ97cBCTVyuDKw3N8bw15yVNKOg/bc/wCUnU9ktYxr4xuPgSWTvJLSu6L9LZktBovSW05Rp+FIBG2CCN889gf1qT9MD2m20U4TuHW0a9Lxp0pbcqY040y2coDqNKlnGBsdwN8+9U9n9l8uYTOxX1WXNc5tFFddAsF//9k=,suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=true,is_personal=false,suggest_raw_text=pokemon 30th celebration mini tin,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=Pokemon 30th Celebration Mini Tin searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: eb342227-1a74-4212-a614-113234a679df
+12-10 05:11:56.220  1085  1085 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=stargate franchise revival,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=stargate franchise revival searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: fbef9936-eaac-4e8e-b717-3e7143830c53
+12-10 05:11:56.220  1085  1085 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=noaa heavy snow forecast,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=noaa heavy snow forecast searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 7b28056a-618d-4676-9897-471e75f57427
+12-10 05:11:56.220  1085  1085 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=nfr rodeo,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=nfr rodeo searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 2629ecb0-eb21-4b7a-b3f7-c3fd5b000cd1
+12-10 05:11:56.220  1085  1085 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=ford recalls carbon monoxide,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=ford recalls carbon monoxide searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 8f6e7a20-cb19-4497-aafd-d7beecbacd89
+12-10 05:11:56.221  1085  1085 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=anime pixel legends roblox codes,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=anime pixel legends roblox codes searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 57f6bf13-4f30-4500-8395-b965b5b07a30
+12-10 05:11:56.221  1085  1085 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=nba trade rumors lakers,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=nba trade rumors lakers searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 4ed50fd0-7efb-4a6b-a4c8-f2891bca4522
+12-10 05:11:56.221  1085  1085 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=nyt strands hints,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=nyt strands hints searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: a74fe539-9065-46b3-ad72-9f511b7c0860
+12-10 05:11:56.221  1085  1085 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=checkpoint,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=checkpoint searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: d2cdd0cd-c762-448d-8541-b2c273dcccd7
+12-10 05:11:56.221  1085  1085 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=new glenn rocket failure impact,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=new glenn rocket failure impact searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 6cdd5541-8344-4551-ba3d-4ca62af32a0a
+12-10 05:11:56.221  1085  1085 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=nancy grace roman space telescope,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=nancy grace roman space telescope searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 51d11033-1c32-4c9e-b706-8f3c8efb373e
+12-10 05:11:56.221  1085  1085 D SearchTargetUtil: layoutType=extra_tall_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{bitmap_url=data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5OjcBCgoKDQwNGg8PGjclHyU3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3N//AABEIACYAMAMBEQACEQEDEQH/xAAaAAACAwEBAAAAAAAAAAAAAAAFBgMEBwIA/8QANRAAAQIDBgMFBQkAAAAAAAAAAQIDBAURAAYSIUFhEzFRFCIjUoEyQnGSsQcVFiWRoaLB8P/EABsBAAIDAQEBAAAAAAAAAAAAAAQFAAECBgcD/8QALREAAQMCBQEHBAMAAAAAAAAAAQACAwQREiExQVFxBRMiMmGRwRSB0fAGobH/2gAMAwEAAhEDEQA/ANXnU5TCviFZUOLSqz5RoPjawFEEv05N/wAOMREK+402lVYkNkpWUn2SSM6dRuOhsHWYwy7TlunPYncGctlFydL/ALrwkaQXhjpHFh5hxTjSj4rC1HCsf0d7ARTOjdcLpKyghqmYXCx2PH7wnCInf3w2IlDhDZ5Ng+xsd7LKqeeWXx5cDZcTVU76aQxyDP8A1WCudIulGvwj7hcqFMarCAe8RX/ZGmln/ZxkMV3nohW3XH2e3tdmqlS2ZuBcWkYmXSAOInUHcfuPhmeQtIBDzQuvxc1fzxPENJVyUs5j0SM/lGtrVo5Ko5DiXFxawpopJfU4agop3sW1LZfhDTi0W4g8yNEfmvl1WdxXA7S72QLEPjPCDh7wTXKu9LITa+Wi9Fjx4Bj13tyr933Q1HJ4xX2UkccJ5kbb2wWtcRiSP+QmEUwL/NfL5+1v7svXgi4lucuOhxSHUKxMuNmlE+4UnQUpS3Qtw4Rh0XJX4XCIrs0wl8+hQG/HHHQgUCHBTEANEqSagbqGltKKxeaHdlMxTALThbQt1xG+Jw0PyJbtFFHO49UJCNSxJo4tKXYrqK0KG/QUUdyPLZfVvLvAF03YlMGN+odqdOm5+EOlkPETSOZgoNviPOqoBoBqT0AsE2IuNgnstSyJhe85BE46GclLzkE+jA62e9vv8LX3Ra6zl5x2lXSVU5e/LgcBQp/NIRcKc4qHQp2GOqkjNbf6VUNwoe9ZhTOt4Chaaa7sB+y7uhBOTSO7ClGJtTjLq9sC8/4KcsYjlr85kMtnYZEyhg6WVYkGpBHUVGhoMrZVpBvr9n0zjZ0/MZMtp1EScTjTi8KkKpnQ8iDz2sNJAS64Tyi7TZHEI5Nk0XEuoi7cCVxBS5MXx4zicwgaITt1Op9KfSKIMHqgq6tNS6w8o0/KlvndlM+gwtjCiPZHhLOQUPKrb6H1tJIw/PdKKiHvG5apeujceOg5s1HzVTbaWDiQ0hWIqVSmegGdsRxEG5Q8FK9rw52ycpLIZbJEOplsMGuKrEs1KiegqdBXIWITBErRRCy6+tamW1lLgeVRROVCFUH0srMkriY2mxxHP3t7ZKKJDkU4zRhyhCiuq1kk4QMjz1t8GuqHx2jO5OZO1st9+mXCioT9qZxEVFLl8xXCNpluLAM6qqs1HlOSRiGldrMX43ZtNsk1on07WNEjMRxfj33yUcOI1ycpW5Fv9gWSxwkxCsQe4Yqvl7POia0B73PlbcWO98vlalEX05aGjHre219Ovrb0TWkYUgVJoKVPOxKUL//Z,suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=true,is_personal=false,suggest_raw_text=liga mx,group_id=web372709,response_id=f953fc7f-7ecb-480d-8bad-34b534293078,support_query_builder=false,} searchAction=Liga MX searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=false,suggestion_action_rpc=2,}ParentID: null targetID: 7b2b4fa4-a0c6-4ffd-bb99-8e6aef3144e8
+12-10 05:11:56.235  1451  1947 I SP      : Scheduling job with delay of 0s for {m:b:u:l, bg}, 2 candidates
+12-10 05:11:56.238  6539  6575 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-10 05:11:56.240  6539  7275 D CCodec  : allocate(c2.android.raw.decoder)
+12-10 05:11:56.240  1451  1947 I SP      : Scheduling: download registered, 0 started, 0 paused, 2 scheduled, 2 pending: next-word-predictor:tflite-nwp-be541314788c7304827a9710c3ac4edb * {m:b:u:l, bg}, expressive_concepts_triggering:2022011819_en * {m:b:u:l, bg}
+12-10 05:11:56.243  6539  7275 I CCodec  : setting up 'default' as default (vendor) store
+12-10 05:11:56.246  6539  7275 I CCodec  : Created component [c2.android.raw.decoder]
+12-10 05:11:56.246  1451  1947 I SP      : Scheduling: job start ({m:b:u:l, bg}), 2 started, 0 paused, 0 scheduled, 2 pending: next-word-predictor:tflite-nwp-be541314788c7304827a9710c3ac4edb @ * {m:b:u:l, bg}, expressive_concepts_triggering:2022011819_en @ * {m:b:u:l, bg}
+12-10 05:11:56.246  6539  7275 D CCodecConfig: read media type: audio/raw
+12-10 05:11:56.247  6539  7275 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-10 05:11:56.247  6539  7275 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-10 05:11:56.247  6539  7275 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-10 05:11:56.248  6539  7275 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-10 05:11:56.248  6539  7275 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-10 05:11:56.248  6539  7275 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-10 05:11:56.248  6539  7275 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-10 05:11:56.249  6539  7275 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:11:56.249  6539  7275 D CCodecConfig: c2 config diff is Dict {
+12-10 05:11:56.249  6539  7275 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-10 05:11:56.249  6539  7275 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-10 05:11:56.249  6539  7275 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-10 05:11:56.249  6539  7275 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-10 05:11:56.249  6539  7275 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-10 05:11:56.249  6539  7275 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-10 05:11:56.249  6539  7275 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-10 05:11:56.249  6539  7275 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-10 05:11:56.249  6539  7275 D CCodecConfig: }
+12-10 05:11:56.251  6539  7275 D MediaCodec: flushMediametrics
+12-10 05:11:56.251  6539  7275 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-10 05:11:56.251  6539  7275 D CCodecConfig: no c2 equivalents for track-id
+12-10 05:11:56.251  6539  7275 D CCodecConfig: no c2 equivalents for durationUs
+12-10 05:11:56.251  6539  7275 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-10 05:11:56.252  6539  7275 D CCodecConfig: no c2 equivalents for flags
+12-10 05:11:56.252  6539  7275 D CCodecConfig: config failed => CORRUPTED
+12-10 05:11:56.253  6539  7275 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
+12-10 05:11:56.254  6539  7275 W Codec2Client: query -- param skipped: index = 1107298332.
+12-10 05:11:56.254  6539  7275 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-10 05:11:56.254  6539  7275 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-10 05:11:56.254  6539  7275 D CCodec  : encoding statistics level = 0
+12-10 05:11:56.254  6539  7275 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-10 05:11:56.254  6539  7275 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-10 05:11:56.254  6539  7275 D CCodec  :   int32_t bitrate = 64000
+12-10 05:11:56.254  6539  7275 D CCodec  :   int32_t channel-count = 2
+12-10 05:11:56.254  6539  7275 D CCodec  :   int32_t max-input-size = 65536
+12-10 05:11:56.254  6539  7275 D CCodec  :   string mime = "audio/raw"
+12-10 05:11:56.254  6539  7275 D CCodec  :   int32_t pcm-encoding = 4
+12-10 05:11:56.254  6539  7275 D CCodec  :   int32_t sample-rate = 44100
+12-10 05:11:56.254  6539  7275 D CCodec  : }
+12-10 05:11:56.254  6539  7275 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-10 05:11:56.254  6539  7275 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-10 05:11:56.254  6539  7275 D CCodec  :   int32_t channel-count = 2
+12-10 05:11:56.254  6539  7275 D CCodec  :   string mime = "audio/raw"
+12-10 05:11:56.254  6539  7275 D CCodec  :   int32_t pcm-encoding = 4
+12-10 05:11:56.254  6539  7275 D CCodec  :   int32_t sample-rate = 44100
+12-10 05:11:56.254  6539  7275 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-10 05:11:56.254  6539  7275 D CCodec  : }
+12-10 05:11:56.255  6539  7275 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:11:56.256  6539  7275 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:11:56.256  6539  7275 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:11:56.257  6539  7275 D CCodecBufferChannel: [c2.android.raw.decoder#798] Created input block pool with allocatorID 16 => poolID 210 - OK (0)
+12-10 05:11:56.257  6539  7275 I CCodecBufferChannel: [c2.android.raw.decoder#798] Created output block pool with allocatorID 16 => poolID 219 - OK
+12-10 05:11:56.258  6539  7275 D CCodecBufferChannel: [c2.android.raw.decoder#798] Configured output block pool ids 219 => OK
+12-10 05:11:56.259   479  7276 D SimpleC2Component: Using output block pool with poolID 219 => got 219 - 0
+12-10 05:11:56.263  6539  6575 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-10 05:11:56.263  6539  6575 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
+12-10 05:11:56.264  6539  7275 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:11:56.264  6539  7275 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:11:56.264  6539  7275 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:11:56.268  1451  1947 I SP      : Scheduling: download registered, 1 started, 0 paused, 0 scheduled, 3 pending: next-word-predictor:tflite-nwp-be541314788c7304827a9710c3ac4edb @ {m:b:u:l, bg}, expressive_concepts_triggering:2022011819_en @ {m:b:u:l, bg}, transformer_expression:2023012316_en @ * {m:b:u:l, bg}
+12-10 05:11:56.268  1451  1947 I SP      : Requesting download of URL https://www.gstatic.com/android/keyboard/next_word_predictor/prod/tflite-nwp-20230309_154225.zip to tflite-nwp-be541314788c7304827a9710c3ac4edb.zip.fetched (constraints: m:b:u:l)
+12-10 05:11:56.268  1451  1947 I SP      : Requesting download of URL https://www.gstatic.com/android/keyboard/modelpack/expressive_concepts_triggering/2022011819/en.zip to 2022011819_en.zip.fetched (constraints: m:b:u:l)
+12-10 05:11:56.268  1451  1947 I SP      : Requesting download of URL https://www.gstatic.com/android/keyboard/modelpack/transformer_expression/2023012316/en.zip to 2023012316_en.zip.fetched (constraints: m:b:u:l)
+12-10 05:11:56.269  6539  7275 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:11:56.269  6539  7275 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:11:56.269  6539  7275 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:11:56.269  1451  1947 I SP      : Syncing kc_tflite_model (20220919) with slices: [{tflite-kc-en_us_secagg-20220805_235142, m:*:*:*, fg}], metadata: false
+12-10 05:11:56.273  1451  7277 D TrafficStats: tagSocket(128) with statsTag=0xffffffff, statsUid=-1
+12-10 05:11:56.275  6539  7275 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:11:56.275  6539  7275 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:11:56.275  6539  7275 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:11:56.281  6539  7275 D CCodecBufferChannel: [c2.android.raw.decoder#798] MediaCodec discarded an unknown buffer
+12-10 05:11:56.281  6539  7275 D CCodecBufferChannel: [c2.android.raw.decoder#798] MediaCodec discarded an unknown buffer
+12-10 05:11:56.281  6539  7275 D CCodecBufferChannel: [c2.android.raw.decoder#798] MediaCodec discarded an unknown buffer
+12-10 05:11:56.281  6539  7275 D CCodecBufferChannel: [c2.android.raw.decoder#798] MediaCodec discarded an unknown buffer
+12-10 05:11:56.283  6539  7275 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:11:56.283   479  7024 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:11:56.283   479   496 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x72cfd1631f38 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
+12-10 05:11:56.284  6539  7275 D MediaCodec: flushMediametrics
+12-10 05:11:56.285  6539  7275 D MediaCodec: flushMediametrics
+12-10 05:11:56.285  6539  7275 W MediaCodec: no metrics handle found
+12-10 05:11:56.287  6539  6575 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-10 05:11:56.288  6539  7279 D CCodec  : allocate(c2.android.raw.decoder)
+12-10 05:11:56.288  6539  7279 I CCodec  : setting up 'default' as default (vendor) store
+12-10 05:11:56.289  1451  1947 I SP      : Scheduling job with delay of 0s for {m:b:u:l, fg}, 1 candidates
+12-10 05:11:56.289  6539  7279 I CCodec  : Created component [c2.android.raw.decoder]
+12-10 05:11:56.290  6539  7279 D CCodecConfig: read media type: audio/raw
+12-10 05:11:56.290  6539  7279 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-10 05:11:56.291  6539  7279 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-10 05:11:56.291  6539  7279 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-10 05:11:56.291  6539  7279 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-10 05:11:56.291  6539  7279 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-10 05:11:56.291  6539  7279 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-10 05:11:56.291  6539  7279 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-10 05:11:56.292  6539  7279 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:11:56.292  6539  7279 D CCodecConfig: c2 config diff is Dict {
+12-10 05:11:56.292  6539  7279 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-10 05:11:56.292  6539  7279 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 65536
+12-10 05:11:56.292  6539  7279 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-10 05:11:56.292  6539  7279 D CCodecConfig:   string input.media-type.value = "audio/raw"
+12-10 05:11:56.292  6539  7279 D CCodecConfig:   string output.media-type.value = "audio/raw"
+12-10 05:11:56.292  6539  7279 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+12-10 05:11:56.292  6539  7279 D CCodecConfig:   c2::u32 raw.pcm-encoding.value = 0
+12-10 05:11:56.292  6539  7279 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+12-10 05:11:56.292  6539  7279 D CCodecConfig: }
+12-10 05:11:56.293  6539  7279 D MediaCodec: flushMediametrics
+12-10 05:11:56.293  6539  7279 D CCodec  : [c2.android.raw.decoder] buffers are bound to CCodec for this session
+12-10 05:11:56.293  6539  7279 D CCodecConfig: no c2 equivalents for track-id
+12-10 05:11:56.293  6539  7279 D CCodecConfig: no c2 equivalents for durationUs
+12-10 05:11:56.293  6539  7279 D CCodecConfig: no c2 equivalents for bits-per-sample
+12-10 05:11:56.293  6539  7279 D CCodecConfig: no c2 equivalents for flags
+12-10 05:11:56.293  6539  7279 D CCodecConfig: config failed => CORRUPTED
+12-10 05:11:56.293  6539  7279 D CCodecConfig: c2 config diff is   c2::u32 raw.pcm-encoding.value = 2
+12-10 05:11:56.293  6539  7279 W Codec2Client: query -- param skipped: index = 1107298332.
+12-10 05:11:56.293  6539  7279 D CCodec  : client requested max input size 18432, which is smaller than what component recommended (65536); overriding with component recommendation.
+12-10 05:11:56.293  6539  7279 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-10 05:11:56.293  6539  7279 D CCodec  : encoding statistics level = 0
+12-10 05:11:56.294  6539  7279 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-10 05:11:56.294  6539  7279 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-10 05:11:56.294  6539  7279 D CCodec  :   int32_t bitrate = 64000
+12-10 05:11:56.294  6539  7279 D CCodec  :   int32_t channel-count = 2
+12-10 05:11:56.294  6539  7279 D CCodec  :   int32_t max-input-size = 65536
+12-10 05:11:56.294  6539  7279 D CCodec  :   string mime = "audio/raw"
+12-10 05:11:56.294  6539  7279 D CCodec  :   int32_t pcm-encoding = 4
+12-10 05:11:56.294  6539  7279 D CCodec  :   int32_t sample-rate = 44100
+12-10 05:11:56.294  6539  7279 D CCodec  : }
+12-10 05:11:56.294  6539  7279 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-10 05:11:56.294  6539  7279 D CCodec  :   int32_t android._codec-pcm-encoding = 4
+12-10 05:11:56.294  6539  7279 D CCodec  :   int32_t channel-count = 2
+12-10 05:11:56.294  6539  7279 D CCodec  :   string mime = "audio/raw"
+12-10 05:11:56.294  6539  7279 D CCodec  :   int32_t pcm-encoding = 4
+12-10 05:11:56.294  6539  7279 D CCodec  :   int32_t sample-rate = 44100
+12-10 05:11:56.294  6539  7279 D CCodec  :   int32_t android._config-pcm-encoding = 4
+12-10 05:11:56.294  6539  7279 D CCodec  : }
+12-10 05:11:56.294  6539  7279 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:11:56.294  6539  7279 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:11:56.294  6539  7279 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:11:56.294  6539  7279 D CCodecBufferChannel: [c2.android.raw.decoder#931] Created input block pool with allocatorID 16 => poolID 211 - OK (0)
+12-10 05:11:56.298  6539  7279 I CCodecBufferChannel: [c2.android.raw.decoder#931] Created output block pool with allocatorID 16 => poolID 220 - OK
+12-10 05:11:56.298  1451  1451 I SuperpacksForegroundTaskService: SuperpacksForegroundTaskService.onStartCommand():41 SuperpacksForegroundTaskService.onStartCommand(): 1
+12-10 05:11:56.299  6539  7279 D CCodecBufferChannel: [c2.android.raw.decoder#931] Configured output block pool ids 220 => OK
+12-10 05:11:56.299  1451  1947 I SP      : Scheduling: download registered, 0 started, 0 paused, 1 scheduled, 4 pending: next-word-predictor:tflite-nwp-be541314788c7304827a9710c3ac4edb @ {m:b:u:l, bg}, expressive_concepts_triggering:2022011819_en @ {m:b:u:l, bg}, transformer_expression:2023012316_en @ {m:b:u:l, bg}, kc_tflite_model:tflite-kc-en_us_secagg-20220805_235142 * {m:b:u:l, fg}
+12-10 05:11:56.301  1451  1451 I SP      : ====> Starting job {m:b:u:l, fg}
+12-10 05:11:56.301   479  7280 D SimpleC2Component: Using output block pool with poolID 220 => got 220 - 0
+12-10 05:11:56.303  1451  1947 I SP      : Scheduling: job start ({m:b:u:l, fg}), 1 started, 0 paused, 0 scheduled, 4 pending: next-word-predictor:tflite-nwp-be541314788c7304827a9710c3ac4edb @ {m:b:u:l, bg}, expressive_concepts_triggering:2022011819_en @ {m:b:u:l, bg}, transformer_expression:2023012316_en @ {m:b:u:l, bg}, kc_tflite_model:tflite-kc-en_us_secagg-20220805_235142 @ * {m:b:u:l, fg}
+12-10 05:11:56.303  1451  1947 I SP      : Requesting download of URL https://www.gstatic.com/android/keyboard/kc_triggering_model/tflite-kc-en_us_secagg-20220805_235142.zip to tflite-kc-en_us_secagg-20220805_235142.zip.fetched (constraints: m:b:u:l)
+12-10 05:11:56.304  6539  6575 W SeemlessPerf: audio/raw decoder reported float PCM but delivered 16-bit; switching
+12-10 05:11:56.305  6539  6575 I SeemlessPerf: decoder c2.android.raw.decoder for audio/raw: 44100 Hz, 2 ch, 16-bit output
+12-10 05:11:56.305  6539  7279 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:11:56.305  6539  7279 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:11:56.305  6539  7279 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:11:56.307  6539  7279 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:11:56.307  6539  7279 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:11:56.307  6539  7279 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:11:56.322  6539  7279 I CCodecConfig: query failed after returning 8 values (BAD_INDEX)
+12-10 05:11:56.322  6539  7279 W Codec2Client: query -- param skipped: index = 1342179345.
+12-10 05:11:56.322  6539  7279 W Codec2Client: query -- param skipped: index = 2415921170.
+12-10 05:11:56.336  6539  7279 D CCodecBufferChannel: [c2.android.raw.decoder#931] MediaCodec discarded an unknown buffer
+12-10 05:11:56.337  6539  7279 D CCodecBufferChannel: [c2.android.raw.decoder#931] MediaCodec discarded an unknown buffer
+12-10 05:11:56.337  6539  7279 D CCodecBufferChannel: [c2.android.raw.decoder#931] MediaCodec discarded an unknown buffer
+12-10 05:11:56.337  6539  7279 D CCodecBufferChannel: [c2.android.raw.decoder#931] MediaCodec discarded an unknown buffer
+12-10 05:11:56.337  6539  7279 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:11:56.337   479  7024 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-10 05:11:56.338  6539  7279 D MediaCodec: flushMediametrics
+12-10 05:11:56.338  6539  7279 D MediaCodec: flushMediametrics
+12-10 05:11:56.338  6539  7279 W MediaCodec: no metrics handle found
+12-10 05:11:56.338   479  7023 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x72cfd1631ce8 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
+12-10 05:11:56.353  6539  6563 I TestRunner: finished: movedFileReconnectsSavedLoop(com.seemless.app.PersistenceTest)

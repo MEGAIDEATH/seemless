@@ -1,8 +1,8 @@
 
 *
-emulator-5554primary
-x
-ArtworkTestcom.seemless.app!songsOfOneAlbumKeepTheirOwnCovers2§ŞèØÀˆõÙ:§ŞèØ€›€÷B
+emulator-5554primaryœ
+v
+ArtworkTestcom.seemless.app!songsOfOneAlbumKeepTheirOwnCovers2³çèØÀæÖN:³çèØ€‰ƒ{B
 emulator-5554primary"Ï
 
 logcatandroid¹
@@ -17,7 +17,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¨
 }
-DecodingTestcom.seemless.app%seekingIsSampleAccurateAcrossDecoders2§ŞèØ€³ƒ:¬ŞèØÀãŞŸB
+DecodingTestcom.seemless.app%seekingIsSampleAccurateAcrossDecoders2³çèØ€õ»†:·çèØ€Ó¯ïB
 emulator-5554primary"Ô
 
 logcatandroid¾
@@ -32,7 +32,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo‚
 j
-DecodingTestcom.seemless.appdecodesEveryFormat2¬ŞèØÀìØ :·ŞèØ€øÎ£B
+DecodingTestcom.seemless.appdecodesEveryFormat2·çèØ€å£ñ:ÀçèØÀ®ÜB
 emulator-5554primary"Á
 
 logcatandroid«
@@ -45,9 +45,9 @@ j
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoŠ
-n
-DecodingTestcom.seemless.appembeddedLyricsFromFlac2·ŞèØ€É¤:·ŞèØ€É¤B
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoˆ
+l
+DecodingTestcom.seemless.appembeddedLyricsFromFlac2ÁçèØÀ·:ÁçèØÀ‚êB
 emulator-5554primary"Å
 
 logcatandroid¯
@@ -60,9 +60,9 @@ n
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo’
-r
-DecodingTestcom.seemless.appcorruptFilesFailGracefully2·ŞèØ€œ·§:·ŞèØÀâË×B
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo
+p
+DecodingTestcom.seemless.appcorruptFilesFailGracefully2ÁçèØÀ”Ş:ÁçèØÀõÉ'B
 emulator-5554primary"É
 
 logcatandroid³
@@ -75,9 +75,9 @@ r
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo
-o
-DecodingTestcom.seemless.appmetadataAndTechnicalInfo2·ŞèØ€çˆØ:¸ŞèØ€©¼B
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoŒ
+n
+DecodingTestcom.seemless.appmetadataAndTechnicalInfo2ÁçèØÀşÃ(:ÁçèØÀè©AB
 emulator-5554primary"Ç
 
 logcatandroid±
@@ -92,7 +92,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoº
 …
-FeaturesTestcom.seemless.app.alacPlaysThroughTheProductionDecoderBitExactly2¸ŞèØ€²¶ :»ŞèØÀ´²¢B
+FeaturesTestcom.seemless.app.alacPlaysThroughTheProductionDecoderBitExactly2ÁçèØÀñ£B:ÄçèØ€ÊµîB
 emulator-5554primary"İ
 
 logcatandroidÇ
@@ -105,9 +105,9 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoÄ
-Š
-FeaturesTestcom.seemless.app3androidAutoBrowsesTheLibraryAndPlaysInTheBackground2»ŞèØÀ½¬£:¿ŞèØ€ØñB
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoÅ
+‹
+FeaturesTestcom.seemless.app3androidAutoBrowsesTheLibraryAndPlaysInTheBackground2ÄçèØ€Ó¯ï:ÇçèØÀà¿B
 emulator-5554primary"â
 
 logcatandroidÌ
@@ -122,7 +122,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo´
 ‚
-FeaturesTestcom.seemless.app+normalisationGainIsStoredAndUsedForPlayback2¿ŞèØÀå¨:ÁŞèØÀğ‡€B
+FeaturesTestcom.seemless.app+normalisationGainIsStoredAndUsedForPlayback2ÇçèØÀ“ÔÁ:ÊçèØÀ°úHB
 emulator-5554primary"Ú
 
 logcatandroidÄ
@@ -135,9 +135,9 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo·
-„
-FeaturesTestcom.seemless.app,nextWhileLoopingLetsTheSongFinishThenMovesOn2ÁŞèØÀù:ÊŞèØÀ®ÜB
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¶
+ƒ
+FeaturesTestcom.seemless.app,nextWhileLoopingLetsTheSongFinishThenMovesOn2ÊçèØÀ¹ôI:ÓçèØ€·œ°B
 emulator-5554primary"Û
 
 logcatandroidÅ
@@ -150,10 +150,9 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoÁ
-ˆ
-FeaturesTestcom.seemless.app2scrobblesAreQueuedOfflineAndSentOnceToBothServices2
-ËŞèØ€‰z:ËŞèØÀç„…B
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoÃ
+Š
+FeaturesTestcom.seemless.app2scrobblesAreQueuedOfflineAndSentOnceToBothServices2ÓçèØÀÍÍ²:ÓçèØ€¬Ø¶B
 emulator-5554primary"á
 
 logcatandroidË
@@ -166,9 +165,9 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¿
-ˆ
-FeaturesTestcom.seemless.app0exportAndImportMoveLoopsAndFlagsToAnotherLibrary2ËŞèØÀğş…:ËŞèØÀÊÌ‰B
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¾
+‡
+FeaturesTestcom.seemless.app0exportAndImportMoveLoopsAndFlagsToAnotherLibrary2ÓçèØÀ¹¸:ÔçèØ€üRB
 emulator-5554primary"ß
 
 logcatandroidÉ
@@ -181,9 +180,9 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoµ
-ƒ
-FeaturesTestcom.seemless.app+alacSongGetsTheSameLoopAndLoudnessAsItsFlac2ËŞèØÀÓÆŠ:ĞŞèØ€ñ§•B
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo´
+‚
+FeaturesTestcom.seemless.app+alacSongGetsTheSameLoopAndLoudnessAsItsFlac2ÔçèØ€˜öS:ÙçèØÀæßÈB
 emulator-5554primary"Ú
 
 logcatandroidÄ
@@ -198,7 +197,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¯
 €
-FeaturesTestcom.seemless.app(autoMixBlendsIntoTheNextSongAndTakesOver2ĞŞèØÀõä•:êŞèØÀ—ú¦B
+FeaturesTestcom.seemless.app(autoMixBlendsIntoTheNextSongAndTakesOver2ÙçèØÀïÙÉ:òçèØÀÒªÈB
 emulator-5554primary"×
 
 logcatandroidÁ
@@ -213,7 +212,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo³
 ‚
-FeaturesTestcom.seemless.app*gaplessPlaybackJoinsTwoTracksSampleExactly2êŞèØÀ ô§:óŞèØ€á††B
+FeaturesTestcom.seemless.app*gaplessPlaybackJoinsTwoTracksSampleExactly2òçèØÀÛ¤É:ûçèØ€ŠšB
 emulator-5554primary"Ù
 
 logcatandroidÃ
@@ -228,7 +227,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo³
 ‚
-FeaturesTestcom.seemless.app*loopableShuffleOnlyUsesSongsWithValidLoops2óŞèØÀåÃ†:õŞèØ€“«²B
+FeaturesTestcom.seemless.app*loopableShuffleOnlyUsesSongsWithValidLoops2ûçèØ€§„›:ıçèØ€«˜ŒB
 emulator-5554primary"Ù
 
 logcatandroidÃ
@@ -243,7 +242,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¤
 {
-FeaturesTestcom.seemless.app#recapsAchievementsAndYearlyArchives2õŞèØ€¥Ÿ´:ŒßèØÀª“åB
+FeaturesTestcom.seemless.app#recapsAchievementsAndYearlyArchives2ıçèØ€½Œ:’èèØ€üëB
 emulator-5554primary"Ò
 
 logcatandroid¼
@@ -258,7 +257,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoİ
 —
-FeaturesTestcom.seemless.app?unloopableTrackPlaysToItsEndAndTheQueueMovesOnEvenWithRepeatOne2ŒßèØÀ³æ:‘ßèØ€‡¹‚B
+FeaturesTestcom.seemless.app?unloopableTrackPlaysToItsEndAndTheQueueMovesOnEvenWithRepeatOne2’èèØ€…æ:—èèØ€ÔÔ«B
 emulator-5554primary"î
 
 logcatandroidØ
@@ -273,7 +272,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¹
 …
-FeaturesTestcom.seemless.app-normalisationTargetAndManualCorrectionPersist2‘ßèØÀ€©:“ßèØ€™¶şB
+FeaturesTestcom.seemless.app-normalisationTargetAndManualCorrectionPersist2—èèØ€İÎ¬:™èèØÀÇËàB
 emulator-5554primary"Ü
 
 logcatandroidÆ
@@ -286,9 +285,9 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoÎ
-
-FeaturesTestcom.seemless.app8normalisationBringsQuietAndLoudVersionsToTheSameLoudness2“ßèØÀóş:—ßèØÀÒZB
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoÏ
+
+FeaturesTestcom.seemless.app8normalisationBringsQuietAndLoudVersionsToTheSameLoudness2™èèØ€Şüâ:œèèØÀÑó—B
 emulator-5554primary"ç
 
 logcatandroidÑ
@@ -301,9 +300,9 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¥
-{
-LoopPipelineTestcom.seemless.app detectsPhraseLoopsInEncodedAudio2—ßèØÀÛ‰[:§ßèØÀëÅØB
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¦
+|
+LoopPipelineTestcom.seemless.app detectsPhraseLoopsInEncodedAudio2œèèØ€Ö°˜:«èèØÀÉõB
 emulator-5554primary"Ó
 
 logcatandroid½
@@ -318,7 +317,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo·
 „
-LoopPipelineTestcom.seemless.app(engineLoopsThroughAudioTrackAndNeverEnds2§ßèØ€ğ‚Ù:âßèØ€‚îàB
+LoopPipelineTestcom.seemless.app(engineLoopsThroughAudioTrackAndNeverEnds2«èèØÀ¨·ø:æèèØÀÃœB
 emulator-5554primary"Û
 
 logcatandroidÅ
@@ -331,9 +330,9 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo±
-
-LoopPipelineTestcom.seemless.app%seamsAreContinuousThroughRealDecoders2âßèØ€‹èá:àèØ€ïÔ¢B
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo°
+€
+LoopPipelineTestcom.seemless.app%seamsAreContinuousThroughRealDecoders2æèèØ€ÈÙ:‹éèØÀ·B
 emulator-5554primary"Ø
 
 logcatandroidÂ
@@ -346,9 +345,9 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoš
-v
-LoopPipelineTestcom.seemless.appnonRepeatingAudioHasNoLoop2àèØÀó‘£:àèØ€Úß÷B
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo˜
+t
+LoopPipelineTestcom.seemless.appnonRepeatingAudioHasNoLoop2‹éèØ€›î:ŒéèØ€¯¾qB
 emulator-5554primary"Í
 
 logcatandroid·
@@ -363,7 +362,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo«
 ~
-MediaSessionTestcom.seemless.app#browseTreeAndPlaybackThroughSession2àèØ€ãÙø:˜àèØ€ï+B
+MediaSessionTestcom.seemless.app#browseTreeAndPlaybackThroughSession2ŒéèØ€¸¸r:”éèØÀÒ˜ÔB
 emulator-5554primary"Ö
 
 logcatandroidÀ
@@ -376,9 +375,9 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¡
-y
-NavigationTestcom.seemless.app launchPageSettingsAndSearchState2˜àèØÀ—ß8:àèØ€ÜãB
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¢
+z
+NavigationTestcom.seemless.app launchPageSettingsAndSearchState2”éèØ€¿èú:›éèØ€àÏÕB
 emulator-5554primary"Ñ
 
 logcatandroid»
@@ -393,7 +392,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¤
 {
-PersistenceTestcom.seemless.app currentSchemaOpensFromVersionOne2àèØ€¦Öä:àèØ€ÇÆ¹B
+PersistenceTestcom.seemless.app currentSchemaOpensFromVersionOne2›éèØÀÙ¿â:›éèØÀƒª¸B
 emulator-5554primary"Ò
 
 logcatandroid¼
@@ -406,9 +405,9 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo©
-}
-PersistenceTestcom.seemless.app#unloopableFlagPersistsAcrossRestart2àèØ€ĞÀº:àèØÀ€—B
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoª
+~
+PersistenceTestcom.seemless.app#unloopableFlagPersistsAcrossRestart2›éèØÀ§’¼:›éèØ€»ÔB
 emulator-5554primary"Õ
 
 logcatandroid¿
@@ -421,9 +420,9 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo”
-r
-PersistenceTestcom.seemless.appskipCountsPersistAndReset2àèØ€…Ô:àèØ€Ûò?B
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo–
+t
+PersistenceTestcom.seemless.appskipCountsPersistAndReset2›éèØÀ£ìÖ:›éèØÀÒïB
 emulator-5554primary"Ë
 
 logcatandroidµ
@@ -436,9 +435,9 @@ r
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoÖ
-“
-PersistenceTestcom.seemless.app9modifiedFileInvalidatesLoopInsteadOfApplyingOldTimestamps2àèØ€äì@:àèØ€Ëã¤B
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo×
+”
+PersistenceTestcom.seemless.app9modifiedFileInvalidatesLoopInsteadOfApplyingOldTimestamps2›éèØÀŸÆñ:œéèØÀÿúØB
 emulator-5554primary"ë
 
 logcatandroidÕ
@@ -453,7 +452,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoœ
 w
-PersistenceTestcom.seemless.appmovedFileReconnectsSavedLoop2àèØÀá”§:àèØ€ÜãB
+PersistenceTestcom.seemless.appmovedFileReconnectsSavedLoop2œéèØÀˆõÙ:œéèØ€¹ï¢B
 emulator-5554primary"Î
 
 logcatandroid¸
@@ -468,7 +467,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoµ
 ƒ
-PersistenceTestcom.seemless.app(migrationFromOneZeroKeepsLoopsAndHistory2àèØ€¦Öä:àèØÀìê”B
+PersistenceTestcom.seemless.app(migrationFromOneZeroKeepsLoopsAndHistory2œéèØÀ½¬£:œéèØÀ“ËÇB
 emulator-5554primary"Ú
 
 logcatandroidÄ
@@ -483,7 +482,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¢
 z
-PersistenceTestcom.seemless.appmissingFilesAreMarkedNotDeleted2àèØ€ñ§•:àèØÀõä•B
+PersistenceTestcom.seemless.appmissingFilesAreMarkedNotDeleted2œéèØÀœÅÈ:œéèØ€¡‚ÉB
 emulator-5554primary"Ñ
 
 logcatandroid»
@@ -498,7 +497,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoÑ
 ‘
-PersistenceTestcom.seemless.app6manualLoopIsSavedRestoredAndNeverOverwrittenByAnalysis2àèØ€ú¡–:¡àèØÀ˜»B
+PersistenceTestcom.seemless.app6manualLoopIsSavedRestoredAndNeverOverwrittenByAnalysis2œéèØÀ¥¿É:ŸéèØ€ B
 emulator-5554primary"è
 
 logcatandroidÒ
@@ -513,7 +512,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¹
 …
-PersistenceTestcom.seemless.app*priorityChosenCandidateThenDefaultThenNone2¡àèØ€£Õ»:¤àèØÀïÙÉB
+PersistenceTestcom.seemless.app*priorityChosenCandidateThenDefaultThenNone2ŸéèØÀ«¸¡:¢éèØÀáŠB
 emulator-5554primary"Ü
 
 logcatandroidÆ
@@ -528,7 +527,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo×
 ”
-PersistenceTestcom.seemless.app9migrationFromTwoZeroKeepsSectionLoopsAndDropsFullSongData2¤àèØ€ô–Ê:¤àèØÀº«úB
+PersistenceTestcom.seemless.app9migrationFromTwoZeroKeepsSectionLoopsAndDropsFullSongData2¢éèØÀ¦Û‹:¢éèØ€·°B
 emulator-5554primary"ë
 
 logcatandroidÕ
@@ -543,7 +542,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo˜
 u
-PersistenceTestcom.seemless.appplaylistsCreateEditReorder2¤àèØ€¿èú:¤àèØ€´›‡B
+PersistenceTestcom.seemless.appplaylistsCreateEditReorder2¢éèØ€Š±±:¢éèØÀú¦½B
 emulator-5554primary"Ì
 
 logcatandroid¶
@@ -558,7 +557,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¨
 }
-PersistenceTestcom.seemless.app"migrationFromOneOneKeepsSavedLoops2¤àèØÀ¸Ø‡:¤àèØÀ™ÄŸB
+PersistenceTestcom.seemless.app"migrationFromOneOneKeepsSavedLoops2¢éèØ€ˆŞ¾:¢éèØÀí†×B
 emulator-5554primary"Ô
 
 logcatandroid¾
@@ -573,7 +572,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¤
 {
-PersistenceTestcom.seemless.app touchedButIdenticalFileKeepsLoop2¤àèØÀ¢¾ :¤àèØÀÙÈÜB
+PersistenceTestcom.seemless.app touchedButIdenticalFileKeepsLoop2¢éèØ€òÃ×:¢éèØ€ B
 emulator-5554primary"Ò
 
 logcatandroid¼
@@ -588,7 +587,7 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 device-info.cpuinfoandroidv
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo×
 ”
-ScanWorkerTestcom.seemless.app:scansSelectedTracksSkipsValidAnalysisAndClassifiesOutcomes2¤àèØ€Ş…İ:ªàèØ€ÀªB
+ScanWorkerTestcom.seemless.app:scansSelectedTracksSkipsValidAnalysisAndClassifiesOutcomes2¢éèØ€§û :§éèØÀõä•B
 emulator-5554primary"ë
 
 logcatandroidÕ
@@ -601,9 +600,9 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo½
-‡
-ScanWorkerTestcom.seemless.app-pauseResumeCancelAndRecoveryAfterInterruption2ªàèØ€Šº«:¼àèØÀÁÛ‚B
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfo¼
+†
+ScanWorkerTestcom.seemless.app-pauseResumeCancelAndRecoveryAfterInterruption2§éèØ€ú¡–:·éèØ€ªêUB
 emulator-5554primary"Ş
 
 logcatandroidÈ
@@ -616,10 +615,10 @@ t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/conne
 t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/meminfo"˜
 
 device-info.cpuinfoandroidv
-t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoü
-g
+t/home/runner/work/seemless/seemless/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 14/cpuinfoú
+e
 
-UiTourTestcom.seemless.apptourOfMainScreens2¼àèØÀ¶:ØàèØÀÜÉ…B
+UiTourTestcom.seemless.apptourOfMainScreens2·éèØ€³äV:ìéèØÀå¨B
 emulator-5554primary"¾
 
 logcatandroid¨

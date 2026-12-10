@@ -1,7 +1,7 @@
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
-> Task :loopengine:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :loopengine:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :core:processResources NO-SOURCE
 > Task :core:processTestResources NO-SOURCE
 > Task :loopengine:processResources NO-SOURCE
@@ -49,6 +49,7 @@ AutoMixTest > wsolaKeepsPitchAndChangesSpeed PASSED
 
 AutoMixTest > analysisFindsTempoDownbeatsKeyAndSections STANDARD_OUT
     bpm 96.0: 96.00 stab 0.87 first downbeat 2.504 (A at 5.000) conf 0.89 key 0 intro end 5.0 outro 92.5
+    bpm 120.0: 120.00 stab 0.89 first downbeat 1.999 (A at 4.000) conf 0.90 key 0 intro end 4.0 outro 74.0
 
 > Task :core:test
 
@@ -195,7 +196,6 @@ TagWriterTest > flacEditKeepsOtherTagsLyricsPictureAndAudio PASSED
 TagWriterTest > otherFormatsAreRefused PASSED
 
 > Task :loopengine:test
-    bpm 120.0: 120.00 stab 0.89 first downbeat 1.999 (A at 4.000) conf 0.90 key 0 intro end 4.0 outro 74.0
     bpm 128.0: 128.00 stab 0.87 first downbeat 1.874 (A at 3.750) conf 0.87 key 0 intro end 3.7 outro 69.4
 
 AutoMixTest > analysisFindsTempoDownbeatsKeyAndSections PASSED
@@ -225,7 +225,7 @@ LoopAnalyzerTest > reportsNoLoopForNonRepeatingAudio STANDARD_OUT
 LoopAnalyzerTest > reportsNoLoopForNonRepeatingAudio PASSED
 
 LoopAnalyzerTest > findsPhraseAlignedLoopsInStructuredMusic STANDARD_OUT
-    Structured song (80s): analysis 548 ms, tempo 119.8402973405741
+    Structured song (80s): analysis 511 ms, tempo 119.8402973405741
       19988..67988 score=0.923 beats=96 xf=26 :: Spans 24 bars (96 beats) at about 120 BPM. Sound and timbre match 83%, harmony match 100%. Waveforms line up at the seam (correlation 0.99). Loudness changes by 0.1 dB across the jump.
       15995..47995 score=0.920 beats=64 xf=28 :: Spans 16 bars (64 beats) at about 120 BPM. Sound and timbre match 87%, harmony match 100%. Waveforms line up at the seam (correlation 0.98). Loudness changes by 0.0 dB across the jump.
       33503..65503 score=0.920 beats=64 xf=28 :: Spans 16 bars (64 beats) at about 120 BPM. Sound and timbre match 87%, harmony match 100%. Waveforms line up at the seam (correlation 0.98). Loudness changes by 0.0 dB across the jump.
@@ -305,23 +305,23 @@ RawPcmTest > wav16RoundTrip PASSED
 
 RealMusicTest > realRecordings STANDARD_OUT
     file | seconds | outcome | tempo | best loop (s) | score | crossfade ms | analysis ms
-    147793__setuniman__sweet-waltz.wav | 49.2 | FOUND | 150 | 9.61-38.41 | 0.60 | 89 | 337
+    147793__setuniman__sweet-waltz.wav | 49.2 | FOUND | 150 | 9.61-38.41 | 0.60 | 89 | 302
         loudness -21.1 LUFS, true peak -3.3 dBTP, normalisation gain +2.3 dB
-    442789__lena-orsa__happy-music.wav | 70.8 | FOUND | 145 | 21.34-48.07 | 0.67 | 93 | 503
+    442789__lena-orsa__happy-music.wav | 70.8 | FOUND | 145 | 21.34-48.07 | 0.67 | 93 | 431
         loudness -15.4 LUFS, true peak -0.7 dBTP, normalisation gain -2.6 dB
-    Hungarian_Dance_number_5_-_All.wav | 45.8 | FOUND | 154 | 1.39-35.78 | 0.56 | 138 | 409
+    Hungarian_Dance_number_5_-_All.wav | 45.8 | FOUND | 154 | 1.39-35.78 | 0.56 | 138 | 334
         loudness -18.5 LUFS, true peak -2.1 dBTP, normalisation gain +0.5 dB
-    Karissa_Hobbs_-_Lets_Go_Fishin.wav | 133.0 | FOUND | 177 | 41.22-94.11 | 0.76 | 86 | 904
+    Karissa_Hobbs_-_Lets_Go_Fishin.wav | 133.0 | FOUND | 177 | 41.22-94.11 | 0.76 | 86 | 806
         loudness -14.0 LUFS, true peak -0.3 dBTP, normalisation gain -4.0 dB
-    Kevin_MacLeod_-_P_I_Tchaikovsk.wav | 119.9 | FOUND | 108 | 51.58-60.16 | 0.69 | 60 | 810
+    Kevin_MacLeod_-_P_I_Tchaikovsk.wav | 119.9 | FOUND | 108 | 51.58-60.16 | 0.69 | 60 | 717
         loudness -18.5 LUFS, true peak -0.5 dBTP, normalisation gain -0.5 dB
-    Kevin_MacLeod_-_Vibe_Ace.wav | 61.5 | FOUND | 130 | 18.95-33.72 | 0.75 | 51 | 422
+    Kevin_MacLeod_-_Vibe_Ace.wav | 61.5 | FOUND | 130 | 18.95-33.72 | 0.75 | 51 | 375
         loudness -17.2 LUFS, true peak -0.4 dBTP, normalisation gain -0.8 dB
-    admiralbob77_-_Choice_-_Drum-b.wav | 25.0 | FOUND | 67 | 4.41-18.53 | 0.61 | 116 | 192
+    admiralbob77_-_Choice_-_Drum-b.wav | 25.0 | FOUND | 67 | 4.41-18.53 | 0.61 | 116 | 170
         loudness -25.5 LUFS, true peak -7.6 dBTP, normalisation gain +6.6 dB
-    drese-midi.wav | 32.5 | FOUND | - | 6.35-26.61 | 0.66 | 55 | 404
+    drese-midi.wav | 32.5 | FOUND | - | 6.35-26.61 | 0.66 | 55 | 354
         loudness -13.7 LUFS, true peak -5.1 dBTP, normalisation gain -4.3 dB
-    pibble.wav | 47.0 | NO_SUITABLE_LOOP | - | - | - | - | 362
+    pibble.wav | 47.0 | NO_SUITABLE_LOOP | - | - | - | - | 321
         loudness -34.8 LUFS, true peak -13.7 dBTP, normalisation gain +12.0 dB
 
 
@@ -332,7 +332,7 @@ SpectrumTest > waveformFollowsTheSignal PASSED
 SpectrumTest > silenceIsZero PASSED
 
 SpectrumTest > aToneLightsItsOwnBand PASSED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/jvm-1796877435758.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/jvm-1796878601673.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/seemless/seemless/build/reports/problems/problems-report.html
 
@@ -342,5 +342,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 1m 10s
+BUILD SUCCESSFUL in 1m 13s
 9 actionable tasks: 9 executed
