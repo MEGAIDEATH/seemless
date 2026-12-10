@@ -8,6 +8,7 @@ Every release is kept: its source commit, its original build, its notes and chec
 | 2.0.0 | 2026-12-08 | Android | `7ca3505` (branches `backup/2.0.0`, `main`) | APK, debug key | 77 JVM, 28 instrumented: all pass |
 | 1.1.0 | 2026-12-08 | Android, Windows, Linux | `71add82` (branch `dev/1.1.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 113 JVM, 40 instrumented, 42 desktop checks on each platform: all pass |
 | 1.2.0 | 2026-12-10 | Android, Windows, Linux | `3f6713a` (branch `dev/1.2.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 134 JVM, 42 instrumented, 53–54 desktop checks on each platform: all pass |
+| 1.2.1 | 2026-12-10 | Android, Windows, Linux | `31551a9` (branch `dev/1.2.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 127 JVM, 42 instrumented, 53–54 desktop checks on each platform: all pass |
 
 The APKs of 1.0.0 and 2.0.0 are the original CI builds of those commits, published unchanged as GitHub Release assets. Nothing was rebuilt.
 
@@ -116,3 +117,20 @@ The APKs of 1.0.0 and 2.0.0 are the original CI builds of those commits, publish
 **What remained**: no Windows media overlay (SMTC); tags are written for FLAC and MP3 only; Android identifies songs from their details, not by fingerprint; MPRIS needs a session bus on a socket path; AutoMix assumes steady 4/4 music; no real-device battery measurement.
 
 **Upgrading**: installs over 1.1.0 (same signing key, versionCode 4); loops, history and settings carry over.
+
+---
+
+## 1.2.0 → 1.2.1
+
+**Changed**
+- Smart Loop uses the Seemless 1.0 loop detector again (best-scoring seamless section first), as the user asked. 1.2.0's longest-good-loop detector is withdrawn. Songs analysed by 1.2.0 are analysed again; saved loops are kept.
+
+**Removed**
+- The infinity progress indicator. While a loop repeats, the normal progress bar stays, with the loop's A and B marks.
+
+**Fixed**
+- Desktop: a playback callback could overwrite a loop that had just been applied, so a song sometimes played without its loop.
+
+**Tests**: 134 → 127 JVM (the tests of the withdrawn detector were replaced by 1.1.0's detector tests), 42 instrumented, 53–54 desktop checks.
+
+**Upgrading**: installs over 1.2.0 and 1.1.0 (same signing key, versionCode 5).

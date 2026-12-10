@@ -13,16 +13,20 @@ echo   1  Version 1.0.0   (2026-12-07)  Android
 echo   2  Version 2.0.0   (2026-12-08)  Android
 echo   3  Version 1.1.0   (2026-12-08)  Android, Windows, Linux
 echo   4  Version 1.2.0   (2026-12-10)  Android, Windows, Linux
-echo   5  What changed:   1.0.0 to 2.0.0
-echo   6  What changed:   2.0.0 to 1.1.0
-echo   7  What changed:   1.1.0 to 1.2.0
+echo   5  Version 1.2.1   (2026-12-10)  Android, Windows, Linux
+echo   6  What changed:   1.0.0 to 2.0.0
+echo   7  What changed:   2.0.0 to 1.1.0
+echo   8  What changed:   1.1.0 to 1.2.0
+echo   9  What changed:   1.2.0 to 1.2.1
 echo   Q  Quit
 echo.
-choice /c 1234567Q /n /m "Choose: "
-if errorlevel 8 goto end
-if errorlevel 7 goto d11to12
-if errorlevel 6 goto d20to11
-if errorlevel 5 goto d10to20
+choice /c 123456789Q /n /m "Choose: "
+if errorlevel 10 goto end
+if errorlevel 9 goto d120to121
+if errorlevel 8 goto d11to12
+if errorlevel 7 goto d20to11
+if errorlevel 6 goto d10to20
+if errorlevel 5 goto v121
 if errorlevel 4 goto v120
 if errorlevel 3 goto v110
 if errorlevel 2 goto v200
@@ -71,6 +75,22 @@ echo.
 echo TESTS     134 JVM + 42 instrumented + 53 to 54 desktop checks per platform, all passing
 echo LIMITS    No Windows media overlay (SMTC). Tags written for FLAC and MP3 only.
 echo           Installs over 1.1.0 (same signing key).
+echo.
+pause
+goto menu
+
+:v121
+cls
+echo VERSION 1.2.1  -  Android, Windows, Linux
+echo Source commit 31551a9 (branch dev/1.2.0). Android APK signed with the release key.
+echo Files: APK, MSI, portable ZIP, AppImage, Flatpak (GitHub Release v1.2.1).
+echo.
+echo   - The Seemless 1.0 loop detector is back: best-scoring seamless section first.
+echo   - The infinity progress indicator is removed; the normal progress bar stays.
+echo   - Everything else as in 1.2.0.
+echo.
+echo TESTS     127 JVM + 42 instrumented + 53 to 54 desktop checks per platform, all passing
+echo           Installs over 1.2.0 and 1.1.0 (same signing key).
 echo.
 pause
 goto menu
@@ -158,6 +178,17 @@ echo           Linux MPRIS, Windows background media keys.
 echo FIXED     AutoMix beat grid and downbeats; looping indicator kept the UI busy.
 echo TESTS     113 to 134 JVM, 40 to 42 instrumented, 42 to 54 desktop checks.
 echo REMAINED  No SMTC; tags only for FLAC and MP3; Android identification by details only.
+echo.
+pause
+goto menu
+
+:d120to121
+cls
+echo 1.2.0  TO  1.2.1
+echo.
+echo CHANGED   Smart Loop uses the 1.0 loop detector again.
+echo REMOVED   Infinity progress indicator.
+echo FIXED     Desktop: a loop that had just been applied could be lost.
 echo.
 pause
 goto menu
