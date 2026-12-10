@@ -16,6 +16,7 @@ import com.seemless.desktop.data.DTrack
 import com.seemless.desktop.data.Database
 import com.seemless.loopengine.LoopRegion
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.StateFlow
 
 enum class RepeatMode { OFF, ALL, ONE }
@@ -146,12 +147,12 @@ class Player(
             override fun onEnded(token: Long) { if (token == this@Player.token) onCompleted() }
             override fun onError(token: Long, e: Throwable) {
                 if (token != this@Player.token) return
-                _state.value = _state.value.copy(error = "Skipped ${_state.value.current?.title}: ${e.message}")
+                _state.update { it.copy(error = "Skipped ${it.current?.title}: ${e.message}") }
                 next(EndReason.STOPPED)
             }
             override fun onLoopTransition(token: Long) {
                 if (token != this@Player.token) return
-                _state.value = _state.value.copy(loopsHeard = _state.value.loopsHeard + 1)
+                _state.update { it.copy(loopsHeard = it.loopsHeard + 1) }
                 history.onLoopPass()
             }
             override fun onNearEnd(token: Long) { if (token == this@Player.token) offerNext() }
@@ -164,7 +165,7 @@ class Player(
                 _state.value = s.copy(index = o.second)
                 started(EndReason.COMPLETED, play = true, newToken = to)
             }
-            override fun onPlayingChanged(playing: Boolean) { _state.value = _state.value.copy(playing = playing); history.onPlayingChanged(playing) }
+            override fun onPlayingChanged(playing: Boolean) { _state.update { it.copy(playing = playing) }; history.onPlayingChanged(playing) }
         }
         loops.onChanged = { id -> if (id == _state.value.current?.id) { applyLoop(); engine.setGain(token, loops.gainFor(id)) } }
         autoMix?.onChanged = { planMix(replace = true) }
@@ -176,7 +177,7 @@ class Player(
         val first = tracks.getOrNull(start)?.takeIf { it.playable }
         val queue = if (shuffle) shuffled(playable, first) else playable
         originalOrder = if (shuffle) playable else null
-        _state.value = _state.value.copy(queue = queue, index = if (shuffle) 0 else queue.indexOfFirst { it.id == first?.id }.coerceAtLeast(0), shuffle = shuffle, error = null)
+        _state.update { it.copy(queue = queue, index = if (shuffle) 0 else queue.indexOfFirst { it.id == first?.id }.coerceAtLeast(0), shuffle = shuffle, error = null) }
         load(EndReason.USER_SELECTED, play = true)
     }
 
@@ -213,7 +214,7 @@ class Player(
     private fun started(previousEnd: EndReason, play: Boolean, newToken: Long) {
         val t = _state.value.current ?: return
         token = newToken
-        _state.value = _state.value.copy(loopsHeard = 0, resolved = null, finishing = false)
+        _state.update { it.copy(loopsHeard = 0, resolved = null, finishing = false) }
         history.onTrackStarted(t, play, previousEnd)
         applyLoop(jumpToStart = !loops.playIntroOnce)
         if (!loops.isMeasured(t.id)) loops.measureIfNeeded(t)
@@ -225,7 +226,7 @@ class Player(
         val t = _state.value.current?.let { db.track(it.id) } ?: return
         val r = loops.resolve(t)
         val behavior = if (_state.value.finishing) EndBehavior.PLAY_THROUGH else RepeatPolicy.behavior(_state.value.seamless, LoopStatus(t.unloopable, r != null))
-        _state.value = _state.value.copy(resolved = r, behavior = behavior, queue = _state.value.queue.map { if (it.id == t.id) t else it })
+        _state.update { it.copy(resolved = r, behavior = behavior, queue = it.queue.map { if (it.id == t.id) t else it }) }
         val on = behavior == EndBehavior.SEAMLESS_LOOP
         val override = loops.crossfadeOverrideMs
         engine.setLoop(token, r?.let { res -> { rate: Int -> res.toRegion(rate, override) } }, on, jumpToStart && on)
@@ -269,7 +270,7 @@ class Player(
         val s = _state.value
         if (engine.positionMs() > 3000 || s.index == 0) seek(0) else { _state.value = s.copy(index = s.index - 1); load(EndReason.USER_PREVIOUS, true) }
     }
-    fun jumpTo(i: Int) { if (i in _state.value.queue.indices) { _state.value = _state.value.copy(index = i); load(EndReason.USER_SELECTED, true) } }
+    fun jumpTo(i: Int) { if (i in _state.value.queue.indices) { _state.update { it.copy(index = i) }; load(EndReason.USER_SELECTED, true) } }
     fun seek(ms: Long) = engine.seekTo(token, ms)
 
     /** For MPRIS (Linux desktop media controls). */
@@ -293,14 +294,14 @@ class Player(
     fun durationMs() = engine.durationMs().takeIf { it > 0 } ?: (_state.value.current?.durationMs ?: 0)
 
     fun setRepeat(r: RepeatMode) {
-        withdrawNext(); _state.value = _state.value.copy(repeat = r); planMix()
+        withdrawNext(); _state.update { it.copy(repeat = r) }; planMix()
         // repeating the whole song and Smart Loop are separate modes: one at a time
         if (r == RepeatMode.ONE && _state.value.seamless) setSeamless(false)
     }
     fun setSeamless(on: Boolean) {
         db.setSetting("seamless", on.toString())
-        _state.value = _state.value.copy(seamless = on, finishing = if (on) false else _state.value.finishing,
-            repeat = if (on && _state.value.repeat == RepeatMode.ONE) RepeatMode.OFF else _state.value.repeat)
+        _state.update { it.copy(seamless = on, finishing = if (on) false else it.finishing,
+            repeat = if (on && it.repeat == RepeatMode.ONE) RepeatMode.OFF else it.repeat) }
         applyLoop()
     }
 
@@ -314,7 +315,7 @@ class Player(
     }
 
     /** Plays the current song through once, whatever the mode; the mode applies again from the next song. */
-    fun playOnce() { if (!_state.value.finishing) { withdrawNext(); _state.value = _state.value.copy(finishing = true); planMix(); applyLoop() } }
+    fun playOnce() { if (!_state.value.finishing) { withdrawNext(); _state.update { it.copy(finishing = true) }; planMix(); applyLoop() } }
     fun setShuffle(on: Boolean) {
         withdrawNext()
         val s = _state.value
@@ -323,7 +324,7 @@ class Player(
         else { val q = originalOrder ?: s.queue; _state.value = s.copy(queue = q, index = q.indexOfFirst { it.id == cur.id }.coerceAtLeast(0), shuffle = false); originalOrder = null }
         planMix()
     }
-    fun addToQueue(t: DTrack) { withdrawNext(); _state.value = _state.value.copy(queue = _state.value.queue + t); if (_state.value.index < 0) jumpTo(0) else planMix() }
+    fun addToQueue(t: DTrack) { withdrawNext(); _state.update { it.copy(queue = it.queue + t) }; if (_state.value.index < 0) jumpTo(0) else planMix() }
     fun playNext(t: DTrack) { withdrawNext(); val s = _state.value; val q = s.queue.toMutableList(); q.add((s.index + 1).coerceAtMost(q.size), t); _state.value = s.copy(queue = q); if (s.index < 0) jumpTo(0) else planMix() }
     fun removeFromQueue(i: Int) { val s = _state.value; if (i == s.index || i !in s.queue.indices) return; withdrawNext(); _state.value = s.copy(queue = s.queue.filterIndexed { k, _ -> k != i }, index = if (i < s.index) s.index - 1 else s.index); planMix() }
 
