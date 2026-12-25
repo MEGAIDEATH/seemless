@@ -80,7 +80,8 @@ final class PlaybackChainTests: XCTestCase {
         chain.setGain(token: 99, 0.1) // other track: ignored
         let out = try drain(chain, block: 100)
         XCTAssertEqual(out[0], 0.5, accuracy: 1e-6)
-        XCTAssertEqual(out[375], 0.5 * 0.75, accuracy: 0.01, "half way through the 0.75 s glide")
+        XCTAssertEqual(out[375], 0.5 * 0.75, accuracy: 0.002, "half way through the 0.75 s glide")
+        for i in 1..<out.count { XCTAssertLessThanOrEqual(out[i], out[i - 1] + 1e-7) }
         XCTAssertEqual(out[2000], 0.25, accuracy: 1e-6)
         let chain2 = PlaybackChain(sampleRate: 44100, channels: 1)
         let tone = (0..<44100).map { Float(sin(2 * Double.pi * 62 * Double($0) / 44100) * 0.25) }

@@ -49,7 +49,7 @@ public final class PlaybackChain {
     public private(set) var outputPosition: Int64 = 0
     /// current renderer's renderedFrames + offset = output index.
     private var offset: Int64 = 0
-    private var gain: Float = 1, targetGain: Float = 1
+    private var gain: Float = 1, targetGain: Float = 1, glideStep: Float = 0
     private var transitionsSeen = 0
     private var anchors: [Anchor] = []
     private var events: [Event] = []
@@ -109,7 +109,11 @@ public final class PlaybackChain {
 
     /// Loudness gain of `token`; a change while it plays glides over ~0.75 s.
     public func setGain(token: Int, _ g: Float) {
-        if current?.token == token { targetGain = g }
+        guard current?.token == token else { return }
+        targetGain = g
+        // a straight 0.75 s glide from the current level (the Android engine recomputes the slope per
+        // buffer, which makes the glide slightly exponential; the result is the same inaudible change)
+        glideStep = abs(targetGain - gain) / (0.75 * Float(sampleRate))
     }
 
     public func setEqualizer(_ profile: EqProfile?) { eq.setProfile(profile.flatMap { $0.isFlat ? nil : $0 }) }
@@ -173,7 +177,7 @@ public final class PlaybackChain {
         if gain == 1 && targetGain == 1 { return }
         if gain == targetGain { for i in 0..<samples { buf[i] *= gain }; return }
         let dir: Float = targetGain > gain ? 1 : -1
-        let perFrame = abs(targetGain - gain) / (0.75 * Float(sampleRate))
+        let perFrame = max(glideStep, 1e-7)
         var i = 0
         while i < samples {
             for c in 0..<channels { buf[i + c] *= gain }
