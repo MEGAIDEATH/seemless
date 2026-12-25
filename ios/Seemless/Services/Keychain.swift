@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import SeemlessCore
 
 /// Small wrapper around the iOS Keychain (generic passwords, this device only). Credentials for
 /// Last.fm and ListenBrainz live here, never in the library files, logs or the repository.

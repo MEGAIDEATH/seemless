@@ -58,7 +58,10 @@ public enum LoopArchive {
             return l
         }
     }
-    public struct Normalization: Codable, Equatable, Sendable { public var integratedLufs: Double, truePeakDb: Double, version: Int }
+    public struct Normalization: Codable, Equatable, Sendable {
+        public var integratedLufs: Double, truePeakDb: Double, version: Int
+        public init(integratedLufs: Double, truePeakDb: Double, version: Int) { self.integratedLufs = integratedLufs; self.truePeakDb = truePeakDb; self.version = version }
+    }
     public struct Entry: Codable, Equatable, Sendable {
         public var identity: Identity
         public var metadata: Metadata
@@ -69,7 +72,7 @@ public enum LoopArchive {
             self.identity = identity; self.metadata = metadata; self.unloopable = unloopable; self.loop = loop; self.normalization = normalization
         }
     }
-    public struct Scope: Codable, Equatable, Sendable { public var kind: String; public var name: String? }
+    public struct Scope: Codable, Equatable, Sendable { public var kind: String; public var name: String?; public init(kind: String, name: String?) { self.kind = kind; self.name = name } }
     public struct Archive: Equatable, Sendable {
         public var schemaVersion: Int, exportedAt: Date, appVersion: String, platform: String, scope: Scope, entries: [Entry]
         public init(schemaVersion: Int = LoopArchive.schemaVersion, exportedAt: Date, appVersion: String, platform: String = "iOS", scope: Scope, entries: [Entry]) {

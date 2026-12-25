@@ -10,7 +10,9 @@ struct TagEditorView: View {
     @Environment(\.dismiss) private var dismiss
     let trackId: UUID
     @State private var tags: TagSnapshot?
-    @State private var year = "", trackNo = "", discNo = ""
+    @State private var year = ""
+    @State private var trackNo = ""
+    @State private var discNo = ""
     @State private var message: String?
 
     var body: some View {

@@ -273,6 +273,10 @@ public struct MixPlan: Equatable, Sendable {
     public let compatibility: Double
     public let explanation: String
     public var outEndSec: Double { outStartSec + overlapSec * stretch }
+    public init(style: MixStyle, bypass: MixBypass?, outStartSec: Double, inStartSec: Double, overlapSec: Double, stretch: Double, bassSwap: Bool, compatibility: Double, explanation: String) {
+        self.style = style; self.bypass = bypass; self.outStartSec = outStartSec; self.inStartSec = inStartSec; self.overlapSec = overlapSec
+        self.stretch = stretch; self.bassSwap = bassSwap; self.compatibility = compatibility; self.explanation = explanation
+    }
 }
 
 public struct MixPreferences: Codable, Equatable, Sendable {
