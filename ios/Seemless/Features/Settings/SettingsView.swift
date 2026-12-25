@@ -73,6 +73,12 @@ struct SettingsView: View {
                     Button { importing = true } label: { Label("Import Loops…", systemImage: "square.and.arrow.down") }
                     NavigationLink { DuplicatesView() } label: { Label("Find Duplicates", systemImage: "square.on.square") }
                 } header: { Text("Library") } footer: { Text("Loop exports use the same format as Seemless for Android and desktop (no audio, no file paths). Duplicates are only listed; nothing is deleted automatically.") }
+                Section {
+                    NavigationLink { MusicFoldersView(service: library.folders) } label: { Label("Music Folders", systemImage: "folder") }
+                    NavigationLink { BackupView(service: library.backup) } label: { Label("Backup & Restore", systemImage: "externaldrive") }
+                        .accessibilityIdentifier("settings.backup")
+                    NavigationLink { FilesExportView() } label: { Label("Export to Files", systemImage: "folder.badge.gearshape") }
+                } header: { Text("Your Data") }
                 Section("Library") {
                     LabeledContent("Songs", value: "\(library.tracks.count)")
                     LabeledContent("Saved loops", value: "\(library.loops.count)")

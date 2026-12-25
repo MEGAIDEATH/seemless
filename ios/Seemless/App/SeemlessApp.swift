@@ -26,7 +26,19 @@ struct SeemlessApp: App {
             }
             .preferredColorScheme(theme.palette.dark ? .dark : .light)
             .tint(theme.palette.accent)
-            .onOpenURL { url in app.library?.importFiles([url]) }
+            .onOpenURL { url in
+                guard let lib = app.library else { return }
+                if url.pathExtension.lowercased() == "zip" {
+                    lib.backup.inspect(url) { r in
+                        switch r {
+                        case .success(let i): lib.backup.pendingInspection = i
+                        case .failure(let e): lib.importMessages.append(e.localizedDescription + " (To import saved loops, use Settings › Import Loops.)")
+                        }
+                    }
+                } else {
+                    lib.importFiles([url])
+                }
+            }
             .onAppear { app.applyTheme(systemDark: Self.systemDark); ThemeState.shared.applyToWindows() }
         }
         .onChange(of: phase) { p in

@@ -15,6 +15,8 @@ final class LibraryModel: ObservableObject {
     private var indexGeneration = 0
     private let indexQueue = DispatchQueue(label: "Seemless library index", qos: .userInitiated)
     let artworkStore: ArtworkStore
+    private(set) var folders: MusicFolderService!
+    lazy var backup = BackupService(library: self)
     @Published private(set) var loops: [SavedLoop] = []
     @Published private(set) var playlists: [Playlist] = []
     @Published private(set) var smartPlaylists: [SmartPlaylist] = []
@@ -40,6 +42,7 @@ final class LibraryModel: ObservableObject {
         artworkStore = ArtworkStore(directory: store.artworkDirectory)
         settings = store.settings
         refresh()
+        folders = MusicFolderService(library: self)
     }
 
     static func defaultDirectory() -> URL {
@@ -88,8 +91,12 @@ final class LibraryModel: ObservableObject {
     // MARK: queries
 
     func track(_ id: UUID) -> Track? { trackById[id] }
-    func fileURL(_ t: Track) -> URL { store.fileURL(for: t) }
-    func isAvailable(_ t: Track) -> Bool { store.isAvailable(t) }
+    /// Where a song's audio is: Seemless's own copy, or the file in one of the user's music folders.
+    func fileURL(_ t: Track) -> URL {
+        if t.isFromFolder, let u = folders?.fileURL(t) { return u }
+        return store.fileURL(for: t)
+    }
+    func isAvailable(_ t: Track) -> Bool { FileManager.default.isReadableFile(atPath: fileURL(t).path) }
     func loops(for id: UUID) -> [SavedLoop] { store.loops(for: id) }
     func analysis(for id: UUID) -> AnalysisRecord? { store.analysis(for: id) }
     var recentlyPlayed: [Track] { store.recentlyPlayed(limit: 12) }
@@ -104,6 +111,17 @@ final class LibraryModel: ObservableObject {
     // MARK: changes
 
     func artworkChanged(_ id: UUID) { artworkStore.invalidate(id); artworkRevision += 1 }
+
+    /// After a restore: everything is read again from the store.
+    func reloadAfterRestore() {
+        settings = store.settings
+        tracks = []          // forces the index and lookups to rebuild
+        refresh()
+        artworkStore.invalidateAll()
+        artworkRevision += 1
+        historyChanged()
+        for f in store.folders { folders.resolve(f) }
+    }
 
     func markPlayed(_ id: UUID) { store.markPlayed(id); refresh(); scheduleSave() }
 

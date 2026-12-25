@@ -41,6 +41,12 @@ public final class LibraryStore {
         }
     }
 
+    /// Replaces the whole library document (restoring a backup). Call `save()` to write it.
+    public func replaceSnapshot(_ s: LibrarySnapshot) { snapshot = s }
+
+    public func updateFolders(_ change: (inout [MusicFolder]) -> Void) { change(&snapshot.folders) }
+    public var folders: [MusicFolder] { snapshot.folders }
+
     public func save() throws {
         let data = try JSONEncoder.seemless.encode(snapshot)
         try data.write(to: fileURL, options: .atomic)
@@ -65,7 +71,8 @@ public final class LibraryStore {
     /// are kept (they carry the track's title) unless `deleteLoops` is set.
     public func remove(_ id: UUID, deleteLoops: Bool) {
         if let t = track(id) {
-            try? FileManager.default.removeItem(at: fileURL(for: t))
+            // songs played from a music folder belong to the user: only Seemless's own copies are deleted
+            if !t.isFromFolder { try? FileManager.default.removeItem(at: fileURL(for: t)) }
             try? FileManager.default.removeItem(at: artworkURL(for: id))
         }
         snapshot.tracks.removeAll { $0.id == id }

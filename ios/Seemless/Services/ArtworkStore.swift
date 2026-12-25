@@ -29,6 +29,11 @@ final class ArtworkStore: @unchecked Sendable {
         lock.lock(); revisions[id, default: 0] += 1; palette[id] = nil; lock.unlock()
     }
 
+    func invalidateAll() {
+        lock.lock(); for k in revisions.keys { revisions[k, default: 0] += 1 }; palette.removeAll(); lock.unlock()
+        cache.removeAllObjects()
+    }
+
     func cached(_ id: UUID, maxPixel: Int) -> UIImage? { cache.object(forKey: key(id, maxPixel)) }
 
     /// Synchronous (cached) decode, for the lock screen and Now Playing.

@@ -14,6 +14,7 @@ struct RootView: View {
 
     var body: some View {
         tabs
+            .background(RestoreHost(service: library.backup))
             .sheet(isPresented: $showNowPlaying) { NowPlayingView() }
             .overlay(alignment: .top) {
                 if let a = listening.newUnlocks.first {

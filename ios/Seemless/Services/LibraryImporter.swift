@@ -38,9 +38,28 @@ enum LibraryImporter {
             return .failure(ImportError.copyFailed(error.localizedDescription))
         }
 
+        switch describe(dest, originalName: url, id: id, fileName: fileName, artworkDirectory: artworkDirectory) {
+        case .success(let t): return .success(t)
+        case .failure(let e): try? FileManager.default.removeItem(at: dest); return .failure(e)
+        }
+    }
+
+    /// A song played where it is, from one of the user's music folders (not copied). `url` must be
+    /// accessible (its folder's security scope started).
+    static func describeInPlace(_ url: URL, folderId: UUID, relativePath: String, artworkDirectory: URL) -> Result<Track, Error> {
+        let ext = url.pathExtension.lowercased()
+        guard Decoders.supportedExtensions.contains(ext) else { return .failure(ImportError.unsupportedType(ext.isEmpty ? "?" : ext)) }
+        let id = UUID()
+        return describe(url, originalName: url, id: id, fileName: "folder-\(id.uuidString).\(ext)", artworkDirectory: artworkDirectory).map { t in
+            var x = t; x.folderId = folderId; x.relativePath = relativePath; return x
+        }
+    }
+
+    /// Checks that a file decodes and reads its tags and artwork.
+    static func describe(_ dest: URL, originalName url: URL, id: UUID, fileName: String, artworkDirectory: URL) -> Result<Track, Error> {
+        let ext = dest.pathExtension.lowercased()
         let probe: (sampleRate: Int, channels: Int, frames: Int64, format: String)
         do { probe = try Decoders.probe(dest) } catch {
-            try? FileManager.default.removeItem(at: dest)
             return .failure(ImportError.undecodable((error as? LocalizedError)?.errorDescription ?? error.localizedDescription))
         }
 

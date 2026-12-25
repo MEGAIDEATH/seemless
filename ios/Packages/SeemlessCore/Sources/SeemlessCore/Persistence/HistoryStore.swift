@@ -42,6 +42,12 @@ public final class HistoryStore {
 
     public func setOpen(_ c: ListenTracker.Checkpoint?) { openListen = c }
 
+    /// Replaces every record (restoring a backup); duplicates by id are kept once.
+    public func replaceAll(_ list: [ListenRecord]) {
+        records = []; ids = []
+        for r in list where ids.insert(r.id).inserted { records.append(r) }
+    }
+
     /// Records a listen left open by an app that was killed (once).
     public func recoverOpenListen() -> ListenRecord? {
         guard let c = openListen else { return nil }
