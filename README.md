@@ -1,9 +1,10 @@
 # Seemless
 
-A local music player for Android, Windows and Linux built around an **intelligent seamless loop engine**: it finds sections of a song whose end flows naturally back into its beginning, remembers the loop you choose forever, and can analyse your whole library in advance.
+A local music player for Android, iOS, Windows and Linux built around an **intelligent seamless loop engine**: it finds sections of a song whose end flows naturally back into its beginning, remembers the loop you choose forever, and can analyse your whole library in advance.
 
 - Package: `com.seemless.app` · Version 1.2.1 (versionCode 5) · minSdk 26 (Android 8.0) · targetSdk 35
 - Desktop: Windows (MSI) and Linux (AppImage, Flatpak `io.github.megaideath.Seemless`), same engine and data format
+- iOS: native SwiftUI + AVAudioEngine app in [`ios/`](ios/README.md) (branch `ios/main`), iOS 16+, unsigned IPA for SideStore (release `ios-v1.2.1`); the engine and logic are Swift ports checked against this Kotlin code. Not on the App Store.
 - Kotlin · Jetpack Compose (Material 3, custom design) · Media3 session · Room · DataStore · WorkManager · Coroutines/Flow · Compose Multiplatform on desktop
 - Everything runs on the device. No account, no cloud, no uploads. Network access happens only for the optional artwork lookup, song identification when you ask for it, and the scrobbling services you connect.
 
@@ -15,7 +16,15 @@ A local music player for Android, Windows and Linux built around an **intelligen
 - **1.2.0**: new Home screen, AutoMix, and the additions under *What is new in 1.2.0*. Every earlier release is kept; see `RELEASE_HISTORY.md` and `release-history.bat`.
 - **1.1.0**: 1.0's loop engine and loop behaviour, unchanged, plus the additions listed under *What is new in 1.1.0*. Loops saved in 1.0 keep playing after the update (the loop tables are not changed); from 2.0, its section loops are kept and its whole-song data is dropped. versionCode 3 is higher than both published builds, so 1.1.0 installs over either.
 
-## Building
+## Repository layout
+
+| Path | What | Branch |
+|---|---|---|
+| `app/`, `core/`, `loopengine/`, `desktop/` | Android app, shared Kotlin logic, loop engine, desktop app | `main` / `dev/*` (Android releases) |
+| `ios/` | iOS app and its Swift engine package — see [ios/README.md](ios/README.md), [ios/BUILD.md](ios/BUILD.md), [ios/FEATURE_PARITY.md](ios/FEATURE_PARITY.md) | `ios/main` |
+| `.github/workflows/` | Android, desktop and iOS (`ios.yml`) builds | |
+
+## Building (Android and desktop)
 
 Requirements: JDK 17, Android SDK with platform 35 (Android Studio Ladybug or newer works).
 
