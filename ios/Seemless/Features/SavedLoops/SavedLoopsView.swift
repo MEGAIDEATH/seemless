@@ -3,6 +3,7 @@ import SeemlessCore
 
 /// Every saved loop, grouped by song: play, rename, edit or delete.
 struct SavedLoopsView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @State private var renaming: SavedLoop?

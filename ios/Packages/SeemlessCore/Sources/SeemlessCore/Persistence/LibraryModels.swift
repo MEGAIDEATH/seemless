@@ -52,6 +52,22 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
     /// The file itself was rewritten with the edited tags (FLAC/MP3); otherwise edits live in the library only.
     public var tagsWrittenToFile: Bool = false
 
+    // MARK: schema 3
+    public var composer: String?
+    /// When the song was last made a favourite (nil for favourites from before schema 3).
+    public var favoritedAt: Date?
+    /// Songs played from a user-chosen music folder are not copied: folder + path inside it.
+    public var folderId: UUID?
+    public var relativePath: String?
+    /// The user replaced the artwork (kept even when the file could not be rewritten).
+    public var artworkEdited: Bool = false
+    /// Which fields of this track the user changed in Seemless only (not in the file).
+    public var libraryOnlyFields: [String] = []
+
+    /// Bits per second (from size and length; approximate for files with large tags).
+    public var bitrate: Int? { durationMs > 0 ? Int(fileSize * 8000 / durationMs) : nil }
+    public var isFromFolder: Bool { folderId != nil }
+
     public init(id: UUID = UUID(), fileName: String, title: String, artist: String? = nil, album: String? = nil,
                 albumArtist: String? = nil, genre: String? = nil, trackNumber: Int? = nil, discNumber: Int? = nil,
                 year: Int? = nil, durationMs: Int64, format: String, sampleRate: Int, channels: Int, bitDepth: Int? = nil,
@@ -68,6 +84,7 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
         case bitDepth, fileSize, hasArtwork, addedAt, lastPlayedAt, playCount, selectedLoopId, lyrics
         case favorite, disliked, rating, skipCount, unloopable, userLyrics, userLyricsSource, loudness, manualGainDb, mixAnalysis, contentHash
         case originalTags, tagsWrittenToFile
+        case composer, favoritedAt, folderId, relativePath, artworkEdited, libraryOnlyFields
     }
 
     /// Schema 1 documents lack the schema 2 fields: they get their defaults (see LibraryMigration).
@@ -91,16 +108,23 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
         mixAnalysis = try? c.decodeIfPresent(MixAnalysis.self, forKey: .mixAnalysis); contentHash = try c.decodeIfPresent(String.self, forKey: .contentHash)
         originalTags = try? c.decodeIfPresent(TagSnapshot.self, forKey: .originalTags)
         tagsWrittenToFile = try c.decodeIfPresent(Bool.self, forKey: .tagsWrittenToFile) ?? false
+        composer = try c.decodeIfPresent(String.self, forKey: .composer)
+        favoritedAt = try c.decodeIfPresent(Date.self, forKey: .favoritedAt)
+        folderId = try c.decodeIfPresent(UUID.self, forKey: .folderId)
+        relativePath = try c.decodeIfPresent(String.self, forKey: .relativePath)
+        artworkEdited = try c.decodeIfPresent(Bool.self, forKey: .artworkEdited) ?? false
+        libraryOnlyFields = try c.decodeIfPresent([String].self, forKey: .libraryOnlyFields) ?? []
     }
 
     public var displayArtist: String { artist?.isEmpty == false ? artist! : "Unknown Artist" }
 
     /// Current tag values.
     public var tagSnapshot: TagSnapshot {
-        TagSnapshot(title: title, artist: artist, album: album, albumArtist: albumArtist, genre: genre, year: year, trackNumber: trackNumber, discNumber: discNumber)
+        TagSnapshot(title: title, artist: artist, album: album, albumArtist: albumArtist, genre: genre, year: year, trackNumber: trackNumber, discNumber: discNumber, composer: composer)
     }
     public mutating func apply(_ t: TagSnapshot) {
         title = t.title; artist = t.artist; album = t.album; albumArtist = t.albumArtist; genre = t.genre; year = t.year; trackNumber = t.trackNumber; discNumber = t.discNumber
+        composer = t.composer
     }
     /// Lyrics in priority order: imported/downloaded lyrics, then lyrics embedded in the file.
     public var effectiveLyrics: String? { userLyrics ?? lyrics }
@@ -124,6 +148,19 @@ public struct SavedLoop: Codable, Identifiable, Equatable, Sendable {
     /// Track details kept with the loop, so it can be identified even if the file is gone.
     public var trackTitle: String
     public var trackArtist: String?
+    /// Last time this loop played, and how many passes of it were heard (recorded from schema 3 on).
+    public var lastUsedAt: Date?
+    public var passCount: Int = 0
+
+    enum CodingKeys: String, CodingKey { case id, trackId, name, startFrame, endFrame, sampleRate, crossfadeMs, correlation, origin, createdAt, trackTitle, trackArtist, lastUsedAt, passCount }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id); trackId = try c.decode(UUID.self, forKey: .trackId); name = try c.decodeIfPresent(String.self, forKey: .name)
+        startFrame = try c.decode(Int64.self, forKey: .startFrame); endFrame = try c.decode(Int64.self, forKey: .endFrame); sampleRate = try c.decode(Int.self, forKey: .sampleRate)
+        crossfadeMs = try c.decode(Int.self, forKey: .crossfadeMs); correlation = try c.decode(Double.self, forKey: .correlation); origin = try c.decode(Origin.self, forKey: .origin)
+        createdAt = try c.decode(Date.self, forKey: .createdAt); trackTitle = try c.decode(String.self, forKey: .trackTitle); trackArtist = try c.decodeIfPresent(String.self, forKey: .trackArtist)
+        lastUsedAt = try c.decodeIfPresent(Date.self, forKey: .lastUsedAt); passCount = try c.decodeIfPresent(Int.self, forKey: .passCount) ?? 0
+    }
 
     public init(id: UUID = UUID(), trackId: UUID, name: String? = nil, startFrame: Int64, endFrame: Int64, sampleRate: Int,
                 crossfadeMs: Int, correlation: Double, origin: Origin, createdAt: Date = Date(), trackTitle: String, trackArtist: String?) {
@@ -210,13 +247,25 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var listenBrainzEnabled: Bool = false
     public var achievementNotices: Bool = true
 
+    // MARK: schema 3
+    public var accentMode: AccentMode = .seemless
+    /// Sort order per library section (key: `SortSection.rawValue`).
+    public var sorts: [String: SortPreference] = [:]
+    /// Albums / Artists filter: all or only those with favourite songs.
+    public var albumFilterFavorites: Bool = false
+    public var artistFilterFavorites: Bool = false
+
     public init() {}
+
+    public func sort(_ s: SortSection) -> SortPreference { sorts[s.rawValue] ?? s.defaultPreference }
+    public mutating func setSort(_ p: SortPreference, for s: SortSection) { sorts[s.rawValue] = p }
 
     enum CodingKeys: String, CodingKey {
         case loopPlayback, useDetectedLoopByDefault, analyzeOnPlay, playIntroOnce, crossfadeOverrideMs
         case repeatMode, shuffle, shuffleSettings, gapless, normalizationEnabled, normalizationMode, normalizationTargetLufs, eqEnabled, eqProfile
         case eqCustomPresets, autoMix, theme, themeMode, accentColor, accentFromArtwork, customBackground, visualizer, visualizerStyle, historyEnabled
         case homeItems, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
+        case accentMode, sorts, albumFilterFavorites, artistFilterFavorites
     }
 
     public init(from d: Decoder) throws {
@@ -235,15 +284,21 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         visualizer = v(.visualizer, def.visualizer); visualizerStyle = v(.visualizerStyle, def.visualizerStyle); historyEnabled = v(.historyEnabled, def.historyEnabled)
         homeItems = v(.homeItems, def.homeItems); onlineLyrics = v(.onlineLyrics, def.onlineLyrics); onlineArtwork = v(.onlineArtwork, def.onlineArtwork); lastFmEnabled = v(.lastFmEnabled, def.lastFmEnabled)
         listenBrainzEnabled = v(.listenBrainzEnabled, def.listenBrainzEnabled); achievementNotices = v(.achievementNotices, def.achievementNotices)
+        sorts = v(.sorts, def.sorts); albumFilterFavorites = v(.albumFilterFavorites, false); artistFilterFavorites = v(.artistFilterFavorites, false)
+        if let m = (try? c.decodeIfPresent(AccentMode.self, forKey: .accentMode)) ?? nil { accentMode = m }
+        // schema 2 kept only "accent from artwork" and a colour: carry them over
+        else if accentFromArtwork { accentMode = .nowPlaying }
+        else if accentColor != 0xFA2D48 { accentMode = .custom }
     }
 }
 
 /// Tag values of a track (editing, undo, writing to files).
 public struct TagSnapshot: Codable, Equatable, Sendable {
     public var title: String, artist: String?, album: String?, albumArtist: String?, genre: String?, year: Int?, trackNumber: Int?, discNumber: Int?
-    public init(title: String, artist: String?, album: String?, albumArtist: String?, genre: String?, year: Int?, trackNumber: Int?, discNumber: Int?) {
+    public var composer: String?
+    public init(title: String, artist: String?, album: String?, albumArtist: String?, genre: String?, year: Int?, trackNumber: Int?, discNumber: Int?, composer: String? = nil) {
         self.title = title; self.artist = artist; self.album = album; self.albumArtist = albumArtist; self.genre = genre; self.year = year
-        self.trackNumber = trackNumber; self.discNumber = discNumber
+        self.trackNumber = trackNumber; self.discNumber = discNumber; self.composer = composer
     }
     /// The edits that turn `old` into self, for TagWriter (nil = remove).
     public func edits(from old: TagSnapshot) -> [TagField: String?] {
@@ -256,6 +311,7 @@ public struct TagSnapshot: Codable, Equatable, Sendable {
         if year != old.year { e[.year] = .some(year.map(String.init)) }
         if trackNumber != old.trackNumber { e[.track] = .some(trackNumber.map(String.init)) }
         if discNumber != old.discNumber { e[.disc] = .some(discNumber.map(String.init)) }
+        if composer != old.composer { e[.composer] = .some(composer) }
         return e
     }
 }
@@ -285,6 +341,36 @@ public enum AppTheme: String, Codable, CaseIterable, Sendable {
     }
 }
 public enum ThemeMode: String, Codable, CaseIterable, Sendable { case system, light, dark }
+
+/// Where the accent colour comes from. Stored separately from the theme.
+public enum AccentMode: String, Codable, CaseIterable, Sendable {
+    case seemless, custom, nowPlaying, album
+    public var label: String {
+        switch self {
+        case .seemless: return "Seemless (default)"; case .custom: return "Custom colour"
+        case .nowPlaying: return "Artwork of the playing song"; case .album: return "Artwork of the album you're viewing"
+        }
+    }
+}
+
+/// A folder the user chose in Files; Seemless reads it through a security-scoped bookmark.
+public struct MusicFolder: Codable, Identifiable, Equatable, Sendable {
+    public var id: UUID
+    public var name: String
+    /// Bookmark data from the document picker (opaque; refreshed when it goes stale).
+    public var bookmark: Data
+    /// Shown path, as far as iOS reveals it.
+    public var displayPath: String
+    public var addedAt: Date
+    public var lastScanAt: Date?
+    public var trackCount: Int
+    /// Copy songs into Seemless instead of playing them from the folder.
+    public var copyFiles: Bool
+    public init(id: UUID = UUID(), name: String, bookmark: Data, displayPath: String, addedAt: Date = Date(), copyFiles: Bool = false) {
+        self.id = id; self.name = name; self.bookmark = bookmark; self.displayPath = displayPath
+        self.addedAt = Date(timeIntervalSince1970: addedAt.timeIntervalSince1970.rounded(.down)); lastScanAt = nil; trackCount = 0; self.copyFiles = copyFiles
+    }
+}
 public enum VisualizerStyle: String, Codable, CaseIterable, Sendable {
     case bars, spectrum, waveform, circular, ambient
     public var label: String {
@@ -303,7 +389,7 @@ extension MixPreferences {
 
 /// Everything Seemless stores, written as one JSON document.
 public struct LibrarySnapshot: Codable, Equatable, Sendable {
-    public static let currentSchema = 2
+    public static let currentSchema = 3
     public var schemaVersion = LibrarySnapshot.currentSchema
     public var tracks: [Track] = []
     public var loops: [SavedLoop] = []
@@ -316,9 +402,11 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
     public var achievements: [String: LocalDate] = [:]
     /// The queue and position at the last save, restored (paused) at the next launch.
     public var playback: PlaybackSnapshot?
+    // schema 3
+    public var folders: [MusicFolder] = []
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, achievements, playback }
+    enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, achievements, playback, folders }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
@@ -330,6 +418,7 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
         smartPlaylists = try c.decodeIfPresent([SmartPlaylist].self, forKey: .smartPlaylists) ?? []
         achievements = try c.decodeIfPresent([String: LocalDate].self, forKey: .achievements) ?? [:]
         playback = try? c.decodeIfPresent(PlaybackSnapshot.self, forKey: .playback)
+        folders = try c.decodeIfPresent([MusicFolder].self, forKey: .folders) ?? []
     }
 }
 
@@ -348,8 +437,11 @@ public struct PlaybackSnapshot: Codable, Equatable, Sendable {
 /// Before the first save in a newer schema the old file is copied to `library-v<old>-backup.json`.
 public enum LibraryMigration {
     public static func needsBackup(_ s: LibrarySnapshot) -> Bool { s.schemaVersion < LibrarySnapshot.currentSchema }
+    /// - 2 → 3: tracks gain composer, favourite date, music-folder location, artwork and library-only
+    ///   edit markers; saved loops gain last use and pass count; settings gain sort orders, accent mode and
+    ///   music folders. Missing fields take their defaults; nothing is removed.
     public static func migrate(_ s: inout LibrarySnapshot) {
-        if s.schemaVersion < 2 { s.schemaVersion = 2 }
+        if s.schemaVersion < 3 { s.schemaVersion = LibrarySnapshot.currentSchema }
     }
 }
 

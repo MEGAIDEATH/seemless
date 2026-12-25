@@ -4,79 +4,9 @@ import SeemlessCore
 /// Edits a song's tags. FLAC and MP3 files are rewritten (safely, via a complete copy); for other
 /// formats the edit is saved in Seemless's library and the file is left as it is. The original
 /// values are kept so the edit can be reverted.
-struct TagEditorView: View {
-    @EnvironmentObject var library: LibraryModel
-    @EnvironmentObject var player: PlayerController
-    @Environment(\.dismiss) private var dismiss
-    let trackId: UUID
-    @State private var tags: TagSnapshot?
-    @State private var year = ""
-    @State private var trackNo = ""
-    @State private var discNo = ""
-    @State private var message: String?
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                if let t = library.track(trackId), tags != nil {
-                    Section {
-                        TextField("Title", text: Binding(get: { tags!.title }, set: { tags!.title = $0 }))
-                        optional("Artist", \.artist)
-                        optional("Album", \.album)
-                        optional("Album Artist", \.albumArtist)
-                        optional("Genre", \.genre)
-                        TextField("Year", text: $year).keyboardType(.numberPad)
-                        TextField("Track Number", text: $trackNo).keyboardType(.numberPad)
-                        TextField("Disc Number", text: $discNo).keyboardType(.numberPad)
-                    }
-                    Section {
-                        Text(TagWriter.canWrite(library.fileURL(t))
-                             ? "Changes are written into Seemless's copy of the \(t.format) file. The audio is not touched."
-                             : "\(t.format) files are not rewritten on iOS: the changes are kept in Seemless's library (and used everywhere in the app).")
-                            .font(.footnote).foregroundStyle(Theme.secondaryText)
-                        if t.originalTags != nil {
-                            Button("Revert to Original Tags", role: .destructive) {
-                                do { _ = try library.revertTags(trackId); load(); message = "Reverted." } catch { message = error.localizedDescription }
-                            }
-                        }
-                    }
-                }
-            }
-            .navigationTitle("Edit Tags")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(tags?.title.trimmingCharacters(in: .whitespaces).isEmpty ?? true) }
-            }
-            .onAppear(perform: load)
-            .alert("Tags", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("OK") {} } message: { Text(message ?? "") }
-        }
-    }
-
-    private func optional(_ label: String, _ kp: WritableKeyPath<TagSnapshot, String?>) -> some View {
-        TextField(label, text: Binding(get: { tags?[keyPath: kp] ?? "" }, set: { tags?[keyPath: kp] = $0.isEmpty ? nil : $0 }))
-    }
-
-    private func load() {
-        guard let t = library.track(trackId) else { return }
-        tags = t.tagSnapshot
-        year = t.year.map(String.init) ?? ""; trackNo = t.trackNumber.map(String.init) ?? ""; discNo = t.discNumber.map(String.init) ?? ""
-    }
-
-    private func save() {
-        guard var new = tags else { return }
-        new.year = Int(year); new.trackNumber = Int(trackNo); new.discNumber = Int(discNo)
-        do {
-            switch try library.editTags(trackId, to: new) {
-            case .writtenToFile: dismiss()
-            case .savedInLibraryOnly(let reason): message = reason
-            }
-            player.applyLoop()
-        } catch { message = "The tags could not be saved: \(error.localizedDescription). Nothing was changed." }
-    }
-}
-
 /// Technical and listening details of a song.
 struct TrackInfoView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @Environment(\.dismiss) private var dismiss
     let trackId: UUID
@@ -87,7 +17,7 @@ struct TrackInfoView: View {
                 if let t = library.track(trackId) {
                     Section {
                         HStack(spacing: 14) {
-                            ArtworkView(image: library.artwork(for: t), size: 80, corner: 10)
+                            ArtworkImage(trackId: t.id, size: 80, corner: 10)
                             VStack(alignment: .leading) {
                                 Text(t.title).font(.headline)
                                 Text(t.displayArtist).foregroundStyle(Theme.secondaryText)
@@ -102,7 +32,7 @@ struct TrackInfoView: View {
                         if let b = t.bitDepth { row("Bit depth", "\(b)-bit") }
                         row("Duration", formatTime(t.durationMs))
                         row("Size", ByteCountFormatter.string(fromByteCount: t.fileSize, countStyle: .file))
-                        row("Tags", t.tagsWrittenToFile ? "Edited in the file" : (t.originalTags != nil ? "Edited in the library" : "From the file"))
+                        row("Tags", !t.libraryOnlyFields.isEmpty ? "Edited in Seemless's library only" : (t.tagsWrittenToFile ? "Edited in the file" : "From the file"))
                     }
                     Section("Listening") {
                         row("Plays", "\(t.playCount)")
@@ -144,6 +74,7 @@ struct TrackInfoView: View {
 
 /// What plays next: reorder, remove, jump.
 struct QueueView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @Environment(\.dismiss) private var dismiss

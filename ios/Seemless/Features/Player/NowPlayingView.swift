@@ -2,6 +2,7 @@ import SwiftUI
 import SeemlessCore
 
 struct NowPlayingView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var analysis: AnalysisService
@@ -19,7 +20,7 @@ struct NowPlayingView: View {
             if let t = player.current {
                 ScrollView {
                     VStack(spacing: 22) {
-                        ArtworkView(image: library.artwork(for: t), size: 300, corner: 14)
+                        ArtworkImage(trackId: t.id, size: 300, corner: 14)
                             .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
                             .scaleEffect(player.isPlaying ? 1 : 0.9)
                             .animation(.spring(response: 0.4, dampingFraction: 0.8), value: player.isPlaying)

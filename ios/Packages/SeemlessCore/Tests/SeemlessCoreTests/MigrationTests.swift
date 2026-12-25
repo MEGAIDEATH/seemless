@@ -22,7 +22,7 @@ final class MigrationTests: XCTestCase {
         try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         try Data(v1.utf8).write(to: d.appendingPathComponent("library.json"))
         let store = try LibraryStore(directory: d)
-        XCTAssertEqual(store.snapshot.schemaVersion, 2)
+        XCTAssertEqual(store.snapshot.schemaVersion, LibrarySnapshot.currentSchema)
         XCTAssertTrue(FileManager.default.fileExists(atPath: d.appendingPathComponent("library-v1-backup.json").path), "original kept")
         let t = try XCTUnwrap(store.tracks.first)
         XCTAssertEqual(t.title, "Song A"); XCTAssertEqual(t.playCount, 3); XCTAssertEqual(t.lyrics, "[00:01.00]hi")
@@ -70,5 +70,23 @@ final class MigrationTests: XCTestCase {
         h2.scrobbleQueue.enqueue(Scrobble(listenId: r.id, artist: "A", track: "T", album: nil, albumArtist: nil, durationMs: 180_000, trackNumber: nil, timestampSec: 1), service: .lastfm)
         try h2.save()
         XCTAssertEqual(try HistoryStore(directory: d).scrobbleQueue.pendingCount, 1)
+    }
+
+    /// Schema 2 → 3: older saved loops, songs and settings decode with the new fields at their defaults,
+    /// and the old "accent from artwork" switch becomes the matching accent mode.
+    func testSchema3DecodesOlderData() throws {
+        let loopJSON = #"{"id":"6F1E2B3C-0000-4000-8000-000000000001","trackId":"6F1E2B3C-0000-4000-8000-000000000002","startFrame":100,"endFrame":200,"sampleRate":44100,"crossfadeMs":10,"correlation":0.9,"origin":"manual","createdAt":0,"trackTitle":"T"}"#
+        let loop = try JSONDecoder().decode(SavedLoop.self, from: Data(loopJSON.utf8))
+        XCTAssertEqual(loop.passCount, 0); XCTAssertNil(loop.lastUsedAt); XCTAssertEqual(loop.endFrame, 200)
+        let s1 = try JSONDecoder().decode(PlayerSettings.self, from: Data(#"{"accentFromArtwork":true}"#.utf8))
+        XCTAssertEqual(s1.accentMode, .nowPlaying)
+        let s2 = try JSONDecoder().decode(PlayerSettings.self, from: Data(#"{"accentColor":255}"#.utf8))
+        XCTAssertEqual(s2.accentMode, .custom)
+        XCTAssertEqual(try JSONDecoder().decode(PlayerSettings.self, from: Data("{}".utf8)).accentMode, .seemless)
+        // a round trip keeps the new fields
+        var t = Track(fileName: "a.flac", title: "A", durationMs: 1, format: "FLAC", sampleRate: 44_100, channels: 2, fileSize: 1)
+        t.composer = "C"; t.favoritedAt = Date(timeIntervalSince1970: 5); t.libraryOnlyFields = ["album"]; t.artworkEdited = true
+        let back = try JSONDecoder().decode(Track.self, from: JSONEncoder().encode(t))
+        XCTAssertEqual(back, t)
     }
 }

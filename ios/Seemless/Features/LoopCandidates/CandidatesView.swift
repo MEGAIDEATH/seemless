@@ -3,6 +3,7 @@ import SeemlessCore
 
 /// The three best detected loops for a song: preview, use, or fine-tune each one.
 struct CandidatesView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var analysis: AnalysisService

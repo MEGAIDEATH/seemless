@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import Combine
 import SeemlessCore
 
 /// Playback state and commands for the UI, the lock screen and headphone controls. Main thread only.
@@ -36,6 +37,7 @@ final class PlayerController: ObservableObject {
     private var timer: Timer?
     private var wasPlayingBeforeInterruption = false
     private var lastNowPlaying = Date.distantPast
+    private var favoritesSink: AnyCancellable?
     private var nextToken = 1
     private var tokenTrack: [Int: UUID] = [:]
     private var currentToken = 0
@@ -58,6 +60,11 @@ final class PlayerController: ObservableObject {
             next: { [weak self] in self?.next() },
             previous: { [weak self] in self?.previous() },
             seekMs: { [weak self] in self?.seek(toMs: $0) },
+            toggleFavorite: { [weak self] in
+                guard let self, let id = self.current?.id else { return nil }
+                self.library.toggleFavorite(id)
+                return self.library.track(id)?.favorite
+            },
             interrupted: { [weak self] in
                 guard let self else { return }
                 self.wasPlayingBeforeInterruption = self.isPlaying
@@ -75,6 +82,7 @@ final class PlayerController: ObservableObject {
             self.applyLoop()
         }
         applySoundSettings()
+        favoritesSink = library.favoritesChanged.receive(on: DispatchQueue.main).sink { [weak self] in self?.refreshNowPlayingInfo() }
         restoreQueue()
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
     }
@@ -443,7 +451,15 @@ final class PlayerController: ObservableObject {
         let now = Date()
         if !force && now.timeIntervalSince(lastNowPlaying) < 1 { return }
         lastNowPlaying = now
-        session.updateNowPlaying(title: t.title, artist: t.artist, album: t.album, artwork: library.artwork(for: t),
-                                 durationMs: durationMs, positionMs: positionMs, playing: isPlaying, looping: isLooping)
+        let fresh = library.track(t.id) ?? t
+        session.updateNowPlaying(title: fresh.title, artist: fresh.artist, album: fresh.album, artwork: library.artwork(for: fresh),
+                                 durationMs: durationMs, positionMs: positionMs, playing: isPlaying, looping: isLooping, favorite: fresh.favorite)
+    }
+
+    /// After song information or a favourite changed: picks up the library's copy of the current song
+    /// and updates the lock screen at once.
+    func refreshNowPlayingInfo() {
+        if let c = current, let fresh = library.track(c.id), fresh != c { current = fresh }
+        updateNowPlaying(force: true)
     }
 }

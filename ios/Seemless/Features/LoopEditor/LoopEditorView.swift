@@ -3,6 +3,7 @@ import SeemlessCore
 
 /// Waveform loop editor: drag A and B, fine-tune them, preview the seam, save or replace the loop.
 struct LoopEditorView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @Environment(\.dismiss) private var dismiss

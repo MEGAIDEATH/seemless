@@ -3,6 +3,7 @@ import SeemlessCore
 
 /// Playlists (made by the user) and smart playlists (rules, kept up to date by themselves).
 struct PlaylistsView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @State private var creating = false
     @State private var newName = ""
@@ -15,7 +16,7 @@ struct PlaylistsView: View {
                 ForEach(library.playlists) { p in
                     NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
                         HStack(spacing: 12) {
-                            ArtworkView(image: library.tracks(of: p).lazy.compactMap { library.artwork(for: $0) }.first, size: 48)
+                            ArtworkImage(trackId: library.tracks(of: p).first { $0.hasArtwork }?.id, size: 48)
                             VStack(alignment: .leading) {
                                 Text(p.name)
                                 Text("\(p.trackIds.count) song\(p.trackIds.count == 1 ? "" : "s")").font(.caption).foregroundStyle(Theme.secondaryText)
@@ -52,6 +53,7 @@ struct PlaylistsView: View {
 }
 
 struct PlaylistDetailView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     let playlistId: UUID
@@ -99,6 +101,7 @@ struct PlaylistDetailView: View {
 
 /// Choose several songs.
 struct SongPicker: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @Environment(\.dismiss) private var dismiss
     let done: ([UUID]) -> Void
@@ -130,6 +133,7 @@ struct SongPicker: View {
 }
 
 struct SmartPlaylistDetailView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     let playlist: SmartPlaylist
     @State private var editing: SmartPlaylist?
@@ -145,6 +149,7 @@ struct SmartPlaylistDetailView: View {
 }
 
 struct SmartPlaylistEditor: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @Environment(\.dismiss) private var dismiss
     @State var playlist: SmartPlaylist
@@ -179,6 +184,7 @@ struct SmartPlaylistEditor: View {
     }
 
     struct RuleRow: View {
+        @ObservedObject var themeObserver = ThemeState.shared
         @Binding var rule: SmartRule
         var body: some View {
             VStack(alignment: .leading) {

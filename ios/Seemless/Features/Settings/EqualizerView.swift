@@ -5,6 +5,7 @@ import SeemlessCore
 /// the Android equalizer. It runs in Seemless's own audio chain, so it applies during loops and
 /// AutoMix transitions without any seam.
 struct EqualizerView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @State private var naming = false
@@ -68,6 +69,7 @@ struct EqualizerView: View {
 
 /// The equalizer's actual magnitude response (computed from the filters).
 struct ResponseCurve: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     let profile: EqProfile
     var body: some View {
         Canvas { ctx, size in
@@ -90,6 +92,7 @@ struct ResponseCurve: View {
 /// Songs that look like copies of each other; the best-quality copy is marked. Nothing is deleted
 /// unless the user removes a copy.
 struct DuplicatesView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @State private var groups: [DuplicateGroup] = []

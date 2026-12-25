@@ -35,13 +35,15 @@ public struct ListenRecord: Codable, Equatable, Identifiable, Sendable {
     public var localTrackId: UUID?
     /// Which pass of a seamless loop this was (0 for ordinary playback).
     public var loopPass: Int
+    /// The saved loop that was playing (recorded from schema 3 on; nil for older records and detected loops).
+    public var loopId: UUID?
 
     public init(id: String = UUID().uuidString, trackKey: String, title: String, artist: String?, album: String?, albumArtist: String?, genre: String?,
                 startedAt: Int64, utcOffsetSeconds: Int, listenedMs: Int64, durationMs: Int64, completed: Bool, skipped: Bool,
-                localTrackId: UUID? = nil, loopPass: Int = 0) {
+                localTrackId: UUID? = nil, loopPass: Int = 0, loopId: UUID? = nil) {
         self.id = id; self.trackKey = trackKey; self.title = title; self.artist = artist; self.album = album; self.albumArtist = albumArtist
         self.genre = genre; self.startedAt = startedAt; self.utcOffsetSeconds = utcOffsetSeconds; self.listenedMs = listenedMs
-        self.durationMs = durationMs; self.completed = completed; self.skipped = skipped; self.localTrackId = localTrackId; self.loopPass = loopPass
+        self.durationMs = durationMs; self.completed = completed; self.skipped = skipped; self.localTrackId = localTrackId; self.loopPass = loopPass; self.loopId = loopId
     }
 
     /// A real listen: not skipped, and completed or heard for 30 s / half the track.

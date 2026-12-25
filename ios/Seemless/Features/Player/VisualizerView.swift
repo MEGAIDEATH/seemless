@@ -5,6 +5,7 @@ import SeemlessCore
 /// analyses the latest 2048 samples 30 times a second. Styles as on Android: bars, spectrum,
 /// waveform, circular and ambient.
 struct VisualizerView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var player: PlayerController
     let style: VisualizerStyle
     @State private var levels: [Float] = Array(repeating: 0, count: 24)

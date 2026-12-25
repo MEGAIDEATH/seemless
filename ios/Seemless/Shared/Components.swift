@@ -3,8 +3,12 @@ import UIKit
 import SeemlessCore
 
 /// Colours of the active theme (port of the Android themes: Classic, OLED Black, Midnight, Deep
-/// Violet, Aurora, Warm Paper, Graphite, Ocean, Dark Emerald, Rose Dusk and Custom). `ThemeState`
-/// holds the palette; views read it through `Theme` and the root view re-renders when it changes.
+/// Violet, Aurora, Warm Paper, Graphite, Ocean, Dark Emerald, Rose Dusk and Custom).
+///
+/// Changing the theme or accent never rebuilds the view hierarchy (an earlier version gave the root
+/// view a new identity on every change, which reset every tab and navigation stack to its first
+/// screen). Instead every view that draws with `Theme` observes this object, so it redraws in place,
+/// and the UIKit windows (tab bar, alerts, sheets) get the new tint and appearance directly.
 final class ThemeState: ObservableObject {
     static let shared = ThemeState()
     struct Palette: Equatable {
@@ -14,15 +18,37 @@ final class ThemeState: ObservableObject {
         var card: Color
         var elevated: Color
         var accent: Color
+        /// Text on top of `accent` (buttons filled with the accent).
+        var onAccent: Color
     }
-    @Published private(set) var palette = Palette(dark: true, background: .black, grouped: .black, card: Color(hex: 0x1C1C1E), elevated: Color(hex: 0x2C2C2E), accent: Color(hex: 0xFA2D48))
-    /// Accent taken from the playing song's artwork, when that option is on.
-    @Published var artworkAccent: Color?
+    @Published private(set) var palette = Palette(dark: true, background: .black, grouped: .black, card: Color(hex: 0x1C1C1E), elevated: Color(hex: 0x2C2C2E),
+                                                  accent: Color(hex: 0xFA2D48), onAccent: .white)
+    /// Representative colour of the playing song's artwork (used in "Artwork of the playing song" mode).
+    private(set) var nowPlayingArtworkColor: UIColor?
     private var settings: PlayerSettings?
     private var systemDark = true
 
     func update(_ s: PlayerSettings, systemDark: Bool) {
         settings = s; self.systemDark = systemDark
+        recompute()
+    }
+
+    func setNowPlayingArtwork(_ c: UIColor?) {
+        nowPlayingArtworkColor = c
+        recompute()
+    }
+
+    static func defaultAccent(for theme: AppTheme) -> Int {
+        let accents: [AppTheme: Int] = [.midnight: 0x6E8BFF, .deepViolet: 0xB388FF, .aurora: 0x3DDBB5, .warmPaper: 0xC2410C, .ocean: 0x38BDF8,
+                                        .darkEmerald: 0x34D399, .roseDusk: 0xFB7185, .graphite: 0xF59E0B]
+        return accents[theme] ?? 0xFA2D48
+    }
+
+    /// A colour made readable on the current background (artwork colours can be too dark or too pale).
+    func readable(_ c: UIColor) -> Color { Color(AccentExtraction.readable(c, on: UIColor(palette.background))) }
+
+    private func recompute() {
+        guard let s = settings else { return }
         let dark: Bool
         switch s.themeMode { case .system: dark = systemDark; case .dark: dark = true; case .light: dark = false }
         func sf(_ d: Bool, _ bg: Int, _ gr: Int, _ card: Int, _ el: Int) -> (Bool, Color, Color, Color, Color) { (d, Color(hex: bg), Color(hex: gr), Color(hex: card), Color(hex: el)) }
@@ -44,21 +70,27 @@ final class ThemeState: ObservableObject {
             let step: Color = d ? .white : .black
             v = (d, bg, bg, bg.mix(step, 0.06), bg.mix(step, 0.11))
         }
-        // a fixed theme brings its own accent while the user keeps the default
-        let accents: [AppTheme: Int] = [.midnight: 0x6E8BFF, .deepViolet: 0xB388FF, .aurora: 0x3DDBB5, .warmPaper: 0xC2410C, .ocean: 0x38BDF8,
-                                        .darkEmerald: 0x34D399, .roseDusk: 0xFB7185, .graphite: 0xF59E0B]
-        let themeAccent = accents[s.theme]
-        let accentHex = s.accentColor == 0xFA2D48 ? (themeAccent ?? s.accentColor) : s.accentColor
-        let accent = (s.accentFromArtwork ? artworkAccent : nil) ?? Color(hex: accentHex)
-        palette = Palette(dark: v.0, background: v.1, grouped: v.2, card: v.3, elevated: v.4, accent: accent)
+        let bgUI = UIColor(v.1)
+        var accentUI: UIColor
+        switch s.accentMode {
+        case .seemless, .album: accentUI = UIColor(Color(hex: Self.defaultAccent(for: s.theme)))
+        case .custom: accentUI = UIColor(Color(hex: s.accentColor))
+        case .nowPlaying: accentUI = nowPlayingArtworkColor ?? UIColor(Color(hex: Self.defaultAccent(for: s.theme)))
+        }
+        if s.accentMode == .custom || s.accentMode == .nowPlaying { accentUI = AccentExtraction.readable(accentUI, on: bgUI) }
+        let new = Palette(dark: v.0, background: v.1, grouped: v.2, card: v.3, elevated: v.4, accent: Color(accentUI), onAccent: Color(AccentExtraction.foreground(on: accentUI)))
+        guard new != palette else { return }
+        palette = new
+        applyToWindows()
     }
 
-    func refresh() { if let s = settings { update(s, systemDark: systemDark) } }
-
-    /// Changes that need the whole interface redrawn (an accent taken from artwork is not one of them:
-    /// it changes with every song and only tints).
-    var structuralKey: String {
-        "\(palette.dark)-\(palette.background.hexValue)-\(palette.card.hexValue)-\(settings?.accentFromArtwork == true ? 0 : palette.accent.hexValue)"
+    /// Tab bar, navigation bars, alerts and sheets are UIKit: they get the tint and style directly.
+    func applyToWindows() {
+        let tint = UIColor(palette.accent), style: UIUserInterfaceStyle = palette.dark ? .dark : .light
+        for scene in UIApplication.shared.connectedScenes {
+            guard let ws = scene as? UIWindowScene else { continue }
+            for w in ws.windows { w.tintColor = tint; w.overrideUserInterfaceStyle = style }
+        }
     }
 }
 
@@ -88,30 +120,9 @@ extension UIColor {
     var rgba: (Double, Double, Double, Double) { var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0; getRed(&r, green: &g, blue: &b, alpha: &a); return (r, g, b, a) }
 }
 
-/// Picks a vivid, readable accent from artwork (average of saturated pixels on a small thumbnail).
-enum ArtworkAccent {
-    static func color(_ image: UIImage) -> Color? {
-        let size = 24
-        guard let cg = image.cgImage, let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: size * 4,
-                                                          space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: size, height: size))
-        guard let data = ctx.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
-        var best: (Double, Double, Double)?, bestScore = 0.0
-        var sum = (0.0, 0.0, 0.0, 0.0)
-        for i in 0..<(size * size) {
-            let r = Double(data[i * 4]) / 255, g = Double(data[i * 4 + 1]) / 255, b = Double(data[i * 4 + 2]) / 255
-            let mx = max(r, g, b), mn = min(r, g, b), sat = mx == 0 ? 0 : (mx - mn) / mx
-            let score = sat * (1 - abs(mx - 0.7))
-            if score > 0.25 { sum.0 += r * score; sum.1 += g * score; sum.2 += b * score; sum.3 += score }
-            if score > bestScore { bestScore = score; best = (r, g, b) }
-        }
-        if sum.3 > 0 { return Color(red: sum.0 / sum.3, green: sum.1 / sum.3, blue: sum.2 / sum.3) }
-        return best.map { Color(red: $0.0, green: $0.1, blue: $0.2) }
-    }
-}
-
 /// Album artwork, or a placeholder with a music note.
 struct ArtworkView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     let image: UIImage?
     var size: CGFloat
     var corner: CGFloat = 6
@@ -135,13 +146,14 @@ struct ArtworkView: View {
 
 /// One song in a list.
 struct TrackRow: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     let track: Track
 
     var body: some View {
         HStack(spacing: 12) {
-            ArtworkView(image: library.artwork(for: track), size: 48)
+            ArtworkImage(trackId: track.id, size: 48)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Text(track.title)
@@ -175,6 +187,7 @@ struct TrackRow: View {
 
 /// The context menu shared by every song list.
 struct TrackMenu: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     let track: Track
@@ -208,6 +221,7 @@ struct TrackMenu: View {
 
 /// A small pill-shaped label.
 struct Pill: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     let text: String
     var color: Color = Theme.accent
     var body: some View {
@@ -218,6 +232,7 @@ struct Pill: View {
 
 /// A brief notice at the top of the screen (achievements, saved changes).
 struct Toast: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     let icon: String
     let title: String
     let subtitle: String?

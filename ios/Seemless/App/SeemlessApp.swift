@@ -14,31 +14,33 @@ struct SeemlessApp: App {
                 if let failure = app.startupError {
                     StartupErrorView(message: failure)
                 } else {
+                    // No `.id(...)` here: giving the root a new identity on a theme change is what
+                    // used to throw the user back to the first tab.
                     RootView()
                         .environmentObject(app.library!)
                         .environmentObject(app.analysis!)
                         .environmentObject(app.player!)
                         .environmentObject(app.listening!)
                         .environmentObject(app.scrobbles!)
-                        .id(theme.structuralKey)
                 }
             }
             .preferredColorScheme(theme.palette.dark ? .dark : .light)
             .tint(theme.palette.accent)
-            .background(theme.palette.background.ignoresSafeArea())
             .onOpenURL { url in app.library?.importFiles([url]) }
-            .onAppear { app.applyTheme(systemDark: UIScreen.main.traitCollection.userInterfaceStyle == .dark) }
+            .onAppear { app.applyTheme(systemDark: Self.systemDark); ThemeState.shared.applyToWindows() }
         }
         .onChange(of: phase) { p in
             if p != .active { app.player?.saveQueue(); app.library?.saveNow() }
             if p == .active {
                 app.scrobbles?.flush()
-                app.applyTheme(systemDark: UIScreen.main.traitCollection.userInterfaceStyle == .dark)
+                app.applyTheme(systemDark: Self.systemDark)
             }
         }
     }
-}
 
+    /// The system appearance (not the one Seemless forces on its windows).
+    static var systemDark: Bool { UIScreen.main.traitCollection.userInterfaceStyle == .dark }
+}
 
 /// Owns the long-lived objects. If storage cannot be opened the app says so instead of crashing.
 final class AppModel: ObservableObject {
@@ -53,7 +55,9 @@ final class AppModel: ObservableObject {
 
     init() {
         do {
-            let lib = try LibraryModel(directory: LibraryModel.defaultDirectory())
+            let dir = LibraryModel.defaultDirectory()
+            UITestSeed.prepareIfRequested(directory: dir)
+            let lib = try LibraryModel(directory: dir)
             let an = AnalysisService(library: lib)
             let ls = ListeningService(library: lib)
             library = lib
@@ -62,7 +66,7 @@ final class AppModel: ObservableObject {
             scrobbles = ScrobbleController(library: lib)
             player = PlayerController(library: lib, analysis: an, listening: ls)
             startupError = nil
-            lib.$settings.sink { [weak self] s in self?.applyTheme(s) }.store(in: &bag)
+            lib.$settings.removeDuplicates().sink { [weak self] s in self?.applyTheme(s) }.store(in: &bag)
             player?.$current.removeDuplicates { $0?.id == $1?.id }.sink { [weak self] t in
                 self?.updateArtworkAccent(t)
                 if let t { self?.scrobbles?.nowPlaying(t) }
@@ -77,14 +81,20 @@ final class AppModel: ObservableObject {
     func applyTheme(systemDark: Bool) { self.systemDark = systemDark; if let s = library?.settings { applyTheme(s) } }
     private func applyTheme(_ s: PlayerSettings) { ThemeState.shared.update(s, systemDark: systemDark) }
 
+    /// The playing song's artwork colour, computed off the main thread; applied only in that accent mode.
     private func updateArtworkAccent(_ t: Track?) {
-        guard let lib = library, lib.settings.accentFromArtwork else { return }
-        ThemeState.shared.artworkAccent = t.flatMap { lib.artwork(for: $0) }.flatMap(ArtworkAccent.color)
-        ThemeState.shared.refresh()
+        guard let lib = library else { return }
+        guard let t, t.hasArtwork else { ThemeState.shared.setNowPlayingArtwork(nil); return }
+        let store = lib.artworkStore, id = t.id
+        DispatchQueue.global(qos: .userInitiated).async {
+            let c = store.accent(id)
+            DispatchQueue.main.async { ThemeState.shared.setNowPlayingArtwork(c) }
+        }
     }
 }
 
 struct StartupErrorView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     let message: String
     var body: some View {
         VStack(spacing: 16) {

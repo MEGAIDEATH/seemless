@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 import SeemlessCore
 
 struct SettingsView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var scrobbles: ScrobbleController
@@ -47,25 +48,15 @@ struct SettingsView: View {
                     Text("Normalisation measures each song once (EBU R128) and plays it at one fixed gain, never higher than its true peak allows — no limiter or compressor, so nothing clips and the dynamics stay as mastered. Files are never changed.")
                 }
                 Section("Appearance") {
-                    Picker("Theme", selection: binding(\.theme)) { ForEach(AppTheme.allCases, id: \.self) { Text($0.label) } }
-                    if library.settings.theme == .classic {
-                        Picker("Mode", selection: binding(\.themeMode)) { Text("System").tag(ThemeMode.system); Text("Light").tag(ThemeMode.light); Text("Dark").tag(ThemeMode.dark) }
+                    NavigationLink { AppearanceView() } label: {
+                        LabeledContent("Theme & Accent", value: "\(library.settings.theme.label) · \(library.settings.accentMode.label)")
                     }
-                    if library.settings.theme == .custom {
-                        ColorPicker("Background", selection: Binding(get: { Color(hex: library.settings.customBackground) }, set: { library.settings.customBackground = $0.hexValue }), supportsOpacity: false)
-                    }
-                    ColorPicker("Accent colour", selection: Binding(get: { Color(hex: library.settings.accentColor) }, set: { library.settings.accentColor = $0.hexValue }), supportsOpacity: false)
-                    Toggle("Accent from artwork", isOn: binding(\.accentFromArtwork))
-                    Button("Reset accent") { library.settings.accentColor = 0xFA2D48 }
-                    Toggle("Visualizer on Now Playing", isOn: binding(\.visualizer))
-                    if library.settings.visualizer {
-                        Picker("Visualizer style", selection: binding(\.visualizerStyle)) { ForEach(VisualizerStyle.allCases, id: \.self) { Text($0.label) } }
-                    }
+                    .accessibilityIdentifier("settings.appearance")
                 }
                 Section {
                     NavigationLink("Last.fm & ListenBrainz") { ScrobbleSettingsView() }
-                    Toggle("Online lyrics (LRCLIB)", isOn: binding(\.onlineLyrics))
-                    Toggle("Online artwork (MusicBrainz)", isOn: binding(\.onlineArtwork))
+                    Toggle("Online lyrics (LRCLIB)", isOn: plainBinding(\.onlineLyrics))
+                    Toggle("Online artwork (MusicBrainz)", isOn: plainBinding(\.onlineArtwork))
                     if library.settings.onlineArtwork {
                         Button("Find Missing Artwork Now") {
                             library.fetchMissingArtwork(library.tracks.map(\.id)) { n in message = n == 0 ? "No new artwork was found." : "Found artwork for \(n) song\(n == 1 ? "" : "s")." }
@@ -73,8 +64,8 @@ struct SettingsView: View {
                     }
                 } header: { Text("Services") } footer: { Text("Nothing is sent anywhere unless you turn it on here. Lyrics and artwork lookups send only title, artist, album (and length); scrobbling sends what you listened to.") }
                 Section {
-                    Toggle("Keep listening history", isOn: binding(\.historyEnabled))
-                    Toggle("Achievement notices", isOn: binding(\.achievementNotices))
+                    Toggle("Keep listening history", isOn: plainBinding(\.historyEnabled))
+                    Toggle("Achievement notices", isOn: plainBinding(\.achievementNotices))
                     Button("Clear Listening History", role: .destructive) { confirmClearHistory = true }
                 } header: { Text("History") } footer: { Text("History powers Recap, statistics and achievements. It stays on this iPhone.") }
                 Section {
@@ -119,12 +110,18 @@ struct SettingsView: View {
         do { exportURL = try library.exportLoops() } catch { message = "The export failed: \(error.localizedDescription)" }
     }
 
+    /// Settings that change what the engine plays. Appearance and service settings use
+    /// `plainBinding` so changing them never touches playback.
     private func binding<T>(_ key: WritableKeyPath<PlayerSettings, T>) -> Binding<T> {
         Binding(get: { library.settings[keyPath: key] }, set: { v in
             library.settings[keyPath: key] = v
             player.applyLoop()
             player.applySoundSettings()
         })
+    }
+
+    private func plainBinding<T>(_ key: WritableKeyPath<PlayerSettings, T>) -> Binding<T> {
+        Binding(get: { library.settings[keyPath: key] }, set: { library.settings[keyPath: key] = $0 })
     }
 }
 
@@ -139,6 +136,7 @@ struct ShareSheet: UIViewControllerRepresentable {
 
 /// What an import will do, before anything changes.
 struct ImportPlanView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @Environment(\.dismiss) private var dismiss
@@ -182,6 +180,7 @@ struct ImportPlanView: View {
 }
 
 struct AutoMixSettings: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     var body: some View {
@@ -204,6 +203,7 @@ struct AutoMixSettings: View {
 }
 
 struct ShuffleSettingsView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     var body: some View {
         Form {
@@ -224,6 +224,7 @@ struct ShuffleSettingsView: View {
 }
 
 struct ScrobbleSettingsView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var scrobbles: ScrobbleController
     @Environment(\.openURL) private var openURL

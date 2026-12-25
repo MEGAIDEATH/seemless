@@ -37,6 +37,46 @@ public enum TagWriter {
         try bytes.write(to: out, options: .atomic)
     }
 
+    /// Where the audio starts (after the FLAC metadata blocks or the ID3v2 tag), or nil if unknown.
+    public static func audioOffset(_ url: URL) -> Int? {
+        guard let h = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? h.close() }
+        let head = [UInt8](h.readData(ofLength: 10))
+        guard head.count == 10 else { return nil }
+        if head[0...3] == [0x66, 0x4C, 0x61, 0x43] {
+            var p = 4
+            while true {
+                try? h.seek(toOffset: UInt64(p))
+                let hdr = [UInt8](h.readData(ofLength: 4))
+                guard hdr.count == 4 else { return nil }
+                p += 4 + (Int(hdr[1]) << 16 | Int(hdr[2]) << 8 | Int(hdr[3]))
+                if hdr[0] & 0x80 != 0 { return p }
+            }
+        }
+        if head[0...2] == [0x49, 0x44, 0x33] {
+            let size = Id3.syncsafe(head, 6)
+            return 10 + size + (head[3] == 4 && head[5] & 0x10 != 0 ? 10 : 0)
+        }
+        if head[0] == 0xFF && head[1] & 0xE0 == 0xE0 { return 0 }
+        return nil
+    }
+
+    /// True when both files carry byte-identical audio (only the tags differ). Used to verify a tag
+    /// edit before the original file is replaced.
+    public static func sameAudio(_ a: URL, _ b: URL) -> Bool {
+        guard let oa = audioOffset(a), let ob = audioOffset(b),
+              let ha = try? FileHandle(forReadingFrom: a), let hb = try? FileHandle(forReadingFrom: b) else { return false }
+        defer { try? ha.close(); try? hb.close() }
+        let la = (try? ha.seekToEnd()) ?? 0, lb = (try? hb.seekToEnd()) ?? 0
+        guard Int(la) - oa == Int(lb) - ob else { return false }
+        try? ha.seek(toOffset: UInt64(oa)); try? hb.seek(toOffset: UInt64(ob))
+        while true {
+            let x = ha.readData(ofLength: 1 << 20), y = hb.readData(ofLength: 1 << 20)
+            if x != y { return false }
+            if x.isEmpty { return true }
+        }
+    }
+
     /// Ordered like the Kotlin map iteration of TagField (declaration order), so output bytes match.
     static func ordered(_ edits: [TagField: String?]) -> [(TagField, String?)] {
         TagField.allCases.compactMap { f in edits.keys.contains(f) ? (f, edits[f]!) : nil }

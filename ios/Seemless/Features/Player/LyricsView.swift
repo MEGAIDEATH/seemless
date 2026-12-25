@@ -6,6 +6,7 @@ import SeemlessCore
 /// song's own, so lines stay right through seamless loops), unsynced lyrics read as text. Lyrics can
 /// come from the file, an imported .lrc/.txt, or — only with permission — LRCLIB.
 struct LyricsView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @Environment(\.dismiss) private var dismiss

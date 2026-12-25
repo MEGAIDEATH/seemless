@@ -11,6 +11,8 @@ final class AudioSessionController {
         var next: () -> Void
         var previous: () -> Void
         var seekMs: (Int64) -> Void
+        /// Lock screen / accessory "like": toggles the current song's favourite. Returns the new state.
+        var toggleFavorite: () -> Bool?
         /// A phone call or another app took the audio: playback was stopped by the system.
         var interrupted: () -> Void
         /// The interruption ended and iOS says playback may resume.
@@ -64,13 +66,32 @@ final class AudioSessionController {
             guard let e = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
             self?.handlers.seekMs(Int64(e.positionTime * 1000)); return .success
         }
+        // Favourite from outside the app. iOS decides where (and whether) this appears — since iOS 16
+        // the lock screen of an iPhone generally does not show it, while CarPlay, some accessories and
+        // other system surfaces may. Seemless registers it properly and keeps its state in sync;
+        // the heart in the app is always available.
+        c.likeCommand.isEnabled = true
+        c.likeCommand.localizedTitle = "Favourite"
+        c.likeCommand.localizedShortTitle = "Favourite"
+        c.likeCommand.addTarget { [weak self] _ in
+            guard let self, let on = self.handlers.toggleFavorite() else { return .noActionableNowPlayingItem }
+            self.setFavoriteState(on); return .success
+        }
         for cmd in [c.skipForwardCommand, c.skipBackwardCommand, c.seekForwardCommand, c.seekBackwardCommand, c.changeRepeatModeCommand, c.changeShuffleModeCommand] {
             cmd.isEnabled = false
         }
     }
 
+    /// Reflects the current song's favourite state in the like command (filled heart where shown).
+    func setFavoriteState(_ on: Bool) {
+        let c = MPRemoteCommandCenter.shared().likeCommand
+        c.isActive = on
+        c.localizedTitle = on ? "Remove from Favourites" : "Favourite"
+    }
+
     /// Updates the lock screen and Control Center.
-    func updateNowPlaying(title: String, artist: String?, album: String?, artwork: UIImage?, durationMs: Int64, positionMs: Int64, playing: Bool, looping: Bool) {
+    func updateNowPlaying(title: String, artist: String?, album: String?, artwork: UIImage?, durationMs: Int64, positionMs: Int64, playing: Bool, looping: Bool, favorite: Bool) {
+        setFavoriteState(favorite)
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: title,
             MPMediaItemPropertyPlaybackDuration: Double(durationMs) / 1000,

@@ -5,6 +5,7 @@ import SeemlessCore
 /// The Library home, as on Android: the title, a "…" menu (Edit, Import, Find Loops), icon rows for
 /// Playlists, Artists, Albums and Songs (editable), and what was added recently.
 struct LibraryView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var analysis: AnalysisService
@@ -34,7 +35,11 @@ struct LibraryView: View {
                     .disabled(library.importing)
                 }
             }
+            .libraryDestinations()
             .sheet(isPresented: $editing) { HomeEditor() }
+            .sheet(item: Binding(get: { library.pendingAlbumEdit.map(AlbumEditItem.init) }, set: { if $0 == nil { library.pendingAlbumEdit = nil } })) {
+                AlbumEditorView(albumId: $0.id)
+            }
             .fileImporter(isPresented: $importing, allowedContentTypes: Self.importTypes, allowsMultipleSelection: true) { result in
                 switch result {
                 case .success(let urls): library.importFiles(urls)
@@ -65,59 +70,100 @@ struct LibraryView: View {
         }
     }
 
+    /// A scrolling page (not a List): each tile is its own control, so a tap opens exactly the album
+    /// that was tapped. (Several links inside one List row all fire the first one — the old bug.)
     private var content: some View {
-        List {
-            Section {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(library.settings.homeItems, id: \.self) { item in
                     NavigationLink { destination(item) } label: {
-                        Label { Text(item.title).font(.title3) } icon: { Image(systemName: item.icon).foregroundStyle(Theme.accent) }
-                            .padding(.vertical, 4)
+                        HStack(spacing: 14) {
+                            Image(systemName: item.icon).font(.title3).foregroundStyle(Theme.accent).frame(width: 30)
+                            Text(item.title).font(.title3).foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondaryText)
+                        }
+                        .frame(minHeight: 48)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("home.\(item.rawValue)")
+                    Divider().padding(.leading, 44)
                 }
-            }
-            if let habit = habitSection {
-                Section {
+                .padding(.horizontal, 16)
+                if let habit = habitSection {
+                    sectionTitle(habit.title, subtitle: habit.subtitle)
+                    trackShelf(habit.tracks)
+                }
+                let played = recentlyPlayedAlbums
+                if !played.isEmpty {
+                    sectionTitle("Recently Played", subtitle: nil)
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 12) {
-                            ForEach(habit.tracks) { t in
-                                Button { player.play(habit.tracks, startAt: habit.tracks.firstIndex(of: t) ?? 0, shuffle: false) } label: {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        ArtworkView(image: library.artwork(for: t), size: 120, corner: 8)
-                                        Text(t.title).font(.caption).lineLimit(1).frame(width: 120, alignment: .leading)
-                                    }
-                                }
-                                .buttonStyle(.plain)
+                        LazyHStack(alignment: .top, spacing: 14) {
+                            ForEach(played) { a in
+                                NavigationLink(value: a.id) { AlbumCell(album: a).frame(width: 150) }.buttonStyle(.plain)
                             }
                         }
+                        .padding(.horizontal, 16)
                     }
-                } header: {
-                    VStack(alignment: .leading) {
-                        Text(habit.title).font(.title2.weight(.bold)).foregroundStyle(.primary)
-                        Text(habit.subtitle).font(.caption).foregroundStyle(Theme.secondaryText)
+                }
+                if !recent.isEmpty {
+                    sectionTitle("Recently Added", subtitle: nil)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
+                        ForEach(recent) { r in recentCell(r) }
                     }
-                    .textCase(nil)
+                    .padding(.horizontal, 16)
                 }
             }
-            if !recent.isEmpty {
-                Section {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 16) {
-                        ForEach(recent) { r in
-                            NavigationLink { r.destination } label: {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    ArtworkView(image: r.image, size: 150, corner: 10)
-                                    Text(r.title).font(.subheadline).lineLimit(1)
-                                    Text(r.subtitle).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
-                                }
-                                .frame(width: 150, alignment: .leading)
-                            }
-                            .buttonStyle(.plain)
+            .padding(.bottom, 24)
+        }
+        .background(Theme.background)
+    }
+
+    private func sectionTitle(_ title: String, subtitle: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader)
+            if let subtitle { Text(subtitle).font(.caption).foregroundStyle(Theme.secondaryText) }
+        }
+        .padding(.horizontal, 16).padding(.top, 26).padding(.bottom, 10)
+    }
+
+    private func trackShelf(_ tracks: [Track]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(spacing: 12) {
+                ForEach(tracks) { t in
+                    Button { player.play(tracks, startAt: tracks.firstIndex(of: t) ?? 0, shuffle: false) } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ArtworkImage(trackId: t.id, size: 120, corner: 8)
+                            Text(t.title).font(.caption).lineLimit(1).frame(width: 120, alignment: .leading)
                         }
                     }
-                    .padding(.vertical, 6)
-                } header: { Text("Recently Added").font(.title2.weight(.bold)).foregroundStyle(.primary).textCase(nil) }
+                    .buttonStyle(.plain)
+                }
             }
+            .padding(.horizontal, 16)
         }
-        .listStyle(.plain)
+    }
+
+    @ViewBuilder private func recentCell(_ r: RecentItem) -> some View {
+        switch r.kind {
+        case .album(let a):
+            NavigationLink(value: a.id) { AlbumCell(album: a) }.buttonStyle(.plain)
+                .accessibilityIdentifier("recent.\(a.title)")
+        case .playlist(let p):
+            NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    ArtworkImage(trackId: library.tracks(of: p).first { $0.hasArtwork }?.id, corner: 8)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(p.name).font(.subheadline.weight(.medium)).lineLimit(1)
+                        Text("Playlist").font(.subheadline).foregroundStyle(Theme.secondaryText)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     @ViewBuilder private func destination(_ item: HomeItem) -> some View {
@@ -127,7 +173,7 @@ struct LibraryView: View {
         case .albums: AlbumsView()
         case .songs: SongsView()
         case .genres: GenresView()
-        case .favorites: TrackListView(title: "Favourites", tracks: library.tracks.filter(\.favorite))
+        case .favorites: TrackListView(title: "Favourites", tracks: LibrarySorter.songs(library.tracks.filter(\.favorite), SortPreference(key: .dateFavorited, ascending: false)))
         case .savedLoops: SavedLoopsView(embedded: true)
         case .recap: RecapView(embedded: true)
         case .achievements: AchievementsView()
@@ -147,31 +193,22 @@ struct LibraryView: View {
     }
 
     struct RecentItem: Identifiable {
-        let id: String, title: String, subtitle: String, image: UIImage?, date: Date
-        let destination: AnyView
+        enum Kind { case album(AlbumSummary), playlist(Playlist) }
+        let id: String, date: Date, kind: Kind
     }
 
     /// Newest albums and playlists (simplicity: just what is new).
     private var recent: [RecentItem] {
-        var byAlbum: [String: [Track]] = [:]
-        for t in library.tracks { byAlbum[t.displayAlbum + "\u{1}" + (t.albumArtist ?? t.displayArtist), default: []].append(t) }
-        var items: [RecentItem] = []
-        for (key, ts) in byAlbum {
-            let sorted = ts.sorted { (a: Track, b: Track) -> Bool in ((a.discNumber ?? 0), (a.trackNumber ?? 0), a.title) < ((b.discNumber ?? 0), (b.trackNumber ?? 0), b.title) }
-            let first = sorted[0]
-            let newest = ts.map(\.addedAt).max() ?? first.addedAt
-            let art = sorted.lazy.compactMap { library.artwork(for: $0) }.first
-            items.append(RecentItem(id: "a" + key, title: first.displayAlbum, subtitle: first.albumArtist ?? first.displayArtist, image: art, date: newest,
-                                    destination: AnyView(TrackListView(title: first.displayAlbum, tracks: sorted))))
-        }
-        for p in library.playlists {
-            let ts = library.tracks(of: p)
-            let art = ts.lazy.compactMap { library.artwork(for: $0) }.first
-            items.append(RecentItem(id: "p" + p.id.uuidString, title: p.name, subtitle: "Playlist", image: art, date: p.createdAt,
-                                    destination: AnyView(PlaylistDetailView(playlistId: p.id))))
-        }
-        items.sort { $0.date > $1.date }
+        var items: [RecentItem] = library.index.albums.values.map { RecentItem(id: "a" + $0.id.raw, date: $0.addedAt, kind: .album($0)) }
+        items += library.playlists.map { RecentItem(id: "p" + $0.id.uuidString, date: $0.createdAt, kind: .playlist($0)) }
+        items.sort { $0.date != $1.date ? $0.date > $1.date : $0.id < $1.id }
         return Array(items.prefix(12))
+    }
+
+    /// Albums by when one of their songs was last played (real play dates only).
+    private var recentlyPlayedAlbums: [AlbumSummary] {
+        let played = library.index.albums.values.filter { $0.lastPlayedAt != nil }
+        return Array(played.sorted { $0.lastPlayedAt! > $1.lastPlayedAt! }.prefix(10))
     }
 }
 
@@ -194,6 +231,7 @@ extension HomeItem {
 
 /// "…" → Edit: which shortcuts the Library shows, and in what order.
 struct HomeEditor: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @Environment(\.dismiss) private var dismiss
 
@@ -218,70 +256,9 @@ struct HomeEditor: View {
     }
 }
 
-/// All songs, sortable, searchable.
-struct SongsView: View {
-    enum Sort: String, CaseIterable { case title = "Title", artist = "Artist", album = "Album", added = "Recently Added", duration = "Duration", plays = "Most Played" }
-    @EnvironmentObject var library: LibraryModel
-    @EnvironmentObject var player: PlayerController
-    @EnvironmentObject var analysis: AnalysisService
-    @State private var sort: Sort = .title
-    @State private var query = ""
-    @State private var pendingDelete: Track?
-    @State private var editing: Track?
-    @State private var info: Track?
-
-    var body: some View {
-        let list = songs
-        List {
-            ShuffleHeader(tracks: list)
-            ForEach(Array(list.enumerated()), id: \.element.id) { i, t in
-                Button { player.play(list, startAt: i, shuffle: false) } label: { TrackRow(track: t) }
-                    .buttonStyle(.plain)
-                    .swipeActions { Button(role: .destructive) { pendingDelete = t } label: { Label("Remove", systemImage: "trash") } }
-                    .swipeActions(edge: .leading) { Button { player.playNext([t.id]) } label: { Label("Play Next", systemImage: "text.insert") }.tint(Theme.accent) }
-                    .contextMenu {
-                        TrackMenu(track: t, onEditTags: { editing = t }, onInfo: { info = t })
-                        Button { analysis.analyze(t, force: true) } label: { Label("Find Loops Again", systemImage: "wand.and.stars") }
-                        Button(role: .destructive) { pendingDelete = t } label: { Label("Remove from Seemless", systemImage: "trash") }
-                    }
-            }
-        }
-        .listStyle(.plain)
-        .navigationTitle("Songs")
-        .searchable(text: $query, prompt: "Songs, artists, albums")
-        .toolbar {
-            Menu { Picker("Sort by", selection: $sort) { ForEach(Sort.allCases, id: \.self) { Text($0.rawValue) } } } label: { Image(systemName: "arrow.up.arrow.down") }
-                .accessibilityLabel("Sort songs")
-        }
-        .sheet(item: $editing) { TagEditorView(trackId: $0.id) }
-        .sheet(item: $info) { TrackInfoView(trackId: $0.id) }
-        .confirmationDialog("Remove “\(pendingDelete?.title ?? "")” from Seemless?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible) {
-            Button("Remove Song", role: .destructive) {
-                if let t = pendingDelete {
-                    if player.current?.id == t.id { player.stop() }
-                    library.remove([t.id])
-                }
-                pendingDelete = nil
-            }
-        } message: { Text("Seemless deletes its own copy of the file. The original in Files is not touched. Saved loops are kept.") }
-    }
-
-    private var songs: [Track] {
-        let q = TextKey.fold(query)
-        let l = q.isEmpty ? library.tracks : library.tracks.filter { TextKey.fold("\($0.title) \($0.artist ?? "") \($0.album ?? "")").contains(q) }
-        switch sort {
-        case .title: return l.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
-        case .artist: return l.sorted { ($0.displayArtist, $0.displayAlbum, $0.trackNumber ?? 0) < ($1.displayArtist, $1.displayAlbum, $1.trackNumber ?? 0) }
-        case .album: return l.sorted { ($0.displayAlbum, $0.discNumber ?? 0, $0.trackNumber ?? 0) < ($1.displayAlbum, $1.discNumber ?? 0, $1.trackNumber ?? 0) }
-        case .added: return l.sorted { $0.addedAt > $1.addedAt }
-        case .duration: return l.sorted { $0.durationMs > $1.durationMs }
-        case .plays: return l.sorted { $0.playCount > $1.playCount }
-        }
-    }
-}
-
 /// Play and Shuffle buttons above a song list.
 struct ShuffleHeader: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var player: PlayerController
     let tracks: [Track]
     var body: some View {
@@ -303,84 +280,8 @@ struct TrackGroup: Identifiable {
     var id: String { name + "\u{1}" + artist }
 }
 
-struct AlbumsView: View {
-    @EnvironmentObject var library: LibraryModel
-    @State private var query = ""
-
-    private var albums: [TrackGroup] {
-        let grouped: [String: [Track]] = Dictionary(grouping: library.tracks) { (t: Track) -> String in t.displayAlbum + "\u{1}" + (t.albumArtist ?? t.displayArtist) }
-        var out: [TrackGroup] = []
-        for (_, ts) in grouped {
-            let sorted = ts.sorted { (a: Track, b: Track) -> Bool in ((a.discNumber ?? 0), (a.trackNumber ?? 0), a.title) < ((b.discNumber ?? 0), (b.trackNumber ?? 0), b.title) }
-            out.append(TrackGroup(name: ts[0].displayAlbum, artist: ts[0].albumArtist ?? ts[0].displayArtist, tracks: sorted))
-        }
-        let q = TextKey.fold(query)
-        if !q.isEmpty { out = out.filter { TextKey.fold($0.name + " " + $0.artist).contains(q) } }
-        return out.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-    }
-
-    var body: some View {
-        ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 16) {
-                ForEach(albums) { a in
-                    NavigationLink { TrackListView(title: a.name, tracks: a.tracks) } label: { AlbumTile(group: a) }
-                        .buttonStyle(.plain)
-                }
-            }
-            .padding()
-        }
-        .navigationTitle("Albums")
-        .searchable(text: $query)
-    }
-}
-
-struct AlbumTile: View {
-    @EnvironmentObject var library: LibraryModel
-    let group: TrackGroup
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ArtworkView(image: group.tracks.lazy.compactMap { library.artwork(for: $0) }.first, size: 150, corner: 10)
-            Text(group.name).font(.subheadline).lineLimit(1)
-            Text(group.artist).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
-        }
-        .frame(width: 150, alignment: .leading)
-    }
-}
-
-struct ArtistsView: View {
-    @EnvironmentObject var library: LibraryModel
-    @State private var query = ""
-
-    private var artists: [TrackGroup] {
-        let grouped: [String: [Track]] = Dictionary(grouping: library.tracks) { (t: Track) -> String in TextKey.artist(t.albumArtist ?? t.artist) ?? "?" }
-        var out: [TrackGroup] = []
-        for (_, ts) in grouped {
-            let sorted = ts.sorted { (a: Track, b: Track) -> Bool in (a.displayAlbum, a.trackNumber ?? 0) < (b.displayAlbum, b.trackNumber ?? 0) }
-            out.append(TrackGroup(name: ts[0].albumArtist ?? ts[0].displayArtist, artist: "", tracks: sorted))
-        }
-        let q = TextKey.fold(query)
-        if !q.isEmpty { out = out.filter { TextKey.fold($0.name).contains(q) } }
-        return out.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-    }
-
-    var body: some View {
-        List(artists) { a in
-            NavigationLink { TrackListView(title: a.name, tracks: a.tracks) } label: {
-                HStack(spacing: 12) {
-                    ArtworkView(image: a.tracks.lazy.compactMap { library.artwork(for: $0) }.first, size: 44, corner: 22)
-                    Text(a.name)
-                    Spacer()
-                    Text("\(a.tracks.count)").foregroundStyle(Theme.secondaryText)
-                }
-            }
-        }
-        .listStyle(.plain)
-        .navigationTitle("Artists")
-        .searchable(text: $query)
-    }
-}
-
 struct GenresView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
 
     private var genres: [TrackGroup] {
@@ -405,6 +306,7 @@ struct GenresView: View {
 
 /// Songs of one album, artist, genre or smart playlist.
 struct TrackListView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var player: PlayerController
     let title: String
     let tracks: [Track]
@@ -427,3 +329,5 @@ struct TrackListView: View {
         .sheet(item: $info) { TrackInfoView(trackId: $0.id) }
     }
 }
+
+struct AlbumEditItem: Identifiable { let id: AlbumID }

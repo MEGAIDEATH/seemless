@@ -71,12 +71,25 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.megaideath.seemless.tests
         GENERATE_INFOPLIST_FILE: YES
+  SeemlessUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: SeemlessUITests
+    dependencies:
+      - target: Seemless
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.megaideath.seemless.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Seemless
 schemes:
   Seemless:
     build:
       targets:
         Seemless: all
         SeemlessTests: [test]
+        SeemlessUITests: [test]
     test:
-      targets: [SeemlessTests]
+      targets: [SeemlessTests, SeemlessUITests]
       gatherCoverageData: true

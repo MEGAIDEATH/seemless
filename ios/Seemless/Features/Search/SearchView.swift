@@ -1,9 +1,11 @@
 import SwiftUI
 import SeemlessCore
 
-/// Search across songs, albums, artists and playlists, with filters (accent- and case-insensitive,
-/// like Android).
+/// Search. Opening it shows a few albums picked at random (a different handful each time), never the
+/// whole library. Typing searches the library index on a background task, a moment after the last
+/// keystroke; a newer query cancels the one still running. Results are grouped and lazily drawn.
 struct SearchView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     enum Scope: String, CaseIterable { case all = "All", songs = "Songs", albums = "Albums", artists = "Artists", playlists = "Playlists" }
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
@@ -12,77 +14,162 @@ struct SearchView: View {
     @State private var favoritesOnly = false
     @State private var loopableOnly = false
     @State private var format: String?
+    @State private var results = LibraryIndex.SearchResults()
+    @State private var resultsQuery = ""
+    @State private var searching = false
+    @State private var landingSeed = UInt64.random(in: 1...UInt64.max / 2)
+
+    static let landingCount = 8
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    Picker("Scope", selection: $scope) { ForEach(Scope.allCases, id: \.self) { Text($0.rawValue) } }.pickerStyle(.segmented)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack {
-                            chip("Favourites", $favoritesOnly)
-                            chip("Has a loop", $loopableOnly)
-                            Menu {
-                                Button("Any format") { format = nil }
-                                ForEach(Array(Set(library.tracks.map(\.format))).sorted(), id: \.self) { f in Button(f) { format = f } }
-                            } label: { Pill(text: format ?? "Format", color: format == nil ? Theme.secondaryText : Theme.accent) }
-                        }
-                    }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: []) {
+                    if trimmed.isEmpty && !anyFilter { landing } else { filters; resultsView }
                 }
-                if q.isEmpty && !anyFilter {
-                    Text("Search your songs, albums, artists and playlists.").foregroundStyle(Theme.secondaryText)
-                } else {
-                    if scope == .all || scope == .songs, !songs.isEmpty {
-                        Section("Songs") {
-                            ForEach(Array(songs.prefix(scope == .all ? 8 : 500).enumerated()), id: \.element.id) { i, t in
-                                Button { player.play(songs, startAt: i, shuffle: false) } label: { TrackRow(track: t) }.buttonStyle(.plain)
-                                    .contextMenu { TrackMenu(track: t) }
-                            }
-                        }
-                    }
-                    if scope == .all || scope == .albums, !albums.isEmpty {
-                        Section("Albums") { ForEach(albums) { a in NavigationLink(a.name) { TrackListView(title: a.name, tracks: a.tracks) } } }
-                    }
-                    if scope == .all || scope == .artists, !artists.isEmpty {
-                        Section("Artists") { ForEach(artists) { a in NavigationLink(a.name) { TrackListView(title: a.name, tracks: a.tracks) } } }
-                    }
-                    if scope == .all || scope == .playlists, !playlists.isEmpty {
-                        Section("Playlists") { ForEach(playlists) { p in NavigationLink(p.name) { PlaylistDetailView(playlistId: p.id) } } }
-                    }
-                }
+                .padding(.bottom, 24)
             }
-            .listStyle(.plain)
+            .background(Theme.background)
+            .scrollDismissesKeyboard(.immediately)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Songs, albums, artists, playlists")
             .navigationTitle("Search")
+            .libraryDestinations()
+            .task(id: SearchKey(query: trimmed, generation: library.index.generation)) { await runSearch() }
+            .onAppear { if trimmed.isEmpty { landingSeed = UInt64.random(in: 1...UInt64.max / 2) } }
         }
     }
 
-    private var q: String { TextKey.fold(query) }
+    private struct SearchKey: Equatable { let query: String; let generation: Int }
+    private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var anyFilter: Bool { favoritesOnly || loopableOnly || format != nil }
 
-    private func chip(_ label: String, _ on: Binding<Bool>) -> some View {
-        Button { on.wrappedValue.toggle() } label: { Pill(text: label, color: on.wrappedValue ? Theme.accent : Theme.secondaryText) }.buttonStyle(.plain)
-    }
+    // MARK: landing
 
-    private var filtered: [Track] {
-        library.tracks.filter { t in
-            (!favoritesOnly || t.favorite) && (format == nil || t.format == format)
-                && (!loopableOnly || (!t.unloopable && (t.selectedLoopId != nil || library.analysis(for: t.id)?.result.candidates.isEmpty == false)))
+    @ViewBuilder private var landing: some View {
+        filters
+        let albums = library.index.randomAlbums(Self.landingCount, seed: landingSeed)
+        if albums.isEmpty {
+            Text("Import songs to search them here.").foregroundStyle(Theme.secondaryText).padding(16)
+        } else {
+            header("Discover Your Albums")
+            AlbumGrid(albums: albums).padding(.horizontal, 16)
+                .accessibilityIdentifier("search.landing")
         }
     }
+
+    private var filters: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Scope", selection: $scope) { ForEach(Scope.allCases, id: \.self) { Text($0.rawValue) } }.pickerStyle(.segmented)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    chip("Favourites", $favoritesOnly)
+                    chip("Has a loop", $loopableOnly)
+                    Menu {
+                        Button("Any format") { format = nil }
+                        ForEach(formats, id: \.self) { f in Button(f) { format = f } }
+                    } label: { Pill(text: format ?? "Format", color: format == nil ? Theme.secondaryText : Theme.accent) }
+                }
+            }
+        }
+        .padding(.horizontal, 16).padding(.top, 8)
+    }
+
+    private var formats: [String] { Array(Set(library.tracks.map(\.format))).sorted() }
+
+    private func chip(_ label: String, _ on: Binding<Bool>) -> some View {
+        Button { on.wrappedValue.toggle() } label: { Pill(text: label, color: on.wrappedValue ? Theme.accent : Theme.secondaryText) }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(on.wrappedValue ? .isSelected : [])
+    }
+
+    private func header(_ s: String, count: Int? = nil) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(s).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
+            if let count, count > 0 { Text("\(count)").font(.subheadline).foregroundStyle(Theme.secondaryText) }
+        }
+        .padding(.horizontal, 16).padding(.top, 22).padding(.bottom, 8)
+    }
+
+    // MARK: results
+
+    /// Filters (favourites, has a loop, format) narrow the songs.
+    private func passes(_ t: Track) -> Bool {
+        (!favoritesOnly || t.favorite) && (format == nil || t.format == format)
+            && (!loopableOnly || (!t.unloopable && (t.selectedLoopId != nil || library.analysis(for: t.id)?.result.candidates.isEmpty == false)))
+    }
+
     private var songs: [Track] {
-        filtered.filter { q.isEmpty || TextKey.fold("\($0.title) \($0.artist ?? "") \($0.album ?? "") \($0.genre ?? "")").contains(q) }
-            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        if trimmed.isEmpty { return LibrarySorter.songs(library.tracks.filter(passes), SortPreference(key: .title, ascending: true)).prefix(200).map { $0 } }
+        return library.index.tracks(results.songs).filter(passes)
     }
-    private var albums: [TrackGroup] {
-        var g: [String: [Track]] = [:]
-        for t in filtered where q.isEmpty || TextKey.fold(t.displayAlbum).contains(q) { g[t.displayAlbum, default: []].append(t) }
-        return g.map { TrackGroup(name: $0.key, artist: "", tracks: $0.value.sorted { ($0.trackNumber ?? 0) < ($1.trackNumber ?? 0) }) }.sorted { $0.name < $1.name }
+
+    private var playlists: [Playlist] {
+        let q = TextKey.fold(trimmed)
+        return q.isEmpty ? [] : library.playlists.filter { TextKey.fold($0.name).contains(q) }
     }
-    private var artists: [TrackGroup] {
-        var g: [String: [Track]] = [:]
-        for t in filtered where q.isEmpty || TextKey.fold(t.displayArtist).contains(q) { g[t.albumArtist ?? t.displayArtist, default: []].append(t) }
-        return g.map { TrackGroup(name: $0.key, artist: "", tracks: $0.value) }.sorted { $0.name < $1.name }
+
+    @ViewBuilder private var resultsView: some View {
+        let songs = self.songs
+        let albums = trimmed.isEmpty ? [] : results.albums.compactMap { library.index.albums[$0] }
+        let artists = trimmed.isEmpty ? [] : results.artists.compactMap { library.index.artists[$0] }
+        let lists = playlists
+        if searching && resultsQuery != trimmed && results.isEmpty {
+            ProgressView().frame(maxWidth: .infinity).padding(24)
+        } else if songs.isEmpty && albums.isEmpty && artists.isEmpty && lists.isEmpty {
+            Text(trimmed.isEmpty ? "No songs match these filters." : "No results for “\(trimmed)”.")
+                .foregroundStyle(Theme.secondaryText).frame(maxWidth: .infinity).padding(24)
+                .accessibilityIdentifier("search.noResults")
+        }
+        if scope == .all || scope == .artists, !artists.isEmpty {
+            header("Artists", count: results.totalArtists)
+            ForEach(artists.prefix(scope == .all ? 4 : 50)) { a in
+                NavigationLink(value: a.id) {
+                    HStack(spacing: 12) {
+                        ArtworkImage(trackId: a.artworkTrackId, size: 44, corner: 22)
+                        Text(a.name).foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.secondaryText)
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 6).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        if scope == .all || scope == .albums, !albums.isEmpty {
+            header("Albums", count: results.totalAlbums)
+            AlbumGrid(albums: Array(albums.prefix(scope == .all ? 6 : 50))).padding(.horizontal, 16)
+        }
+        if scope == .all || scope == .songs, !songs.isEmpty {
+            header("Songs", count: trimmed.isEmpty ? songs.count : results.totalSongs)
+            ForEach(songs.prefix(scope == .all ? 10 : 200)) { t in
+                Button { player.play(songs, startAt: songs.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t).padding(.horizontal, 16).padding(.vertical, 4) }
+                    .buttonStyle(.plain)
+                    .contextMenu { TrackMenu(track: t) }
+            }
+        }
+        if scope == .all || scope == .playlists, !lists.isEmpty {
+            header("Playlists")
+            ForEach(lists) { p in
+                NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
+                    Label(p.name, systemImage: "music.note.list").padding(.horizontal, 16).padding(.vertical, 8)
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
-    private var playlists: [Playlist] { library.playlists.filter { !q.isEmpty && TextKey.fold($0.name).contains(q) } }
+
+    /// Waits briefly for typing to pause, then searches off the main thread. SwiftUI cancels this task
+    /// when the query changes, and the search checks for that between categories.
+    private func runSearch() async {
+        let q = trimmed
+        guard !q.isEmpty else { results = .init(); resultsQuery = ""; searching = false; return }
+        searching = true
+        try? await Task.sleep(nanoseconds: 220_000_000)
+        guard !Task.isCancelled else { return }
+        let index = library.index
+        let task = Task.detached(priority: .userInitiated) { index.search(q, limit: 200, isCancelled: { Task.isCancelled }) }
+        let r = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+        guard !Task.isCancelled else { return }
+        results = r; resultsQuery = q; searching = false
+    }
 }

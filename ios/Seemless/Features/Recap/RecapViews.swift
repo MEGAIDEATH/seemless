@@ -5,6 +5,7 @@ import SeemlessCore
 /// comparison to the previous period, top songs, artists, albums and genres, hours, calendar and
 /// statistics for any range — the Android Recap and statistics dashboard.
 struct RecapView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     var embedded = false
     @State private var period: RecapPeriod = .week
@@ -85,7 +86,7 @@ struct RecapView: View {
                 ForEach(Array(list.prefix(5).enumerated()), id: \.offset) { i, t in
                     HStack(spacing: 10) {
                         Text("\(i + 1)").font(.headline.monospacedDigit()).foregroundStyle(Theme.accent).frame(width: 22)
-                        if let id = t.artTrackId, let tr = library.track(id) { ArtworkView(image: library.artwork(for: tr), size: 36) }
+                        if let id = t.artTrackId { ArtworkImage(trackId: id, size: 36) }
                         VStack(alignment: .leading) {
                             Text(t.label).lineLimit(1)
                             if let s = t.sub { Text(s).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1) }
@@ -100,11 +101,13 @@ struct RecapView: View {
 }
 
 struct HourChart: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     let hours: [Int64]
     var body: some View { BarRow(values: hours, labels: (0..<24).map { $0 % 6 == 0 ? "\($0)" : "" }) }
 }
 
 struct BarRow: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     let values: [Int64]
     let labels: [String]
     var body: some View {
@@ -124,6 +127,7 @@ struct BarRow: View {
 }
 
 struct CalendarGrid: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     let month: CalendarMonth
     var body: some View {
         VStack(spacing: 4) {
@@ -147,6 +151,7 @@ struct CalendarGrid: View {
 
 /// Statistics for all time or a chosen range.
 struct StatisticsView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @State private var from = Calendar.current.date(byAdding: .month, value: -1, to: Date())!
     @State private var to = Date()
@@ -178,6 +183,7 @@ struct StatisticsView: View {
 }
 
 struct YearCompareView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     var body: some View {
         let years = library.history.years
@@ -202,6 +208,7 @@ struct YearCompareView: View {
 
 /// The 54 achievements with progress and unlock dates.
 struct AchievementsView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     var body: some View {
         let _ = library.historyVersion
@@ -233,6 +240,7 @@ struct AchievementsView: View {
 }
 
 struct MedalView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
     let state: AchievementState
     var body: some View {
         Canvas { ctx, size in

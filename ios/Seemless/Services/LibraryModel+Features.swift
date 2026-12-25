@@ -7,7 +7,22 @@ import SeemlessCore
 extension LibraryModel {
     func update(_ id: UUID, _ change: (inout Track) -> Void) { store.update(id, change); refresh(); scheduleSave() }
 
-    func toggleFavorite(_ id: UUID) { update(id) { $0.favorite.toggle(); if $0.favorite { $0.disliked = false } } }
+    func toggleFavorite(_ id: UUID) { if let t = track(id) { setFavorite([id], !t.favorite) } }
+
+    /// Favourites carry the date they were made (for "Date Favourited" sorting and the lock screen).
+    func setFavorite(_ ids: [UUID], _ on: Bool) {
+        let now = Date()
+        for id in ids {
+            store.update(id) { t in
+                guard t.favorite != on else { return }
+                t.favorite = on
+                t.favoritedAt = on ? now : nil
+                if on { t.disliked = false }
+            }
+        }
+        refresh(); scheduleSave()
+        favoritesChanged.send()
+    }
     func setRating(_ id: UUID, _ stars: Int) { update(id) { $0.rating = min(max(stars, 0), 5) } }
     func setUnloopable(_ id: UUID, _ on: Bool) { update(id) { $0.unloopable = on } }
 
@@ -62,49 +77,6 @@ extension LibraryModel {
         }
         if let e = t.lyrics { return LrcParser.document(e, synced: .embeddedSynced, plain: .embeddedPlain) }
         return nil
-    }
-
-    // MARK: tag editing
-
-    enum TagEditOutcome { case writtenToFile, savedInLibraryOnly(reason: String) }
-
-    /// Saves edited tags. FLAC and MP3 files are rewritten (via a complete copy, the original kept as a
-    /// backup until the new file is in place); for other formats the edit is kept in the library and
-    /// the file is left untouched. Nothing the user typed is dropped.
-    func editTags(_ id: UUID, to new: TagSnapshot) throws -> TagEditOutcome {
-        guard let t = track(id) else { throw NetworkError("The song is no longer in the library.") }
-        let old = t.tagSnapshot
-        let edits = new.edits(from: old)
-        if edits.isEmpty { return .savedInLibraryOnly(reason: "Nothing changed") }
-        let url = fileURL(t)
-        var outcome: TagEditOutcome = .savedInLibraryOnly(reason: "\(t.format) files cannot be rewritten on iOS yet; the change is kept in Seemless's library.")
-        if TagWriter.canWrite(url) {
-            let tmp = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).tagging")
-            let backup = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).backup")
-            try TagWriter.write(url, to: tmp, edits: edits)
-            let fm = FileManager.default
-            try? fm.removeItem(at: backup)
-            try fm.moveItem(at: url, to: backup)
-            do { try fm.moveItem(at: tmp, to: url) } catch { try? fm.moveItem(at: backup, to: url); throw error }
-            try? fm.removeItem(at: backup)
-            outcome = .writtenToFile
-        }
-        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
-        update(id) { tr in
-            if tr.originalTags == nil { tr.originalTags = old }
-            tr.apply(new)
-            if case .writtenToFile = outcome { tr.tagsWrittenToFile = true; if let size { tr.fileSize = size } }
-        }
-        // the analysis is bound to the file size; a rewritten file keeps its audio, so keep the result valid
-        if case .writtenToFile = outcome, let size, var a = analysis(for: id) { a.fileSize = size; setAnalysis(a) }
-        return outcome
-    }
-
-    func revertTags(_ id: UUID) throws -> TagEditOutcome? {
-        guard let orig = track(id)?.originalTags else { return nil }
-        let r = try editTags(id, to: orig)
-        update(id) { $0.originalTags = nil }
-        return r
     }
 
     // MARK: achievements

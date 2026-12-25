@@ -35,6 +35,18 @@ final class TagWriterTests: XCTestCase {
         XCTAssertEqual(a.suffix(500_000), b.suffix(500_000))
     }
 
+    func testAudioVerificationDetectsChanges() throws {
+        for name in ["groove.flac", "tagged.mp3"] {
+            let src = LoopDetectionParityTests.fixture(name), out = tmp()
+            try TagWriter.write(src, to: out, edits: [.title: "Verified", .composer: "Someone"], picture: pic)
+            XCTAssertTrue(TagWriter.sameAudio(src, out), name)
+            var bytes = try Data(contentsOf: out)
+            bytes[bytes.count - 100] ^= 0xFF
+            let broken = tmp(); try bytes.write(to: broken)
+            XCTAssertFalse(TagWriter.sameAudio(src, broken), "\(name): a changed audio byte is caught")
+        }
+    }
+
     func testUnsupportedFormatsAreRefused() {
         XCTAssertFalse(TagWriter.canWrite(LoopDetectionParityTests.fixture("groove.wav")))
         XCTAssertThrowsError(try TagWriter.write(LoopDetectionParityTests.fixture("groove.ogg"), to: tmp(), edits: [.title: "x"]))

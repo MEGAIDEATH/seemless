@@ -61,6 +61,8 @@ jobs:
           c.sort(key=lambda p: p[0])
           print(c[-1][1]["udid"])')
           echo "Simulator: $UDID"
+          export TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/screenshots"
+          mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
           xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
             -resultBundlePath build/Tests.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/app-tests.log"
       - name: Test summary
@@ -71,6 +73,7 @@ jobs:
           xcrun xcresulttool get test-results tests --path build/Tests.xcresult > "$GITHUB_WORKSPACE/app-tests-list.json" || true
           cat "$GITHUB_WORKSPACE/app-tests-summary.json" || true
       - name: Build for iPhone (Release, unsigned) and package the IPA
+        if: always()
         working-directory: ios
         run: |
           set -o pipefail
@@ -84,6 +87,7 @@ jobs:
           (cd build/ipa && zip -qry "$GITHUB_WORKSPACE/Seemless-iOS-$VERSION-unsigned.ipa" Payload)
           (cd "$GITHUB_WORKSPACE" && shasum -a 256 "Seemless-iOS-$VERSION-unsigned.ipa" > SHA256SUMS.txt && cat SHA256SUMS.txt)
       - name: Verify the IPA
+        if: always()
         run: |
           set -e
           IPA=$(ls Seemless-iOS-*-unsigned.ipa)
@@ -104,6 +108,7 @@ jobs:
           test -f "$APP/Seemless"
           lipo -info "$APP/Seemless" | grep -q arm64
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: Seemless-iOS-unsigned-ipa
           path: |
@@ -115,6 +120,8 @@ jobs:
         run: |
           set -e
           mkdir -p /tmp/results && cp -f *.log *.json ipa-verify.txt SHA256SUMS.txt Seemless-*.ipa /tmp/results/ 2>/dev/null || true
+          if [ -d screenshots ]; then cp -R screenshots /tmp/results/; fi
+          grep -E "error:|failed \(|XCTAssert|Test Case .* failed" app-tests.log ipa-build.log 2>/dev/null | head -200 > /tmp/results/FAILURES.txt || true
           echo "commit: $GITHUB_SHA" > /tmp/results/SUMMARY.txt
           grep -hE "Executed [0-9]+ tests|TEST SUCCEEDED|TEST FAILED|BUILD SUCCEEDED|BUILD FAILED" /tmp/results/*.log >> /tmp/results/SUMMARY.txt || true
           cd /tmp/results

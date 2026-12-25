@@ -9,21 +9,35 @@ final class LibraryModel: ObservableObject {
     let store: LibraryStore
     let history: HistoryStore
     @Published private(set) var tracks: [Track] = []
+    /// Albums and artists with stable identifiers, sorting and search (rebuilt off the main thread for large libraries).
+    @Published private(set) var index = LibraryIndex.empty
+    private var trackById: [UUID: Track] = [:]
+    private var indexGeneration = 0
+    private let indexQueue = DispatchQueue(label: "Seemless library index", qos: .userInitiated)
+    let artworkStore: ArtworkStore
     @Published private(set) var loops: [SavedLoop] = []
     @Published private(set) var playlists: [Playlist] = []
     @Published private(set) var smartPlaylists: [SmartPlaylist] = []
     /// Bumped whenever listening history changes (statistics views observe it).
     @Published private(set) var historyVersion = 0
+    /// Bumped when an artwork file changes (edited tags), so artwork views reload.
+    @Published private(set) var artworkRevision = 0
     @Published var settings: PlayerSettings { didSet { if settings != store.settings { store.settings = settings; scheduleSave() } } }
     @Published var importMessages: [String] = []
+    /// Seed for "Random" sorting; changes only when the user asks to shuffle again.
+    @Published var shuffleSeed: UInt64 = UInt64.random(in: 1...UInt64.max / 2)
+    /// An album whose editor a context menu asked to open (menus cannot present sheets themselves).
+    @Published var pendingAlbumEdit: AlbumID?
     @Published private(set) var importing = false
 
     private var saveWork: DispatchWorkItem?
-    private let artworkCache = NSCache<NSUUID, UIImage>()
+    /// Fires after favourites change (the lock screen's like command follows it).
+    let favoritesChanged = PassthroughSubject<Void, Never>()
 
     init(directory: URL) throws {
         store = try LibraryStore(directory: directory)
         history = try HistoryStore(directory: directory)
+        artworkStore = ArtworkStore(directory: store.artworkDirectory)
         settings = store.settings
         refresh()
     }
@@ -34,13 +48,29 @@ final class LibraryModel: ObservableObject {
     }
 
     func refresh() {
-        tracks = store.tracks
+        let list = store.tracks
+        if list != tracks {
+            tracks = list
+            trackById = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            rebuildIndex(list)
+        }
         loops = store.allLoops
         playlists = store.playlists
         smartPlaylists = store.smartPlaylists
     }
 
     func historyChanged() { historyVersion += 1; scheduleSave() }
+
+    /// Small libraries are indexed at once (so the UI never shows a stale album); large ones in the background.
+    private func rebuildIndex(_ list: [Track]) {
+        indexGeneration += 1
+        let gen = indexGeneration
+        if list.count < 1500 { index = LibraryIndex(tracks: list, generation: gen); return }
+        indexQueue.async { [weak self] in
+            let built = LibraryIndex(tracks: list, generation: gen)
+            DispatchQueue.main.async { if let self, self.indexGeneration == gen { self.index = built } }
+        }
+    }
 
     /// Saves shortly after the last change (several edits in a row are written once).
     func scheduleSave() {
@@ -57,27 +87,28 @@ final class LibraryModel: ObservableObject {
 
     // MARK: queries
 
-    func track(_ id: UUID) -> Track? { tracks.first { $0.id == id } }
+    func track(_ id: UUID) -> Track? { trackById[id] }
     func fileURL(_ t: Track) -> URL { store.fileURL(for: t) }
     func isAvailable(_ t: Track) -> Bool { store.isAvailable(t) }
     func loops(for id: UUID) -> [SavedLoop] { store.loops(for: id) }
     func analysis(for id: UUID) -> AnalysisRecord? { store.analysis(for: id) }
     var recentlyPlayed: [Track] { store.recentlyPlayed(limit: 12) }
 
+    /// Artwork for Now Playing and the lock screen (decoded at up to 1024 px, cached). Lists and grids
+    /// use `ArtworkImage`, which loads small thumbnails asynchronously instead.
     func artwork(for t: Track) -> UIImage? {
         guard t.hasArtwork else { return nil }
-        if let img = artworkCache.object(forKey: t.id as NSUUID) { return img }
-        guard let data = try? Data(contentsOf: store.artworkURL(for: t.id)), let img = UIImage(data: data) else { return nil }
-        artworkCache.setObject(img, forKey: t.id as NSUUID)
-        return img
+        return artworkStore.imageNow(t.id, maxPixel: 1024)
     }
 
     // MARK: changes
 
+    func artworkChanged(_ id: UUID) { artworkStore.invalidate(id); artworkRevision += 1 }
+
     func markPlayed(_ id: UUID) { store.markPlayed(id); refresh(); scheduleSave() }
 
     func remove(_ ids: [UUID]) {
-        for id in ids { store.remove(id, deleteLoops: false); artworkCache.removeObject(forKey: id as NSUUID) }
+        for id in ids { store.remove(id, deleteLoops: false); artworkStore.invalidate(id) }
         refresh(); scheduleSave()
     }
 
