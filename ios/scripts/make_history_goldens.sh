@@ -9,3 +9,5 @@ OUT=$(mktemp -d)
 java -cp "$OUT:${KOTLIN_STDLIB:?set KOTLIN_STDLIB}" HistoryGoldensKt "$ROOT/ios/Packages/SeemlessCore/Tests/SeemlessCoreTests/Fixtures"
 "${KC}" "$OUT" "" "$ROOT/loopengine/src/main/kotlin" "$ROOT/ios/scripts/kotlin_goldens/DspGoldens.kt"
 java -cp "$OUT:${KOTLIN_STDLIB}" DspGoldensKt "$ROOT/ios/Packages/SeemlessCore/Tests/SeemlessCoreTests/Fixtures"
+"${KC}" "$OUT" "" "$ROOT/core/src/main/kotlin" "$ROOT/loopengine/src/main/kotlin" "$ROOT/ios/scripts/kotlin_goldens/TagGoldens.kt"
+java -cp "$OUT:${KOTLIN_STDLIB}" TagGoldensKt "$ROOT/ios/Packages/SeemlessCore/Tests/SeemlessCoreTests/Fixtures"
