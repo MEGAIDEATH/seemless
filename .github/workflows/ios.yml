@@ -80,11 +80,14 @@ jobs:
           APP=build/dd/Build/Products/Release-iphoneos/Seemless.app
           rm -rf build/ipa && mkdir -p build/ipa/Payload
           cp -R "$APP" build/ipa/Payload/
-          (cd build/ipa && zip -qry "$GITHUB_WORKSPACE/Seemless-1.2.1-unsigned.ipa" Payload)
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
+          (cd build/ipa && zip -qry "$GITHUB_WORKSPACE/Seemless-iOS-$VERSION-unsigned.ipa" Payload)
+          (cd "$GITHUB_WORKSPACE" && shasum -a 256 "Seemless-iOS-$VERSION-unsigned.ipa" > SHA256SUMS.txt && cat SHA256SUMS.txt)
       - name: Verify the IPA
         run: |
           set -e
-          IPA=Seemless-1.2.1-unsigned.ipa
+          IPA=$(ls Seemless-iOS-*-unsigned.ipa)
+          shasum -a 256 -c SHA256SUMS.txt
           rm -rf /tmp/v && mkdir /tmp/v && unzip -q "$IPA" -d /tmp/v
           APP=/tmp/v/Payload/Seemless.app
           {
@@ -100,11 +103,18 @@ jobs:
           } | tee ipa-verify.txt
           test -f "$APP/Seemless"
           lipo -info "$APP/Seemless" | grep -q arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Seemless-iOS-unsigned-ipa
+          path: |
+            Seemless-iOS-*-unsigned.ipa
+            SHA256SUMS.txt
+            ipa-verify.txt
       - name: Publish results to the ci-results-ios branch
         if: always()
         run: |
           set -e
-          mkdir -p /tmp/results && cp -f *.log *.json ipa-verify.txt Seemless-*.ipa /tmp/results/ 2>/dev/null || true
+          mkdir -p /tmp/results && cp -f *.log *.json ipa-verify.txt SHA256SUMS.txt Seemless-*.ipa /tmp/results/ 2>/dev/null || true
           echo "commit: $GITHUB_SHA" > /tmp/results/SUMMARY.txt
           grep -hE "Executed [0-9]+ tests|TEST SUCCEEDED|TEST FAILED|BUILD SUCCEEDED|BUILD FAILED" /tmp/results/*.log >> /tmp/results/SUMMARY.txt || true
           cd /tmp/results
