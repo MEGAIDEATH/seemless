@@ -49,8 +49,9 @@ final class DecodingTests: XCTestCase {
 
     func testVorbisCommentParsing() {
         var t = TrackTags()
-        t.apply(vorbisComments: ["title=A", "ARTIST=B", "TRACKNUMBER=7/12", "DATE=1999-01-01", "junk"])
+        t.apply(vorbisComments: ["title=A", "ARTIST=B", "TRACKNUMBER=7/12", "DATE=1999-01-01", "junk", "UNSYNCEDLYRICS=la la"])
         XCTAssertEqual(t.title, "A"); XCTAssertEqual(t.artist, "B"); XCTAssertEqual(t.trackNumber, 7); XCTAssertEqual(t.year, 1999)
+        XCTAssertEqual(t.lyrics, "la la")
     }
 }
 

@@ -52,4 +52,14 @@ final class AnalysisService: ObservableObject {
     }
 
     func cancel(_ id: UUID) { cancels[id]?.cancel() }
+
+    /// Library scan: queues every song without a current result (one at a time, in the background).
+    func analyzeAll(_ tracks: [Track]) {
+        for t in tracks where library.isAvailable(t) { analyze(t) }
+    }
+
+    /// Songs still waiting or being analysed.
+    var pendingCount: Int { status.values.filter { if case .failed = $0 { return false }; return true }.count }
+
+    func cancelAll() { for (_, c) in cancels { c.cancel() } }
 }

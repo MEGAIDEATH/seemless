@@ -90,6 +90,7 @@ final class ImportTests: XCTestCase {
         XCTAssertEqual(flac.bitDepth, 16)
         XCTAssertEqual(titled("Groove MP3")?.format, "MP3")
         XCTAssertEqual(titled("Groove AAC")?.format, "AAC")
+        XCTAssertEqual(titled("Groove AAC")?.lyrics, "[00:02.00]First line\n[00:04.00]Second line", "embedded lyrics are read")
         XCTAssertTrue(lib.tracks.contains { $0.format.hasPrefix("Ogg Vorbis") })
         for t in lib.tracks { XCTAssertTrue(lib.isAvailable(t), "\(t.title) was copied into the library") }
         XCTAssertTrue(lib.importMessages.contains { $0.contains("not_audio.mp3") }, "the bad file is reported: \(lib.importMessages)")

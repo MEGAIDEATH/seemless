@@ -67,8 +67,14 @@ enum LibraryImporter {
                           genre: tags.genre, trackNumber: tags.trackNumber, discNumber: tags.discNumber, year: tags.year,
                           durationMs: probe.frames * 1000 / Int64(max(probe.sampleRate, 1)), format: codec,
                           sampleRate: probe.sampleRate, channels: probe.channels, bitDepth: bitDepth, fileSize: size, hasArtwork: hasArt)
-        return .success(track)
+        var withLyrics = track
+        withLyrics.lyrics = tags.lyrics?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        return .success(withLyrics)
     }
+}
+
+extension String {
+    var nilIfEmpty: String? { isEmpty ? nil : self }
 }
 
 /// Tags for files Core Audio reads (MP3/ID3, M4A/iTunes, AIFF, WAV) via AVFoundation.
@@ -95,6 +101,7 @@ enum AssetTags {
                     }
                 }
             }
+            if let l = try? await asset.load(.lyrics) { box.tags.lyrics = l }
             done.signal()
         }
         _ = done.wait(timeout: .now() + 10)

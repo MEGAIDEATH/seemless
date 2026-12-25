@@ -26,6 +26,8 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
     public var playCount: Int
     /// The saved loop the user chose for this track (nil: the best detected loop, if enabled).
     public var selectedLoopId: UUID?
+    /// Lyrics embedded in the file, read at import (nil when the file has none).
+    public var lyrics: String?
 
     public init(id: UUID = UUID(), fileName: String, title: String, artist: String? = nil, album: String? = nil,
                 albumArtist: String? = nil, genre: String? = nil, trackNumber: Int? = nil, discNumber: Int? = nil,

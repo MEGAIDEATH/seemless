@@ -35,9 +35,15 @@ struct LibraryView: View {
                     }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button { importing = true } label: { Image(systemName: "plus") }
-                        .accessibilityLabel("Import songs")
-                        .disabled(library.importing)
+                    Menu {
+                        Button { importing = true } label: { Label("Import Songs", systemImage: "square.and.arrow.down") }
+                        Button { analysis.analyzeAll(library.tracks) } label: { Label("Find Loops in All Songs", systemImage: "wand.and.stars") }
+                        if analysis.pendingCount > 0 {
+                            Button(role: .destructive) { analysis.cancelAll() } label: { Label("Stop Finding Loops", systemImage: "stop") }
+                        }
+                    } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Import and scan")
+                    .disabled(library.importing)
                 }
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: Self.importTypes, allowsMultipleSelection: true) { result in
@@ -48,6 +54,10 @@ struct LibraryView: View {
             }
             .overlay(alignment: .top) {
                 if library.importing { ProgressView("Importing…").padding(10).background(.thinMaterial, in: Capsule()).padding(.top, 8) }
+                else if analysis.pendingCount > 0 {
+                    Label("Finding loops: \(analysis.pendingCount) song\(analysis.pendingCount == 1 ? "" : "s") left", systemImage: "wand.and.stars")
+                        .font(.footnote).padding(8).background(.thinMaterial, in: Capsule()).padding(.top, 8)
+                }
             }
             .alert("Import", isPresented: Binding(get: { !library.importMessages.isEmpty }, set: { if !$0 { library.importMessages.removeAll() } })) {
                 Button("OK", role: .cancel) {}

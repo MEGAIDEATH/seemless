@@ -8,6 +8,7 @@ struct NowPlayingView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showCandidates = false
     @State private var showEditor = false
+    @State private var showLyrics = false
     @State private var scrubMs: Double?
 
     var body: some View {
@@ -37,9 +38,15 @@ struct NowPlayingView: View {
                     ToolbarItem(placement: .navigationBarLeading) {
                         Button { dismiss() } label: { Image(systemName: "chevron.down") }.accessibilityLabel("Close")
                     }
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        if t.lyrics != nil {
+                            Button { showLyrics = true } label: { Image(systemName: "quote.bubble") }.accessibilityLabel("Lyrics")
+                        }
+                    }
                 }
                 .sheet(isPresented: $showCandidates) { CandidatesView(track: t) }
                 .sheet(isPresented: $showEditor) { LoopEditorView(track: t, editing: editingLoop(t)) }
+                .sheet(isPresented: $showLyrics) { LyricsView(track: t) }
             } else {
                 Text("Nothing is playing").foregroundStyle(Theme.secondaryText)
             }

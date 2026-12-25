@@ -11,6 +11,8 @@ public struct TrackTags: Equatable, Sendable {
     public var discNumber: Int?
     public var year: Int?
     public var artwork: Data?
+    /// Lyrics embedded in the file (plain or LRC text).
+    public var lyrics: String?
     public init() {}
 
     /// Applies Vorbis-comment style `KEY=value` entries (FLAC and Ogg Vorbis use the same scheme).
@@ -29,6 +31,7 @@ public struct TrackTags: Equatable, Sendable {
             case "TRACKNUMBER": trackNumber = trackNumber ?? Int(value.split(separator: "/").first ?? "")
             case "DISCNUMBER": discNumber = discNumber ?? Int(value.split(separator: "/").first ?? "")
             case "DATE", "YEAR": year = year ?? Int(value.prefix(4))
+            case "LYRICS", "UNSYNCEDLYRICS", "UNSYNCED LYRICS": lyrics = lyrics ?? value
             case "METADATA_BLOCK_PICTURE":
                 if artwork == nil, let d = Data(base64Encoded: value) { artwork = FlacTags.pictureData(d) }
             default: break
