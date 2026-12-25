@@ -247,7 +247,7 @@ public enum FileIdentity {
     public static func quickHash(_ url: URL) throws -> String {
         let h = try FileHandle(forReadingFrom: url)
         defer { try? h.close() }
-        let size = Int64(try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber ?? 0)
+        let size = (try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0
         var md = SHA256.Hasher()
         md.update(Array(String(size).utf8))
         let offsets: [Int64] = size <= Int64(3 * sampleBytes) ? [0] : [0, size / 2 - Int64(sampleBytes / 2), size - Int64(sampleBytes)]
