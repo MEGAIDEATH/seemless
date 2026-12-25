@@ -75,6 +75,29 @@ struct LibraryView: View {
                     }
                 }
             }
+            if let habit = habitSection {
+                Section {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 12) {
+                            ForEach(habit.tracks) { t in
+                                Button { player.play(habit.tracks, startAt: habit.tracks.firstIndex(of: t) ?? 0, shuffle: false) } label: {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        ArtworkView(image: library.artwork(for: t), size: 120, corner: 8)
+                                        Text(t.title).font(.caption).lineLimit(1).frame(width: 120, alignment: .leading)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                } header: {
+                    VStack(alignment: .leading) {
+                        Text(habit.title).font(.title2.weight(.bold)).foregroundStyle(.primary)
+                        Text(habit.subtitle).font(.caption).foregroundStyle(Theme.secondaryText)
+                    }
+                    .textCase(nil)
+                }
+            }
             if !recent.isEmpty {
                 Section {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 16) {
@@ -109,6 +132,18 @@ struct LibraryView: View {
         case .recap: RecapView(embedded: true)
         case .achievements: AchievementsView()
         }
+    }
+
+    /// "Your Morning Music" etc.: what this time of day usually sounds like (once there is enough history).
+    private var habitSection: (title: String, subtitle: String, tracks: [Track])? {
+        let _ = library.historyVersion
+        let entries = library.history.records.compactMap { r in r.localTrackId.map { HistoryEntry(trackId: $0, timestamp: r.startedAt, offsetSeconds: r.utcOffsetSeconds, listenedMs: r.listenedMs, completed: r.completed, skipped: r.skipped) } }
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        guard case .ready(let sections) = ListeningPatternAnalyzer().analyze(entries, now: now) else { return nil }
+        let part = "part:" + DayPart.of(hour: Calendar.current.component(.hour, from: Date())).rawValue
+        guard let s = sections.first(where: { $0.key == part }) else { return nil }
+        let tracks = s.trackIds.compactMap { library.track($0) }
+        return tracks.count >= 3 ? (s.title, s.subtitle, tracks) : nil
     }
 
     struct RecentItem: Identifiable {

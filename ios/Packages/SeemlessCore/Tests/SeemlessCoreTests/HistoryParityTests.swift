@@ -206,3 +206,23 @@ final class ListenTrackerTests: XCTestCase {
         XCTAssertEqual(r.listenedMs, 42_000); XCTAssertEqual(r.id, c.id); XCTAssertFalse(r.skipped)
     }
 }
+
+final class ListeningPatternTests: XCTestCase {
+    func testColdStartThenMorningHabit() {
+        let a = ListeningPatternAnalyzer()
+        let now: Int64 = 1_766_000_000_000
+        XCTAssertEqual(a.analyze([], now: now), .insufficientData(meaningfulListens: 0, needed: 20, progress: 0))
+        let morning = (0..<4).map { _ in UUID() }, evening = (0..<4).map { _ in UUID() }
+        var h: [HistoryEntry] = []
+        for day in 0..<6 {
+            let dayStart = now - Int64(day + 1) * 86_400_000 - (now % 86_400_000)
+            for id in morning { h.append(HistoryEntry(trackId: id, timestamp: dayStart + 8 * 3_600_000, offsetSeconds: 0, listenedMs: 200_000, completed: true, skipped: false)) }
+            for id in evening { h.append(HistoryEntry(trackId: id, timestamp: dayStart + 19 * 3_600_000, offsetSeconds: 0, listenedMs: 200_000, completed: true, skipped: false)) }
+        }
+        guard case .ready(let sections) = a.analyze(h, now: now) else { return XCTFail("enough history") }
+        let m = sections.first { $0.key == "part:morning" }
+        XCTAssertEqual(Set(m?.trackIds ?? []), Set(morning))
+        XCTAssertEqual(m?.title, "Your Morning Music")
+        XCTAssertEqual(Set(sections.first { $0.key == "part:evening" }?.trackIds ?? []), Set(evening))
+    }
+}

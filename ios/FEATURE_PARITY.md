@@ -72,7 +72,7 @@ restriction · Requires external entitlement or service.
 | Listening calendar | `ListeningCalendar.kt` | Port + `CalendarGrid` | — | Complete | Core parity |
 | Achievements (54: same ids, titles, conditions, unlock dates never move) | `Achievements.kt`, `MedalArt.kt` | Port + medal art + `AchievementsView` | — | Complete | Core parity (progress and unlock dates of all 54) |
 | Achievement notices | `RecapRepository.unlocks` | Toast in the app | — | Complete | UI |
-| Time-of-day / weekday listening patterns | `ListeningPatternAnalyzer` | — | Port and a Home section | Not implemented | — |
+| Time-of-day / weekday listening patterns ("Your Morning Music", cold start until 20 listens) | `ListeningPatternAnalyzer` | Port + a Library home section for the current part of the day | Weekday sections on Home | Partially implemented | Core (`ListeningPatternTests`) |
 
 ## Lyrics
 
