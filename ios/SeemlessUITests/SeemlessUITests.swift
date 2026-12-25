@@ -35,6 +35,19 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Albums"].waitForExistence(timeout: 5))
     }
 
+    /// Taps the page's back button (labelled with the previous page's title, or "Back").
+    private func goBack(from title: String, to previous: String) {
+        let bar = app.navigationBars[title].firstMatch
+        let back = [bar.buttons[previous], bar.buttons["Back"], app.navigationBars.buttons[previous]].first { $0.exists } ?? bar.buttons.element(boundBy: 0)
+        back.tap()
+        if !app.navigationBars[previous].waitForExistence(timeout: 5) {
+            // fall back to the edge-swipe gesture
+            let w = app.windows.firstMatch
+            w.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+        }
+        XCTAssertTrue(app.navigationBars[previous].waitForExistence(timeout: 5), "back to \(previous)")
+    }
+
     /// The album page shows the album's title in its navigation bar.
     private func albumPage(_ title: String) -> XCUIElement { app.navigationBars[title].firstMatch }
 
@@ -59,8 +72,7 @@ final class SeemlessUITests: XCTestCase {
             if i == 0 { sleep(1); shot("album-detail-first") }
             XCTAssertTrue(albumPage(title).waitForExistence(timeout: 5), "position \(i + 1) did not open \(title)")
             if i == 3 { shot("album-detail-fourth") }
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-            XCTAssertTrue(app.navigationBars["Albums"].waitForExistence(timeout: 5))
+            goBack(from: title, to: "Albums")
         }
     }
 
