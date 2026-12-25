@@ -1,0 +1,175 @@
+import Foundation
+
+/// Persistent library: tracks, saved loops, analysis results and settings, stored as one JSON
+/// document written atomically (a crash mid-write leaves the previous version intact).
+///
+/// Not thread-safe by itself: the app uses it from the main actor only.
+public final class LibraryStore {
+    public let directory: URL
+    public private(set) var snapshot: LibrarySnapshot
+    private var fileURL: URL { directory.appendingPathComponent("library.json") }
+    /// Folder holding the imported audio files.
+    public var musicDirectory: URL { directory.appendingPathComponent("Music", isDirectory: true) }
+    /// Folder holding extracted artwork (one JPEG/PNG per track id).
+    public var artworkDirectory: URL { directory.appendingPathComponent("Artwork", isDirectory: true) }
+
+    public init(directory: URL) throws {
+        self.directory = directory
+        let fm = FileManager.default
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        try fm.createDirectory(at: directory.appendingPathComponent("Music", isDirectory: true), withIntermediateDirectories: true)
+        try fm.createDirectory(at: directory.appendingPathComponent("Artwork", isDirectory: true), withIntermediateDirectories: true)
+        let url = directory.appendingPathComponent("library.json")
+        if let data = try? Data(contentsOf: url) {
+            do {
+                snapshot = try JSONDecoder.seemless.decode(LibrarySnapshot.self, from: data)
+            } catch {
+                // keep the unreadable file for recovery instead of overwriting it
+                let backup = directory.appendingPathComponent("library-unreadable-\(Int(Date().timeIntervalSince1970)).json")
+                try? fm.copyItem(at: url, to: backup)
+                snapshot = LibrarySnapshot()
+            }
+        } else {
+            snapshot = LibrarySnapshot()
+        }
+    }
+
+    public func save() throws {
+        let data = try JSONEncoder.seemless.encode(snapshot)
+        try data.write(to: fileURL, options: .atomic)
+    }
+
+    // MARK: tracks
+
+    public var tracks: [Track] { snapshot.tracks }
+    public func track(_ id: UUID) -> Track? { snapshot.tracks.first { $0.id == id } }
+    public func fileURL(for track: Track) -> URL { musicDirectory.appendingPathComponent(track.fileName) }
+    public func artworkURL(for id: UUID) -> URL { artworkDirectory.appendingPathComponent("\(id.uuidString).img") }
+    public func isAvailable(_ track: Track) -> Bool { FileManager.default.isReadableFile(atPath: fileURL(for: track).path) }
+
+    public func add(_ track: Track) { snapshot.tracks.append(track) }
+
+    public func update(_ id: UUID, _ change: (inout Track) -> Void) {
+        guard let i = snapshot.tracks.firstIndex(where: { $0.id == id }) else { return }
+        change(&snapshot.tracks[i])
+    }
+
+    /// Removes a track from the library and deletes the app's own copy of its file. Its saved loops
+    /// are kept (they carry the track's title) unless `deleteLoops` is set.
+    public func remove(_ id: UUID, deleteLoops: Bool) {
+        if let t = track(id) {
+            try? FileManager.default.removeItem(at: fileURL(for: t))
+            try? FileManager.default.removeItem(at: artworkURL(for: id))
+        }
+        snapshot.tracks.removeAll { $0.id == id }
+        snapshot.analyses.removeAll { $0.trackId == id }
+        if deleteLoops { snapshot.loops.removeAll { $0.trackId == id } }
+    }
+
+    public func markPlayed(_ id: UUID, at date: Date = Date()) {
+        update(id) { $0.lastPlayedAt = date; $0.playCount += 1 }
+    }
+
+    public func recentlyPlayed(limit: Int = 25) -> [Track] {
+        Array(snapshot.tracks.filter { $0.lastPlayedAt != nil }.sorted { $0.lastPlayedAt! > $1.lastPlayedAt! }.prefix(limit))
+    }
+
+    // MARK: loops
+
+    public func loops(for trackId: UUID) -> [SavedLoop] {
+        snapshot.loops.filter { $0.trackId == trackId }.sorted { $0.createdAt < $1.createdAt }
+    }
+
+    public var allLoops: [SavedLoop] { snapshot.loops.sorted { $0.createdAt > $1.createdAt } }
+
+    /// Saves a new loop and makes it the track's chosen loop.
+    @discardableResult
+    public func saveLoop(_ loop: SavedLoop, select: Bool = true) -> SavedLoop {
+        snapshot.loops.append(loop)
+        if select { update(loop.trackId) { $0.selectedLoopId = loop.id } }
+        return loop
+    }
+
+    /// Replaces the boundaries (or name) of an existing loop.
+    public func updateLoop(_ id: UUID, _ change: (inout SavedLoop) -> Void) {
+        guard let i = snapshot.loops.firstIndex(where: { $0.id == id }) else { return }
+        change(&snapshot.loops[i])
+    }
+
+    public func deleteLoop(_ id: UUID) {
+        snapshot.loops.removeAll { $0.id == id }
+        for i in snapshot.tracks.indices where snapshot.tracks[i].selectedLoopId == id { snapshot.tracks[i].selectedLoopId = nil }
+    }
+
+    public func selectLoop(_ id: UUID?, for trackId: UUID) { update(trackId) { $0.selectedLoopId = id } }
+
+    // MARK: analysis
+
+    public func analysis(for trackId: UUID) -> AnalysisRecord? { snapshot.analyses.first { $0.trackId == trackId } }
+
+    public func setAnalysis(_ record: AnalysisRecord) {
+        snapshot.analyses.removeAll { $0.trackId == record.trackId }
+        snapshot.analyses.append(record)
+    }
+
+    // MARK: settings
+
+    public var settings: PlayerSettings {
+        get { snapshot.settings }
+        set { snapshot.settings = newValue }
+    }
+}
+
+/// Which loop plays for a track, and why.
+public struct ResolvedLoop: Equatable, Sendable {
+    public enum Source: Equatable, Sendable { case saved(UUID), detected(rank: Int) }
+    public let region: LoopRegion
+    public let source: Source
+    public let sampleRate: Int
+    public var startMs: Int64 { region.startFrame * 1000 / Int64(sampleRate) }
+    public var endMs: Int64 { region.endFrame * 1000 / Int64(sampleRate) }
+}
+
+public enum LoopResolver {
+    /// The loop to play for `track`: the chosen saved loop, otherwise (if allowed) the best detected one
+    /// from a current analysis. Frames are converted to `decodeRate` when the decoder's rate differs.
+    public static func resolve(track: Track, loops: [SavedLoop], analysis: AnalysisRecord?, settings: PlayerSettings,
+                               decodeRate: Int) -> ResolvedLoop? {
+        func convert(_ f: Int64, from rate: Int) -> Int64 {
+            rate == decodeRate ? f : Int64((Double(f) * Double(decodeRate) / Double(rate)).rounded())
+        }
+        func xfFrames(_ ms: Int) -> Int {
+            let use = settings.crossfadeOverrideMs ?? ms
+            return Int(Double(use) * Double(decodeRate) / 1000)
+        }
+        if let id = track.selectedLoopId, let l = loops.first(where: { $0.id == id }) {
+            let s = convert(l.startFrame, from: l.sampleRate), e = convert(l.endFrame, from: l.sampleRate)
+            guard e > s else { return nil }
+            return ResolvedLoop(region: LoopRegion(startFrame: s, endFrame: e, crossfadeFrames: xfFrames(l.crossfadeMs), correlation: l.correlation),
+                                source: .saved(l.id), sampleRate: decodeRate)
+        }
+        guard settings.useDetectedLoopByDefault, let a = analysis, a.isCurrent, a.fileSize == track.fileSize,
+              let best = a.result.candidates.first else { return nil }
+        let s = convert(best.startFrame, from: best.sampleRate), e = convert(best.endFrame, from: best.sampleRate)
+        guard e > s else { return nil }
+        return ResolvedLoop(region: LoopRegion(startFrame: s, endFrame: e, crossfadeFrames: xfFrames(best.crossfadeMs), correlation: best.seamCorrelation),
+                            source: .detected(rank: 0), sampleRate: decodeRate)
+    }
+}
+
+extension JSONEncoder {
+    static var seemless: JSONEncoder {
+        let e = JSONEncoder()
+        e.dateEncodingStrategy = .iso8601
+        e.outputFormatting = [.sortedKeys]
+        return e
+    }
+}
+
+extension JSONDecoder {
+    static var seemless: JSONDecoder {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }
+}

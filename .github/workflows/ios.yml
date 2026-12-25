@@ -1,0 +1,28 @@
+name: iOS (core tests, app tests, unsigned IPA)
+
+on:
+  push:
+    branches: ['ios/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-linux:
+    name: Core package on Linux
+    runs-on: ubuntu-latest
+    container: swift:5.10-jammy
+    steps:
+      - uses: actions/checkout@v4
+      - name: swift test
+        working-directory: ios/Packages/SeemlessCore
+        run: swift test 2>&1 | tee core-linux.log; exit ${PIPESTATUS[0]}
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: core-linux-log, path: ios/Packages/SeemlessCore/core-linux.log }
