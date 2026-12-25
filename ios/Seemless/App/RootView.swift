@@ -51,7 +51,7 @@ struct RootView: View {
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag("search")
             RecapView().miniInset(inset ? mini : nil)
                 .tabItem { Label("Recap", systemImage: "chart.bar") }.tag("recap")
-            SavedLoopsView().miniInset(inset ? mini : nil)
+            LoopsTabView().miniInset(inset ? mini : nil)
                 .tabItem { Label("Loops", systemImage: "infinity") }.tag("loops")
             SettingsView().miniInset(inset ? mini : nil)
                 .tabItem { Label("Settings", systemImage: "gearshape") }.tag("settings")

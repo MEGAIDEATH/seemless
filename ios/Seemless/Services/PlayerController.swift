@@ -17,7 +17,18 @@ final class PlayerController: ObservableObject {
     @Published private(set) var positionMs: Int64 = 0
     @Published private(set) var durationMs: Int64 = 0
     /// The loop that plays for the current song (nil: no loop available).
-    @Published private(set) var resolved: ResolvedLoop?
+    @Published private(set) var resolved: ResolvedLoop? {
+        didSet {
+            // which loop plays, for loop statistics (saved loop id and whether it is manual or detected)
+            switch resolved?.source {
+            case .saved(let id)?:
+                let origin = library.loops.first { $0.id == id }?.origin
+                listening.currentLoop = .init(id: id, source: origin == .manual ? "manual" : "detected")
+            case .detected?: listening.currentLoop = .init(id: nil, source: "detected")
+            case nil: listening.currentLoop = nil
+            }
+        }
+    }
     /// A region being auditioned in the candidates list or the editor (overrides `resolved`).
     @Published private(set) var preview: (label: String, region: LoopRegion)? = nil
     @Published private(set) var decodedFormat = ""

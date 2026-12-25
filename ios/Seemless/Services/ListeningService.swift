@@ -10,6 +10,9 @@ final class ListeningService: ObservableObject {
     private let tracker = ListenTracker()
     private var checkpointTimer: Timer?
     var onListen: ((ListenRecord) -> Void)?
+    struct LoopInfo { let id: UUID?; let source: String }
+    /// The loop currently playing (set by the player); stored with each repetition from 1.2.1+ on.
+    var currentLoop: LoopInfo?
 
     init(library: LibraryModel) {
         self.library = library
@@ -35,9 +38,17 @@ final class ListeningService: ObservableObject {
         library.history.setOpen(tracker.checkpoint())
     }
 
-    private func record(_ r: ListenRecord) {
+    private func record(_ listen: ListenRecord) {
         guard library.settings.historyEnabled else { return }
+        var r = listen
+        if r.loopPass > 0, r.loopSource == nil, let l = currentLoop {
+            r.loopSource = l.source; r.loopId = l.id
+        }
         guard library.history.add(r) else { return }
+        if r.loopPass > 0, let lid = r.loopId, library.loops.contains(where: { $0.id == lid }) {
+            let at = Date(timeIntervalSince1970: Double(r.startedAt + r.listenedMs) / 1000)
+            library.updateLoop(lid) { $0.passCount += 1; $0.lastUsedAt = at }
+        }
         if let id = r.localTrackId, library.track(id) != nil {
             library.update(id) { t in
                 if r.meaningful { t.playCount += 1; t.lastPlayedAt = Date(timeIntervalSince1970: Double(r.startedAt) / 1000) }

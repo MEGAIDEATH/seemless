@@ -37,6 +37,8 @@ public struct ListenRecord: Codable, Equatable, Identifiable, Sendable {
     public var loopPass: Int
     /// The saved loop that was playing (recorded from schema 3 on; nil for older records and detected loops).
     public var loopId: UUID?
+    /// "manual" or "detected": which kind of loop was playing (recorded from schema 3 on; nil before).
+    public var loopSource: String?
 
     public init(id: String = UUID().uuidString, trackKey: String, title: String, artist: String?, album: String?, albumArtist: String?, genre: String?,
                 startedAt: Int64, utcOffsetSeconds: Int, listenedMs: Int64, durationMs: Int64, completed: Bool, skipped: Bool,

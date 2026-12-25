@@ -36,6 +36,7 @@ struct SavedLoopsView: View {
                 }
             }
             .navigationTitle("Saved Loops")
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { SortMenu(section: .savedLoops) } }
             .alert("Rename Loop", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
                 TextField("Name", text: $newName)
                 Button("Save") {
@@ -51,13 +52,17 @@ struct SavedLoopsView: View {
 
     private struct LoopGroup { let trackId: UUID; let title: String; let loops: [SavedLoop] }
 
+    /// Loops in the chosen order, grouped by song in the order their first loop appears.
     private var groups: [LoopGroup] {
-        Dictionary(grouping: library.loops, by: \.trackId).map { id, loops in
+        let sorted = LibrarySorter.loops(library.loops, library.settings.sort(.savedLoops), seed: library.shuffleSeed)
+        var order: [UUID] = [], byTrack: [UUID: [SavedLoop]] = [:]
+        for l in sorted { if byTrack[l.trackId] == nil { order.append(l.trackId) }; byTrack[l.trackId, default: []].append(l) }
+        return order.map { id in
+            let loops = byTrack[id]!
             let t = library.track(id)
             let title = t.map { "\($0.title) — \($0.displayArtist)" } ?? "\(loops[0].trackTitle) (removed from library)"
-            return LoopGroup(trackId: id, title: title, loops: loops.sorted { $0.createdAt < $1.createdAt })
+            return LoopGroup(trackId: id, title: title, loops: loops)
         }
-        .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
 
     private func row(_ l: SavedLoop) -> some View {
@@ -72,7 +77,8 @@ struct SavedLoopsView: View {
                 }
                 Text("\(formatTime(l.startMs)) → \(formatTime(l.endMs)) · \(String(format: "%.1f", Double(l.endMs - l.startMs) / 1000)) s · \(l.origin == .manual ? "set by hand" : "detected")")
                     .font(.caption.monospacedDigit()).foregroundStyle(Theme.secondaryText)
-                Text("Saved \(l.createdAt.formatted(date: .abbreviated, time: .shortened))").font(.caption2).foregroundStyle(Theme.secondaryText)
+                Text("Saved \(l.createdAt.formatted(date: .abbreviated, time: .shortened))\(l.passCount > 0 ? " · repeated \(l.passCount)×" : "")")
+                    .font(.caption2).foregroundStyle(Theme.secondaryText)
                 if !available { Text("The song's file is not available.").font(.caption).foregroundStyle(.yellow) }
             }
             Spacer()
