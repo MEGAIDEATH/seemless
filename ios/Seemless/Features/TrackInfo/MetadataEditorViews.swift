@@ -27,7 +27,7 @@ struct TagEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 if let t = library.track(trackId), tags != nil {
                     Section {
                         HStack(spacing: 14) {
@@ -37,6 +37,7 @@ struct TagEditorView: View {
                                 Button { pickingFile = true } label: { Label("Choose from Files", systemImage: "folder") }
                             }
                             .font(.subheadline)
+                            .buttonStyle(.borderless) // two buttons in one form row: each must act alone
                         }
                     } header: { Text("Artwork") }
                     Section("Song") {
@@ -183,7 +184,7 @@ struct AlbumEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 if let a = library.index.albums[albumId] {
                     Section("Artwork") {
                         HStack(spacing: 14) {
@@ -195,6 +196,7 @@ struct AlbumEditorView: View {
                                 Button { pickingFile = true } label: { Label("Choose from Files", systemImage: "folder") }
                             }
                             .font(.subheadline)
+                            .buttonStyle(.borderless) // two buttons in one form row: each must act alone
                         }
                     }
                     Section {

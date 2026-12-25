@@ -234,7 +234,7 @@ struct HomeEditor: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList(grouped: true) {
                 Section("Shown") {
                     ForEach(library.settings.homeItems, id: \.self) { item in Label(item.title, systemImage: item.icon) }
                         .onMove { library.settings.homeItems.move(fromOffsets: $0, toOffset: $1) }
@@ -311,7 +311,7 @@ struct TrackListView: View {
     @State private var info: Track?
 
     var body: some View {
-        List {
+        ThemedList {
             ShuffleHeader(tracks: tracks)
             ForEach(Array(tracks.enumerated()), id: \.element.id) { i, t in
                 Button { player.play(tracks, startAt: i, shuffle: false) } label: { TrackRow(track: t) }

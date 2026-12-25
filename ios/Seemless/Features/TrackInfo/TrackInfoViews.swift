@@ -13,7 +13,7 @@ struct TrackInfoView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList(grouped: true) {
                 if let t = library.track(trackId) {
                     Section {
                         HStack(spacing: 14) {
@@ -81,7 +81,7 @@ struct QueueView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList(grouped: true) {
                 if let t = player.current {
                     Section("Now Playing") { TrackRow(track: t) }
                 }

@@ -26,7 +26,7 @@ struct SavedLoopsView: View {
                             .font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center).padding(.horizontal, 40)
                     }
                 } else {
-                    List {
+                    ThemedList(grouped: true) {
                         ForEach(groups, id: \.trackId) { g in
                             Section(g.title) {
                                 ForEach(g.loops) { l in row(l) }

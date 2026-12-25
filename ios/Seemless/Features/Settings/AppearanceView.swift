@@ -15,7 +15,7 @@ struct AppearanceView: View {
     private let swatches: [Int] = [0xFA2D48, 0xFF6B35, 0xF59E0B, 0x34D399, 0x3DDBB5, 0x38BDF8, 0x6E8BFF, 0xB388FF, 0xFB7185, 0xE5E5EA]
 
     var body: some View {
-        Form {
+        ThemedForm {
             Section("Theme") {
                 Picker("Theme", selection: set(\.theme)) { ForEach(AppTheme.allCases, id: \.self) { Text($0.label).tag($0) } }
                     .accessibilityIdentifier("appearance.theme")
@@ -44,6 +44,7 @@ struct AppearanceView: View {
                                     Circle().fill(Color(hex: hex)).frame(width: 34, height: 34)
                                         .overlay(Circle().strokeBorder(Color.primary, lineWidth: library.settings.accentColor == hex ? 3 : 0))
                                 }
+                                .buttonStyle(.borderless) // several buttons in one form row: each must act alone
                                 .accessibilityLabel(String(format: "Colour #%06X", hex))
                                 .accessibilityAddTraits(library.settings.accentColor == hex ? .isSelected : [])
                             }
@@ -69,8 +70,6 @@ struct AppearanceView: View {
             }
         }
         .navigationTitle("Theme & Accent")
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
     }
 
     private var footer: String {

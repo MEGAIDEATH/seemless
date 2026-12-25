@@ -20,7 +20,7 @@ struct RecapView: View {
         let unlocked = library.store.achievements.compactMap { id, d in Achievements.all.first { $0.id == id }.map { ($0.title, d) } }
         let r = library.history.recap(period, anyDay: anchor, today: today, unlocked: unlocked)
         let _ = library.historyVersion
-        return List {
+        return ThemedList(grouped: true) {
             Section {
                 Picker("Period", selection: $period) {
                     Text("Day").tag(RecapPeriod.day); Text("Week").tag(RecapPeriod.week); Text("Month").tag(RecapPeriod.month); Text("Year").tag(RecapPeriod.year)
@@ -160,7 +160,7 @@ struct StatisticsView: View {
     var body: some View {
         let today = LocalDate.today()
         let r = library.history.range(from: allTime ? nil : LocalDate.today(now: from), to: allTime ? today : LocalDate.today(now: to), today: today)
-        List {
+        ThemedList(grouped: true) {
             Section {
                 Toggle("All time", isOn: $allTime)
                 if !allTime { DatePicker("From", selection: $from, displayedComponents: .date); DatePicker("To", selection: $to, displayedComponents: .date) }
@@ -188,7 +188,7 @@ struct YearCompareView: View {
     var body: some View {
         let years = library.history.years
         let today = LocalDate.today()
-        List {
+        ThemedList(grouped: true) {
             if years.count >= 2 {
                 let b = library.history.recap(.year, anyDay: LocalDate(years[0], 6, 1), today: today)
                 let a = library.history.recap(.year, anyDay: LocalDate(years[1], 6, 1), today: today)
@@ -213,7 +213,7 @@ struct AchievementsView: View {
     var body: some View {
         let _ = library.historyVersion
         let states = library.achievementStates()
-        List {
+        ThemedList(grouped: true) {
             Section { Text("\(states.filter(\.unlocked).count) of \(states.count) unlocked").font(.headline) }
             ForEach(AchievementCategory.allCases, id: \.self) { c in
                 let items = states.filter { $0.def.category == c }

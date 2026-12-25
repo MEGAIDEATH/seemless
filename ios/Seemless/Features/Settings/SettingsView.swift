@@ -18,7 +18,7 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 Section("Appearance") {
                     NavigationLink { AppearanceView() } label: {
                         LabeledContent("Theme & Accent", value: "\(library.settings.theme.label) · \(library.settings.accentMode.label)")
@@ -153,7 +153,7 @@ struct ImportPlanView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList(grouped: true) {
                 Section {
                     LabeledContent("Will be saved", value: "\(plan.count(.apply))")
                     LabeledContent("Already saved", value: "\(plan.count(.alreadyPresent))")
@@ -190,7 +190,7 @@ struct AutoMixSettings: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     var body: some View {
-        Form {
+        ThemedForm {
             Section {
                 Toggle("AutoMix", isOn: b(\.enabled))
                 Picker("Transition", selection: b(\.style)) { ForEach(MixStyle.allCases, id: \.self) { Text($0.label) } }
@@ -212,7 +212,7 @@ struct ShuffleSettingsView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     var body: some View {
-        Form {
+        ThemedForm {
             Picker("Shuffle", selection: b(\.mode)) { Text("Smart").tag(ShuffleMode.smart); Text("Standard").tag(ShuffleMode.standard) }
             if library.settings.shuffleSettings.mode == .smart {
                 Toggle("Move often-skipped songs later", isOn: b(\.skipAware))
@@ -239,7 +239,7 @@ struct ScrobbleSettingsView: View {
     @State private var lbToken = ""
 
     var body: some View {
-        Form {
+        ThemedForm {
             Section {
                 if let u = scrobbles.lastFmUser {
                     LabeledContent("Connected", value: u)

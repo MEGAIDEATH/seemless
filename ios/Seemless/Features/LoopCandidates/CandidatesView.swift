@@ -13,7 +13,7 @@ struct CandidatesView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList(grouped: true) {
                 statusSection
                 if let a = library.analysis(for: track.id), a.isCurrent {
                     if a.result.candidates.isEmpty {

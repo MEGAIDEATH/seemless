@@ -26,6 +26,7 @@ struct SeemlessApp: App {
             }
             .preferredColorScheme(theme.palette.dark ? .dark : .light)
             .tint(theme.palette.accent)
+            .accentColor(theme.palette.accent) // menu-style pickers still read the older accent colour
             .onOpenURL { url in
                 guard let lib = app.library else { return }
                 if url.pathExtension.lowercased() == "zip" {

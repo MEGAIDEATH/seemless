@@ -14,7 +14,7 @@ struct EqualizerView: View {
     private var profile: EqProfile { library.settings.eqProfile }
 
     var body: some View {
-        Form {
+        ThemedForm {
             Section {
                 Toggle("Equalizer", isOn: Binding(get: { library.settings.eqEnabled }, set: { library.settings.eqEnabled = $0; player.applySoundSettings() }))
                 Menu {
@@ -100,7 +100,7 @@ struct DuplicatesView: View {
     @State private var pendingRemove: Track?
 
     var body: some View {
-        List {
+        ThemedList(grouped: true) {
             if !loading && groups.isEmpty { Text("No duplicates found.").foregroundStyle(Theme.secondaryText) }
             ForEach(Array(groups.enumerated()), id: \.offset) { _, g in
                 Section(g.kind.label) {

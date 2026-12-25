@@ -100,6 +100,7 @@ enum Theme {
     static var surface: Color { ThemeState.shared.palette.dark ? Color.white.opacity(0.06) : Color.black.opacity(0.05) }
     static var background: Color { ThemeState.shared.palette.background }
     static var card: Color { ThemeState.shared.palette.card }
+    static var grouped: Color { ThemeState.shared.palette.grouped }
     static var isDark: Bool { ThemeState.shared.palette.dark }
 }
 
@@ -249,5 +250,33 @@ struct Toast: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .padding(.horizontal)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A List in the theme's colours: plain lists on the theme background, grouped lists with the theme's
+/// cards. (System lists would otherwise stay black or white whatever the theme.)
+struct ThemedList<Content: View>: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    let grouped: Bool
+    let content: Content
+    init(grouped: Bool = false, @ViewBuilder content: () -> Content) { self.grouped = grouped; self.content = content() }
+    var body: some View {
+        let p = themeObserver.palette
+        List { Group { content }.listRowBackground(grouped ? p.card : p.background) }
+            .scrollContentBackground(.hidden)
+            .background((grouped ? p.grouped : p.background).ignoresSafeArea())
+    }
+}
+
+/// A Form in the theme's colours.
+struct ThemedForm<Content: View>: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    let content: Content
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+    var body: some View {
+        let p = themeObserver.palette
+        Form { Group { content }.listRowBackground(p.card) }
+            .scrollContentBackground(.hidden)
+            .background(p.grouped.ignoresSafeArea())
     }
 }

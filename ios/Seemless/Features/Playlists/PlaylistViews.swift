@@ -11,7 +11,7 @@ struct PlaylistsView: View {
 
     var body: some View {
         let sorted = LibrarySorter.playlists(library.playlists, library.settings.sort(.playlists), seed: library.shuffleSeed)
-        List {
+        ThemedList(grouped: true) {
             Section("Playlists") {
                 Button { newName = ""; creating = true } label: { Label("New Playlist", systemImage: "plus") }
                 ForEach(sorted) { p in
@@ -66,7 +66,7 @@ struct PlaylistDetailView: View {
     var body: some View {
         if let p = library.playlists.first(where: { $0.id == playlistId }) {
             let tracks = library.tracks(of: p)
-            List {
+            ThemedList {
                 ShuffleHeader(tracks: tracks)
                 ForEach(Array(tracks.enumerated()), id: \.offset) { i, t in
                     Button { player.play(tracks, startAt: i, shuffle: false) } label: { TrackRow(track: t) }
@@ -158,7 +158,7 @@ struct SmartPlaylistEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 TextField("Name", text: $playlist.name)
                 Picker("Songs that match", selection: $playlist.matchAll) { Text("all rules").tag(true); Text("any rule").tag(false) }
                 Section("Rules") {

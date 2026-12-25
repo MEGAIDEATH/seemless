@@ -15,7 +15,7 @@ struct BackupView: View {
     @State private var shareURL: URL?
 
     var body: some View {
-        Form {
+        ThemedForm {
             Section {
                 Toggle("Include audio files", isOn: $includeAudio)
                 if let e = estimate {
@@ -76,7 +76,7 @@ struct RestoreView: View {
         let m = inspection.summary.manifest
         let plan = service.plan(inspection, mode: mode, restoreSettings: restoreSettings)
         NavigationStack {
-            Form {
+            ThemedForm {
                 Section("Backup") {
                     LabeledContent("Made", value: m.createdAt.formatted(date: .abbreviated, time: .shortened))
                     LabeledContent("By", value: "Seemless \(m.appVersion) (\(m.platform))")
@@ -146,7 +146,7 @@ struct MusicFoldersView: View {
     @State private var pendingRemove: MusicFolder?
 
     var body: some View {
-        Form {
+        ThemedForm {
             Section {
                 ForEach(service.folders) { f in
                     VStack(alignment: .leading, spacing: 4) {
@@ -200,7 +200,7 @@ struct FilesExportView: View {
     @State private var message: String?
 
     var body: some View {
-        Form {
+        ThemedForm {
             Section {
                 ForEach(FilesExporter.Kind.allCases) { k in
                     Button { run(k) } label: { Label(k.title, systemImage: "square.and.arrow.down.on.square") }

@@ -237,28 +237,32 @@ struct AlbumDetailView: View {
 
     private var accent: Color { albumTint ?? Theme.accent }
 
+    /// A scrolling page rather than a List, so the header's artist link is a plain link (a List would
+    /// turn it into a full-width row with a disclosure arrow).
     private func content(_ album: AlbumSummary) -> some View {
         let tracks = library.index.tracks(album.trackIds)
-        let discs = Set(tracks.map { $0.discNumber ?? 1 })
-        return List {
-            header(album, tracks: tracks)
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-            ForEach(discs.sorted(), id: \.self) { disc in
-                Section {
+        let discs = Array(Set(tracks.map { $0.discNumber ?? 1 })).sorted()
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                header(album, tracks: tracks)
+                    .padding(.horizontal, 16).padding(.bottom, 18)
+                ForEach(discs, id: \.self) { disc in
+                    if discs.count > 1 {
+                        Text("Disc \(disc)").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondaryText)
+                            .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 4)
+                            .accessibilityAddTraits(.isHeader)
+                    }
                     ForEach(tracks.filter { ($0.discNumber ?? 1) == disc }) { t in
                         AlbumTrackRow(track: t, album: album, accent: accent, onPlay: { player.play(tracks, startAt: tracks.firstIndex(of: t) ?? 0, shuffle: false) },
                                       onEdit: { editingTrack = t }, onInfo: { info = t })
+                            .padding(.horizontal, 16).padding(.vertical, 8)
+                        Divider().padding(.leading, 52)
                     }
-                } header: {
-                    if discs.count > 1 { Text("Disc \(disc)").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondaryText) }
                 }
+                Text(footer(album)).font(.footnote).foregroundStyle(Theme.secondaryText)
+                    .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 28)
             }
-            Text(footer(album)).font(.footnote).foregroundStyle(Theme.secondaryText)
-                .listRowSeparator(.hidden).listRowBackground(Color.clear)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Menu { AlbumMenu(album: album, onEdit: { editingAlbum = true }) } label: { Image(systemName: "ellipsis.circle") }
@@ -294,8 +298,14 @@ struct AlbumDetailView: View {
     }
 
     private func footer(_ a: AlbumSummary) -> String {
-        let minutes = Int((Double(a.durationMs) / 60_000).rounded())
-        var parts = ["\(a.trackCount) song\(a.trackCount == 1 ? "" : "s")", "\(minutes) minute\(minutes == 1 ? "" : "s")"]
+        var parts = ["\(a.trackCount) song\(a.trackCount == 1 ? "" : "s")"]
+        if a.durationMs < 60_000 {
+            let s = Int((Double(a.durationMs) / 1000).rounded())
+            parts.append("\(s) second\(s == 1 ? "" : "s")")
+        } else {
+            let minutes = Int((Double(a.durationMs) / 60_000).rounded())
+            parts.append(minutes >= 60 ? "\(minutes / 60) hr \(minutes % 60) min" : "\(minutes) minute\(minutes == 1 ? "" : "s")")
+        }
         if a.favoriteCount > 0 { parts.append("\(a.favoriteCount) favourite\(a.favoriteCount == 1 ? "" : "s")") }
         return parts.joined(separator: ", ")
     }
@@ -354,7 +364,6 @@ struct AlbumTrackRow: View {
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "Play", onPlay)
         .contextMenu { TrackMenu(track: track, onEditTags: onEdit, onInfo: onInfo) }
-        .listRowBackground(Color.clear)
     }
 }
 
@@ -392,7 +401,7 @@ struct ArtistsView: View {
         let list = filtered
         SortedItems(items: list, key: "\(pref)\(seed)\(query)\(library.settings.artistFilterFavorites)\(list.count)\(library.index.generation)",
                     sort: { LibrarySorter.artists($0, pref, seed: seed) }) { sorted in
-            List {
+            ThemedList {
                 if library.settings.artistFilterFavorites && sorted.isEmpty {
                     EmptyFilterNote(text: "No favourite artists yet. An artist appears here once one of their songs is a favourite.")
                         .listRowSeparator(.hidden)
@@ -436,31 +445,42 @@ struct ArtistDetailView: View {
     @State private var editing: Track?
     @State private var info: Track?
 
+    /// A scrolling page (the album grid has a link per tile, which a List row would not allow).
     var body: some View {
-        if let a = library.index.artists[artistId] {
-            let albums = LibrarySorter.albums(a.albumIds.compactMap { library.index.albums[$0] }, SortPreference(key: .year, ascending: false))
-            let tracks = albums.flatMap { library.index.tracks($0.trackIds) }
-            List {
-                ShuffleHeader(tracks: tracks)
-                Section("Albums") {
-                    AlbumGrid(albums: albums).padding(.vertical, 6)
-                        .listRowSeparator(.hidden)
-                }
-                Section("Songs") {
-                    ForEach(LibrarySorter.songs(tracks, SortPreference(key: .playCount, ascending: false)).prefix(20)) { t in
-                        Button { player.play(tracks, startAt: tracks.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
-                            .buttonStyle(.plain)
-                            .contextMenu { TrackMenu(track: t, onEditTags: { editing = t }, onInfo: { info = t }) }
+        Group {
+            if let a = library.index.artists[artistId] {
+                let albums = LibrarySorter.albums(a.albumIds.compactMap { library.index.albums[$0] }, SortPreference(key: .year, ascending: false))
+                let tracks = albums.flatMap { library.index.tracks($0.trackIds) }
+                let top = Array(LibrarySorter.songs(tracks, SortPreference(key: .playCount, ascending: false)).prefix(10))
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ShuffleHeader(tracks: tracks).padding(.horizontal, 16).padding(.top, 8)
+                        sectionTitle("Albums")
+                        AlbumGrid(albums: albums).padding(.horizontal, 16)
+                        sectionTitle("Songs")
+                        ForEach(top) { t in
+                            Button { player.play(tracks, startAt: tracks.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
+                                .buttonStyle(.plain)
+                                .padding(.horizontal, 16).padding(.vertical, 6)
+                                .contextMenu { TrackMenu(track: t, onEditTags: { editing = t }, onInfo: { info = t }) }
+                            Divider().padding(.leading, 76)
+                        }
                     }
+                    .padding(.bottom, 24)
                 }
+                .navigationTitle(a.name)
+            } else {
+                ContentUnavailableNote(title: "Artist not found", text: "Their songs may have been removed or retagged.")
             }
-            .listStyle(.plain)
-            .navigationTitle(a.name)
-            .sheet(item: $editing) { TagEditorView(trackId: $0.id) }
-            .sheet(item: $info) { TrackInfoView(trackId: $0.id) }
-        } else {
-            ContentUnavailableNote(title: "Artist not found", text: "Their songs may have been removed or retagged.")
         }
+        .background(Theme.background)
+        .sheet(item: $editing) { TagEditorView(trackId: $0.id) }
+        .sheet(item: $info) { TrackInfoView(trackId: $0.id) }
+    }
+
+    private func sectionTitle(_ s: String) -> some View {
+        Text(s).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
+            .padding(.horizontal, 16).padding(.top, 22).padding(.bottom, 10)
     }
 }
 
@@ -492,7 +512,7 @@ struct SongsView: View {
         let list = filtered
         SortedItems(items: list, key: "\(pref)\(seed)\(query)\(list.count)\(library.index.generation)",
                     sort: { LibrarySorter.songs($0, pref, seed: seed) }) { sorted in
-            List {
+            ThemedList {
                 ShuffleHeader(tracks: sorted)
                 ForEach(sorted) { t in
                     Button { player.play(sorted, startAt: sorted.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
