@@ -8,7 +8,7 @@ final class LyricsTests: XCTestCase {
         let d = LrcParser.parse(text)
         XCTAssertTrue(d.synced)
         XCTAssertEqual(d.metadata["ar"], "Artist"); XCTAssertEqual(d.metadata["offset"], "500")
-        XCTAssertEqual(d.lines.map(\.timeMs), [4_600, 11_500, 90_000, 3_723_456 - 500])
+        XCTAssertEqual(d.lines.map(\.timeMs), [4_600, 11_500, 90_000, 3_722_956])
         XCTAssertEqual(d.lines[1].text, "Chorus word")
         XCTAssertEqual(d.lines[0].text, "Intro")
     }
