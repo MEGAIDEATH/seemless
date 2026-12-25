@@ -1,0 +1,250 @@
+import Foundation
+
+/// The producer side of playback, independent of the audio API (port of the render logic of the
+/// Android SeemlessAudioEngine): the current track's LoopRenderer, the pre-opened next track
+/// (gapless hand-over at its exact last sample), AutoMix transitions starting at the plan's mix-out
+/// sample, loudness gain with a 0.75 s glide, and the equalizer. Output frames are counted in the
+/// caller's index space (the ring buffer's write index), so anchors and events can be matched to
+/// what is being heard.
+///
+/// Not thread-safe: the caller serialises access (PlaybackEngine holds its lock).
+public final class PlaybackChain {
+    public struct Anchor: Equatable { public let outputFrame: Int64; public let sourceFrame: Int64 }
+    public enum Event: Equatable {
+        /// The track `token` starts being heard at `outputFrame` (gapless hand-over or the middle of a mix).
+        case advanced(from: Int, to: Int, outputFrame: Int64)
+        /// A seamless loop jumped back (one completed pass) around `outputFrame`.
+        case loopPass(token: Int, outputFrame: Int64)
+        /// An AutoMix transition starts / ends at `outputFrame`.
+        case mixStarted(token: Int, outputFrame: Int64)
+        case mixEnded(outputFrame: Int64)
+        /// Nothing more to play after `outputFrame`.
+        case ended(outputFrame: Int64)
+    }
+
+    public static let nearEndSeconds = 8
+
+    private final class Slot {
+        let token: Int
+        let renderer: LoopRenderer
+        let gain: Float
+        var plan: MixPlan?
+        let beatSec: Double
+        init(token: Int, renderer: LoopRenderer, gain: Float, plan: MixPlan?, beatSec: Double) {
+            self.token = token; self.renderer = renderer; self.gain = gain; self.plan = plan; self.beatSec = beatSec
+        }
+    }
+    private final class Mixing {
+        let a: LoopRenderer, b: Slot, tr: MixTransition
+        var swapped = false
+        init(a: LoopRenderer, b: Slot, tr: MixTransition) { self.a = a; self.b = b; self.tr = tr }
+    }
+
+    public let sampleRate: Int
+    public let channels: Int
+    private var current: Slot?
+    private var next: Slot?
+    private var mix: Mixing?
+    /// Output index of the next frame produced.
+    public private(set) var outputPosition: Int64 = 0
+    /// current renderer's renderedFrames + offset = output index.
+    private var offset: Int64 = 0
+    private var gain: Float = 1, targetGain: Float = 1
+    private var transitionsSeen = 0
+    private var anchors: [Anchor] = []
+    private var events: [Event] = []
+    private var ended = false
+    private let eq: GraphicEqualizer
+    private var scratch: [Float] = []
+
+    public init(sampleRate: Int, channels: Int) {
+        self.sampleRate = sampleRate; self.channels = channels
+        eq = GraphicEqualizer(sampleRate: sampleRate, channels: channels)
+    }
+
+    // MARK: control
+
+    public var currentToken: Int? { current?.token }
+    public var currentRenderer: LoopRenderer? { current?.renderer }
+    public var isMixing: Bool { mix != nil }
+    public var hasEnded: Bool { ended }
+    public var hasNext: Bool { next != nil }
+
+    /// Makes `renderer` the current track from output index `at` (after a flush or at start).
+    public func setCurrent(token: Int, renderer: LoopRenderer, gain: Float, at: Int64) {
+        precondition(renderer.sampleRate == sampleRate && renderer.channels == channels, "format differs: use a new chain")
+        closeAll()
+        current = Slot(token: token, renderer: renderer, gain: gain, plan: nil, beatSec: 0.5)
+        self.gain = gain; targetGain = gain
+        transitionsSeen = renderer.transitionsCompleted
+        resetOutput(to: at)
+        ended = false
+    }
+
+    /// After a seek on the current renderer and a ring flush to index `at`. Cancels a mix in progress.
+    public func resetOutput(to at: Int64) {
+        if let m = mix { cancelMix(m) }
+        outputPosition = at
+        guard let r = current?.renderer else { return }
+        offset = at - r.renderedFrames
+        _ = r.drainJumps()
+        anchors.append(Anchor(outputFrame: at, sourceFrame: r.sourcePosition))
+        ended = false
+        // a plan whose mix-out point has passed becomes a plain gapless start (as on Android)
+    }
+
+    /// The next track, gapless, or with an AutoMix transition (`plan`). Same format only.
+    @discardableResult
+    public func setNext(token: Int, renderer: LoopRenderer, gain: Float, plan: MixPlan?, beatSec: Double) -> Bool {
+        guard renderer.sampleRate == sampleRate && renderer.channels == channels else { renderer.close(); return false }
+        next?.renderer.close()
+        next = Slot(token: token, renderer: renderer, gain: gain, plan: plan?.style == MixStyle.none ? nil : plan, beatSec: beatSec)
+        return true
+    }
+
+    public func clearNext() { next?.renderer.close(); next = nil }
+
+    /// Withdraws only the mix of the offered next track (it then starts gaplessly).
+    public func dropNextMix() { next?.plan = nil }
+
+    /// Loudness gain of `token`; a change while it plays glides over ~0.75 s.
+    public func setGain(token: Int, _ g: Float) {
+        if current?.token == token { targetGain = g }
+    }
+
+    public func setEqualizer(_ profile: EqProfile?) { eq.setProfile(profile.flatMap { $0.isFlat ? nil : $0 }) }
+
+    public func drainAnchors() -> [Anchor] { defer { anchors.removeAll(keepingCapacity: true) }; return anchors }
+    public func drainEvents() -> [Event] { defer { events.removeAll(keepingCapacity: true) }; return events }
+
+    public func close() { closeAll() }
+
+    private func closeAll() {
+        if let m = mix { m.a.close(); if !m.swapped { m.b.renderer.close() } }
+        mix = nil
+        current?.renderer.close(); current = nil
+        next?.renderer.close(); next = nil
+    }
+
+    // MARK: rendering
+
+    /// Renders up to `frames` frames. Returns fewer only at the end of everything queued.
+    public func render(into dst: UnsafeMutablePointer<Float>, frames: Int) throws -> Int {
+        var produced = 0
+        while produced < frames && !ended {
+            let n = try renderStep(dst + produced * channels, frames - produced)
+            if n == 0 && !ended { break }
+            produced += n
+        }
+        return produced
+    }
+
+    private func renderStep(_ dst: UnsafeMutablePointer<Float>, _ want: Int) throws -> Int {
+        if let m = mix { return try renderMix(m, dst, want) }
+        guard let cur = current else { ended = true; events.append(.ended(outputFrame: outputPosition)); return 0 }
+        let r = cur.renderer
+        var frames = want
+        if let nx = next, !r.loopEnabled, let plan = nx.plan {
+            let outStart = Int64(plan.outStartSec * Double(sampleRate))
+            let pos = r.sourcePosition
+            if pos > outStart + Int64(sampleRate / 20) { nx.plan = nil }
+            else if pos >= outStart { startMix(cur, nx, plan); return try renderMix(mix!, dst, want) }
+            else { frames = Int(min(Int64(frames), outStart - pos)) }
+        }
+        let n = try r.render(into: dst, frames: frames)
+        for j in r.drainJumps() { anchors.append(Anchor(outputFrame: j.outputFrame + offset, sourceFrame: j.sourceFrame)) }
+        if r.transitionsCompleted > transitionsSeen {
+            transitionsSeen = r.transitionsCompleted
+            events.append(.loopPass(token: cur.token, outputFrame: outputPosition + Int64(n)))
+        }
+        if n > 0 {
+            applyGain(dst, n)
+            eq.process(dst, frames: n)
+            outputPosition += Int64(n)
+        }
+        if n < frames {
+            if let nx = next, !r.loopEnabled { swapTo(nx) } else { ended = true; events.append(.ended(outputFrame: outputPosition)) }
+        }
+        return n
+    }
+
+    private func applyGain(_ buf: UnsafeMutablePointer<Float>, _ frames: Int) {
+        let samples = frames * channels
+        if gain == 1 && targetGain == 1 { return }
+        if gain == targetGain { for i in 0..<samples { buf[i] *= gain }; return }
+        let dir: Float = targetGain > gain ? 1 : -1
+        let perFrame = abs(targetGain - gain) / (0.75 * Float(sampleRate))
+        var i = 0
+        while i < samples {
+            for c in 0..<channels { buf[i + c] *= gain }
+            gain += dir * perFrame
+            if (dir > 0 && gain >= targetGain) || (dir < 0 && gain <= targetGain) { gain = targetGain }
+            i += channels
+        }
+    }
+
+    /// Straight into the pre-opened next track at its first sample.
+    private func swapTo(_ nx: Slot) {
+        let from = current?.token ?? -1
+        current?.renderer.close()
+        next = nil
+        current = nx
+        offset = outputPosition - nx.renderer.renderedFrames
+        for j in nx.renderer.drainJumps() { anchors.append(Anchor(outputFrame: j.outputFrame + offset, sourceFrame: j.sourceFrame)) }
+        anchors.append(Anchor(outputFrame: outputPosition, sourceFrame: nx.renderer.sourcePosition))
+        gain = nx.gain; targetGain = nx.gain
+        transitionsSeen = nx.renderer.transitionsCompleted
+        events.append(.advanced(from: from, to: nx.token, outputFrame: outputPosition))
+    }
+
+    private func startMix(_ cur: Slot, _ nx: Slot, _ plan: MixPlan) {
+        let b = nx.renderer
+        let inStart = min(max(Int64(plan.inStartSec * Double(b.sampleRate)), 0), max(0, b.totalFrames - 1))
+        if inStart > 0 { try? b.seek(to: inStart) }
+        _ = b.drainJumps(); _ = cur.renderer.drainJumps()
+        next = nil
+        // during the mix the outgoing song's position advances with the output
+        anchors.append(Anchor(outputFrame: outputPosition, sourceFrame: cur.renderer.sourcePosition))
+        let a = cur.renderer
+        let tr = MixTransition(readA: { try a.render(into: $0, frames: $1) }, readB: { try b.render(into: $0, frames: $1) },
+                               channels: channels, sampleRate: sampleRate, plan: plan, gainA: targetGain, gainB: nx.gain, beatSec: nx.beatSec)
+        mix = Mixing(a: a, b: nx, tr: tr)
+        events.append(.mixStarted(token: nx.token, outputFrame: outputPosition))
+    }
+
+    private func renderMix(_ m: Mixing, _ dst: UnsafeMutablePointer<Float>, _ want: Int) throws -> Int {
+        let n = try m.tr.render(into: dst, frames: want)
+        _ = m.a.drainJumps()
+        let bj = m.b.renderer.drainJumps()
+        if m.swapped { for j in bj { anchors.append(Anchor(outputFrame: j.outputFrame + offset, sourceFrame: j.sourceFrame)) } }
+        if n > 0 { eq.process(dst, frames: n); outputPosition += Int64(n) }
+        if !m.swapped && m.tr.done >= m.tr.totalFrames / 2 { swapMix(m) }
+        if m.tr.finished || n == 0 {
+            if !m.swapped { swapMix(m) }
+            m.a.close()
+            mix = nil
+            events.append(.mixEnded(outputFrame: outputPosition))
+        }
+        return n
+    }
+
+    /// The incoming song becomes the current track at the middle of the overlap.
+    private func swapMix(_ m: Mixing) {
+        let from = current?.token ?? -1
+        let b = m.b.renderer
+        current = m.b
+        offset = outputPosition - b.renderedFrames
+        anchors.append(Anchor(outputFrame: outputPosition, sourceFrame: b.sourcePosition))
+        m.swapped = true
+        gain = m.b.gain; targetGain = m.b.gain
+        transitionsSeen = b.transitionsCompleted
+        events.append(.advanced(from: from, to: m.b.token, outputFrame: outputPosition))
+    }
+
+    /// Before the middle the outgoing song plays on alone; after it, the incoming one.
+    private func cancelMix(_ m: Mixing) {
+        mix = nil
+        if m.swapped { m.a.close(); return }
+        m.b.renderer.close()
+    }
+}
