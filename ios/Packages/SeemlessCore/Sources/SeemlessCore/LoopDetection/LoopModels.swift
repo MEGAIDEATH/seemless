@@ -25,7 +25,8 @@ public struct ScoreBreakdown: Codable, Equatable, Sendable {
     public var penalty: Double
 }
 
-public struct LoopCandidate: Codable, Equatable, Sendable {
+public struct LoopCandidate: Codable, Equatable, Sendable, Identifiable {
+    public var id: String { "\(startFrame)-\(endFrame)" }
     public var startFrame: Int64
     public var endFrame: Int64
     public var sampleRate: Int

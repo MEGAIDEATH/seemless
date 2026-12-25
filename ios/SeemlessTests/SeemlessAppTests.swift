@@ -168,6 +168,7 @@ final class EngineAudioTests: XCTestCase {
         let seamMax = blockSteps.enumerated().filter { wrapBlocks.contains($0.offset) }.map(\.element).max() ?? 0
         let bodyMax = blockSteps.enumerated().filter { !wrapBlocks.contains($0.offset) }.map(\.element).max() ?? 0
         XCTAssertLessThanOrEqual(seamMax, bodyMax * 1.05, "seam step \(seamMax) vs music \(bodyMax)")
+        print("METRIC engine-loop: repetitions=\(wraps) underruns=\(engine.underruns.value) seamMaxStep=\(seamMax) musicMaxStep=\(bodyMax) loopSeconds=\(loopSec)")
     }
 
     func testTurningTheLoopOffPlaysToTheEnd() throws {
@@ -206,6 +207,8 @@ final class EngineAudioTests: XCTestCase {
         for _ in 0..<5 { _ = try engine.renderOffline(frames: 2048) }
         engine.pause()
         let before = engine.currentFrame
+        // the mixer's sample-rate converter still holds a few milliseconds of audio: let it drain
+        _ = try engine.renderOffline(frames: 2048)
         var peak: Float = 0
         for _ in 0..<10 {
             let b = try engine.renderOffline(frames: 2048)

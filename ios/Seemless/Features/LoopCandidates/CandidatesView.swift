@@ -108,7 +108,3 @@ struct CandidatesView: View {
         .padding(.vertical, 6)
     }
 }
-
-extension LoopCandidate: Identifiable {
-    public var id: String { "\(startFrame)-\(endFrame)" }
-}

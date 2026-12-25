@@ -142,5 +142,6 @@ final class LoopRendererTests: XCTestCase {
         XCTAssertEqual(r.transitionsCompleted, reps)
         XCTAssertLessThanOrEqual(maxSeamStep, maxBodyStep * 1.05, "a seam step (\(maxSeamStep)) is larger than any step in the music (\(maxBodyStep))")
         XCTAssertEqual(r.sourcePosition, Int64(firstSeam), "no timing drift after \(reps) loops")
+        print("METRIC renderer-loop: repetitions=\(reps) seamMaxStep=\(maxSeamStep) musicMaxStep=\(maxBodyStep) crossfadeFrames=\(xf) driftFrames=\(r.sourcePosition - Int64(firstSeam))")
     }
 }
