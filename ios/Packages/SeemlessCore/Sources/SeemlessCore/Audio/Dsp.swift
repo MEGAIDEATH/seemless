@@ -362,7 +362,7 @@ public final class SpectrumAnalyzer: @unchecked Sendable {
 
     /// Audio thread: mixes to mono and appends.
     public func feed(_ interleaved: UnsafePointer<Float>, frames: Int, channels: Int) {
-        var pos = Int(written.load() % Int64(n))
+        var pos = Int(written.value % Int64(n))
         var i = 0
         for _ in 0..<frames {
             var s: Float = 0
@@ -376,7 +376,7 @@ public final class SpectrumAnalyzer: @unchecked Sendable {
     /// UI thread: recomputes the levels from the latest samples. Returns false until enough audio arrived.
     @discardableResult
     public func update() -> Bool {
-        let w = written.load()
+        let w = written.value
         guard w >= Int64(n) else { return false }
         let pos = Int(w % Int64(n))
         for k in 0..<n { let v = ring[(pos + k) % n]; waveform[k] = v; re[k] = Double(v) * window[k]; im[k] = 0 }
