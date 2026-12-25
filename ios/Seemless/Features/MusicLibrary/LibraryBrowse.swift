@@ -2,15 +2,9 @@ import SwiftUI
 import SeemlessCore
 
 // MARK: navigation
-
-/// Album and artist pages are opened by their stable identifier (never by a position in a list), so a
-/// tap always opens the album that was tapped, whatever order or filter the grid shows.
-extension View {
-    func libraryDestinations() -> some View {
-        navigationDestination(for: AlbumID.self) { AlbumDetailView(albumId: $0) }
-            .navigationDestination(for: ArtistID.self) { ArtistDetailView(artistId: $0) }
-    }
-}
+//
+// Album and artist pages are opened by their stable identifier (each link carries the id of the album
+// it shows, never a position in a list), so a tap always opens the album that was tapped.
 
 // MARK: sorting
 
@@ -118,8 +112,9 @@ struct AlbumGrid: View {
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
             ForEach(albums) { a in
-                NavigationLink(value: a.id) { AlbumCell(album: a) }
+                NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a) }
                     .buttonStyle(.plain)
+                    .contextMenu { AlbumMenu(album: a) }
                     .accessibilityIdentifier("album.\(a.title)")
             }
         }
@@ -143,7 +138,6 @@ struct AlbumCell: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(album.title), \(album.artist)")
-        .contextMenu { AlbumMenu(album: album) }
     }
 }
 
@@ -280,7 +274,7 @@ struct AlbumDetailView: View {
                 .padding(.top, 8)
             Text(album.title).font(.title2.weight(.bold)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("albumDetail.title")
-            NavigationLink(value: album.artistId) { Text(album.artist).font(.title3).foregroundStyle(accent) }
+            NavigationLink { ArtistDetailView(artistId: album.artistId) } label: { Text(album.artist).font(.title3).foregroundStyle(accent) }
                 .buttonStyle(.plain)
             let meta = [album.genre, album.year.map(String.init)].compactMap { $0 }
             if !meta.isEmpty { Text(meta.joined(separator: " · ")).font(.subheadline).foregroundStyle(Theme.secondaryText) }
@@ -404,7 +398,7 @@ struct ArtistsView: View {
                         .listRowSeparator(.hidden)
                 }
                 ForEach(sorted) { a in
-                    NavigationLink(value: a.id) {
+                    NavigationLink { ArtistDetailView(artistId: a.id) } label: {
                         HStack(spacing: 12) {
                             ArtworkImage(trackId: a.artworkTrackId, size: 48, corner: 24)
                             VStack(alignment: .leading, spacing: 1) {

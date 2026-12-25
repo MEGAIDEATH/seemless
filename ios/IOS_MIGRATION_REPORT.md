@@ -120,7 +120,11 @@ audio comes through iOS's FLAC decoder.
 ## 7. Platform limitations
 
 - **Music library access.** iOS apps cannot scan the device's music files the way Android's MediaStore
-  allows; songs are imported from Files. Apple Music songs are DRM-protected and cannot be decoded.
+  allows. Songs are imported from Files, or read from music folders the user picks (security-scoped
+  bookmarks; access must be granted again after a restore or on another device). Apple Music songs are
+  DRM-protected and cannot be decoded.
+- **Lock-screen favourite.** Seemless registers `likeCommand` and keeps its state current, but iOS
+  decides where it appears; on iPhone lock screens it is generally not shown since iOS 16.
 - **CarPlay** needs Apple's `com.apple.developer.carplay-audio` entitlement (paid developer account,
   granted on request); a SideStore install cannot carry it.
 - **Background library scans** (Android's WorkManager) would need `BGProcessingTask`; the iOS scan runs

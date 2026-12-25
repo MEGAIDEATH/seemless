@@ -22,7 +22,8 @@ restriction · Requires external entitlement or service.
 | Thorough search, candidate ranking and explanations | `LoopAnalyzer.kt` | Ported | — | Complete | Core |
 | Seamless loop playback (two decoders, adaptive crossfade) | `LoopRenderer.kt`, `SeemlessAudioEngine.kt` | `LoopRenderer.swift` in a producer → lock-free ring → `AVAudioSourceNode` engine | — | Complete | Core (200 repetitions, no drift); App (Simulator): 3 min through the real engine, 0 dropouts |
 | Loop editor (waveform, A/B, 1 ms nudge, zero-crossing snap, preview, save/replace/reset) | `ui/loop/LoopEditor.kt` | `LoopEditorView` | — | Complete | Core (seam measure, zero crossing, waveform); UI |
-| Saved loops (several per song, names) | `LoopRepository.kt` | `LibraryStore` | — | Complete | Core, App (Simulator) |
+| Saved loops (several per song, names) | `LoopRepository.kt` | `LibraryStore`; Loops tab › Saved Loops (sortable; repetitions shown) | — | Complete | Core, App (Simulator) |
+| Loop Insights | — | Loops tab: repetitions and time actually heard in repetitions, songs and days with loops, averages, most and recently looped, manual vs detected, daily/weekly/monthly chart, saved-loop lengths. Which loop played is recorded from 1.2.1+ on; older repetitions are counted but not split | — | Complete | Core `LoopStatisticsTests` |
 | Loop on/off, intro once, crossfade override | Settings + `LoopCoordinator.kt` | Same settings | — | Complete | Core |
 | Unloopable songs (always play to the end; never repeat-one) | `RepeatPolicy.kt` | `RepeatPolicy.swift`, "Mark as Unloopable" | — | Complete | Core (`ShuffleRepeatTests`) |
 | Library-wide loop scan | `ScanManager.kt`, `LoopScanWorker.kt` (WorkManager, runs in background) | "Find Loops in All Songs" while the app runs | iOS background processing (BGProcessingTask) | Partially implemented | UI |
@@ -41,16 +42,21 @@ restriction · Requires external entitlement or service.
 
 | Feature | Android implementation | Current iOS implementation | Required changes | Status | Tests |
 |---|---|---|---|---|---|
-| Getting music in | MediaStore scan of the phone's music folders | Files picker / "Open in" import; files are copied into the app | — | Blocked by iOS restriction | App (Simulator): import of FLAC, MP3, AAC, ALAC, Ogg; bad file rejected |
+| Getting music in | MediaStore scan of the phone's music folders | Files picker / "Open in" import (copied in), and **music folders**: folders chosen in Files, kept by security-scoped bookmark, scanned recursively in the background (progress, stop, duplicates skipped), played in place or copied | Scanning the whole device is not possible on iOS | Complete (within iOS limits) | App (Simulator): import; folder scanning not tested automatically (needs the folder picker) |
+| Seemless in the Files app | — | `UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`; Backups, Exports, Playlists, SavedLoops, Artwork, Lyrics, Metadata folders; exports for each | — | Complete | Manual on a device |
+| Full backup and restore | — | Versioned ZIP (ZIP64, streamed) with manifest and SHA-256 per file; optional audio with size estimate; restore checks everything first, merge (default) or replace with confirmation, staged and rolled back on failure; no sign-ins | — | Complete | Core `BackupTests` (300-song export → restore → compare, merge, replace, damaged/foreign/newer files, no credentials, ZIP64) |
 | Apple Music library songs | n/a | Not playable | DRM | Blocked by iOS restriction | — |
-| Library home (Library title, "…" Edit, Playlists/Artists/Albums/Songs rows, Recently Added) | `HomeScreen.kt` | `LibraryView` + `HomeEditor` | — | Complete | UI |
-| Songs, albums, artists, genres, favourites | `LibraryScreens.kt` | `SongsView`, `AlbumsView`, `ArtistsView`, `GenresView` | — | Complete | UI |
-| Search with filters | `SearchScreen.kt` | `SearchView` (scope, favourites, has-loop, format; accent-insensitive) | — | Complete | UI; folding tested in Core (`TextKey`) |
-| Favourites, ratings, dislikes | Room entities | Track fields (schema 2), song menu, heart on Now Playing | — | Complete | App (Simulator) |
+| Library home (Library title, "…" Edit, Playlists/Artists/Albums/Songs rows, Recently Played, Recently Added) | `HomeScreen.kt` | `LibraryView` (ScrollView, one control per tile) + `HomeEditor` | — | Complete | UI tests: each album opens itself |
+| Songs, albums, artists, genres, favourites | `LibraryScreens.kt` | `SongsView`, `AlbumsView` (even grid), `AlbumDetailView`, `ArtistsView`, `ArtistDetailView`, `GenresView`; stable album/artist ids (`LibraryIndex`) | — | Complete | Core `LibraryIndexTests`; UI tests (album identity, grid spacing) |
+| Sorting | per-screen sort | One `SortMenu` for songs, albums, artists, playlists and saved loops; both directions; saved per section; missing values last; stable; background sorting for large lists | — | Complete | Core (`LibraryIndexTests`: missing data, stability, persistence) |
+| Favourite albums / artists filters | — | Albums: All / Favourite Albums; Artists: All / Favourite Artists (at least one favourite song); none in Songs | — | Complete | Core (favourite counts) |
+| Search with filters | `SearchScreen.kt` | `SearchView`: 8 random albums on opening; debounced, cancellable search over the index off the main thread; grouped results; scope, favourites, has-loop, format | — | Complete | Core (ranking, cancellation, 5,000-song timing); UI tests (landing, search with keyboard) |
+| Favourites, ratings, dislikes | Room entities | Track fields with favourite date (schema 3); heart on Now Playing, album rows, swipe and menus | — | Complete | App (Simulator) |
+| Lock-screen favourite | — | `MPRemoteCommandCenter.likeCommand`, state kept in sync. iOS decides whether it is shown (on iPhone generally not since iOS 16; CarPlay and some accessories may) | — | Partially implemented (system controls visibility) | Not testable on the Simulator |
 | Playlists (create, rename, delete, add, reorder, remove) | `PlaylistScreens.kt` | `PlaylistsView`, `PlaylistDetailView`, `SongPicker` | — | Complete | App (Simulator): persistence and reorder |
 | Smart playlists (rules, any/all, sort, limit; 14 built-in) | `SmartPlaylists.kt`, `SmartPlaylistScreens.kt` | Port + editor; JSON uses the Android names | — | Complete | Core (rules, built-ins, Kotlin-compatible JSON); App (Simulator) |
 | Duplicates (identical files and same song; best copy marked; nothing deleted automatically) | `Duplicates.kt`, `DuplicatesScreen.kt` | Port + `DuplicatesView` | — | Complete | Core |
-| Tag editor | `TagWriter.kt`, `MetadataEditor.kt` (FLAC, MP3) | `TagWriter.swift` (byte-identical output to Kotlin) for FLAC/MP3, written via a full copy; other formats edited in the library; revert to original | Writing M4A/Ogg tags (Android cannot either) | Complete | Core parity (MD5 of the written files equals Kotlin's); App (Simulator): write, read back, revert, library-only edit |
+| Song and album information editor | `TagWriter.kt`, `MetadataEditor.kt` (FLAC, MP3) | Title, artist, album, album artist, genre, year, track, disc, composer, lyrics, artwork (Photos or Files); from song menus, Now Playing, album page and album menu. FLAC/MP3 rewritten through a copy that must carry byte-identical audio; otherwise kept in the library and labelled as library-only; revert | Writing M4A/Ogg tags (Android cannot either); lyrics are kept in the library | Complete | Core parity (MD5 equals Kotlin's) and `testAudioVerificationDetectsChanges`; App (Simulator): write, read back, revert, library-only edit |
 | Song identification (MusicBrainz match suggestions) | `Recognition.kt` + UI | — | Port the matcher and the consent screen | Not implemented | — |
 | Song info screen | `TrackInfoScreen.kt` | `TrackInfoView` (file, listening, loudness, tempo/key, loop) | — | Complete | UI |
 | Embedded artwork | `ArtworkRepository.kt` | Read at import | — | Complete | App (Simulator) |
@@ -90,7 +96,7 @@ restriction · Requires external entitlement or service.
 | Last.fm scrobbling (now playing, batched scrobbles, retry) | `Scrobbling.kt`, `ScrobbleRepository.kt` | Port; the user's own API key/secret and session in the Keychain | — | Requires external entitlement or service | Core (signatures, error mapping, encoding, queue); no live Last.fm test |
 | ListenBrainz | `Scrobbling.kt` | Port; token in the Keychain | — | Requires external entitlement or service | Core; no live ListenBrainz test |
 | Themes (Classic light/dark/system, OLED, Midnight, Deep Violet, Aurora, Warm Paper, Graphite, Ocean, Dark Emerald, Rose Dusk, Custom) | `Theme.kt` | `ThemeState` with the same palettes and theme accents | — | Complete | UI |
-| Accent colour, accent from artwork | `ArtworkAccent.kt` | `ColorPicker`, `ArtworkAccent` | — | Complete | UI |
+| Accent colour, accent from artwork | `ArtworkAccent.kt` | Theme & Accent screen: Seemless, custom (swatches + picker), playing song's artwork, viewed album's artwork; contrast-adjusted; changes apply in place without resetting navigation or playback | — | Complete | UI tests (theme/accent keep tabs and navigation; persist across launches) |
 | Launch page setting | `LaunchPage` | — | Tab selection at launch | Not implemented | — |
 | CarPlay | Android Auto | — | Apple CarPlay audio entitlement | Requires external entitlement or service | — |
 | Home-screen widgets | none | — | — | Not implemented | — |
@@ -102,3 +108,4 @@ restriction · Requires external entitlement or service.
 | Upgrade without data loss | Room migrations | Library schema 1 → 2 adds fields with defaults; the old file is kept as `library-v1-backup.json` | — | Complete | Core (`MigrationTests`: a real 1.2.1 library upgrades without loss) |
 | Unreadable data kept aside | — | Unreadable library/history files are copied aside, never overwritten | — | Complete | Core |
 | Atomic writes | Room | JSON written atomically | — | Complete | Core |
+| Schema 3 | — | Composer, favourite dates, folder locations, edited artwork, library-only fields, loop pass counts, accent mode, sort orders, music folders; older data decodes with defaults | — | Complete | Core (`testSchema3DecodesOlderData`) |

@@ -23,6 +23,7 @@ open Seemless.xcodeproj
 | SeemlessCore (engine, logic, Kotlin parity) | Linux and macOS (CI: both) | `cd ios/Packages/SeemlessCore && swift test` |
 | App tests (codecs, import, the real audio engine rendered offline, library features) | iOS Simulator (CI) | `xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGNING_ALLOWED=NO` |
 | Android reference (`core`, `loopengine`) | JVM | `./gradlew :loopengine:test :core:test` (repository root) |
+| UI tests (album identity, grid, theme/accent keep navigation and persist, mini-player clear of the tab bar at default and largest text and with the keyboard, search landing) on a seeded test library | iOS Simulator (CI; screenshots on the `ci-results-ios` branch) | part of the `xcodebuild test` command above |
 | Device checks (background audio, lock screen, interruptions, Bluetooth, SideStore install) | a physical iPhone | manual; see IOS_MIGRATION_REPORT.md §8 |
 
 ### Regenerating the Kotlin parity goldens

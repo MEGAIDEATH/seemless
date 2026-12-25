@@ -36,7 +36,8 @@ All results below come from the iOS Simulator in CI. **No real iPhone was used**
   one list row. A List row activates its first link wherever it is tapped.
 - **Fix:** the home screen is a `ScrollView` where every tile is its own control. Albums have a stable
   identifier (folded album artist + album title; unknown albums keyed by artist) instead of a
-  position, and pages open by that identifier (`navigationDestination(for: AlbumID.self)`).
+  position; every tile's link carries its own album's identifier. (A first attempt with value-based
+  `NavigationLink(value:)` links did not push at all on iOS 26 in the UI tests and was replaced.)
 - **Test:** `testEachAlbumOpensItself` (every position, including the fourth, opens its own album),
   `testSameTitleDifferentArtistsAreDifferentAlbums`; core `LibraryIndexTests` (same artist, different
   artists, duplicate titles, missing artwork, duplicate spellings, unknown album, identifiers unchanged

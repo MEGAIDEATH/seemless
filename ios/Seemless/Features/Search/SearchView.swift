@@ -33,7 +33,6 @@ struct SearchView: View {
             .scrollDismissesKeyboard(.immediately)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Songs, albums, artists, playlists")
             .navigationTitle("Search")
-            .libraryDestinations()
             .task(id: SearchKey(query: trimmed, generation: library.index.generation)) { await runSearch() }
             .onAppear { if trimmed.isEmpty { landingSeed = UInt64.random(in: 1...UInt64.max / 2) } }
         }
@@ -123,7 +122,7 @@ struct SearchView: View {
         if scope == .all || scope == .artists, !artists.isEmpty {
             header("Artists", count: results.totalArtists)
             ForEach(artists.prefix(scope == .all ? 4 : 50)) { a in
-                NavigationLink(value: a.id) {
+                NavigationLink { ArtistDetailView(artistId: a.id) } label: {
                     HStack(spacing: 12) {
                         ArtworkImage(trackId: a.artworkTrackId, size: 44, corner: 22)
                         Text(a.name).foregroundStyle(.primary)

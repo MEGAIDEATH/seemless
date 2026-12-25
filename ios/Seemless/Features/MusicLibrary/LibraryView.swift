@@ -35,7 +35,6 @@ struct LibraryView: View {
                     .disabled(library.importing)
                 }
             }
-            .libraryDestinations()
             .sheet(isPresented: $editing) { HomeEditor() }
 
             .fileImporter(isPresented: $importing, allowedContentTypes: Self.importTypes, allowsMultipleSelection: true) { result in
@@ -99,7 +98,7 @@ struct LibraryView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(alignment: .top, spacing: 14) {
                             ForEach(played) { a in
-                                NavigationLink(value: a.id) { AlbumCell(album: a).frame(width: 150) }.buttonStyle(.plain)
+                                NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a).frame(width: 150) }.buttonStyle(.plain).contextMenu { AlbumMenu(album: a) }
                             }
                         }
                         .padding(.horizontal, 16)
@@ -146,7 +145,7 @@ struct LibraryView: View {
     @ViewBuilder private func recentCell(_ r: RecentItem) -> some View {
         switch r.kind {
         case .album(let a):
-            NavigationLink(value: a.id) { AlbumCell(album: a) }.buttonStyle(.plain)
+            NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a) }.buttonStyle(.plain).contextMenu { AlbumMenu(album: a) }
                 .accessibilityIdentifier("recent.\(a.title)")
         case .playlist(let p):
             NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
