@@ -65,7 +65,13 @@ struct SettingsView: View {
                 Section {
                     NavigationLink("Last.fm & ListenBrainz") { ScrobbleSettingsView() }
                     Toggle("Online lyrics (LRCLIB)", isOn: binding(\.onlineLyrics))
-                } header: { Text("Services") } footer: { Text("Nothing is sent anywhere unless you turn it on here. Lyrics lookups send only title, artist, album and length; scrobbling sends what you listened to.") }
+                    Toggle("Online artwork (MusicBrainz)", isOn: binding(\.onlineArtwork))
+                    if library.settings.onlineArtwork {
+                        Button("Find Missing Artwork Now") {
+                            library.fetchMissingArtwork(library.tracks.map(\.id)) { n in message = n == 0 ? "No new artwork was found." : "Found artwork for \(n) song\(n == 1 ? "" : "s")." }
+                        }
+                    }
+                } header: { Text("Services") } footer: { Text("Nothing is sent anywhere unless you turn it on here. Lyrics and artwork lookups send only title, artist, album (and length); scrobbling sends what you listened to.") }
                 Section {
                     Toggle("Keep listening history", isOn: binding(\.historyEnabled))
                     Toggle("Achievement notices", isOn: binding(\.achievementNotices))

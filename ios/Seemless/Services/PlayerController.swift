@@ -75,7 +75,24 @@ final class PlayerController: ObservableObject {
             self.applyLoop()
         }
         applySoundSettings()
+        restoreQueue()
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
+    }
+
+    /// The last queue comes back (paused) at launch, as on Android.
+    private func restoreQueue() {
+        guard let p = library.store.snapshot.playback, p.queue.indices.contains(p.index) else { return }
+        let q = p.queue.filter { library.track($0) != nil }
+        guard let cur = library.track(p.queue[p.index]), let i = q.firstIndex(of: cur.id) else { return }
+        queue = q; index = i; unshuffled = p.unshuffled; shuffleOn = p.unshuffled != nil
+        load(cur, autoplay: false, previousEnd: .stopped)
+        if p.positionMs > 0 { seek(toMs: p.positionMs) }
+    }
+
+    /// Stores the queue and position (called on pause, track changes and when the app leaves the foreground).
+    func saveQueue() {
+        library.store.setPlayback(index >= 0 ? PlaybackSnapshot(queue: queue, index: index, positionMs: positionMs, unshuffled: unshuffled) : nil)
+        library.scheduleSave()
     }
 
     /// Loop playback is on and a loop exists for this song.
@@ -314,6 +331,7 @@ final class PlayerController: ObservableObject {
         isPlaying = false
         listening.playingChanged(false)
         updateNowPlaying(force: true)
+        saveQueue()
     }
 
     func seek(toMs ms: Int64) {

@@ -30,7 +30,7 @@ struct SeemlessApp: App {
             .onAppear { app.applyTheme(systemDark: UIScreen.main.traitCollection.userInterfaceStyle == .dark) }
         }
         .onChange(of: phase) { p in
-            if p != .active { app.library?.saveNow() }
+            if p != .active { app.player?.saveQueue(); app.library?.saveNow() }
             if p == .active {
                 app.scrobbles?.flush()
                 app.applyTheme(systemDark: UIScreen.main.traitCollection.userInterfaceStyle == .dark)

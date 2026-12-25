@@ -142,6 +142,8 @@ public final class LibraryStore {
     }
     public func deleteSmartPlaylist(_ id: String) { snapshot.smartPlaylists.removeAll { $0.id == id } }
 
+    public func setPlayback(_ p: PlaybackSnapshot?) { snapshot.playback = p }
+
     // MARK: achievements
 
     public var achievements: [String: LocalDate] { snapshot.achievements }

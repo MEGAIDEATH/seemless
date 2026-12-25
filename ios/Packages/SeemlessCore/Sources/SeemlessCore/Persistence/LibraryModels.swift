@@ -204,6 +204,8 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var homeItems: [HomeItem] = HomeItem.defaults
     /// Online lyrics lookups (LRCLIB) need this permission; nothing is sent without it.
     public var onlineLyrics: Bool = false
+    /// Missing cover art from MusicBrainz / Cover Art Archive (off until the user allows it).
+    public var onlineArtwork: Bool = false
     public var lastFmEnabled: Bool = false
     public var listenBrainzEnabled: Bool = false
     public var achievementNotices: Bool = true
@@ -214,7 +216,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         case loopPlayback, useDetectedLoopByDefault, analyzeOnPlay, playIntroOnce, crossfadeOverrideMs
         case repeatMode, shuffle, shuffleSettings, gapless, normalizationEnabled, normalizationMode, normalizationTargetLufs, eqEnabled, eqProfile
         case eqCustomPresets, autoMix, theme, themeMode, accentColor, accentFromArtwork, customBackground, visualizer, visualizerStyle, historyEnabled
-        case homeItems, onlineLyrics, lastFmEnabled, listenBrainzEnabled, achievementNotices
+        case homeItems, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
     }
 
     public init(from d: Decoder) throws {
@@ -231,7 +233,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         autoMix = v(.autoMix, def.autoMix); theme = v(.theme, def.theme); themeMode = v(.themeMode, def.themeMode); accentColor = v(.accentColor, def.accentColor)
         accentFromArtwork = v(.accentFromArtwork, def.accentFromArtwork); customBackground = v(.customBackground, def.customBackground)
         visualizer = v(.visualizer, def.visualizer); visualizerStyle = v(.visualizerStyle, def.visualizerStyle); historyEnabled = v(.historyEnabled, def.historyEnabled)
-        homeItems = v(.homeItems, def.homeItems); onlineLyrics = v(.onlineLyrics, def.onlineLyrics); lastFmEnabled = v(.lastFmEnabled, def.lastFmEnabled)
+        homeItems = v(.homeItems, def.homeItems); onlineLyrics = v(.onlineLyrics, def.onlineLyrics); onlineArtwork = v(.onlineArtwork, def.onlineArtwork); lastFmEnabled = v(.lastFmEnabled, def.lastFmEnabled)
         listenBrainzEnabled = v(.listenBrainzEnabled, def.listenBrainzEnabled); achievementNotices = v(.achievementNotices, def.achievementNotices)
     }
 }
@@ -312,9 +314,11 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
     public var smartPlaylists: [SmartPlaylist] = []
     /// Achievement id → day it was unlocked (insert-only).
     public var achievements: [String: LocalDate] = [:]
+    /// The queue and position at the last save, restored (paused) at the next launch.
+    public var playback: PlaybackSnapshot?
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, achievements }
+    enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, achievements, playback }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
@@ -325,7 +329,16 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
         playlists = try c.decodeIfPresent([Playlist].self, forKey: .playlists) ?? []
         smartPlaylists = try c.decodeIfPresent([SmartPlaylist].self, forKey: .smartPlaylists) ?? []
         achievements = try c.decodeIfPresent([String: LocalDate].self, forKey: .achievements) ?? [:]
+        playback = try? c.decodeIfPresent(PlaybackSnapshot.self, forKey: .playback)
     }
+}
+
+public struct PlaybackSnapshot: Codable, Equatable, Sendable {
+    public var queue: [UUID]
+    public var index: Int
+    public var positionMs: Int64
+    public var unshuffled: [UUID]?
+    public init(queue: [UUID], index: Int, positionMs: Int64, unshuffled: [UUID]?) { self.queue = queue; self.index = index; self.positionMs = positionMs; self.unshuffled = unshuffled }
 }
 
 /// Upgrades of the stored library. Every version only adds data, so an upgrade never loses anything:
