@@ -1,0 +1,83 @@
+# XcodeGen spec: `xcodegen generate` (in ios/) creates Seemless.xcodeproj. The project file is
+# generated rather than committed so it never drifts from this spec.
+name: Seemless
+options:
+  bundleIdPrefix: io.github.megaideath
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: en
+packages:
+  SeemlessCore:
+    path: Packages/SeemlessCore
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.2.1"
+    CURRENT_PROJECT_VERSION: "1"
+    # Signing: set your own team here or in Xcode. Never commit certificates or profiles.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+targets:
+  Seemless:
+    type: application
+    platform: iOS
+    sources:
+      - path: Seemless
+    dependencies:
+      - package: SeemlessCore
+    info:
+      path: Seemless/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Seemless
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIBackgroundModes: [audio]
+        UIRequiredDeviceCapabilities: [arm64]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Dark
+        ITSAppUsesNonExemptEncryption: false
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Audio
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.audio, org.xiph.flac, org.xiph.ogg-audio, public.mp3, public.mpeg-4-audio, com.microsoft.waveform-audio]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.megaideath.seemless
+        PRODUCT_NAME: Seemless
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_PREVIEWS: NO
+  SeemlessTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SeemlessTests
+        excludes: [CodecFixtures]
+      - path: SeemlessTests/CodecFixtures
+        type: folder
+        buildPhase: resources
+      # the core package's fixtures (WAV/FLAC/Ogg and the Kotlin goldens), shared rather than copied
+      - path: Packages/SeemlessCore/Tests/SeemlessCoreTests/Fixtures
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: Seemless
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.megaideath.seemless.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Seemless:
+    build:
+      targets:
+        Seemless: all
+        SeemlessTests: [test]
+    test:
+      targets: [SeemlessTests]
+      gatherCoverageData: true

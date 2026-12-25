@@ -1,0 +1,93 @@
+import AVFoundation
+import MediaPlayer
+import UIKit
+
+/// Audio session, interruptions, route changes and the lock screen / Control Center. Main thread only.
+final class AudioSessionController {
+    struct Handlers {
+        var play: () -> Void
+        var pause: () -> Void
+        var togglePlayPause: () -> Void
+        var next: () -> Void
+        var previous: () -> Void
+        var seekMs: (Int64) -> Void
+        /// A phone call or another app took the audio: playback was stopped by the system.
+        var interrupted: () -> Void
+        /// The interruption ended and iOS says playback may resume.
+        var resumeAfterInterruption: () -> Void
+        /// Headphones (or another output) were disconnected: pause, as iOS apps are expected to.
+        var outputLost: () -> Void
+        /// The audio engine's configuration changed or media services were reset.
+        var engineNeedsRestart: () -> Void
+    }
+
+    private var observers: [NSObjectProtocol] = []
+    private let handlers: Handlers
+
+    init(engine: AVAudioEngine, handlers: Handlers) {
+        self.handlers = handlers
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .default, options: [])
+        let nc = NotificationCenter.default
+        observers.append(nc.addObserver(forName: AVAudioSession.interruptionNotification, object: session, queue: .main) { [weak self] note in
+            guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            let options = (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt).map(AVAudioSession.InterruptionOptions.init(rawValue:)) ?? []
+            if type == .began { self?.handlers.interrupted() }
+            else if options.contains(.shouldResume) { self?.handlers.resumeAfterInterruption() }
+        })
+        observers.append(nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: session, queue: .main) { [weak self] note in
+            guard let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                  let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
+            if reason == .oldDeviceUnavailable { self?.handlers.outputLost() }
+        })
+        observers.append(nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: session, queue: .main) { [weak self] _ in
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
+            self?.handlers.engineNeedsRestart()
+        })
+        observers.append(nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+            self?.handlers.engineNeedsRestart()
+        })
+        setUpRemoteCommands()
+    }
+
+    func activate() { try? AVAudioSession.sharedInstance().setActive(true) }
+
+    private func setUpRemoteCommands() {
+        let c = MPRemoteCommandCenter.shared()
+        c.playCommand.addTarget { [weak self] _ in self?.handlers.play(); return .success }
+        c.pauseCommand.addTarget { [weak self] _ in self?.handlers.pause(); return .success }
+        c.togglePlayPauseCommand.addTarget { [weak self] _ in self?.handlers.togglePlayPause(); return .success }
+        c.nextTrackCommand.addTarget { [weak self] _ in self?.handlers.next(); return .success }
+        c.previousTrackCommand.addTarget { [weak self] _ in self?.handlers.previous(); return .success }
+        c.changePlaybackPositionCommand.addTarget { [weak self] event in
+            guard let e = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
+            self?.handlers.seekMs(Int64(e.positionTime * 1000)); return .success
+        }
+        for cmd in [c.skipForwardCommand, c.skipBackwardCommand, c.seekForwardCommand, c.seekBackwardCommand, c.changeRepeatModeCommand, c.changeShuffleModeCommand] {
+            cmd.isEnabled = false
+        }
+    }
+
+    /// Updates the lock screen and Control Center.
+    func updateNowPlaying(title: String, artist: String?, album: String?, artwork: UIImage?, durationMs: Int64, positionMs: Int64, playing: Bool, looping: Bool) {
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: title,
+            MPMediaItemPropertyPlaybackDuration: Double(durationMs) / 1000,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: Double(positionMs) / 1000,
+            MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
+        ]
+        if let artist { info[MPMediaItemPropertyArtist] = looping ? "\(artist) · Looping" : artist }
+        else if looping { info[MPMediaItemPropertyArtist] = "Looping" }
+        if let album { info[MPMediaItemPropertyAlbumTitle] = album }
+        if let artwork { info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: artwork.size) { _ in artwork } }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        MPNowPlayingInfoCenter.default().playbackState = playing ? .playing : .paused
+    }
+
+    func clearNowPlaying() {
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        MPNowPlayingInfoCenter.default().playbackState = .stopped
+    }
+}

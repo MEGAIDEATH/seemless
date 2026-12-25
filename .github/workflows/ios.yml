@@ -26,3 +26,88 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: core-linux-log, path: ios/Packages/SeemlessCore/core-linux.log }
+
+  app-macos:
+    name: iOS app tests and unsigned IPA (macOS, Xcode)
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          sw_vers
+      - name: Core package tests on macOS
+        working-directory: ios/Packages/SeemlessCore
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee "$GITHUB_WORKSPACE/core-macos.log"
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: App unit, integration and audio tests (iOS Simulator)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          c=[(rt,x) for rt,xs in d.items() if "iOS" in rt for x in xs if x["name"].startswith("iPhone")]
+          c.sort(key=lambda p: p[0])
+          print(c[-1][1]["udid"])')
+          echo "Simulator: $UDID"
+          xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
+            -resultBundlePath build/Tests.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/app-tests.log"
+      - name: Test summary
+        if: always()
+        working-directory: ios
+        run: |
+          xcrun xcresulttool get test-results summary --path build/Tests.xcresult > "$GITHUB_WORKSPACE/app-tests-summary.json" || true
+          xcrun xcresulttool get test-results tests --path build/Tests.xcresult > "$GITHUB_WORKSPACE/app-tests-list.json" || true
+          cat "$GITHUB_WORKSPACE/app-tests-summary.json" || true
+      - name: Build for iPhone (Release, unsigned) and package the IPA
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Seemless.xcodeproj -scheme Seemless -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee "$GITHUB_WORKSPACE/ipa-build.log"
+          APP=build/dd/Build/Products/Release-iphoneos/Seemless.app
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          (cd build/ipa && zip -qry "$GITHUB_WORKSPACE/Seemless-1.2.1-unsigned.ipa" Payload)
+      - name: Verify the IPA
+        run: |
+          set -e
+          IPA=Seemless-1.2.1-unsigned.ipa
+          rm -rf /tmp/v && mkdir /tmp/v && unzip -q "$IPA" -d /tmp/v
+          APP=/tmp/v/Payload/Seemless.app
+          {
+            echo "IPA: $IPA ($(stat -f%z "$IPA") bytes), sha256 $(shasum -a 256 "$IPA" | cut -d' ' -f1)"
+            echo "Bundle id: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
+            echo "Version: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist"))"
+            echo "Minimum iOS: $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")"
+            echo "Background modes: $(/usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$APP/Info.plist" | tr -d '\n ')"
+            echo "Executable: $(lipo -info "$APP/Seemless")"
+            echo "Platform: $(otool -l "$APP/Seemless" | grep -A4 LC_BUILD_VERSION | tr -s ' ' | tr '\n' ' ')"
+            echo "Signature: $(codesign -dv "$APP" 2>&1 | head -1 || true)"
+            echo "Contents:"; ls "$APP"
+          } | tee ipa-verify.txt
+          test -f "$APP/Seemless"
+          lipo -info "$APP/Seemless" | grep -q arm64
+      - name: Publish results to the ci-results-ios branch
+        if: always()
+        run: |
+          set -e
+          mkdir -p /tmp/results && cp -f *.log *.json ipa-verify.txt Seemless-*.ipa /tmp/results/ 2>/dev/null || true
+          echo "commit: $GITHUB_SHA" > /tmp/results/SUMMARY.txt
+          grep -hE "Executed [0-9]+ tests|TEST SUCCEEDED|TEST FAILED|BUILD SUCCEEDED|BUILD FAILED" /tmp/results/*.log >> /tmp/results/SUMMARY.txt || true
+          cd /tmp/results
+          git init -q && git checkout -q -b ci-results-ios
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "iOS results for $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-results-ios

@@ -215,3 +215,33 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(formatTime(3_725_000), "1:02:05")
     }
 }
+
+final class ManualLoopToolsTests: XCTestCase {
+    func testSeamMeasureAndCrossfade() throws {
+        // a 100 Hz sine at 8 kHz: a loop of a whole number of periods has a perfectly matching seam
+        let rate = 8_000
+        let data = (0..<(rate * 20)).map { Float(sin(2 * Double.pi * 100 * Double($0) / Double(rate))) }
+        let f: PcmSourceFactory = { ArrayPcmSource(data: data, channels: 1, sampleRate: rate) }
+        let good = try ManualLoopTools.measureSeam(f, start: 8_000, end: 8_000 + 80 * 1_000)
+        XCTAssertGreaterThan(good.correlation, 0.99)
+        XCTAssertEqual(good.crossfadeMs, 25)
+        let bad = try ManualLoopTools.measureSeam(f, start: 8_000, end: 8_000 + 80 * 1_000 + 40)
+        XCTAssertLessThan(bad.correlation, 0)
+        XCTAssertEqual(bad.crossfadeMs, 200)
+    }
+
+    func testZeroCrossingSnap() throws {
+        let rate = 8_000
+        let data = (0..<(rate * 2)).map { Float(sin(2 * Double.pi * 100 * Double($0) / Double(rate))) }
+        let f: PcmSourceFactory = { ArrayPcmSource(data: data, channels: 1, sampleRate: rate) }
+        // rising zero crossings every 80 samples (100 Hz at 8 kHz)
+        XCTAssertEqual(Double(try ManualLoopTools.nearestZeroCrossing(f, frame: 1_603)), 1_600, accuracy: 1)
+    }
+
+    func testWaveformPeaks() throws {
+        let data = (0..<10_000).map { $0 < 5_000 ? Float(0.5) : Float(-1) }
+        let (peaks, total) = try WaveformBuilder.peaks({ ArrayPcmSource(data: data, channels: 1, sampleRate: 1_000) }, buckets: 10)
+        XCTAssertEqual(total, 10_000)
+        XCTAssertEqual(peaks, [0.5, 0.5, 0.5, 0.5, 0.5, 1, 1, 1, 1, 1])
+    }
+}

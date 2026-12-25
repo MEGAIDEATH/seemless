@@ -121,3 +121,15 @@ public final class PositionMap: @unchecked Sendable {
         return a.source + (played - a.output)
     }
 }
+
+/// A 64-bit value shared between threads without locks (safe to touch from the audio render thread).
+public final class AtomicInt64: @unchecked Sendable {
+    private let p: UnsafeMutablePointer<seemless_atomic_i64>
+    public init(_ value: Int64 = 0) { p = .allocate(capacity: 1); seemless_atomic_init(p, value) }
+    deinit { p.deallocate() }
+    public var value: Int64 {
+        get { seemless_atomic_load(p) }
+        set { seemless_atomic_store(p, newValue) }
+    }
+    @discardableResult public func add(_ v: Int64) -> Int64 { seemless_atomic_add(p, v) + v }
+}
