@@ -1,7 +1,13 @@
 # Seemless: Android → iOS migration report
 
 Branch `ios/main`, folder `ios/`. The Android, desktop and Kotlin code is unchanged.
-Feature-by-feature status: [FEATURE_PARITY.md](FEATURE_PARITY.md). Build and install: [README.md](README.md).
+Feature-by-feature status: [FEATURE_PARITY.md](FEATURE_PARITY.md). Build and install: [BUILD.md](BUILD.md).
+
+This report covers two milestones: the first iOS port (loop engine, library, player) and the
+**full-parity milestone** (everything else the Android app does that iOS allows: AutoMix,
+normalisation, equalizer, visualizer, gapless, queue/shuffle/repeat, history, recaps, statistics,
+achievements, playlists, smart playlists, duplicates, tag editing, lyrics, scrobbling, themes, loop
+export/import, online artwork and lyrics, data migration).
 
 ## 1. Original Android architecture (from the code)
 
@@ -25,10 +31,10 @@ behaviour and thresholds unchanged (loops ≥ 8 s, score ≥ 55 %, at most 3 div
 
 | Layer | Implementation |
 |---|---|
-| `SeemlessCore` (Swift package, Foundation only, also builds on Linux) | Ports of `Features`, `BeatTracker`, `LoopAnalyzer`, `Crossfade`, `LoopRenderer`, `LoopModels`; lock-free SPSC ring buffer (C11 atomics); position map; WAV reader; Ogg Vorbis source (stb_vorbis); FLAC/Vorbis-comment tags; JSON library store; loop resolver; manual-loop tools |
-| App (SwiftUI, iOS 16+) | `PlaybackEngine` (AVAudioEngine), `AVFileSource` (AVAudioFile), `AudioSessionController` (AVAudioSession + MPRemoteCommandCenter + MPNowPlayingInfoCenter), `LibraryImporter`, `AnalysisService`, `PlayerController`; screens Library, Now Playing, Loop Candidates, Loop Editor, Saved Loops, Settings, Lyrics |
-| Persistence | One JSON document written atomically (`library.json` in Application Support). Chosen over SwiftData so the deployment target can stay at iOS 16 and the store is testable on Linux. An unreadable file is kept as a backup, never overwritten. |
-| Build | XcodeGen spec (`project.yml`), deployment target iOS 16.0 (the iPhone 12 Pro Max runs up to the current iOS), Swift 5 language mode, no third-party Swift dependencies |
+| `SeemlessCore` (Swift package, Foundation only, also builds and is tested on Linux) | Ports of `loopengine` (`Features`, `BeatTracker`, `LoopAnalyzer`, `Crossfade`, `LoopRenderer`, `AutoMix`, `AutoMixRender`, `Wsola`, `Loudness`, `Equalizer`, `Spectrum`) and `core` (`ListenTracker`, `Recaps`, `ListeningCalendar`, `Achievements`, `MedalArt`, `ListeningStats` patterns, `TextKey`, `Lyrics`, `ShuffleEngine`, `RepeatPolicy`, `SmartPlaylists`, `Duplicates`, `TagWriter`, `Scrobbling`, `LoopArchive`, `FileIdentity`); `PlaybackChain` (the render logic of the Android engine: gapless hand-over, AutoMix, gain glide, EQ); lock-free SPSC ring buffer; WAV and Ogg Vorbis sources; FLAC/Vorbis-comment tags; ZIP/DEFLATE, SHA-256, MD5, CRC-32 in pure Swift; JSON library store (schema 2) with migration; history store |
+| App (SwiftUI, iOS 16+) | `PlaybackEngine` (AVAudioEngine; producer thread runs `PlaybackChain`, render callback copies from the ring and feeds the visualizer), `AudioSessionController`, `PlayerController` (queue, shuffle, repeat, gapless/AutoMix offers, normalisation, EQ, queue restore), `ListeningService`, `SoundAnalysisService`, `ScrobbleController` (Keychain), `AnalysisService`, `LibraryImporter`, `OnlineLyrics` (LRCLIB) and `OnlineArtwork` (MusicBrainz), both opt-in; screens: Library home, Songs/Albums/Artists/Genres, Playlists/Smart Playlists, Search, Now Playing (queue, lyrics, visualizer, AutoMix notice), Loop Candidates, Loop Editor, Saved Loops, Recap/Statistics/Achievements, Tag Editor, Song Info, Settings, Equalizer, Duplicates, Scrobbling, Loop import review |
+| Persistence | `library.json` (tracks, loops, analyses, settings, playlists, smart playlists, achievements, queue), `history.json` (listens), `open-listen.json` (crash recovery), `scrobble-queue.json`, all written atomically in Application Support. Credentials only in the Keychain. |
+| Build | XcodeGen spec (`project.yml`), deployment target iOS 16.0, Swift 5 language mode, no third-party Swift dependencies |
 
 ## 3. Reused algorithms (ported, not redesigned)
 
@@ -60,6 +66,29 @@ audio comes through iOS's FLAC decoder.
   `MPRemoteCommandCenter`, `AVAudioSession` interruption / route-change / media-services-reset
   notifications, `AVAudioEngineConfigurationChange`.
 
+- **Playback chain.** The Android engine's render logic (`SeemlessAudioEngine.renderChunk`) became
+  `PlaybackChain` in the core package so it can be tested on Linux: the next song is opened ahead and
+  starts at the exact last sample of the current one; an AutoMix plan is rendered from its mix-out
+  sample; the incoming song becomes current at the middle of the overlap; loudness gain glides over
+  0.75 s (a straight glide; Android recomputes the slope per buffer, which makes its glide slightly
+  exponential — inaudible either way); the equalizer keeps its filter state across buffers, loop jumps
+  and transitions. Events (hand-over, loop pass, mix start/end, end) are tagged with the output frame
+  and delivered to the UI only when that audio is actually heard.
+- **Visualizer.** The render callback appends the samples being played to a lock-free ring; the view
+  analyses the newest 2048 samples 30 times a second, so the bars show what is heard, not what was
+  rendered 0.37 s earlier.
+- **Listening history.** Room tables → `HistoryStore` (JSON), with the same listen records, day
+  summaries computed from them, insert-only achievement unlocks, and crash recovery of the open listen.
+- **Tag writing.** The Kotlin writer was ported byte for byte (the tests compare MD5s of the written
+  files). Files are rewritten into a complete copy that replaces the original only when it is done; the
+  original tag values are kept on the track so an edit can be reverted. Formats the writer does not
+  handle (M4A, Ogg, WAV — Android cannot write them either) are edited in the library only, and the
+  editor says so.
+- **Scrobbling credentials.** Android can embed a Last.fm key at build time; iOS never does — the user
+  enters their own API key and secret (stored in the Keychain), as the prompt requires.
+- **ZIP.** iOS has no public ZIP API, so the loop export uses a small pure-Swift ZIP writer (stored
+  entries) and reader (stored and DEFLATE, CRC-checked), tested against a real Kotlin-written export.
+
 ## 5. Audio decisions and trade-offs
 
 - **No timer-based looping.** The seam is rendered from two independent decoders, exactly as on Android.
@@ -71,6 +100,12 @@ audio comes through iOS's FLAC decoder.
 - **Resampling.** Audio is decoded at the file's rate; AVAudioEngine's mixer converts to the output rate.
 - **Latency of loop changes.** Changes apply to audio not yet rendered (≤ 0.375 s ahead), seeks are immediate.
 - **Multichannel files** play their first two channels.
+- **Normalisation never clips.** One fixed gain per track (or album), capped so the true peak stays at
+  −1 dBTP; no limiter or compressor. ReplayGain tags are used when present, otherwise the track is
+  measured once (EBU R128 / BS.1770-4) the first time it plays.
+- **EQ headroom.** With clipping protection (default) the level drops by the largest boost.
+- **AutoMix never touches a looping song.** A song whose seamless loop is on never ends, so it never
+  hands over (Android behaves the same); the next track of the same album plays gaplessly.
 
 ## 6. Codec support
 
@@ -84,55 +119,81 @@ audio comes through iOS's FLAC decoder.
 
 ## 7. Platform limitations
 
-- **Music library access.** `MPMediaLibrary` can list songs synced to the Music app, but protected
-  (Apple Music) songs cannot be decoded, and DRM-free ones are only reachable through `AVAssetReader`.
-  Not implemented in this milestone; importing files covers DRM-free music.
-- **CarPlay.** A CarPlay audio app needs the `com.apple.developer.carplay-audio` entitlement, granted by
-  Apple on request and only usable with a paid developer account's provisioning. A SideStore install
-  (free Apple Account) cannot carry it. Treated as a separate milestone; nothing CarPlay-related is claimed.
-- **Background audio** works through the `audio` background mode, which SideStore keeps when re-signing.
+- **Music library access.** iOS apps cannot scan the device's music files the way Android's MediaStore
+  allows; songs are imported from Files. Apple Music songs are DRM-protected and cannot be decoded.
+- **CarPlay** needs Apple's `com.apple.developer.carplay-audio` entitlement (paid developer account,
+  granted on request); a SideStore install cannot carry it.
+- **Background library scans** (Android's WorkManager) would need `BGProcessingTask`; the iOS scan runs
+  while the app is open (and continues briefly in the background with audio playing).
+- **Scrobbling and online lookups** depend on Last.fm, ListenBrainz, LRCLIB, MusicBrainz and the Cover
+  Art Archive. They are opt-in and were not exercised against the live services in CI.
 - **SideStore with a free account:** apps must be refreshed every 7 days.
 
-## 8. Tests (all run in CI, `.github/workflows/ios.yml`)
+## 8. Tests (CI, `.github/workflows/ios.yml`; final run on commit `54deeb5`)
 
 | Suite | Where | Result |
 |---|---|---|
-| Core package: 36 tests (parity with Kotlin, renderer audio tests, decoding, tags, ring buffer, persistence, resolver, manual-loop tools) | Linux (Swift 5.10) and macOS (Xcode toolchain) | 36 / 36 passed on both |
-| App: 10 tests (codecs through Core Audio, import, restart, missing files, real engine rendered offline) | iOS Simulator (Xcode, iOS SDK 26.5) | 10 / 10 passed |
+| SeemlessCore: 100 tests | Linux (Swift 5.10) | 100 / 100 passed |
+| SeemlessCore: 100 tests | macOS (Xcode toolchain) | 100 / 100 passed |
+| App: 17 tests | iOS Simulator (iPhone 17, iOS 26.5) | 17 / 17 passed |
+| Android reference: `loopengine` 54 tests, `core` 71 tests | JVM (this branch's unchanged Kotlin code) | 125 / 125 passed |
 
-Measured loop transitions:
+What the core tests compare with the **Kotlin reference** (goldens produced by running the Kotlin code
+on the same input — `scripts/kotlin_goldens/*.kt`, `scripts/make_history_goldens.sh`):
 
-- **Renderer, 200 repetitions** of the detected 16 s loop of `groove`: 0 frames of drift; the largest
-  sample-to-sample step inside any seam window was 0.62, against 1.04 elsewhere in the music (a click
-  would exceed the music's own largest step).
-- **Real AVAudioEngine graph, 3 minutes** rendered offline (manual rendering mode): 10 loop repetitions
-  as expected, 0 dropouts, largest step near seams 0.35 against 0.49 in the music.
-- Turning the loop off plays to the real end; seeking moves the playhead to the expected frame;
-  a paused engine outputs silence and its position does not move.
+- Loop detector: same loop frames, scores, tempo and waveform on 4 recordings.
+- History: a generated 2,746-listen history (time-zone changes, skips, placeholders, accents) —
+  first-heard counts, every day summary, 6 week/month/year recaps (tops, uniques, monthly, milestones,
+  comparison), the calendar levels, and the progress and unlock date of all 54 achievements; text keys.
+- Loudness: integrated LUFS, true peak, sample peak and playback gain of 4 recordings (within 1e-6).
+- Equalizer: response and output samples of all 12 presets. Spectrum levels for a 1 kHz tone.
+- AutoMix: the analysis of 4 recordings, 4 transition plans (including explanations), and a rendered
+  beat-matched transition with tempo stretch and bass swap (energy and a weighted checksum).
+- Tag writer: MD5 of the files written for 4 edits (FLAC and ID3v2.3, with and without a picture) are
+  identical to the Kotlin writer's.
+- Loop export: a ZIP written by the Kotlin `LoopArchive` (DEFLATE) is read; the file fingerprint of
+  two fixtures equals Kotlin's `FileIdentity.quickHash`.
 
-Test audio is generated reproducibly by `scripts/make_fixtures.py` (clear loop boundaries, a beatless
-pad, noise with level jumps, silence gaps; WAV, FLAC, ALAC, AAC, MP3, Ogg).
+Other core tests: listen tracking (pauses, loop passes, skip rule, crash recovery, no double counting),
+gapless hand-over (sample-exact), AutoMix start/hand-over/fallback in the chain, gain glide, EQ state
+across buffers, loop-pass events, shuffle (permutation, skip bias, recency, diversity), repeat policy,
+smart playlists (rules, built-ins, Kotlin-compatible JSON), duplicates, LRC/SYLT/RTL, scrobbling
+(MD5 signature, Last.fm error mapping and encoding, ListenBrainz payload, de-duplicated retry queue
+with back-off), SHA-256/CRC-32 vectors, ZIP round trip, import planner, migration of a real schema-1
+library (backup kept, nothing lost), unreadable files kept aside, history persistence and recovery.
 
-**Not tested:** anything on a physical iPhone (audio quality through real outputs, background playback,
-lock-screen controls, calls, headphone unplugging, AirPods controls, long real-time sessions, battery).
-The Simulator does not cover these.
+App tests on the Simulator: codecs through Core Audio (bit-exact lossless, sample-exact seeking), import,
+restart and missing files, the real engine rendered offline (3 minutes of looping: 10 repetitions,
+0 dropouts, largest step near seams 0.35 vs 0.49 in the music; loop off; seek; pause), **gapless
+hand-over through the engine, an AutoMix transition through the engine (start → hand-over → end), the
+equalizer with clipping protection (peak ≤ 1.0) and the visualizer reading real audio**, listens counted
+once from playback events, tag editing (FLAC rewritten and read back, revert, M4A edited in the library),
+playlists/smart playlists persistence, and loop export → import into a second library.
 
-## 9. Known issues
+**Not tested:** anything on a physical iPhone (audio through real outputs, background playback,
+lock-screen and AirPods controls, calls, Bluetooth, long sessions, battery, SideStore installation);
+the SwiftUI screens have no automated UI tests; Last.fm, ListenBrainz, LRCLIB and MusicBrainz were not
+called live.
 
-- UI flows (preview, editor gestures, sheets) have no automated UI tests.
-- Loops chosen while previewing a different song switch the queue to that song.
-- Multichannel (> 2 ch) files are reduced to their first two channels.
-- Supplementary Android features are not migrated (see FEATURE_PARITY.md): achievements, statistics,
-  AutoMix, ReplayGain, equalizer, metadata editing, scrobbling, themes, visualizer, .lrc / online lyrics.
+## 9. Known issues and remaining gaps
+
+See FEATURE_PARITY.md for the full list. Not implemented: song identification (MusicBrainz
+suggestions), shareable recap card, launch-page setting, per-output EQ, weekday habit sections,
+background (BGProcessingTask) library scans, the audio-signature check for loop imports matched by
+metadata, reading SYLT lyrics from MP3 at import, Opus/APE/WMA. Blocked or entitlement-bound:
+scanning the device's music, Apple Music songs, CarPlay. Multichannel files play their first two
+channels. Online lookups are rate-limited by the services (MusicBrainz: 1 request/s).
 
 ## 10. Build status
 
-- CI on a GitHub macOS runner compiles the app (no warnings from Seemless code), runs all tests, builds a
-  Release binary for iPhone (arm64, minimum iOS 16.0, SDK 26.5) and packages
-  **`Seemless-1.2.1-unsigned.ipa`** (1.37 MB). The IPA was unzipped and checked: bundle id
-  `io.github.megaideath.seemless`, version 1.2.1 (1), `UIBackgroundModes = audio`, arm64 executable,
-  not code-signed (SideStore signs it at install).
-- The IPA is published with the test logs on the `ci-results-ios` branch.
+- The final CI run (commit `54deeb5`) compiled the app with **no warnings from Seemless code**, ran all
+  tests above, built a Release binary for iPhone (arm64, minimum iOS 16.0, iOS SDK 26.5) and packaged
+  **`Seemless-iOS-1.2.1-unsigned.ipa`** — 2,907,455 bytes, SHA-256
+  `38376d643127a1fbac1f7962d6fa712d082160937e34416f2add307847784997`. Verified after downloading: the
+  checksum matches; bundle id `io.github.megaideath.seemless`, version 1.2.1 (1), minimum iOS 16.0,
+  `UIBackgroundModes = audio`, arm64 executable, not code-signed (SideStore signs it at install).
+- The IPA, `SHA256SUMS.txt` and the logs are on the `ci-results-ios` branch and in the workflow
+  artifact; the IPA and checksum file are attached to the GitHub release `ios-v1.2.1`.
 
 ## 11. Producing the IPA yourself
 
@@ -147,8 +208,8 @@ xcodebuild -project Seemless.xcodeproj -scheme Seemless -configuration Release -
   -destination 'generic/platform=iOS' -derivedDataPath build/dd \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
 mkdir -p build/ipa/Payload && cp -R build/dd/Build/Products/Release-iphoneos/Seemless.app build/ipa/Payload/
-(cd build/ipa && zip -qry ../Seemless-unsigned.ipa Payload)
+(cd build/ipa && zip -qry ../Seemless-iOS-1.2.1-unsigned.ipa Payload)
 ```
 
-Then install it with SideStore (README.md). No Apple credentials, certificates or profiles are stored in
+Then install it with SideStore (BUILD.md). No Apple credentials, certificates or profiles are stored in
 the repository; `DEVELOPMENT_TEAM` is empty and must be set locally only if you sign in Xcode.
