@@ -232,6 +232,7 @@ struct AlbumDetailView: View {
             }
         }
         .background(Theme.background)
+        .navigationTitle(library.index.albums[albumId]?.title ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .tint(albumTint ?? Theme.accent)
         .sheet(item: $editingTrack) { TagEditorView(trackId: $0.id) }

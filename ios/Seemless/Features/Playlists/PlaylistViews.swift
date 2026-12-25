@@ -10,10 +10,11 @@ struct PlaylistsView: View {
     @State private var editingSmart: SmartPlaylist?
 
     var body: some View {
+        let sorted = LibrarySorter.playlists(library.playlists, library.settings.sort(.playlists), seed: library.shuffleSeed)
         List {
             Section("Playlists") {
                 Button { newName = ""; creating = true } label: { Label("New Playlist", systemImage: "plus") }
-                ForEach(library.playlists) { p in
+                ForEach(sorted) { p in
                     NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
                         HStack(spacing: 12) {
                             ArtworkImage(trackId: library.tracks(of: p).first { $0.hasArtwork }?.id, size: 48)
@@ -24,7 +25,7 @@ struct PlaylistsView: View {
                         }
                     }
                 }
-                .onDelete { for i in $0 { library.deletePlaylist(library.playlists[i].id) } }
+                .onDelete { for i in $0 { library.deletePlaylist(sorted[i].id) } }
             }
             Section("Smart Playlists") {
                 Button { editingSmart = SmartPlaylist(id: UUID().uuidString, name: "", matchAll: true, rules: [SmartRule(.favorite, .is, "true")]) } label: {
@@ -43,6 +44,7 @@ struct PlaylistsView: View {
             }
         }
         .navigationTitle("Playlists")
+        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { SortMenu(section: .playlists) } }
         .alert("New Playlist", isPresented: $creating) {
             TextField("Name", text: $newName)
             Button("Create") { library.createPlaylist(newName) }

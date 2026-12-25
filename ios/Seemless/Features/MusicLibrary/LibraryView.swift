@@ -37,9 +37,7 @@ struct LibraryView: View {
             }
             .libraryDestinations()
             .sheet(isPresented: $editing) { HomeEditor() }
-            .sheet(item: Binding(get: { library.pendingAlbumEdit.map(AlbumEditItem.init) }, set: { if $0 == nil { library.pendingAlbumEdit = nil } })) {
-                AlbumEditorView(albumId: $0.id)
-            }
+
             .fileImporter(isPresented: $importing, allowedContentTypes: Self.importTypes, allowsMultipleSelection: true) { result in
                 switch result {
                 case .success(let urls): library.importFiles(urls)

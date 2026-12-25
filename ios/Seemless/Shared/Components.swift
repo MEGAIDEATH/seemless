@@ -214,7 +214,7 @@ struct TrackMenu: View {
         Button { library.setUnloopable(track.id, !track.unloopable); player.applyLoop() } label: {
             Label(track.unloopable ? "Allow Looping" : "Mark as Unloopable", systemImage: track.unloopable ? "infinity" : "arrow.right.to.line")
         }
-        if let onEditTags { Button(action: onEditTags) { Label("Edit Tags…", systemImage: "pencil") } }
+        if let onEditTags { Button(action: onEditTags) { Label("Edit Song Info…", systemImage: "pencil") } }
         if let onInfo { Button(action: onInfo) { Label("Song Info", systemImage: "info.circle") } }
     }
 }

@@ -35,6 +35,9 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Albums"].waitForExistence(timeout: 5))
     }
 
+    /// The album page shows the album's title in its navigation bar.
+    private func albumPage(_ title: String) -> XCUIElement { app.navigationBars[title].firstMatch }
+
     private var albumCells: XCUIElementQuery { app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'album.'")) }
 
     // MARK: albums
@@ -53,9 +56,8 @@ final class SeemlessUITests: XCTestCase {
             if !cell.isHittable { app.swipeUp() }
             XCTAssertTrue(cell.label.hasPrefix(title), "cell \(i) is \(cell.label)")
             cell.tap()
-            let header = app.staticTexts["albumDetail.title"]
-            XCTAssertTrue(header.waitForExistence(timeout: 5))
-            XCTAssertEqual(header.label, title, "position \(i + 1) opened \(header.label)")
+            if i == 0 { sleep(1); shot("album-detail-first") }
+            XCTAssertTrue(albumPage(title).waitForExistence(timeout: 5), "position \(i + 1) did not open \(title)")
             if i == 3 { shot("album-detail-fourth") }
             app.navigationBars.buttons.element(boundBy: 0).tap()
             XCTAssertTrue(app.navigationBars["Albums"].waitForExistence(timeout: 5))
@@ -68,7 +70,9 @@ final class SeemlessUITests: XCTestCase {
         openAlbums()
         let hits = albumCells.matching(NSPredicate(format: "label BEGINSWITH 'Greatest Hits'"))
         XCTAssertEqual(hits.count, 2)
+        app.swipeUp()
         hits.element(boundBy: 1).tap()
+        XCTAssertTrue(albumPage("Greatest Hits").waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Eve Hit"].waitForExistence(timeout: 5) || app.staticTexts["Dee Hit"].waitForExistence(timeout: 1))
         let songsShown = ["Eve Hit", "Dee Hit"].filter { app.staticTexts[$0].exists }
         XCTAssertEqual(songsShown.count, 1, "one album's songs only")
@@ -94,10 +98,10 @@ final class SeemlessUITests: XCTestCase {
         launch()
         openAlbums()
         albumCells.element(boundBy: 3).tap()
-        XCTAssertTrue(app.staticTexts["albumDetail.title"].waitForExistence(timeout: 5))
+        XCTAssertTrue(albumPage("Delta Album").waitForExistence(timeout: 5))
 
         tab("Settings").tap()
-        let appearance = app.buttons["settings.appearance"].firstMatch
+        let appearance = app.descendants(matching: .any)["settings.appearance"].firstMatch
         XCTAssertTrue(appearance.waitForExistence(timeout: 5))
         appearance.tap()
         XCTAssertTrue(app.navigationBars["Theme & Accent"].waitForExistence(timeout: 5))
@@ -119,15 +123,16 @@ final class SeemlessUITests: XCTestCase {
         }
 
         tab("Library").tap()
-        XCTAssertTrue(app.staticTexts["albumDetail.title"].waitForExistence(timeout: 5), "the Library tab kept its album page")
-        XCTAssertEqual(app.staticTexts["albumDetail.title"].label, "Delta Album")
+        XCTAssertTrue(albumPage("Delta Album").waitForExistence(timeout: 5), "the Library tab kept its album page")
     }
 
     /// The theme survives a restart.
     func testThemePersistsAcrossLaunches() {
         launch()
         tab("Settings").tap()
-        app.buttons["settings.appearance"].firstMatch.tap()
+        let appearance = app.descendants(matching: .any)["settings.appearance"].firstMatch
+        XCTAssertTrue(appearance.waitForExistence(timeout: 5))
+        appearance.tap()
         app.buttons["appearance.theme"].firstMatch.tap()
         app.buttons["Ocean"].firstMatch.tap()
         app.buttons["Custom colour"].firstMatch.tap()
@@ -136,7 +141,7 @@ final class SeemlessUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(en)"] // relaunch without reseeding
         app.launch()
         tab("Settings").tap()
-        let summary = app.buttons["settings.appearance"].firstMatch
+        let summary = app.descendants(matching: .any)["settings.appearance"].firstMatch
         XCTAssertTrue(summary.waitForExistence(timeout: 5))
         XCTAssertTrue(summary.label.contains("Ocean"), summary.label)
         XCTAssertTrue(summary.label.contains("Custom colour"), summary.label)

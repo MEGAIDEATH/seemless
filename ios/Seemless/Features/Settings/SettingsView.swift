@@ -19,6 +19,12 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Appearance") {
+                    NavigationLink { AppearanceView() } label: {
+                        LabeledContent("Theme & Accent", value: "\(library.settings.theme.label) · \(library.settings.accentMode.label)")
+                    }
+                    .accessibilityIdentifier("settings.appearance")
+                }
                 Section {
                     Toggle("Loop playback", isOn: binding(\.loopPlayback))
                     Toggle("Use the best detected loop", isOn: binding(\.useDetectedLoopByDefault))
@@ -46,12 +52,6 @@ struct SettingsView: View {
                     }
                 } header: { Text("Sound") } footer: {
                     Text("Normalisation measures each song once (EBU R128) and plays it at one fixed gain, never higher than its true peak allows — no limiter or compressor, so nothing clips and the dynamics stay as mastered. Files are never changed.")
-                }
-                Section("Appearance") {
-                    NavigationLink { AppearanceView() } label: {
-                        LabeledContent("Theme & Accent", value: "\(library.settings.theme.label) · \(library.settings.accentMode.label)")
-                    }
-                    .accessibilityIdentifier("settings.appearance")
                 }
                 Section {
                     NavigationLink("Last.fm & ListenBrainz") { ScrobbleSettingsView() }
