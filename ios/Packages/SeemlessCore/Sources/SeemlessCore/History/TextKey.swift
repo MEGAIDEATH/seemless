@@ -25,7 +25,7 @@ public enum TextKey {
 
     public static func artist(_ name: String?) -> String? {
         guard let name else { return nil }
-        let first = name.split(whereSeparator: { $0 == ";" || $0 == "/" || $0 == "\u{0}" }, omittingEmptySubsequences: false).first.map(String.init) ?? ""
+        let first = name.split(omittingEmptySubsequences: false, whereSeparator: { $0 == ";" || $0 == "/" || $0 == "\u{0}" }).first.map(String.init) ?? ""
         let primary = replace(featuring, replace(bracketedFeat, first, ""), "")
         var k = fold(primary)
         if k.hasPrefix("the ") { k.removeFirst(4) }

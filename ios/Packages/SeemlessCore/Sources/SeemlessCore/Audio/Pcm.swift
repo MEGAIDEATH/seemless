@@ -122,9 +122,9 @@ public func toMono(_ x: [Float], channels: Int) -> [Float] {
     return Int(x)
 }
 
-extension Array {
+extension Sequence {
     /// Stable sort, like Kotlin's `sortedBy`/`sortedByDescending` (TimSort is stable).
-    func stableSorted(by areInIncreasingOrder: (Element, Element) -> Bool) -> [Element] {
+    public func stableSorted(by areInIncreasingOrder: (Element, Element) -> Bool) -> [Element] {
         enumerated().sorted { a, b in
             if areInIncreasingOrder(a.element, b.element) { return true }
             if areInIncreasingOrder(b.element, a.element) { return false }

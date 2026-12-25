@@ -195,7 +195,15 @@ public enum PeriodRecaps {
         if newArtists.count >= 5 { milestones.append("\(newArtists.count) new artists discovered") }
         for u in unlocked where u.1 >= start && u.1 <= end { milestones.append("Achievement: \(u.0)") }
         func top(_ m: [String: Tally], _ n: Int, byPlays: Bool) -> [Tally] {
-            Array(m.values.stableSorted { a, b in byPlays ? (a.plays != b.plays ? a.plays > b.plays : a.ms > b.ms) : (a.ms != b.ms ? a.ms > b.ms : a.plays > b.plays) }.prefix(n))
+            let order: (Tally, Tally) -> Bool = { a, b in
+                if byPlays {
+                    if a.plays != b.plays { return a.plays > b.plays }
+                    return a.ms > b.ms
+                }
+                if a.ms != b.ms { return a.ms > b.ms }
+                return a.plays > b.plays
+            }
+            return Array(Array(m.values).stableSorted(by: order).prefix(n))
         }
         return PeriodRecap(period: period, start: start, end: end, listenedMs: ms, plays: inside.reduce(0) { $0 + $1.plays },
                            topTracks: top(tracks, 10, byPlays: true), topArtists: top(artists, 10, byPlays: false), topAlbums: top(albums, 10, byPlays: false),
