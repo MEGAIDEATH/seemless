@@ -118,19 +118,25 @@ struct LibraryView: View {
 
     /// Newest albums and playlists (simplicity: just what is new).
     private var recent: [RecentItem] {
-        let albums: [RecentItem] = Dictionary(grouping: library.tracks) { $0.displayAlbum + "\u{1}" + ($0.albumArtist ?? $0.displayArtist) }.map { _, ts in
-            let sorted = ts.sorted { ($0.discNumber ?? 0, $0.trackNumber ?? 0, $0.title) < ($1.discNumber ?? 0, $1.trackNumber ?? 0, $1.title) }
+        var byAlbum: [String: [Track]] = [:]
+        for t in library.tracks { byAlbum[t.displayAlbum + "\u{1}" + (t.albumArtist ?? t.displayArtist), default: []].append(t) }
+        var items: [RecentItem] = []
+        for (key, ts) in byAlbum {
+            let sorted = ts.sorted { (a: Track, b: Track) -> Bool in ((a.discNumber ?? 0), (a.trackNumber ?? 0), a.title) < ((b.discNumber ?? 0), (b.trackNumber ?? 0), b.title) }
             let first = sorted[0]
-            return RecentItem(id: "a" + first.displayAlbum + (first.albumArtist ?? first.displayArtist), title: first.displayAlbum, subtitle: first.albumArtist ?? first.displayArtist,
-                              image: sorted.lazy.compactMap { library.artwork(for: $0) }.first, date: ts.map(\.addedAt).max()!,
-                              destination: AnyView(TrackListView(title: first.displayAlbum, tracks: sorted)))
+            let newest = ts.map(\.addedAt).max() ?? first.addedAt
+            let art = sorted.lazy.compactMap { library.artwork(for: $0) }.first
+            items.append(RecentItem(id: "a" + key, title: first.displayAlbum, subtitle: first.albumArtist ?? first.displayArtist, image: art, date: newest,
+                                    destination: AnyView(TrackListView(title: first.displayAlbum, tracks: sorted))))
         }
-        let playlists: [RecentItem] = library.playlists.map { p in
+        for p in library.playlists {
             let ts = library.tracks(of: p)
-            return RecentItem(id: "p" + p.id.uuidString, title: p.name, subtitle: "Playlist", image: ts.lazy.compactMap { library.artwork(for: $0) }.first,
-                              date: p.createdAt, destination: AnyView(PlaylistDetailView(playlistId: p.id)))
+            let art = ts.lazy.compactMap { library.artwork(for: $0) }.first
+            items.append(RecentItem(id: "p" + p.id.uuidString, title: p.name, subtitle: "Playlist", image: art, date: p.createdAt,
+                                    destination: AnyView(PlaylistDetailView(playlistId: p.id))))
         }
-        return Array((albums + playlists).sorted { $0.date > $1.date }.prefix(12))
+        items.sort { $0.date > $1.date }
+        return Array(items.prefix(12))
     }
 }
 
@@ -265,24 +271,25 @@ struct TrackGroup: Identifiable {
 struct AlbumsView: View {
     @EnvironmentObject var library: LibraryModel
     @State private var query = ""
+
+    private var albums: [TrackGroup] {
+        let grouped: [String: [Track]] = Dictionary(grouping: library.tracks) { (t: Track) -> String in t.displayAlbum + "\u{1}" + (t.albumArtist ?? t.displayArtist) }
+        var out: [TrackGroup] = []
+        for (_, ts) in grouped {
+            let sorted = ts.sorted { (a: Track, b: Track) -> Bool in ((a.discNumber ?? 0), (a.trackNumber ?? 0), a.title) < ((b.discNumber ?? 0), (b.trackNumber ?? 0), b.title) }
+            out.append(TrackGroup(name: ts[0].displayAlbum, artist: ts[0].albumArtist ?? ts[0].displayArtist, tracks: sorted))
+        }
+        let q = TextKey.fold(query)
+        if !q.isEmpty { out = out.filter { TextKey.fold($0.name + " " + $0.artist).contains(q) } }
+        return out.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
     var body: some View {
-        let albums = Dictionary(grouping: library.tracks) { $0.displayAlbum + "\u{1}" + ($0.albumArtist ?? $0.displayArtist) }
-            .map { _, ts in TrackGroup(name: ts[0].displayAlbum, artist: ts[0].albumArtist ?? ts[0].displayArtist,
-                                       tracks: ts.sorted { ($0.discNumber ?? 0, $0.trackNumber ?? 0, $0.title) < ($1.discNumber ?? 0, $1.trackNumber ?? 0, $1.title) }) }
-            .filter { query.isEmpty || TextKey.fold($0.name + " " + $0.artist).contains(TextKey.fold(query)) }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 16) {
                 ForEach(albums) { a in
-                    NavigationLink { TrackListView(title: a.name, tracks: a.tracks) } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            ArtworkView(image: a.tracks.lazy.compactMap { library.artwork(for: $0) }.first, size: 150, corner: 10)
-                            Text(a.name).font(.subheadline).lineLimit(1)
-                            Text(a.artist).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
-                        }
-                        .frame(width: 150, alignment: .leading)
-                    }
-                    .buttonStyle(.plain)
+                    NavigationLink { TrackListView(title: a.name, tracks: a.tracks) } label: { AlbumTile(group: a) }
+                        .buttonStyle(.plain)
                 }
             }
             .padding()
@@ -292,14 +299,36 @@ struct AlbumsView: View {
     }
 }
 
+struct AlbumTile: View {
+    @EnvironmentObject var library: LibraryModel
+    let group: TrackGroup
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ArtworkView(image: group.tracks.lazy.compactMap { library.artwork(for: $0) }.first, size: 150, corner: 10)
+            Text(group.name).font(.subheadline).lineLimit(1)
+            Text(group.artist).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
+        }
+        .frame(width: 150, alignment: .leading)
+    }
+}
+
 struct ArtistsView: View {
     @EnvironmentObject var library: LibraryModel
     @State private var query = ""
+
+    private var artists: [TrackGroup] {
+        let grouped: [String: [Track]] = Dictionary(grouping: library.tracks) { (t: Track) -> String in TextKey.artist(t.albumArtist ?? t.artist) ?? "?" }
+        var out: [TrackGroup] = []
+        for (_, ts) in grouped {
+            let sorted = ts.sorted { (a: Track, b: Track) -> Bool in (a.displayAlbum, a.trackNumber ?? 0) < (b.displayAlbum, b.trackNumber ?? 0) }
+            out.append(TrackGroup(name: ts[0].albumArtist ?? ts[0].displayArtist, artist: "", tracks: sorted))
+        }
+        let q = TextKey.fold(query)
+        if !q.isEmpty { out = out.filter { TextKey.fold($0.name).contains(q) } }
+        return out.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
     var body: some View {
-        let artists = Dictionary(grouping: library.tracks) { TextKey.artist($0.albumArtist ?? $0.artist) ?? "?" }
-            .map { _, ts in TrackGroup(name: ts[0].albumArtist ?? ts[0].displayArtist, artist: "", tracks: ts.sorted { ($0.displayAlbum, $0.trackNumber ?? 0) < ($1.displayAlbum, $1.trackNumber ?? 0) }) }
-            .filter { query.isEmpty || TextKey.fold($0.name).contains(TextKey.fold(query)) }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         List(artists) { a in
             NavigationLink { TrackListView(title: a.name, tracks: a.tracks) } label: {
                 HStack(spacing: 12) {
@@ -318,18 +347,24 @@ struct ArtistsView: View {
 
 struct GenresView: View {
     @EnvironmentObject var library: LibraryModel
-    var body: some View {
-        let genres = Dictionary(grouping: library.tracks.filter { TextKey.genre($0.genre) != nil }) { TextKey.genre($0.genre)! }
-            .map { _, ts in TrackGroup(name: ts[0].genre ?? "", artist: "", tracks: ts.sorted { $0.title < $1.title }) }
+
+    private var genres: [TrackGroup] {
+        var grouped: [String: [Track]] = [:]
+        for t in library.tracks { if let k = TextKey.genre(t.genre) { grouped[k, default: []].append(t) } }
+        return grouped.values.map { ts in TrackGroup(name: ts[0].genre ?? "", artist: "", tracks: ts.sorted { $0.title < $1.title }) }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        List(genres) { g in
+    }
+
+    var body: some View {
+        let list = genres
+        List(list) { g in
             NavigationLink { TrackListView(title: g.name, tracks: g.tracks) } label: {
                 HStack { Text(g.name); Spacer(); Text("\(g.tracks.count)").foregroundStyle(Theme.secondaryText) }
             }
         }
         .listStyle(.plain)
         .navigationTitle("Genres")
-        .overlay { if genres.isEmpty { Text("No genres in the tags of your songs.").foregroundStyle(Theme.secondaryText) } }
+        .overlay { if list.isEmpty { Text("No genres in the tags of your songs.").foregroundStyle(Theme.secondaryText) } }
     }
 }
 

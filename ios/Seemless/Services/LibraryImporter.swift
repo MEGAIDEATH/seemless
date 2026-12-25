@@ -69,6 +69,8 @@ enum LibraryImporter {
                           sampleRate: probe.sampleRate, channels: probe.channels, bitDepth: bitDepth, fileSize: size, hasArtwork: hasArt)
         var withLyrics = track
         withLyrics.lyrics = tags.lyrics?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        // ReplayGain tags are used instead of measuring, as on Android (ReplayGain 2 refers to -18 LUFS)
+        if let g = tags.replayGainTrack { withLyrics.loudness = LoudnessNormalization.fromReplayGain(gainDb: g, peakLinear: tags.replayGainTrackPeak) }
         return .success(withLyrics)
     }
 }

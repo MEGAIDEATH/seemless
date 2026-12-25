@@ -13,9 +13,19 @@ public struct TrackTags: Equatable, Sendable {
     public var artwork: Data?
     /// Lyrics embedded in the file (plain or LRC text).
     public var lyrics: String?
+    /// ReplayGain tags (dB and linear peak), when the file has them.
+    public var replayGainTrack: Double?
+    public var replayGainTrackPeak: Double?
+    public var replayGainAlbum: Double?
+    public var replayGainAlbumPeak: Double?
     public init() {}
 
     /// Applies Vorbis-comment style `KEY=value` entries (FLAC and Ogg Vorbis use the same scheme).
+    /// "-6.20 dB" → -6.2
+    static func decibels(_ s: String) -> Double? {
+        Double(s.uppercased().replacingOccurrences(of: "DB", with: "").trimmingCharacters(in: .whitespaces))
+    }
+
     public mutating func apply(vorbisComments: [String]) {
         for entry in vorbisComments {
             guard let eq = entry.firstIndex(of: "=") else { continue }
@@ -32,6 +42,10 @@ public struct TrackTags: Equatable, Sendable {
             case "DISCNUMBER": discNumber = discNumber ?? Int(value.split(separator: "/").first ?? "")
             case "DATE", "YEAR": year = year ?? Int(value.prefix(4))
             case "LYRICS", "UNSYNCEDLYRICS", "UNSYNCED LYRICS": lyrics = lyrics ?? value
+            case "REPLAYGAIN_TRACK_GAIN": replayGainTrack = replayGainTrack ?? Self.decibels(value)
+            case "REPLAYGAIN_TRACK_PEAK": replayGainTrackPeak = replayGainTrackPeak ?? Double(value.trimmingCharacters(in: .whitespaces))
+            case "REPLAYGAIN_ALBUM_GAIN": replayGainAlbum = replayGainAlbum ?? Self.decibels(value)
+            case "REPLAYGAIN_ALBUM_PEAK": replayGainAlbumPeak = replayGainAlbumPeak ?? Double(value.trimmingCharacters(in: .whitespaces))
             case "METADATA_BLOCK_PICTURE":
                 if artwork == nil, let d = Data(base64Encoded: value) { artwork = FlacTags.pictureData(d) }
             default: break

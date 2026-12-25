@@ -195,6 +195,9 @@ struct TrackMenu: View {
         Menu {
             ForEach(0...5, id: \.self) { n in Button(n == 0 ? "No rating" : String(repeating: "★", count: n)) { library.setRating(track.id, n) } }
         } label: { Label("Rate", systemImage: "star") }
+        Button { library.update(track.id) { $0.disliked.toggle(); if $0.disliked { $0.favorite = false } } } label: {
+            Label(track.disliked ? "Remove Dislike" : "Dislike", systemImage: track.disliked ? "hand.thumbsdown.fill" : "hand.thumbsdown")
+        }
         Button { library.setUnloopable(track.id, !track.unloopable); player.applyLoop() } label: {
             Label(track.unloopable ? "Allow Looping" : "Mark as Unloopable", systemImage: track.unloopable ? "infinity" : "arrow.right.to.line")
         }

@@ -40,4 +40,13 @@ final class TagWriterTests: XCTestCase {
         XCTAssertThrowsError(try TagWriter.write(LoopDetectionParityTests.fixture("groove.ogg"), to: tmp(), edits: [.title: "x"]))
         XCTAssertTrue(TagWriter.canWrite(LoopDetectionParityTests.fixture("tagged.mp3")))
     }
+
+    func testReplayGainTagsBecomeALoudnessMeasurement() {
+        var t = TrackTags()
+        t.apply(vorbisComments: ["REPLAYGAIN_TRACK_GAIN=-6.20 dB", "REPLAYGAIN_TRACK_PEAK=0.988", "replaygain_album_gain=-7 dB"])
+        XCTAssertEqual(t.replayGainTrack, -6.2); XCTAssertEqual(t.replayGainTrackPeak, 0.988); XCTAssertEqual(t.replayGainAlbum, -7)
+        let l = LoudnessNormalization.fromReplayGain(gainDb: t.replayGainTrack!, peakLinear: t.replayGainTrackPeak)
+        XCTAssertEqual(l.integratedLufs, -11.8, accuracy: 1e-9)
+        XCTAssertEqual(LoudnessNormalization.gainDb(l), -6.2, accuracy: 1e-9)
+    }
 }

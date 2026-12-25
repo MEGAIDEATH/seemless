@@ -75,12 +75,14 @@ struct SearchView: View {
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
     private var albums: [TrackGroup] {
-        Dictionary(grouping: filtered.filter { q.isEmpty || TextKey.fold($0.displayAlbum).contains(q) }) { $0.displayAlbum }
-            .map { TrackGroup(name: $0.key, artist: "", tracks: $0.value.sorted { ($0.trackNumber ?? 0) < ($1.trackNumber ?? 0) }) }.sorted { $0.name < $1.name }
+        var g: [String: [Track]] = [:]
+        for t in filtered where q.isEmpty || TextKey.fold(t.displayAlbum).contains(q) { g[t.displayAlbum, default: []].append(t) }
+        return g.map { TrackGroup(name: $0.key, artist: "", tracks: $0.value.sorted { ($0.trackNumber ?? 0) < ($1.trackNumber ?? 0) }) }.sorted { $0.name < $1.name }
     }
     private var artists: [TrackGroup] {
-        Dictionary(grouping: filtered.filter { q.isEmpty || TextKey.fold($0.displayArtist).contains(q) }) { $0.albumArtist ?? $0.displayArtist }
-            .map { TrackGroup(name: $0.key, artist: "", tracks: $0.value) }.sorted { $0.name < $1.name }
+        var g: [String: [Track]] = [:]
+        for t in filtered where q.isEmpty || TextKey.fold(t.displayArtist).contains(q) { g[t.albumArtist ?? t.displayArtist, default: []].append(t) }
+        return g.map { TrackGroup(name: $0.key, artist: "", tracks: $0.value) }.sorted { $0.name < $1.name }
     }
     private var playlists: [Playlist] { library.playlists.filter { !q.isEmpty && TextKey.fold($0.name).contains(q) } }
 }

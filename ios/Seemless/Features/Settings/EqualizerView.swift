@@ -125,7 +125,7 @@ struct DuplicatesView: View {
         }
     }
 
-    private func scan() async {
+    @MainActor private func scan() async {
         loading = true
         let tracks = library.tracks
         let urls = Dictionary(uniqueKeysWithValues: tracks.map { ($0.id, library.fileURL($0)) })
