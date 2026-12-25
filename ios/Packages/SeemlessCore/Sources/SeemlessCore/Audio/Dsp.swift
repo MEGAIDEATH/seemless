@@ -260,6 +260,7 @@ public final class GraphicEqualizer {
 
     public init(sampleRate: Int, channels: Int) {
         self.sampleRate = sampleRate; self.channels = channels
+        let n = Self.bandsHz.count
         b0 = Array(repeating: 0, count: n); b1 = b0; b2 = b0; a1 = b0; a2 = b0
         active = Array(repeating: false, count: n)
         state = Array(repeating: Array(repeating: 0, count: channels * 4), count: n)
@@ -347,6 +348,7 @@ public final class SpectrumAnalyzer: @unchecked Sendable {
 
     public init(sampleRate: Int, bands: Int = 24) {
         self.sampleRate = sampleRate; self.bands = bands
+        let n = 2048
         fft = FFT(n)
         window = (0..<n).map { 0.5 - 0.5 * cos(2 * Double.pi * Double($0) / Double(n - 1)) }
         ring = .allocate(capacity: n); ring.initialize(repeating: 0, count: n)
