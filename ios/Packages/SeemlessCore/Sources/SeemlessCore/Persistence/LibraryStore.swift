@@ -130,7 +130,7 @@ public final class LibraryStore {
     }
     public func updatePlaylist(_ id: UUID, _ change: (inout Playlist) -> Void) {
         guard let i = snapshot.playlists.firstIndex(where: { $0.id == id }) else { return }
-        change(&snapshot.playlists[i]); snapshot.playlists[i].updatedAt = Date()
+        change(&snapshot.playlists[i]); snapshot.playlists[i].updatedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
     }
     public func deletePlaylist(_ id: UUID) { snapshot.playlists.removeAll { $0.id == id } }
     public func addToPlaylist(_ id: UUID, _ trackIds: [UUID]) { updatePlaylist(id) { $0.trackIds += trackIds } }

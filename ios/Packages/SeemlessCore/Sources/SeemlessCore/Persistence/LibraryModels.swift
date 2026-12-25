@@ -266,7 +266,9 @@ public struct Playlist: Codable, Identifiable, Equatable, Sendable {
     public var createdAt: Date
     public var updatedAt: Date
     public init(id: UUID = UUID(), name: String, trackIds: [UUID] = [], createdAt: Date = Date()) {
-        self.id = id; self.name = name; self.trackIds = trackIds; self.createdAt = createdAt; updatedAt = createdAt
+        // whole seconds: the library is stored with ISO-8601 dates, which keep no fractions
+        let whole = Date(timeIntervalSince1970: createdAt.timeIntervalSince1970.rounded(.down))
+        self.id = id; self.name = name; self.trackIds = trackIds; self.createdAt = whole; updatedAt = whole
     }
 }
 
