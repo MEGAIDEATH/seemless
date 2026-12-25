@@ -65,8 +65,9 @@ certificate, profile or key is committed (`.gitignore` excludes them).
 
 ## Install with SideStore
 
-1. Download `Seemless-iOS-1.2.1-unsigned.ipa` and `SHA256SUMS.txt` from the GitHub release
-   `ios-v1.2.1`, and check the checksum (`shasum -a 256 -c SHA256SUMS.txt`).
+1. Download `Seemless-iOS-1.2.1-unsigned.ipa` and `SHA256SUMS.txt` (from the GitHub release `ios-v1.2.1`
+   once it is published, or from the `ci-results-ios` branch / the workflow artifact), and check the
+   checksum (`shasum -a 256 -c SHA256SUMS.txt`).
 2. Put the IPA on the iPhone (AirDrop, Files or Safari).
 3. SideStore › My Apps › **+** › choose the IPA. Refresh it in SideStore within 7 days (free accounts).
 

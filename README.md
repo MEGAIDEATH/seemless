@@ -4,7 +4,7 @@ A local music player for Android, iOS, Windows and Linux built around an **intel
 
 - Package: `com.seemless.app` · Version 1.2.1 (versionCode 5) · minSdk 26 (Android 8.0) · targetSdk 35
 - Desktop: Windows (MSI) and Linux (AppImage, Flatpak `io.github.megaideath.Seemless`), same engine and data format
-- iOS: native SwiftUI + AVAudioEngine app in [`ios/`](ios/README.md) (branch `ios/main`), iOS 16+, unsigned IPA for SideStore (release `ios-v1.2.1`); the engine and logic are Swift ports checked against this Kotlin code. Not on the App Store.
+- iOS: native SwiftUI + AVAudioEngine app in [`ios/`](ios/README.md) (branch `ios/main`), iOS 16+, unsigned IPA for SideStore (release `ios-v1.2.1`, pending); the engine and logic are Swift ports checked against this Kotlin code. Not on the App Store.
 - Kotlin · Jetpack Compose (Material 3, custom design) · Media3 session · Room · DataStore · WorkManager · Coroutines/Flow · Compose Multiplatform on desktop
 - Everything runs on the device. No account, no cloud, no uploads. Network access happens only for the optional artwork lookup, song identification when you ask for it, and the scrobbling services you connect.
 

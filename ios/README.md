@@ -46,6 +46,7 @@ ios/
 See [BUILD.md](BUILD.md). In short: `brew install xcodegen && cd ios && xcodegen generate`, then build
 in Xcode; `swift test` in `Packages/SeemlessCore` runs the engine tests anywhere Swift runs.
 
-The release `ios-v1.2.1` on GitHub carries `Seemless-iOS-1.2.1-unsigned.ipa` and `SHA256SUMS.txt`.
+The release `ios-v1.2.1` (notes in [RELEASE_NOTES.md](RELEASE_NOTES.md)) is to carry `Seemless-iOS-1.2.1-unsigned.ipa`
+and `SHA256SUMS.txt`; until it is published they are on the `ci-results-ios` branch.
 Install it with SideStore (it signs the IPA with your own Apple Account). Supported: iOS 16 or later,
 64-bit iPhones; written and tested for the iPhone 12 Pro Max on the iOS Simulator — not yet on a device.

@@ -193,7 +193,8 @@ channels. Online lookups are rate-limited by the services (MusicBrainz: 1 reques
   checksum matches; bundle id `io.github.megaideath.seemless`, version 1.2.1 (1), minimum iOS 16.0,
   `UIBackgroundModes = audio`, arm64 executable, not code-signed (SideStore signs it at install).
 - The IPA, `SHA256SUMS.txt` and the logs are on the `ci-results-ios` branch and in the workflow
-  artifact; the IPA and checksum file are attached to the GitHub release `ios-v1.2.1`.
+  artifact. **The GitHub release `ios-v1.2.1` has not been created yet**: this session is not allowed
+  to create releases. Its notes are ready in `RELEASE_NOTES.md`.
 
 ## 11. Producing the IPA yourself
 
