@@ -39,7 +39,7 @@ final class MigrationTests: XCTestCase {
         XCTAssertEqual(again.snapshot, store.snapshot)
         // the backup is written once and never replaced
         let backup = try String(contentsOf: d.appendingPathComponent("library-v1-backup.json"))
-        XCTAssertTrue(backup.contains("\\"schemaVersion\\":1"))
+        XCTAssertTrue(backup.contains("\"schemaVersion\":1"))
     }
 
     func testUnreadableLibraryIsKeptAside() throws {
