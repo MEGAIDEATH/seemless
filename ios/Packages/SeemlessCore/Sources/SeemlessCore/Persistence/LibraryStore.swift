@@ -22,7 +22,14 @@ public final class LibraryStore {
         let url = directory.appendingPathComponent("library.json")
         if let data = try? Data(contentsOf: url) {
             do {
-                snapshot = try JSONDecoder.seemless.decode(LibrarySnapshot.self, from: data)
+                var decoded = try JSONDecoder.seemless.decode(LibrarySnapshot.self, from: data)
+                if LibraryMigration.needsBackup(decoded) {
+                    // the original document is kept before anything is written in the new schema
+                    let backup = directory.appendingPathComponent("library-v\(decoded.schemaVersion)-backup.json")
+                    if !fm.fileExists(atPath: backup.path) { try fm.copyItem(at: url, to: backup) }
+                    LibraryMigration.migrate(&decoded)
+                }
+                snapshot = decoded
             } catch {
                 // keep the unreadable file for recovery instead of overwriting it
                 let backup = directory.appendingPathComponent("library-unreadable-\(Int(Date().timeIntervalSince1970)).json")
@@ -110,6 +117,39 @@ public final class LibraryStore {
     public func setAnalysis(_ record: AnalysisRecord) {
         snapshot.analyses.removeAll { $0.trackId == record.trackId }
         snapshot.analyses.append(record)
+    }
+
+    // MARK: playlists
+
+    public var playlists: [Playlist] { snapshot.playlists }
+    @discardableResult
+    public func createPlaylist(_ name: String, trackIds: [UUID] = []) -> Playlist {
+        let p = Playlist(name: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "New Playlist" : name, trackIds: trackIds)
+        snapshot.playlists.append(p)
+        return p
+    }
+    public func updatePlaylist(_ id: UUID, _ change: (inout Playlist) -> Void) {
+        guard let i = snapshot.playlists.firstIndex(where: { $0.id == id }) else { return }
+        change(&snapshot.playlists[i]); snapshot.playlists[i].updatedAt = Date()
+    }
+    public func deletePlaylist(_ id: UUID) { snapshot.playlists.removeAll { $0.id == id } }
+    public func addToPlaylist(_ id: UUID, _ trackIds: [UUID]) { updatePlaylist(id) { $0.trackIds += trackIds } }
+
+    public var smartPlaylists: [SmartPlaylist] { snapshot.smartPlaylists }
+    public func saveSmartPlaylist(_ p: SmartPlaylist) {
+        snapshot.smartPlaylists.removeAll { $0.id == p.id }
+        snapshot.smartPlaylists.append(p)
+    }
+    public func deleteSmartPlaylist(_ id: String) { snapshot.smartPlaylists.removeAll { $0.id == id } }
+
+    // MARK: achievements
+
+    public var achievements: [String: LocalDate] { snapshot.achievements }
+    /// Insert-only: an unlock is never moved or removed.
+    public func storeUnlocks(_ states: [AchievementState]) -> [AchievementState] {
+        let new = Achievements.newUnlocks(states, stored: snapshot.achievements)
+        for a in new { snapshot.achievements[a.def.id] = a.unlockedAt }
+        return new
     }
 
     // MARK: settings
