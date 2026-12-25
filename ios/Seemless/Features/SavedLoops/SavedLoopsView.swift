@@ -8,9 +8,14 @@ struct SavedLoopsView: View {
     @State private var renaming: SavedLoop?
     @State private var newName = ""
     @State private var editing: SavedLoop?
+    /// Shown inside another navigation stack (Library shortcut) instead of as its own tab.
+    var embedded = false
 
     var body: some View {
-        NavigationStack {
+        if embedded { content } else { NavigationStack { content } }
+    }
+
+    private var content: some View {
             Group {
                 if library.loops.isEmpty {
                     VStack(spacing: 10) {
@@ -41,7 +46,6 @@ struct SavedLoopsView: View {
             .sheet(item: $editing) { l in
                 if let t = library.track(l.trackId) { LoopEditorView(track: t, editing: l) }
             }
-        }
     }
 
     private struct LoopGroup { let trackId: UUID; let title: String; let loops: [SavedLoop] }

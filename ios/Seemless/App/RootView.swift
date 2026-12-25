@@ -4,13 +4,20 @@ import SeemlessCore
 struct RootView: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
+    @EnvironmentObject var listening: ListeningService
     @State private var showNowPlaying = false
 
     var body: some View {
         TabView {
             LibraryView()
                 .safeAreaInset(edge: .bottom) { mini }
-                .tabItem { Label("Library", systemImage: "music.note.list") }
+                .tabItem { Label("Library", systemImage: "music.note.house") }
+            SearchView()
+                .safeAreaInset(edge: .bottom) { mini }
+                .tabItem { Label("Search", systemImage: "magnifyingglass") }
+            RecapView()
+                .safeAreaInset(edge: .bottom) { mini }
+                .tabItem { Label("Recap", systemImage: "chart.bar") }
             SavedLoopsView()
                 .safeAreaInset(edge: .bottom) { mini }
                 .tabItem { Label("Saved Loops", systemImage: "infinity") }
@@ -18,6 +25,14 @@ struct RootView: View {
                 .tabItem { Label("Settings", systemImage: "gearshape") }
         }
         .sheet(isPresented: $showNowPlaying) { NowPlayingView() }
+        .overlay(alignment: .top) {
+            if let a = listening.newUnlocks.first {
+                Toast(icon: "rosette", title: "Achievement unlocked: \(a.def.title)", subtitle: a.def.description)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .task { try? await Task.sleep(nanoseconds: 3_500_000_000); withAnimation { listening.newUnlocks.removeAll() } }
+            }
+        }
+        .animation(.spring(), value: listening.newUnlocks.map(\.def.id))
         .alert("Seemless", isPresented: Binding(get: { player.errorMessage != nil }, set: { if !$0 { player.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -46,6 +61,7 @@ struct MiniPlayer: View {
                     Text(t.title).font(.subheadline.weight(.semibold)).lineLimit(1)
                     HStack(spacing: 4) {
                         if player.isLooping { Image(systemName: "infinity").foregroundStyle(Theme.accent) }
+                        if player.mixing { Image(systemName: "waveform.path").foregroundStyle(Theme.accent) }
                         Text(t.displayArtist).lineLimit(1)
                     }
                     .font(.caption).foregroundStyle(Theme.secondaryText)

@@ -9,6 +9,9 @@ struct NowPlayingView: View {
     @State private var showCandidates = false
     @State private var showEditor = false
     @State private var showLyrics = false
+    @State private var showQueue = false
+    @State private var showTags = false
+    @State private var showInfo = false
     @State private var scrubMs: Double?
 
     var body: some View {
@@ -21,12 +24,32 @@ struct NowPlayingView: View {
                             .scaleEffect(player.isPlaying ? 1 : 0.9)
                             .animation(.spring(response: 0.4, dampingFraction: 0.8), value: player.isPlaying)
                             .padding(.top, 12)
-                        VStack(spacing: 4) {
-                            Text(t.title).font(.title2.weight(.bold)).multilineTextAlignment(.center).lineLimit(2)
-                            Text(t.displayArtist).font(.title3).foregroundStyle(Theme.secondaryText).lineLimit(1)
+                        HStack(alignment: .center) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(t.title).font(.title2.weight(.bold)).lineLimit(2)
+                                Text(t.displayArtist).font(.title3).foregroundStyle(Theme.secondaryText).lineLimit(1)
+                            }
+                            Spacer()
+                            Button { library.toggleFavorite(t.id) } label: {
+                                Image(systemName: library.track(t.id)?.favorite == true ? "heart.fill" : "heart").font(.title2).foregroundStyle(Theme.accent)
+                            }
+                            .accessibilityLabel(library.track(t.id)?.favorite == true ? "Remove from favourites" : "Add to favourites")
+                        }
+                        if library.settings.visualizer {
+                            VisualizerView(style: library.settings.visualizerStyle).frame(height: 70)
                         }
                         progress
                         transport
+                        modes
+                        if let m = player.upcomingMix, let nt = library.track(m.trackId) {
+                            HStack(spacing: 8) {
+                                Image(systemName: player.mixing ? "waveform.path" : "arrow.triangle.merge").foregroundStyle(Theme.accent)
+                                Text(player.mixing ? "Mixing into “\(nt.title)”" : "AutoMix into “\(nt.title)”: \(m.plan.style.label)").font(.footnote).lineLimit(2)
+                                Spacer()
+                                Button("Skip") { player.skipUpcomingMix() }.font(.footnote)
+                            }
+                            .padding(10).background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
+                        }
                         loopControls(t)
                         if !player.decodedFormat.isEmpty {
                             Text(player.decodedFormat).font(.caption).foregroundStyle(Theme.secondaryText)
@@ -38,15 +61,21 @@ struct NowPlayingView: View {
                     ToolbarItem(placement: .navigationBarLeading) {
                         Button { dismiss() } label: { Image(systemName: "chevron.down") }.accessibilityLabel("Close")
                     }
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        if t.lyrics != nil {
-                            Button { showLyrics = true } label: { Image(systemName: "quote.bubble") }.accessibilityLabel("Lyrics")
-                        }
+                    ToolbarItemGroup(placement: .navigationBarTrailing) {
+                        Button { showLyrics = true } label: { Image(systemName: t.effectiveLyrics != nil ? "quote.bubble.fill" : "quote.bubble") }.accessibilityLabel("Lyrics")
+                        Button { showQueue = true } label: { Image(systemName: "list.bullet") }.accessibilityLabel("Queue")
+                        Menu {
+                            TrackMenu(track: t, onEditTags: { showTags = true }, onInfo: { showInfo = true })
+                        } label: { Image(systemName: "ellipsis.circle") }
+                        .accessibilityLabel("More")
                     }
                 }
                 .sheet(isPresented: $showCandidates) { CandidatesView(track: t) }
                 .sheet(isPresented: $showEditor) { LoopEditorView(track: t, editing: editingLoop(t)) }
-                .sheet(isPresented: $showLyrics) { LyricsView(track: t) }
+                .sheet(isPresented: $showLyrics) { LyricsView(trackId: t.id) }
+                .sheet(isPresented: $showQueue) { QueueView() }
+                .sheet(isPresented: $showTags) { TagEditorView(trackId: t.id) }
+                .sheet(isPresented: $showInfo) { TrackInfoView(trackId: t.id) }
             } else {
                 Text("Nothing is playing").foregroundStyle(Theme.secondaryText)
             }
@@ -64,7 +93,7 @@ struct NowPlayingView: View {
             GeometryReader { geo in
                 let w = geo.size.width
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.18)).frame(height: 6)
+                    Capsule().fill(Theme.surface.opacity(3)).frame(height: 6)
                     if let r = region, player.isLooping {
                         let a = Double(r.startFrame) / rate * 1000 / duration
                         let b = Double(r.endFrame) / rate * 1000 / duration
@@ -72,8 +101,8 @@ struct NowPlayingView: View {
                         marker("A").offset(x: w * a - 7)
                         marker("B").offset(x: w * b - 7)
                     }
-                    Capsule().fill(Color.white).frame(width: max(0, w * shown / duration), height: 6)
-                    Circle().fill(Color.white).frame(width: scrubMs == nil ? 12 : 20).offset(x: w * shown / duration - (scrubMs == nil ? 6 : 10))
+                    Capsule().fill(Color.primary).frame(width: max(0, w * shown / duration), height: 6)
+                    Circle().fill(Color.primary).frame(width: scrubMs == nil ? 12 : 20).offset(x: w * shown / duration - (scrubMs == nil ? 6 : 10))
                 }
                 .frame(height: 30)
                 .contentShape(Rectangle())
@@ -114,7 +143,20 @@ struct NowPlayingView: View {
             Button { player.next() } label: { Image(systemName: "forward.fill").font(.title) }
                 .accessibilityLabel("Next")
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
+    }
+
+    private var modes: some View {
+        HStack {
+            Button { player.toggleShuffle() } label: { Image(systemName: "shuffle").font(.title3).foregroundStyle(player.shuffleOn ? Theme.accent : Theme.secondaryText) }
+                .accessibilityLabel(player.shuffleOn ? "Shuffle on" : "Shuffle off")
+            Spacer()
+            Button { player.cycleRepeat() } label: {
+                Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat").font(.title3).foregroundStyle(player.repeatMode == .off ? Theme.secondaryText : Theme.accent)
+            }
+            .accessibilityLabel(player.repeatMode == .off ? "Repeat off" : player.repeatMode == .all ? "Repeat all" : "Repeat one")
+        }
+        .padding(.horizontal, 8)
     }
 
     // MARK: loop
@@ -155,6 +197,7 @@ struct NowPlayingView: View {
     }
 
     private func loopStatus(_ t: Track) -> String {
+        if library.track(t.id)?.unloopable == true { return "Marked unloopable: plays to its end" }
         if let r = player.resolved {
             let what: String
             switch r.source {

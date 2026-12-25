@@ -4,13 +4,16 @@ import SeemlessCore
 /// Seemless's audio engine on iOS.
 ///
 /// ```
-///  producer thread                          real-time render thread
-///  LoopRenderer (2 decoders, crossfade) ──▶ FrameRingBuffer ──▶ AVAudioSourceNode ──▶ mixer ──▶ output
+///  producer thread                                         real-time render thread
+///  PlaybackChain: LoopRenderer(s), AutoMix, gain, EQ ──▶ FrameRingBuffer ──▶ AVAudioSourceNode ──▶ mixer
+///                                                                              └─▶ SpectrumAnalyzer (visualizer)
 /// ```
 /// Loops are rendered by `LoopRenderer`, sample-accurately, ahead of time on a producer thread; the
-/// render callback only copies from a lock-free ring, so it never decodes, locks or allocates. No timer
-/// or `seek` decides when a loop repeats: the seam is part of the rendered stream. The ring holds about
-/// 0.37 s; looping changes take effect on audio not yet rendered, and seeks flush the ring.
+/// render callback only copies from a lock-free ring (and appends to the visualizer's ring), so it
+/// never decodes, locks or allocates. No timer or `seek` decides when a loop repeats, when the next
+/// song starts (gapless) or when an AutoMix transition begins: all of that is part of the rendered
+/// stream (`PlaybackChain`). The ring holds about 0.37 s; changes take effect on audio not yet
+/// rendered, and seeks flush the ring.
 ///
 /// All public methods are called from the main thread.
 final class PlaybackEngine {
@@ -18,17 +21,21 @@ final class PlaybackEngine {
     private var sourceNode: AVAudioSourceNode?
     private var nodeFormat: (rate: Int, channels: Int)?
 
-    /// Guards `renderer`, `ring` and `ringBase` between the main thread and the producer thread.
+    /// Guards `chain`, `ring` and the token tables between the main thread and the producer thread.
     private let stateLock = NSLock()
-    private var renderer: LoopRenderer?
+    private var chain: PlaybackChain?
     private(set) var ring: FrameRingBuffer?
-    private var ringBase: Int64 = 0
     private let positions = PositionMap()
-    /// Ring index at which the track's audio ends (-1: not reached).
+    /// Ring index at which the audio ends (-1: not reached).
     private let endIndex = AtomicInt64(-1)
     /// Render callbacks that found the ring empty while playing (diagnostics).
     let underruns = AtomicInt64(0)
     private let playingFlag = AtomicInt64(0)
+    /// Events from the producer, delivered to the main thread once the audio they refer to is heard.
+    private var pendingEvents: [PlaybackChain.Event] = []
+    private var trackInfo: [Int: (totalFrames: Int64, format: String)] = [:]
+    private(set) var spectrum: SpectrumAnalyzer?
+    private var eqProfile: EqProfile?
 
     private var producer: Thread?
     private let wake = DispatchSemaphore(value: 0)
@@ -36,9 +43,9 @@ final class PlaybackEngine {
     private let blockFrames = 1024
     private(set) var sampleRate = 44_100
     private(set) var channels = 2
-    private(set) var totalFrames: Int64 = 0
-    private(set) var decodedFormat = ""
     let manualRendering: Bool
+    /// The track being heard (token given to `load`/`setNext`).
+    private(set) var heardToken = 0
 
     init(manualRendering: Bool = false) {
         self.manualRendering = manualRendering
@@ -62,13 +69,13 @@ final class PlaybackEngine {
         running = false
         wake.signal()
         engine.stop()
-        stateLock.lock(); renderer?.close(); renderer = nil; stateLock.unlock()
+        stateLock.lock(); chain?.close(); chain = nil; stateLock.unlock()
     }
 
     // MARK: control (main thread)
 
     /// Loads a track. Playback starts at `startFrame` with the given loop applied.
-    func load(_ factory: @escaping PcmSourceFactory, startFrame: Int64, region: LoopRegion?, loopEnabled: Bool) throws {
+    func load(_ factory: @escaping PcmSourceFactory, startFrame: Int64, region: LoopRegion?, loopEnabled: Bool, token: Int = 0, gain: Float = 1) throws {
         let r = try LoopRenderer(factory: factory)
         r.setLoop(region, enabled: loopEnabled)
         if startFrame > 0 { try r.seek(to: startFrame) }
@@ -78,44 +85,82 @@ final class PlaybackEngine {
             let wasRunning = engine.isRunning
             engine.stop()
             stateLock.lock()
-            renderer?.close()
-            renderer = r
+            chain?.close()
             let newRing = FrameRingBuffer(capacityFrames: max(r.sampleRate * 3 / 8, 4 * blockFrames), channels: r.channels)
             ring = newRing
-            ringBase = 0
+            let c = PlaybackChain(sampleRate: r.sampleRate, channels: r.channels)
+            c.setEqualizer(eqProfile)
+            c.setCurrent(token: token, renderer: r, gain: gain, at: 0)
+            chain = c
             positions.reset(outputFrame: 0, sourceFrame: max(startFrame, 0))
+            _ = c.drainAnchors()
+            spectrum = SpectrumAnalyzer(sampleRate: r.sampleRate)
+            resetTokens(token, r)
             stateLock.unlock()
             rebuildNode(rate: r.sampleRate, channels: r.channels, ring: newRing)
             if wasRunning || playingFlag.value == 1 { try? startEngine() }
         } else {
             stateLock.lock()
-            renderer?.close()
-            renderer = r
             let base = ring!.requestFlush()
-            ringBase = base
+            chain!.setCurrent(token: token, renderer: r, gain: gain, at: base)
             positions.reset(outputFrame: base, sourceFrame: max(startFrame, 0))
+            _ = chain!.drainAnchors()
+            resetTokens(token, r)
             stateLock.unlock()
         }
         endIndex.value = -1
         sampleRate = r.sampleRate
         channels = r.channels
-        totalFrames = r.totalFrames
-        decodedFormat = r.decodedFormat
         wake.signal()
+    }
+
+    private func resetTokens(_ token: Int, _ r: LoopRenderer) {
+        pendingEvents.removeAll()
+        trackInfo = [token: (r.totalFrames, r.decodedFormat)]
+        heardToken = token
+    }
+
+    /// Opens the song that follows: it starts at the exact last sample of the current one (gapless), or
+    /// with the AutoMix transition `plan`. Returns false when the format differs (then the normal
+    /// end-and-load happens).
+    @discardableResult
+    func setNext(token: Int, factory: @escaping PcmSourceFactory, gain: Float, plan: MixPlan?, beatSec: Double,
+                 region: LoopRegion? = nil, loopEnabled: Bool = false, startFrame: Int64 = 0) -> Bool {
+        guard let r = try? LoopRenderer(factory: factory) else { return false }
+        r.setLoop(region, enabled: loopEnabled)
+        if startFrame > 0 { try? r.seek(to: startFrame) }
+        _ = r.drainJumps()
+        stateLock.lock(); defer { stateLock.unlock() }
+        guard let c = chain, c.setNext(token: token, renderer: r, gain: gain, plan: plan, beatSec: beatSec) else { return false }
+        trackInfo[token] = (r.totalFrames, r.decodedFormat)
+        if endIndex.value >= 0 { pendingEvents.removeAll { if case .ended = $0 { return true }; return false } }
+        endIndex.value = -1
+        wake.signal()
+        return true
+    }
+
+    func clearNext() { stateLock.lock(); chain?.clearNext(); stateLock.unlock() }
+    func dropNextMix() { stateLock.lock(); chain?.dropNextMix(); stateLock.unlock() }
+
+    func setGain(token: Int, _ g: Float) { stateLock.lock(); chain?.setGain(token: token, g); stateLock.unlock() }
+
+    func setEqualizer(_ p: EqProfile?) {
+        stateLock.lock(); eqProfile = p; chain?.setEqualizer(p); stateLock.unlock()
     }
 
     func unload() {
         engine.pause()
         playingFlag.value = 0
         stateLock.lock()
-        renderer?.close(); renderer = nil
+        chain?.close()
         _ = ring?.requestFlush()
+        pendingEvents.removeAll()
         stateLock.unlock()
     }
 
     func setLoop(_ region: LoopRegion?, enabled: Bool) {
         stateLock.lock()
-        renderer?.setLoop(region, enabled: enabled)
+        chain?.currentRenderer?.setLoop(region, enabled: enabled)
         stateLock.unlock()
         endIndex.value = -1
         wake.signal()
@@ -123,13 +168,14 @@ final class PlaybackEngine {
 
     func seek(toFrame frame: Int64) {
         stateLock.lock()
-        if let r = renderer, let ring {
+        if let c = chain, let r = c.currentRenderer, let ring {
             try? r.seek(to: frame)
-            _ = r.drainJumps()
             let base = ring.requestFlush()
-            // renderer output frames restart their mapping at the flush point
-            ringBase = base - r.renderedFrames
+            c.resetOutput(to: base)
+            _ = c.drainAnchors()
             positions.reset(outputFrame: base, sourceFrame: r.sourcePosition)
+            if let t = c.currentToken { heardToken = t }
+            pendingEvents.removeAll { if case .loopPass = $0 { return true }; return false }
         }
         stateLock.unlock()
         endIndex.value = -1
@@ -147,6 +193,10 @@ final class PlaybackEngine {
     }
 
     var isPlaying: Bool { playingFlag.value == 1 }
+    var isMixing: Bool { stateLock.lock(); defer { stateLock.unlock() }; return chain?.isMixing ?? false }
+
+    var totalFrames: Int64 { trackInfo[heardToken]?.totalFrames ?? 0 }
+    var decodedFormat: String { trackInfo[heardToken]?.format ?? "" }
 
     /// Source frame currently being heard.
     var currentFrame: Int64 {
@@ -156,11 +206,30 @@ final class PlaybackEngine {
 
     var currentMs: Int64 { currentFrame * 1000 / Int64(max(sampleRate, 1)) }
 
-    /// True once everything up to the end of the track has been heard.
+    /// True once everything up to the end of the queue has been heard.
     var reachedEnd: Bool {
         let e = endIndex.value
         guard e >= 0, let ring else { return false }
         return ring.totalRead >= e
+    }
+
+    /// Events whose audio has now been heard (track hand-overs, loop passes, mixes), oldest first.
+    func heardEvents() -> [PlaybackChain.Event] {
+        guard let ring else { return [] }
+        let heard = ring.totalRead
+        stateLock.lock(); defer { stateLock.unlock() }
+        var out: [PlaybackChain.Event] = []
+        pendingEvents.removeAll { e in
+            let f: Int64
+            switch e {
+            case .advanced(_, _, let o), .loopPass(_, let o), .mixStarted(_, let o), .mixEnded(let o), .ended(let o): f = o
+            }
+            guard f <= heard else { return false }
+            if case .advanced(_, let to, _) = e { heardToken = to }
+            out.append(e)
+            return true
+        }
+        return out
     }
 
     /// Restarts the engine after a configuration change (route change, media services reset).
@@ -189,12 +258,14 @@ final class PlaybackEngine {
         let underruns = self.underruns
         let playing = self.playingFlag
         let end = self.endIndex
-        // The render block captures only the ring, a scratch buffer and atomics: nothing that locks.
+        let spectrum = self.spectrum
+        // The render block captures only the ring, a scratch buffer, the visualizer ring and atomics.
         let node = AVAudioSourceNode(format: format) { _, _, frameCount, abl -> OSStatus in
             let buffers = UnsafeMutableAudioBufferListPointer(abl)
             let frames = min(Int(frameCount), scratchFrames)
             let got = playing.value == 1 ? ring.read(into: scratch, frames: frames) : 0
             if got < frames && playing.value == 1 && end.value < 0 { underruns.add(1) }
+            if got > 0 { spectrum?.feed(scratch, frames: got, channels: channels) }
             for (c, buf) in buffers.enumerated() {
                 guard let out = buf.mData?.assumingMemoryBound(to: Float.self) else { continue }
                 let srcC = min(c, channels - 1)
@@ -216,19 +287,19 @@ final class PlaybackEngine {
         while running {
             var wrote = false
             stateLock.lock()
-            if let r = renderer, let ring, endIndex.value < 0, ring.availableToWrite >= blockFrames {
-                if block.count < blockFrames * r.channels { block = [Float](repeating: 0, count: blockFrames * r.channels) }
-                let before = r.renderedFrames
-                let n = (try? block.withUnsafeMutableBufferPointer { try r.render(into: $0.baseAddress!, frames: blockFrames) }) ?? 0
+            if let c = chain, let ring, endIndex.value < 0, ring.availableToWrite >= blockFrames {
+                if block.count < blockFrames * c.channels { block = [Float](repeating: 0, count: blockFrames * c.channels) }
+                let n = (try? block.withUnsafeMutableBufferPointer { try c.render(into: $0.baseAddress!, frames: blockFrames) }) ?? 0
                 if n > 0 {
                     block.withUnsafeBufferPointer { _ = ring.write($0.baseAddress!, frames: n) }
-                    for j in r.drainJumps() { positions.addAnchor(outputFrame: ringBase + j.outputFrame, sourceFrame: j.sourceFrame) }
                     wrote = true
                 }
-                if n < blockFrames {
-                    // physical end of the track with looping inactive
-                    endIndex.value = ringBase + before + Int64(n)
+                for a in c.drainAnchors() { positions.addAnchor(outputFrame: a.outputFrame, sourceFrame: a.sourceFrame) }
+                for e in c.drainEvents() {
+                    if case .ended(let at) = e { endIndex.value = at }
+                    pendingEvents.append(e)
                 }
+                if n == 0 && endIndex.value < 0 && c.hasEnded { endIndex.value = c.outputPosition }
             }
             stateLock.unlock()
             if !wrote { _ = wake.wait(timeout: .now() + .milliseconds(5)) }

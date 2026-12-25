@@ -99,6 +99,11 @@ public final class PlaybackChain {
         guard renderer.sampleRate == sampleRate && renderer.channels == channels else { renderer.close(); return false }
         next?.renderer.close()
         next = Slot(token: token, renderer: renderer, gain: gain, plan: plan?.style == MixStyle.none ? nil : plan, beatSec: beatSec)
+        if ended && current != nil {
+            // the current song already ran out: the next one follows straight on
+            ended = false
+            events.removeAll { if case .ended = $0 { return true }; return false }
+        }
         return true
     }
 

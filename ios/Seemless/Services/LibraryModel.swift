@@ -7,8 +7,13 @@ import SeemlessCore
 /// `LibraryStore` (JSON in Application Support). Main thread only.
 final class LibraryModel: ObservableObject {
     let store: LibraryStore
+    let history: HistoryStore
     @Published private(set) var tracks: [Track] = []
     @Published private(set) var loops: [SavedLoop] = []
+    @Published private(set) var playlists: [Playlist] = []
+    @Published private(set) var smartPlaylists: [SmartPlaylist] = []
+    /// Bumped whenever listening history changes (statistics views observe it).
+    @Published private(set) var historyVersion = 0
     @Published var settings: PlayerSettings { didSet { if settings != store.settings { store.settings = settings; scheduleSave() } } }
     @Published var importMessages: [String] = []
     @Published private(set) var importing = false
@@ -18,6 +23,7 @@ final class LibraryModel: ObservableObject {
 
     init(directory: URL) throws {
         store = try LibraryStore(directory: directory)
+        history = try HistoryStore(directory: directory)
         settings = store.settings
         refresh()
     }
@@ -30,7 +36,11 @@ final class LibraryModel: ObservableObject {
     func refresh() {
         tracks = store.tracks
         loops = store.allLoops
+        playlists = store.playlists
+        smartPlaylists = store.smartPlaylists
     }
+
+    func historyChanged() { historyVersion += 1; scheduleSave() }
 
     /// Saves shortly after the last change (several edits in a row are written once).
     func scheduleSave() {
@@ -42,7 +52,7 @@ final class LibraryModel: ObservableObject {
 
     func saveNow() {
         saveWork?.cancel()
-        do { try store.save() } catch { importMessages.append("Could not save the library: \(error.localizedDescription)") }
+        do { try store.save(); try history.save() } catch { importMessages.append("Could not save the library: \(error.localizedDescription)") }
     }
 
     // MARK: queries
