@@ -77,6 +77,16 @@ All results below come from the iOS Simulator in CI. **No real iPhone was used**
 - **Fix:** borderless buttons, each acting alone. The artist page, which put a grid of album links in
   one List row (the same cause as bug 2), is now a scrolling page.
 
+### 7. The search keyboard could close as soon as it opened
+- **Screen:** Search.
+- **Reproduce:** found by `testMiniPlayerWithKeyboard`, which failed in some runs: tapping the search
+  field did not leave it focused.
+- **Cause:** the results scroll view dismissed the keyboard as soon as any scrolling started; focusing
+  the field moves the content (the large title collapses), which counted as scrolling.
+- **Fix:** the keyboard is dismissed only when the user drags the results.
+- **Test:** `testMiniPlayerWithKeyboard` (types a query, checks the result and that the mini-player is
+  not under the keyboard).
+
 ## Screens redesigned
 - **Library home:** shortcut rows (editable as before), Recently Played albums (real play dates only),
   Recently Added albums and playlists.

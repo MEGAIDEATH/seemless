@@ -30,7 +30,9 @@ struct SearchView: View {
                 .padding(.bottom, 24)
             }
             .background(Theme.background)
-            .scrollDismissesKeyboard(.immediately)
+            // only a drag by the user hides the keyboard (an immediate dismissal also fired when focusing
+            // the search field moved the content, so the keyboard closed again at once)
+            .scrollDismissesKeyboard(.interactively)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Songs, albums, artists, playlists")
             .navigationTitle("Search")
             .task(id: SearchKey(query: trimmed, generation: library.index.generation)) { await runSearch() }
