@@ -19,7 +19,7 @@ struct LoopsTabView: View {
                 }
             }
             .navigationTitle(page == .insights ? "Loops" : "Saved Loops")
-            .background(Theme.background)
+            .themedBackground()
         }
     }
 }

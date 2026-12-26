@@ -29,6 +29,12 @@ struct AppearanceView: View {
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("appearance.mode")
                 }
+                if library.settings.theme == .cosmic {
+                    Toggle("Animated starfield", isOn: set(\.cosmicStarfield))
+                        .accessibilityIdentifier("appearance.starfield")
+                    Text("The stars drift slowly. They stay still with Reduce Motion or Low Power Mode on.")
+                        .font(.footnote).foregroundStyle(Theme.secondaryText)
+                }
                 if library.settings.theme == .custom {
                     ColorPicker("Background", selection: Binding(get: { Color(hex: library.settings.customBackground) },
                                                                  set: { library.settings.customBackground = $0.hexValue }), supportsOpacity: false)
@@ -65,11 +71,21 @@ struct AppearanceView: View {
                     Image(systemName: "heart.fill").foregroundStyle(themeObserver.palette.accent)
                 }
             } header: { Text("Accent") } footer: { Text(footer) }
-            Section("Now Playing") {
+            Section {
+                Picker("Background", selection: set(\.nowPlayingBackground)) {
+                    ForEach(NowPlayingBackground.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                .accessibilityIdentifier("appearance.nowPlayingBackground")
+                Picker("Artwork Animation", selection: set(\.artworkAnimation)) {
+                    ForEach(ArtworkAnimation.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                .accessibilityIdentifier("appearance.artworkAnimation")
                 Toggle("Visualizer on Now Playing", isOn: set(\.visualizer))
                 if library.settings.visualizer {
                     Picker("Visualizer style", selection: set(\.visualizerStyle)) { ForEach(VisualizerStyle.allCases, id: \.self) { Text($0.label) } }
                 }
+            } header: { Text("Now Playing") } footer: {
+                Text("\(library.settings.artworkAnimation.explanation) Animated GIF and WebP artwork plays when an animation mode is on. Moving backgrounds and artwork pause when Now Playing is closed and stay still with Reduce Motion or Low Power Mode.")
             }
         }
         .navigationTitle("Theme & Accent")

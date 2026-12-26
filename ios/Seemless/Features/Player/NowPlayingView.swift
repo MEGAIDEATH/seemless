@@ -15,20 +15,26 @@ struct NowPlayingView: View {
     @State private var showInfo = false
     @State private var scrubMs: Double?
 
+    @State private var palette = ArtworkPalette.fallback
+    @State private var animation: ArtworkStore.Animation?
+
+    /// Coloured backgrounds are dark (an overlay keeps them dark), so text there is light whatever the theme.
+    private var tinted: Bool { library.settings.nowPlayingBackground != .staticColor }
+    private var secondary: Color { tinted ? Color.white.opacity(0.7) : Theme.secondaryText }
+
+    /// Order (Part 11): artwork, title, artist, favourite, progress with More / Queue / Lyrics beside it,
+    /// then the main controls. Loop controls and AutoMix follow only when they apply.
     var body: some View {
         NavigationStack {
             if let t = player.current {
                 ScrollView {
                     VStack(spacing: 22) {
-                        ArtworkImage(trackId: t.id, size: 300, corner: 14, accessibilityTitle: t.title)
-                            .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
-                            .scaleEffect(player.isPlaying ? 1 : 0.9)
-                            .animation(.spring(response: 0.4, dampingFraction: 0.8), value: player.isPlaying)
-                            .padding(.top, 12)
+                        artwork(t).padding(.top, 12)
                         HStack(alignment: .center) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(t.title).font(.title2.weight(.bold)).lineLimit(2)
-                                Text(t.displayArtist).font(.title3).foregroundStyle(Theme.secondaryText).lineLimit(1)
+                                    .accessibilityIdentifier("nowPlaying.title")
+                                Text(t.displayArtist).font(.title3).foregroundStyle(secondary).lineLimit(1)
                             }
                             Spacer()
                             Button { library.toggleFavorite(t.id) } label: {
@@ -36,12 +42,14 @@ struct NowPlayingView: View {
                             }
                             .accessibilityLabel(library.track(t.id)?.favorite == true ? "Remove from favourites" : "Add to favourites")
                         }
-                        if library.settings.visualizer {
-                            VisualizerView(style: library.settings.visualizerStyle).frame(height: 70)
+                        VStack(spacing: 10) {
+                            progress
+                            secondaryRow(t)
                         }
-                        progress
                         transport
-                        modes
+                        if library.settings.visualizer {
+                            VisualizerView(style: library.settings.visualizerStyle).frame(height: 60)
+                        }
                         if let m = player.upcomingMix, let nt = library.track(m.trackId) {
                             HStack(spacing: 8) {
                                 Image(systemName: player.mixing ? "waveform.path" : "arrow.triangle.merge").foregroundStyle(Theme.accent)
@@ -53,24 +61,21 @@ struct NowPlayingView: View {
                         }
                         if library.settings.loopFeaturesEnabled { loopControls(t) }
                         if !player.decodedFormat.isEmpty {
-                            Text(player.decodedFormat).font(.caption).foregroundStyle(Theme.secondaryText)
+                            Text(player.decodedFormat).font(.caption).foregroundStyle(secondary)
                         }
                     }
                     .padding(.horizontal, 24).padding(.bottom, 24)
                 }
+                .scrollContentBackground(.hidden)
+                .background(NowPlayingBackdrop(mode: library.settings.nowPlayingBackground, palette: palette))
+                .environment(\.colorScheme, tinted ? .dark : (Theme.isDark ? .dark : .light))
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
                         Button { dismiss() } label: { Image(systemName: "chevron.down") }.accessibilityLabel("Close")
                     }
-                    ToolbarItemGroup(placement: .navigationBarTrailing) {
-                        Button { showLyrics = true } label: { Image(systemName: t.effectiveLyrics != nil ? "quote.bubble.fill" : "quote.bubble") }.accessibilityLabel("Lyrics")
-                        Button { showQueue = true } label: { Image(systemName: "list.bullet") }.accessibilityLabel("Queue")
-                        Menu {
-                            TrackMenu(track: t, onEditTags: { showTags = true }, onInfo: { showInfo = true })
-                        } label: { Image(systemName: "ellipsis.circle") }
-                        .accessibilityLabel("More")
-                    }
                 }
+                .toolbarBackground(.hidden, for: .navigationBar)
+                .task(id: "\(t.id)#\(library.artworkRevision)") { loadVisuals(t) }
                 .sheet(isPresented: $showCandidates) { CandidatesView(track: t) }
                 .sheet(isPresented: $showEditor) { LoopEditorView(track: t, editing: editingLoop(t)) }
                 .sheet(isPresented: $showLyrics) { LyricsView(trackId: t.id) }
@@ -79,6 +84,62 @@ struct NowPlayingView: View {
                 .sheet(isPresented: $showInfo) { TrackInfoView(trackId: t.id) }
             } else {
                 Text("Nothing is playing").foregroundStyle(Theme.secondaryText)
+            }
+        }
+    }
+
+    @ViewBuilder private func artwork(_ t: Track) -> some View {
+        let mode = library.settings.artworkAnimation
+        AnimatedArtwork(mode: mode) {
+            Group {
+                if mode != .off, let a = animation {
+                    AnimatedFrames(animation: a, playing: player.isPlaying, title: t.title)
+                        .frame(width: 300, height: 300).clipShape(RoundedRectangle(cornerRadius: 14))
+                } else {
+                    ArtworkImage(trackId: t.id, size: 300, corner: 14, accessibilityTitle: t.title)
+                }
+            }
+            .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
+        }
+    }
+
+    /// More, Queue and Lyrics: secondary actions, beside the progress bar rather than in the toolbar.
+    private func secondaryRow(_ t: Track) -> some View {
+        HStack(spacing: 0) {
+            Menu {
+                TrackMenu(track: t, onEditTags: { showTags = true }, onInfo: { showInfo = true })
+            } label: { secondaryLabel("More", "ellipsis") }
+            .accessibilityIdentifier("nowPlaying.more")
+            Spacer()
+            Button { showQueue = true } label: { secondaryLabel("Queue", "list.bullet") }
+                .accessibilityIdentifier("nowPlaying.queue")
+            Spacer()
+            Button { showLyrics = true } label: { secondaryLabel("Lyrics", t.effectiveLyrics != nil ? "quote.bubble.fill" : "quote.bubble") }
+                .accessibilityIdentifier("nowPlaying.lyrics")
+        }
+        .padding(.horizontal, 8)
+    }
+
+    private func secondaryLabel(_ title: String, _ symbol: String) -> some View {
+        Image(systemName: symbol).font(.title3).foregroundStyle(secondary)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            .accessibilityLabel(title)
+    }
+
+    private func loadVisuals(_ t: Track) {
+        let store = library.artworkStore
+        let key = "\(t.id.uuidString)#\(store.revision(t.id))"
+        guard library.track(t.id)?.hasArtwork == true else { palette = .fallback; animation = nil; return }
+        if let p = PaletteCache.shared.cached(key) { palette = p }
+        let id = t.id
+        DispatchQueue.global(qos: .userInitiated).async {
+            let thumb = ArtworkStore.decode(store.url(id), maxPixel: 64)
+            let p = PaletteCache.shared.palette(for: thumb, key: key)
+            let anim = store.animation(id, maxPixel: 600)
+            DispatchQueue.main.async {
+                guard player.current?.id == id else { return }   // a later song is showing now
+                palette = p; animation = anim
             }
         }
     }
@@ -124,7 +185,7 @@ struct NowPlayingView: View {
                 Spacer()
                 Text("-" + formatTime(player.durationMs - Int64(shown)))
             }
-            .font(.caption.monospacedDigit()).foregroundStyle(Theme.secondaryText)
+            .font(.caption.monospacedDigit()).foregroundStyle(secondary)
         }
     }
 
@@ -134,30 +195,28 @@ struct NowPlayingView: View {
     }
 
     private var transport: some View {
-        HStack(spacing: 44) {
+        HStack(spacing: 0) {
+            Button { player.toggleShuffle() } label: { Image(systemName: "shuffle").font(.title3).foregroundStyle(player.shuffleOn ? Theme.accent : secondary).frame(minWidth: 44, minHeight: 44) }
+                .accessibilityLabel(player.shuffleOn ? "Shuffle on" : "Shuffle off")
+            Spacer()
             Button { player.previous() } label: { Image(systemName: "backward.fill").font(.title) }
                 .accessibilityLabel("Previous")
+            Spacer()
             Button { player.togglePlayPause() } label: {
                 Image(systemName: player.isPlaying ? "pause.circle.fill" : "play.circle.fill").font(.system(size: 72))
             }
             .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+            Spacer()
             Button { player.next() } label: { Image(systemName: "forward.fill").font(.title) }
                 .accessibilityLabel("Next")
-        }
-        .foregroundStyle(.primary)
-    }
-
-    private var modes: some View {
-        HStack {
-            Button { player.toggleShuffle() } label: { Image(systemName: "shuffle").font(.title3).foregroundStyle(player.shuffleOn ? Theme.accent : Theme.secondaryText) }
-                .accessibilityLabel(player.shuffleOn ? "Shuffle on" : "Shuffle off")
             Spacer()
             Button { player.cycleRepeat() } label: {
-                Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat").font(.title3).foregroundStyle(player.repeatMode == .off ? Theme.secondaryText : Theme.accent)
+                Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat").font(.title3)
+                    .foregroundStyle(player.repeatMode == .off ? secondary : Theme.accent).frame(minWidth: 44, minHeight: 44)
             }
             .accessibilityLabel(player.repeatMode == .off ? "Repeat off" : player.repeatMode == .all ? "Repeat all" : "Repeat one")
         }
-        .padding(.horizontal, 8)
+        .foregroundStyle(.primary)
     }
 
     // MARK: loop
@@ -178,7 +237,7 @@ struct NowPlayingView: View {
                     Image(systemName: "infinity").font(.title3.weight(.bold))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(library.settings.loopPlayback ? "Loop playback on" : "Loop playback off").font(.headline)
-                        Text(loopStatus(t)).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(2)
+                        Text(loopStatus(t)).font(.caption).foregroundStyle(secondary).lineLimit(2)
                     }
                     Spacer()
                     if player.isLooping { Pill(text: "LOOPING") }

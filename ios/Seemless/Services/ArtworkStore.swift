@@ -62,6 +62,48 @@ final class ArtworkStore: @unchecked Sendable {
         return UIImage(cgImage: cg)
     }
 
+    /// Frames of an animated artwork file (GIF, animated WebP/PNG/HEICS, as far as ImageIO decodes them),
+    /// or nil for a still image. Decoded at display size and capped, so a long animation cannot use
+    /// unbounded memory. Verified by tests with real GIF and animated WebP files.
+    struct Animation { let frames: [UIImage]; let duration: Double }
+
+    static func animation(_ src: CGImageSource, maxPixel: Int, maxFrames: Int = 120) -> Animation? {
+        let count = CGImageSourceGetCount(src)
+        guard count > 1 else { return nil }
+        let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                                     kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: maxPixel]
+        var frames: [UIImage] = [], total = 0.0
+        for i in 0..<min(count, maxFrames) {
+            guard let cg = CGImageSourceCreateThumbnailAtIndex(src, i, opts as CFDictionary) else { continue }
+            frames.append(UIImage(cgImage: cg)); total += frameDelay(src, i)
+        }
+        return frames.count > 1 ? Animation(frames: frames, duration: max(total, 0.1)) : nil
+    }
+
+    static func animation(data: Data, maxPixel: Int) -> Animation? {
+        CGImageSourceCreateWithData(data as CFData, nil).flatMap { animation($0, maxPixel: maxPixel) }
+    }
+
+    func animation(_ id: UUID, maxPixel: Int) -> Animation? {
+        CGImageSourceCreateWithURL(url(id) as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary).flatMap { Self.animation($0, maxPixel: maxPixel) }
+    }
+
+    private static func frameDelay(_ src: CGImageSource, _ i: Int) -> Double {
+        let props = CGImageSourceCopyPropertiesAtIndex(src, i, nil) as? [CFString: Any] ?? [:]
+        let containers: [(CFString, CFString, CFString)] = [
+            (kCGImagePropertyGIFDictionary, kCGImagePropertyGIFUnclampedDelayTime, kCGImagePropertyGIFDelayTime),
+            (kCGImagePropertyPNGDictionary, kCGImagePropertyAPNGUnclampedDelayTime, kCGImagePropertyAPNGDelayTime),
+            (kCGImagePropertyWebPDictionary, kCGImagePropertyWebPUnclampedDelayTime, kCGImagePropertyWebPDelayTime),
+        ]
+        for (dict, unclamped, clamped) in containers {
+            if let d = props[dict] as? [CFString: Any] {
+                let v = (d[unclamped] as? Double) ?? (d[clamped] as? Double) ?? 0
+                return v < 0.02 ? 0.1 : v
+            }
+        }
+        return 0.1
+    }
+
     /// The representative colour of a song's artwork (for artwork-derived accents), computed once.
     func accent(_ id: UUID) -> UIColor? {
         lock.lock(); if let c = palette[id] { lock.unlock(); return c }; lock.unlock()

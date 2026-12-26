@@ -30,7 +30,7 @@ struct SearchView: View {
                 }
                 .padding(.bottom, 24)
             }
-            .background(Theme.background)
+            .themedBackground()
             // only a drag by the user hides the keyboard (an immediate dismissal also fired when focusing
             // the search field moved the content, so the keyboard closed again at once)
             .scrollDismissesKeyboard(.interactively)

@@ -26,6 +26,9 @@ final class ThemeState: ObservableObject {
     /// Representative colour of the playing song's artwork (used in "Artwork of the playing song" mode).
     private(set) var nowPlayingArtworkColor: UIColor?
     private var settings: PlayerSettings?
+    /// Cosmic theme on (screens draw its sky instead of a flat colour), and whether its stars drift.
+    @Published private(set) var isCosmic = false
+    @Published private(set) var cosmicStarfield = true
     private var systemDark = true
 
     func update(_ s: PlayerSettings, systemDark: Bool) {
@@ -40,7 +43,7 @@ final class ThemeState: ObservableObject {
 
     static func defaultAccent(for theme: AppTheme) -> Int {
         let accents: [AppTheme: Int] = [.midnight: 0x6E8BFF, .deepViolet: 0xB388FF, .aurora: 0x3DDBB5, .warmPaper: 0xC2410C, .ocean: 0x38BDF8,
-                                        .darkEmerald: 0x34D399, .roseDusk: 0xFB7185, .graphite: 0xF59E0B]
+                                        .darkEmerald: 0x34D399, .roseDusk: 0xFB7185, .graphite: 0xF59E0B, .cosmic: 0x9D8CFF]
         return accents[theme] ?? 0xFA2D48
     }
 
@@ -49,6 +52,8 @@ final class ThemeState: ObservableObject {
 
     private func recompute() {
         guard let s = settings else { return }
+        if isCosmic != (s.theme == .cosmic) { isCosmic = s.theme == .cosmic }
+        if cosmicStarfield != s.cosmicStarfield { cosmicStarfield = s.cosmicStarfield }
         let dark: Bool
         switch s.themeMode { case .system: dark = systemDark; case .dark: dark = true; case .light: dark = false }
         func sf(_ d: Bool, _ bg: Int, _ gr: Int, _ card: Int, _ el: Int) -> (Bool, Color, Color, Color, Color) { (d, Color(hex: bg), Color(hex: gr), Color(hex: card), Color(hex: el)) }
@@ -64,6 +69,7 @@ final class ThemeState: ObservableObject {
         case .ocean: v = sf(true, 0x041627, 0x041627, 0x0A2440, 0x103153)
         case .darkEmerald: v = sf(true, 0x07140F, 0x07140F, 0x0F241B, 0x163226)
         case .roseDusk: v = sf(true, 0x1C0F14, 0x1C0F14, 0x2B1820, 0x39212B)
+        case .cosmic: v = sf(true, 0x05040F, 0x05040F, 0x13102B, 0x1D1940)
         case .custom:
             let bg = Color(hex: s.customBackground)
             let d = Color.luminance(s.customBackground) < 0.4
@@ -265,10 +271,11 @@ struct ThemedList<Content: View>: View {
     init(grouped: Bool = false, @ViewBuilder content: () -> Content) { self.grouped = grouped; self.content = content() }
     var body: some View {
         let p = themeObserver.palette
-        List { Group { content }.listRowBackground(grouped ? p.card : p.background) }
+        // On the Cosmic theme plain rows are clear so the sky shows through; grouped rows keep their cards.
+        List { Group { content }.listRowBackground(grouped ? p.card : (themeObserver.isCosmic ? Color.clear : p.background)) }
             .tint(p.accent)
             .scrollContentBackground(.hidden)
-            .background((grouped ? p.grouped : p.background).ignoresSafeArea())
+            .themedBackground(grouped: grouped)
     }
 }
 
@@ -282,6 +289,6 @@ struct ThemedForm<Content: View>: View {
         Form { Group { content }.listRowBackground(p.card) }
             .tint(p.accent)
             .scrollContentBackground(.hidden)
-            .background(p.grouped.ignoresSafeArea())
+            .themedBackground(grouped: true)
     }
 }

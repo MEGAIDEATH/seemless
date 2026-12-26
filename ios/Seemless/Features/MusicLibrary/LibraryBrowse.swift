@@ -91,7 +91,7 @@ struct AlbumsView: View {
                     .padding(.horizontal, 16).padding(.vertical, 12)
             }
         }
-        .background(Theme.background)
+        .themedBackground()
         .navigationTitle("Albums")
         .searchable(text: $query, prompt: "Albums or artists")
         .toolbar {
@@ -225,7 +225,7 @@ struct AlbumDetailView: View {
                 ContentUnavailableNote(title: "Album not found", text: "It may have been removed from the library or renamed.")
             }
         }
-        .background(Theme.background)
+        .themedBackground()
         .navigationTitle(library.index.albums[albumId]?.title ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .tint(albumTint ?? Theme.accent)
@@ -476,7 +476,7 @@ struct ArtistDetailView: View {
                 ContentUnavailableNote(title: "Artist not found", text: "Their songs may have been removed or retagged.")
             }
         }
-        .background(Theme.background)
+        .themedBackground()
         .sheet(item: $editing) { TagEditorView(trackId: $0.id) }
         .sheet(item: $info) { TrackInfoView(trackId: $0.id) }
     }

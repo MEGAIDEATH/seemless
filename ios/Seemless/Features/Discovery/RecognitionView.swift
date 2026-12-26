@@ -26,7 +26,7 @@ struct RecognitionView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.background)
+            .themedBackground()
             .navigationTitle("Identify Song")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

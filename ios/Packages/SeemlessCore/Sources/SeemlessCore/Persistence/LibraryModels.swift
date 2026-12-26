@@ -268,6 +268,10 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var onlineMetadata: Bool = false
     /// Download artist information in the background for artists in the library (needs `onlineMetadata`).
     public var artistInfoAutoDownload: Bool = false
+    /// Cosmic theme: the slowly drifting starfield (stills with Reduce Motion / Low Power Mode).
+    public var cosmicStarfield: Bool = true
+    public var artworkAnimation: ArtworkAnimation = .subtle
+    public var nowPlayingBackground: NowPlayingBackground = .artworkGradient
 
     public init() {}
 
@@ -280,6 +284,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         case eqCustomPresets, autoMix, theme, themeMode, accentColor, accentFromArtwork, customBackground, visualizer, visualizerStyle, historyEnabled
         case homeItems, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
         case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites, loopFeaturesEnabled, onlineMetadata, artistInfoAutoDownload
+        case cosmicStarfield, artworkAnimation, nowPlayingBackground
     }
 
     public init(from d: Decoder) throws {
@@ -302,6 +307,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         playlistFilterFavorites = v(.playlistFilterFavorites, false)
         loopFeaturesEnabled = v(.loopFeaturesEnabled, true)
         onlineMetadata = v(.onlineMetadata, false); artistInfoAutoDownload = v(.artistInfoAutoDownload, false)
+        cosmicStarfield = v(.cosmicStarfield, true); artworkAnimation = v(.artworkAnimation, .subtle); nowPlayingBackground = v(.nowPlayingBackground, .artworkGradient)
         if let m = (try? c.decodeIfPresent(AccentMode.self, forKey: .accentMode)) ?? nil { accentMode = m }
         // schema 2 kept only "accent from artwork" and a colour: carry them over
         else if accentFromArtwork { accentMode = .nowPlaying }
@@ -352,15 +358,68 @@ public struct Playlist: Codable, Identifiable, Equatable, Sendable {
 }
 
 public enum AppTheme: String, Codable, CaseIterable, Sendable {
-    case classic, oled, midnight, deepViolet, aurora, warmPaper, graphite, ocean, darkEmerald, roseDusk, custom
+    case classic, oled, midnight, deepViolet, aurora, warmPaper, graphite, ocean, darkEmerald, roseDusk, cosmic, custom
     public var label: String {
         switch self {
         case .classic: return "Classic"; case .oled: return "OLED Black"; case .midnight: return "Midnight"; case .deepViolet: return "Deep Violet"
         case .aurora: return "Aurora"; case .warmPaper: return "Warm Paper"; case .graphite: return "Graphite"; case .ocean: return "Ocean"
-        case .darkEmerald: return "Dark Emerald"; case .roseDusk: return "Rose Dusk"; case .custom: return "Custom"
+        case .darkEmerald: return "Dark Emerald"; case .roseDusk: return "Rose Dusk"; case .cosmic: return "Cosmic"; case .custom: return "Custom"
         }
     }
 }
+/// How the Now Playing artwork moves. Every mode becomes still with Reduce Motion or Low Power Mode.
+public enum ArtworkAnimation: String, Codable, CaseIterable, Sendable {
+    case off, subtle, cinematic, audioReactive
+    public var label: String {
+        switch self { case .off: return "Off"; case .subtle: return "Subtle"; case .cinematic: return "Cinematic"; case .audioReactive: return "Audio Reactive" }
+    }
+    public var explanation: String {
+        switch self {
+        case .off: return "The artwork stays still."
+        case .subtle: return "The artwork grows slightly while playing and settles when paused."
+        case .cinematic: return "A slow pan and zoom across the artwork, like a film still."
+        case .audioReactive: return "The artwork pulses gently with the music's energy."
+        }
+    }
+    /// Modes that redraw continuously (paused when the screen is hidden, off with Reduce Motion / Low Power Mode).
+    public var isContinuous: Bool { self == .cinematic || self == .audioReactive }
+}
+
+/// Background behind Now Playing.
+public enum NowPlayingBackground: String, Codable, CaseIterable, Sendable {
+    case staticColor, artworkGradient, animatedGradient, nebula, audioReactive, cosmic
+    public var label: String {
+        switch self {
+        case .staticColor: return "Static"; case .artworkGradient: return "Artwork Gradient"; case .animatedGradient: return "Animated Gradient"
+        case .nebula: return "Nebula"; case .audioReactive: return "Audio Reactive"; case .cosmic: return "Cosmic"
+        }
+    }
+    public var isContinuous: Bool { self == .animatedGradient || self == .nebula || self == .audioReactive || self == .cosmic }
+    /// What is drawn when motion has to stop (Reduce Motion, Low Power Mode): the same colours, still.
+    public var stillEquivalent: NowPlayingBackground {
+        switch self { case .staticColor: return .staticColor; case .cosmic: return .cosmic; default: return .artworkGradient }
+    }
+}
+
+/// What a moving effect may do right now.
+public struct MotionPolicy: Equatable, Sendable {
+    public var reduceMotion: Bool, lowPower: Bool, visible: Bool
+    public init(reduceMotion: Bool, lowPower: Bool, visible: Bool) { self.reduceMotion = reduceMotion; self.lowPower = lowPower; self.visible = visible }
+    /// Continuous animation runs only when visible and neither Reduce Motion nor Low Power Mode is on.
+    public var allowsContinuous: Bool { visible && !reduceMotion && !lowPower }
+    /// Frames per second for a continuous effect (0 = draw once, still).
+    public func frameRate(preferred: Double = 30) -> Double { allowsContinuous ? preferred : 0 }
+    public func artwork(_ m: ArtworkAnimation) -> ArtworkAnimation {
+        if reduceMotion { return .off }
+        if m.isContinuous && !allowsContinuous { return .subtle }
+        return m
+    }
+    public func background(_ b: NowPlayingBackground) -> (mode: NowPlayingBackground, animated: Bool) {
+        let animated = b.isContinuous && allowsContinuous
+        return (animated || !b.isContinuous ? b : b.stillEquivalent, animated)
+    }
+}
+
 public enum ThemeMode: String, Codable, CaseIterable, Sendable { case system, light, dark }
 
 /// Where the accent colour comes from. Stored separately from the theme.

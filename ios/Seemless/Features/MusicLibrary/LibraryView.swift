@@ -138,7 +138,7 @@ struct LibraryView: View {
             }
             .padding(.bottom, 24)
         }
-        .background(Theme.background)
+        .themedBackground()
     }
 
     private func sectionTitle(_ title: String, subtitle: String?) -> some View {

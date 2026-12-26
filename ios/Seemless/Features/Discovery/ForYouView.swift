@@ -33,7 +33,7 @@ struct ForYouView: View {
             }
             .padding(.bottom, 16)
         }
-        .background(Theme.background)
+        .themedBackground()
         .navigationTitle("For You")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -202,7 +202,7 @@ struct MixDetailView: View {
                     }
                 }.padding(.bottom, 24)
             }
-            .background(Theme.background)
+            .themedBackground()
             .navigationTitle(m.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

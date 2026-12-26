@@ -279,3 +279,35 @@ final class ArtworkLoaderTests: XCTestCase {
         XCTAssertTrue(l.image === edited)
     }
 }
+
+/// Animated artwork: real files, decoded by ImageIO exactly as the app does.
+final class AnimatedArtworkTests: XCTestCase {
+    // 16×16, three frames (red, green, blue), 100 ms each — made with Pillow.
+    private let webp = Data(base64Encoded: "UklGRrQAAABXRUJQVlA4WAoAAAACAAAADwAADwAAQU5JTQYAAAAAAAAAAABBTk1GKAAAAAAAAAAAAA8AAA8AAGQAAAJWUDhMDwAAAC8PwAMABxD9j/4HIqL/AQBBTk1GKAAAAAAAAAAAAA8AAA8AAGQAAABWUDhMDwAAAC8PwAMAB9D/iP4HIqL/AQBBTk1GKAAAAAAAAAAAAA8AAA8AAGQAAABWUDhMDwAAAC8PwAMABxDR//4HIqL/AQA=")!
+    private let gif = Data(base64Encoded: "R0lGODlhEAAQAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAEAAQAAAIHQABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFgQEBACH5BAEKAAEALAAAAAAQABAAgQD/AAAAAAAAAAAAAAgdAAEIHEiwoMGDCBMqXMiwocOHECNKnEixosWBAQEAIfkEAQoAAQAsAAAAABAAEACBAAD/AAAAAAAAAAAACB0AAQgcSLCgwYMIEypcyLChw4cQI0qcSLGixYEBAQA7")!
+
+    func testAnimatedGIFDecodesAllFrames() throws {
+        let a = try XCTUnwrap(ArtworkStore.animation(data: gif, maxPixel: 64))
+        XCTAssertEqual(a.frames.count, 3)
+        XCTAssertEqual(a.duration, 0.3, accuracy: 0.05)
+    }
+
+    func testAnimatedWebPDecodesAllFrames() throws {
+        let a = try XCTUnwrap(ArtworkStore.animation(data: webp, maxPixel: 64), "ImageIO did not decode the animated WebP")
+        XCTAssertEqual(a.frames.count, 3)
+        XCTAssertEqual(a.duration, 0.3, accuracy: 0.05)
+    }
+
+    func testStillImageIsNotAnimated() {
+        let png = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).pngData { c in UIColor.red.setFill(); c.fill(CGRect(x: 0, y: 0, width: 8, height: 8)) }
+        XCTAssertNil(ArtworkStore.animation(data: png, maxPixel: 64))
+    }
+
+    func testPaletteFromArtworkIsCachedPerKey() {
+        let img = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { c in UIColor.blue.setFill(); c.fill(CGRect(x: 0, y: 0, width: 8, height: 8)) }
+        let a = PaletteCache.shared.palette(for: img, key: "test#blue")
+        XCTAssertGreaterThan(a.primary.b, 0.7)
+        XCTAssertEqual(PaletteCache.shared.cached("test#blue"), a)
+        XCTAssertEqual(PaletteCache.shared.palette(for: nil, key: "test#none"), .fallback)
+    }
+}
