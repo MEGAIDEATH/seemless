@@ -12,6 +12,7 @@ scrobbling, tag writing and loop export are line-by-line Swift ports of the Kotl
 - [DATA_BACKUP_FORMAT.md](DATA_BACKUP_FORMAT.md): the full-backup ZIP (manifest, checksums, restore rules).
 - [RECOGNITION_AND_METADATA.md](RECOGNITION_AND_METADATA.md): Identify Song (ShazamKit), online information sources, reconciliation, artist profiles.
 - [WIDGETS.md](WIDGETS.md): widgets, Live Activity, Control Center controls, Shortcuts — and their limits.
+- [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md): everything a new session needs to continue (decisions, rules, CI, state, open items).
 - [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md): who Seemless is for, what 1.2.2 addresses, what comes next.
 
 Since 1.2.1+: theme and accent changes no longer reset navigation; album pages with stable album

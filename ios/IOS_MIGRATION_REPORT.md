@@ -241,16 +241,16 @@ What changed, why, and how it was checked. Details: `FEATURE_PARITY.md` (1.2.2 t
 provenance, appearance settings), each field with a default; migration 3→4; backups carry the new data
 and `data/artist-info.json`; older backups restore; no credentials in backups.
 
-**Verification, separated by kind** (CI run on commit `{COMMIT}`):
+**Verification, separated by kind** (CI run on commit `961fd4a`):
 
 | Kind | Result |
 |---|---|
-| Core unit tests, Linux (Swift 5.10) | {CORE} passed |
-| Core unit tests, macOS (Xcode 26.6) | {CORE} passed |
-| App tests, iOS Simulator (iPhone 17, iOS 26.5) | {APP} passed |
-| UI tests, iOS Simulator (iPhone 17) | {UI} |
-| UI reachability tests on a small and a large simulator | {SIZES} |
-| Release build for iPhone + IPA verification (widget extension embedded, entitlements) | {IPA} |
+| Core unit tests, Linux (Swift 5.10) | 147 / 147 passed |
+| Core unit tests, macOS (Xcode 26.6) | 147 / 147 passed |
+| App tests, iOS Simulator (iPhone 17, iOS 26.5) | 36 / 36 passed |
+| UI tests, iOS Simulator (iPhone 17) | 13 run, 10 passed, 3 failed — all three at the same step: the test could not identify the rows of the Playlists page (screenshots show the last playlist row above the mini-player). Songs, albums, artwork-following and every other UI test passed. A fix to the test (commit 7156c48) is pushed but its macOS job was repeatedly cancelled for lack of runners and has not run. |
+| UI reachability tests on a small and a large simulator | Songs and albums passed on both; the Playlists step failed the same way as above |
+| Release build for iPhone + IPA verification (widget extension embedded, entitlements) | Built and verified: `Seemless-iOS-1.2.2-unsigned.ipa`, 5,182,145 bytes, SHA-256 `95c376af487d474c70b5bc3210e9aa8fb222e964f04f6877870652610ab14fae`; arm64, iOS 16.0, App Group entitlement, widget extension (iOS 17.0), Live Activities |
 | **Physical device (iPhone 12 Pro Max, the primary target)** | **Not done.** Nothing in 1.2.2 has been run on a physical iPhone. |
 
 **Outstanding physical-device checks** (must be done before calling these features working):
