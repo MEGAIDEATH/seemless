@@ -261,16 +261,18 @@ final class SeemlessUITests: XCTestCase {
     /// and that it can be tapped. `expectLabel` (when given) must be part of that last item's label.
     /// Elements are always looked up again: lazy lists create and drop rows while scrolling.
     @discardableResult
-    private func assertLastItemReachable(_ prefix: String, expectLabel: String?, shotName: String) -> XCUIElement {
-        let items = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
+    private func assertLastItemReachable(_ prefix: String, expectLabel: String?, shotName: String, useCells: Bool = false) -> XCUIElement {
+        // `useCells`: plain list rows, found as cells (a row's identifier is not always exposed on the cell)
+        let items = useCells ? app.cells : app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
         XCTAssertTrue(items.firstMatch.waitForExistence(timeout: 15), "\(prefix) items exist")
+        func key(_ e: XCUIElement) -> String { e.identifier.isEmpty ? e.label : e.identifier }
         func lowest() -> (id: String, maxY: CGFloat)? {
             var best: (String, CGFloat)?
             for i in 0..<items.count {
                 let e = items.element(boundBy: i)
                 guard e.exists else { continue }
                 let f = e.frame
-                if !f.isEmpty, best == nil || f.maxY > best!.1 { best = (e.identifier, f.maxY) }
+                if f.height > 1, best == nil || f.maxY > best!.1 { best = (key(e), f.maxY) }
             }
             return best.map { (id: $0.0, maxY: $0.1) }
         }
@@ -282,8 +284,13 @@ final class SeemlessUITests: XCTestCase {
             if let p = previous, p.id == now.id, abs(p.maxY - now.maxY) < 1 { break }   // stopped moving: the end
             previous = now
         }
-        guard let end = lowest() else { XCTFail("no \(prefix) item"); return app }
-        let item = app.descendants(matching: .any)[end.id].firstMatch
+        guard let end = lowest() else {
+            shot("no-items-\(shotName)")
+            let ids = (0..<min(items.count, 30)).map { "\(items.element(boundBy: $0).identifier)|\(items.element(boundBy: $0).label)|\(items.element(boundBy: $0).frame)" }
+            XCTFail("no \(prefix) item; matches: \(ids)"); return app
+        }
+        let item = useCells ? app.cells.matching(NSPredicate(format: "identifier == %@ OR label == %@", end.id, end.id)).firstMatch
+                            : app.descendants(matching: .any)[end.id].firstMatch
         XCTAssertTrue(item.exists, "last item \(end.id) exists")
         if let expectLabel { XCTAssertTrue(item.label.contains(expectLabel), "scrolled to the end: last is \(item.label)") }
         let f = item.frame
@@ -323,8 +330,9 @@ final class SeemlessUITests: XCTestCase {
         // Playlists (the link can be below the For You shelf: scroll to it first)
         openFromHome("home.playlists", title: "Playlists")
         // whatever the playlists' sort order, the last one must be reachable and open
-        let lastPlaylist = assertLastItemReachable("playlist.", expectLabel: nil, shotName: "last-playlist-\(tag)")
-        let name = String(lastPlaylist.identifier.dropFirst("playlist.".count))
+        let lastPlaylist = assertLastItemReachable("playlist.", expectLabel: nil, shotName: "last-playlist-\(tag)", useCells: true)
+        let name = lastPlaylist.identifier.hasPrefix("playlist.") ? String(lastPlaylist.identifier.dropFirst("playlist.".count))
+                                                                   : (lastPlaylist.staticTexts.firstMatch.exists ? lastPlaylist.staticTexts.firstMatch.label : lastPlaylist.label)
         lastPlaylist.tap()
         XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 15), "playlist \(name) opened")
         goBack(from: name, to: "Playlists")

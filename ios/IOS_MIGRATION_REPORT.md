@@ -218,6 +218,56 @@ manifest and checksums, merge or replace, staged and rolled back on failure; mus
 security-scoped bookmarks; Seemless's folder in Files; Loop Insights from recorded listens. Library
 schema 3 adds the new fields; older libraries and backups decode with defaults.
 
+## 9b. iOS 1.2.2 — the personalised music experience
+
+What changed, why, and how it was checked. Details: `FEATURE_PARITY.md` (1.2.2 table),
+`RECOGNITION_AND_METADATA.md`, `WIDGETS.md`, `DATA_BACKUP_FORMAT.md`, `PRODUCT_ROADMAP.md`.
+
+**Critical fixes.**
+- *Mini-player over the last row.* Cause: the mini-player was added with a SwiftUI `safeAreaInset`
+  on each tab (and with `tabViewBottomAccessory` on iOS 26.1); UI tests showed lists inside a
+  `NavigationStack` did not inherit that inset, so the last row ended under the mini-player (measured:
+  last row ends at y=791, mini-player starts at y=727). Fix: one architecture on every iOS version —
+  the tab bar controller's child view controllers get `additionalSafeAreaInsets.bottom` equal to the
+  measured mini-player height, and the mini-player is drawn in that space directly above the tab bar
+  (hidden while the keyboard is up). Every UIKit/SwiftUI scroll view, pushed screens included, then
+  ends above it.
+- *Artwork not following automatic track changes.* Cause: a completed load compared the track id with
+  a copy of itself, so a slow load of the previous song could land last and stay. Fix:
+  `ArtworkLoader` gives every request a generation and drops stale completions; the image is cleared
+  while a new song loads; the artwork's accessibility label names the song, which the UI test reads.
+
+**Data.** Library schema 4 (playlist favourites, recognitions, For You choices, primary artist,
+provenance, appearance settings), each field with a default; migration 3→4; backups carry the new data
+and `data/artist-info.json`; older backups restore; no credentials in backups.
+
+**Verification, separated by kind** (CI run on commit `{COMMIT}`):
+
+| Kind | Result |
+|---|---|
+| Core unit tests, Linux (Swift 5.10) | {CORE} passed |
+| Core unit tests, macOS (Xcode 26.6) | {CORE} passed |
+| App tests, iOS Simulator (iPhone 17, iOS 26.5) | {APP} passed |
+| UI tests, iOS Simulator (iPhone 17) | {UI} |
+| UI reachability tests on a small and a large simulator | {SIZES} |
+| Release build for iPhone + IPA verification (widget extension embedded, entitlements) | {IPA} |
+| **Physical device (iPhone 12 Pro Max, the primary target)** | **Not done.** Nothing in 1.2.2 has been run on a physical iPhone. |
+
+**Outstanding physical-device checks** (must be done before calling these features working):
+1. Mini-player and last rows on the iPhone 12 Pro Max in every section, playing and paused, with the
+   keyboard, at the largest text size, in several themes.
+2. Artwork during gapless/AutoMix transitions and rapid skipping with real music.
+3. Identify Song with a build signed with the ShazamKit App Service (and the expected failure message
+   under SideStore).
+4. Online information against the live MusicBrainz, iTunes Search and Wikipedia services.
+5. Widgets on the Home and Lock Screen; App Group under SideStore (Settings › Widgets › Widget data);
+   interactive buttons; Live Activity and Dynamic Island behaviour; Control Center controls (iOS 18+);
+   Shortcuts/Siri phrases.
+6. Battery and heat with Animated Gradient / Nebula / Audio Reactive / Cosmic backgrounds and the
+   starfield; Low Power Mode and Reduce Motion fallbacks.
+7. Animated GIF/WebP artwork from real files.
+8. Upgrade from an installed 1.2.1 library and restore of a 1.2.1 backup on the device.
+
 ## 10. Build status
 
 - The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone
