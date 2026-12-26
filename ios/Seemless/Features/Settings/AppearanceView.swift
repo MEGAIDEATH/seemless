@@ -18,6 +18,9 @@ struct AppearanceView: View {
         ThemedForm {
             Section("Theme") {
                 Picker("Theme", selection: set(\.theme)) { ForEach(AppTheme.allCases, id: \.self) { Text($0.label).tag($0) } }
+                    .tint(themeObserver.palette.accent)
+                    // a menu picker keeps the tint it was created with: give it a new identity when the accent changes
+                    .id(themeObserver.palette.accent.hexValue)
                     .accessibilityIdentifier("appearance.theme")
                 if library.settings.theme == .classic {
                     Picker("Mode", selection: set(\.themeMode)) {

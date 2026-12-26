@@ -150,6 +150,7 @@ struct TrackRow: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
+    @Environment(\.dynamicTypeSize) private var typeSize
     let track: Track
 
     var body: some View {
@@ -160,7 +161,7 @@ struct TrackRow: View {
                     Text(track.title)
                         .font(.body)
                         .foregroundStyle(player.current?.id == track.id ? Theme.accent : .primary)
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     if track.favorite { Image(systemName: "heart.fill").font(.caption2).foregroundStyle(Theme.accent).accessibilityLabel("Favourite") }
                 }
                 Text([track.displayArtist, track.album].compactMap { $0 }.joined(separator: " · "))
@@ -173,7 +174,7 @@ struct TrackRow: View {
                     if track.unloopable { Image(systemName: "arrow.right.to.line").font(.caption2).foregroundStyle(Theme.secondaryText).accessibilityLabel("Marked unloopable") }
                     else if hasLoop { Image(systemName: "infinity").font(.caption2).foregroundStyle(Theme.accent).accessibilityLabel("Has a loop") }
                     if !library.isAvailable(track) { Image(systemName: "exclamationmark.triangle.fill").font(.caption2).foregroundStyle(.yellow).accessibilityLabel("File missing") }
-                    Text(track.format).font(.caption2).foregroundStyle(Theme.secondaryText)
+                    if !typeSize.isAccessibilitySize { Text(track.format).font(.caption2).foregroundStyle(Theme.secondaryText) }
                 }
             }
         }
@@ -263,6 +264,7 @@ struct ThemedList<Content: View>: View {
     var body: some View {
         let p = themeObserver.palette
         List { Group { content }.listRowBackground(grouped ? p.card : p.background) }
+            .tint(p.accent)
             .scrollContentBackground(.hidden)
             .background((grouped ? p.grouped : p.background).ignoresSafeArea())
     }
@@ -276,6 +278,7 @@ struct ThemedForm<Content: View>: View {
     var body: some View {
         let p = themeObserver.palette
         Form { Group { content }.listRowBackground(p.card) }
+            .tint(p.accent)
             .scrollContentBackground(.hidden)
             .background(p.grouped.ignoresSafeArea())
     }

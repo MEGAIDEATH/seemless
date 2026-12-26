@@ -282,17 +282,9 @@ struct AlbumDetailView: View {
                 .buttonStyle(.plain)
             let meta = [album.genre, album.year.map(String.init)].compactMap { $0 }
             if !meta.isEmpty { Text(meta.joined(separator: " · ")).font(.subheadline).foregroundStyle(Theme.secondaryText) }
-            HStack(spacing: 12) {
-                Button { player.play(tracks, startAt: 0, shuffle: false) } label: {
-                    Label("Play", systemImage: "play.fill").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-                }
-                Button { if !tracks.isEmpty { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } } label: {
-                    Label("Shuffle", systemImage: "shuffle").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-                }
-            }
-            .buttonStyle(.bordered)
-            .tint(accent)
-            .padding(.top, 6)
+            PlayShuffleButtons(tint: accent, play: { player.play(tracks, startAt: 0, shuffle: false) },
+                               shuffle: { if !tracks.isEmpty { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } })
+                .padding(.top, 6)
         }
         .frame(maxWidth: .infinity)
     }

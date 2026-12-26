@@ -61,6 +61,22 @@ All results below come from the iOS Simulator in CI. **No real iPhone was used**
   tapped and opens), `testMiniPlayerWithLargestTextSize` (Accessibility XXXL),
   `testMiniPlayerWithKeyboard` (search with the keyboard up). Screenshots are kept in CI.
 
+### 5. Themes only reached part of the app
+- **Screens:** every list and form (Songs, Settings, playlists, editors…).
+- **Cause:** system lists and forms keep their own black/white backgrounds and grey cards, so with
+  Midnight, Ocean, Warm Paper etc. only the accent changed there, while the new grid screens used the
+  theme background — the app looked inconsistent.
+- **Fix:** every List and Form uses the theme's background (and, in grouped forms, the theme's card
+  colour) and redraws when the theme changes. Menu-style pickers now use the accent too (they read the
+  older accent-colour setting).
+- **Test:** theme screenshots in CI (`theme-*.png`).
+
+### 6. Several buttons in one form row
+- **Screens:** Theme & Accent (colour swatches), song and album editors (Photos / Files buttons).
+- **Cause:** in a Form row, buttons with the default style all fire on a tap anywhere in the row.
+- **Fix:** borderless buttons, each acting alone. The artist page, which put a grid of album links in
+  one List row (the same cause as bug 2), is now a scrolling page.
+
 ## Screens redesigned
 - **Library home:** shortcut rows (editable as before), Recently Played albums (real play dates only),
   Recently Added albums and playlists.

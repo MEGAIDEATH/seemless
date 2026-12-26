@@ -257,16 +257,32 @@ struct HomeEditor: View {
 struct ShuffleHeader: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var player: PlayerController
+    @Environment(\.dynamicTypeSize) private var typeSize
     let tracks: [Track]
     var body: some View {
         if !tracks.isEmpty {
-            HStack(spacing: 12) {
-                Button { player.play(tracks, startAt: 0, shuffle: false) } label: { Label("Play", systemImage: "play.fill").frame(maxWidth: .infinity) }
-                Button { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } label: { Label("Shuffle", systemImage: "shuffle").frame(maxWidth: .infinity) }
-            }
-            .buttonStyle(.bordered)
-            .listRowSeparator(.hidden)
+            PlayShuffleButtons(play: { player.play(tracks, startAt: 0, shuffle: false) },
+                               shuffle: { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) })
+                .listRowSeparator(.hidden)
         }
+    }
+}
+
+/// Play and Shuffle side by side, or stacked at accessibility text sizes so the labels stay whole.
+struct PlayShuffleButtons: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    @Environment(\.dynamicTypeSize) private var typeSize
+    var tint: Color? = nil
+    let play: () -> Void
+    let shuffle: () -> Void
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            Button(action: play) { Label("Play", systemImage: "play.fill").font(.headline).frame(maxWidth: .infinity, minHeight: 44) }
+            Button(action: shuffle) { Label("Shuffle", systemImage: "shuffle").font(.headline).frame(maxWidth: .infinity, minHeight: 44) }
+        }
+        .buttonStyle(.bordered)
+        .tint(tint ?? themeObserver.palette.accent)
     }
 }
 
