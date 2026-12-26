@@ -12,8 +12,9 @@ Files › On My iPhone › Seemless › Backups (`Seemless Backup YYYY-MM-DD HHM
 
 ```
 manifest.json
-data/library.json        the library document (schema 3)
+data/library.json        the library document (schema 4 from 1.2.2; 3 in 1.2.1)
 data/history.json        listening history (array of listen records)
+data/artist-info.json    cached artist profiles (1.2.2+, only when there are any)
 artwork/<track-id>.img   artwork Seemless holds for a song (JPEG or PNG)
 audio/<file name>        only when "Include audio files" was on
 ```
@@ -26,9 +27,9 @@ audio/<file name>        only when "Include audio files" was on
 | `formatVersion` | `1`. A backup with a higher number is refused with "made by a newer Seemless". |
 | `appVersion`, `platform` | the Seemless that made it, e.g. `"1.2.1"`, `"iOS"` |
 | `createdAt` | ISO 8601 |
-| `schemaVersion` | library schema of `data/library.json` (3). Older schemas are migrated on restore; newer are refused. |
-| `sections` | what the backup holds: `library songs metadata loops playlists smartPlaylists analyses achievements settings history artwork` (+ `audio`) |
-| `files[]` | every entry except the manifest: `path`, `size` (bytes), `sha256` (hex), `kind` (`library`, `history`, `artwork`, `audio`) |
+| `schemaVersion` | library schema of `data/library.json` (4 from 1.2.2). Older schemas are migrated on restore; newer are refused. |
+| `sections` | what the backup holds: `library songs metadata loops playlists smartPlaylists analyses achievements settings history artwork` (+ `audio`), and from 1.2.2 `playlistFavorites recognitions mixPreferences` (+ `artistInfo`) |
+| `files[]` | every entry except the manifest: `path`, `size` (bytes), `sha256` (hex), `kind` (`library`, `history`, `artwork`, `audio`, `artistInfo`) |
 | `media` | counts: `tracks`, `audioIncluded`, `audioFiles`, `audioBytes`, `artworkFiles`, `loops`, `playlists`, `historyRecords` |
 | `excluded` | plain-language list of what is deliberately not in the backup |
 
@@ -42,11 +43,33 @@ use), playlists, smart playlists, loop-detection results, achievements, the Libr
 every setting — theme, accent mode and colour, sort order per section, album/artist favourite filters,
 EQ, normalisation, AutoMix, shuffle, visualizer, history and service switches.
 
+Added in 1.2.2 (schema 4), all inside `data/library.json` unless noted:
+
+| Data | Where | Notes |
+|---|---|---|
+| Playlist favourites | `playlists[].favoritedAt` | nil = not a favourite; merge keeps a favourite from either side |
+| Playlist favourite filter | `settings.playlistFilterFavorites` | |
+| Loop features switch, "Never Loop This Song" | `settings.loopFeaturesEnabled`, `tracks[].unloopable` | turning loop features off never deletes saved loops |
+| Primary artist ("Listed Under") and field provenance | `tracks[].primaryArtist`, `tracks[].provenance` | provenance maps a field name to the source that supplied it |
+| Recognised songs | `recognitions[]` | title, artist, album, genres, ISRC, Apple Music id/URL, artwork URL, date, linked library song; no audio |
+| For You choices | `mixPreferences` | enabled, excluded songs/artists, per-mix custom name, removed mixes, refresh counts, last contents and name |
+| Appearance | `settings.theme` (`cosmic`), `cosmicStarfield`, `artworkAnimation`, `nowPlayingBackground`, `liveActivity` | |
+| Online information switches | `settings.onlineMetadata`, `settings.artistInfoAutoDownload` | both off by default |
+| Artist profiles | `data/artist-info.json` | a cache; restoring merges it, keeping the newer profile per artist |
+
+Older backups (schema 1–3) restore unchanged: every new field has a default (no favourite
+playlists, loop features on, no recognitions, default mix choices). A 1.2.2 backup restored by 1.2.1 is
+refused as "newer schema", so nothing is half-read.
+
 ## What is never included
 
 - **Sign-ins.** Last.fm and ListenBrainz credentials are kept only in the iOS Keychain and never written
   to a backup. After restoring, sign in again in Settings › Last.fm & ListenBrainz.
 - **Pending scrobbles** (they belong to the account and device that queued them).
+- **API credentials or tokens of any kind.** Online information sources need none; scrobbling
+  credentials stay in the Keychain.
+- **The online-response cache** (`Caches/Seemless/Metadata`) and widget data (`widgets.json` in the App
+  Group): both are rebuilt automatically.
 - **Music-folder access.** Folder entries are kept (name, path, options), but the security-scoped
   bookmark is removed: iOS only honours it on the device that made it. After restoring, open
   Settings › Music Folders and choose each folder again; its songs (and their loops and history)

@@ -121,8 +121,10 @@ final class RecognitionService: ObservableObject {
     }
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var reconciled: [UUID: ReconciledMetadata] = [:]
-    private unowned let library: LibraryModel
-    private unowned let player: PlaybackPausing
+    // strong: the service is owned by the app model alongside these (no cycle), and a test may pass
+    // short-lived fakes
+    private let library: LibraryModel
+    private let player: PlaybackPausing
     private let makeMatcher: () -> SongMatcher
     private let permission: MicrophonePermission
     private let enrich: (RecognizedMedia) async -> ReconciledMetadata?

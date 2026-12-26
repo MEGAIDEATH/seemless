@@ -54,7 +54,7 @@ final class PaletteCache {
 }
 
 /// Recent loudness of the playing audio, 0…1 (from the same analyser as the visualiser).
-@MainActor enum AudioEnergy {
+enum AudioEnergy {
     private static var last = Date.distantPast, value: Double = 0
     static func current(_ player: PlayerController) -> Double {
         guard let sp = player.engine.spectrum else { return 0 }
@@ -140,7 +140,8 @@ struct NowPlayingBackdrop: View {
 
     var body: some View {
         let policy = motion.policy(reduceMotion: reduceMotion, visible: visible)
-        let (shown, animated) = policy.background(mode)
+        let bg = policy.background(mode)
+        let shown = bg.mode, animated = bg.animated
         Group {
             switch shown {
             case .staticColor:

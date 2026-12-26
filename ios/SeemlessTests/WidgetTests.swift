@@ -9,6 +9,7 @@ final class WidgetSnapshotTests: XCTestCase {
 
     private func track(_ title: String, artist: String = "Artist", fav: Date? = nil) -> Track {
         var t = Track(fileName: "\(title).wav", title: title, artist: artist, durationMs: 200_000, format: "wav", sampleRate: 44_100, channels: 2, fileSize: 1)
+        t.favorite = fav != nil
         t.favoritedAt = fav
         return t
     }

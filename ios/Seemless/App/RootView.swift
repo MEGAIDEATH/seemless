@@ -129,7 +129,13 @@ struct MiniPlayerSpace: UIViewRepresentable {
         override func layoutSubviews() { super.layoutSubviews(); apply() }
 
         func apply() {
-            guard let window, let tbc = Self.tabBarController(in: window.rootViewController) else { return }
+            guard let window else { return }
+            guard let tbc = Self.tabBarController(in: window.rootViewController) else {
+                // no tab bar controller found (unexpected): place the player above the usual tab bar height
+                let top = window.bounds.height - window.safeAreaInsets.bottom - 49
+                if lastTop == nil || abs(lastTop! - top) > 0.5 { lastTop = top; let r = report; DispatchQueue.main.async { r?(top) } }
+                return
+            }
             for vc in tbc.viewControllers ?? [] where abs(vc.additionalSafeAreaInsets.bottom - inset) > 0.5 {
                 vc.additionalSafeAreaInsets.bottom = inset
             }

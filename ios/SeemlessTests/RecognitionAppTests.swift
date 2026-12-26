@@ -35,9 +35,10 @@ final class RecognitionAppTests: XCTestCase {
     }
     private func wait(_ s: RecognitionService, until: @escaping (RecognitionService.Phase) -> Bool) {
         let e = expectation(description: "phase")
-        var c: Any?
-        c = s.$phase.sink { if until($0) { e.fulfill(); _ = c } }
+        e.assertForOverFulfill = false
+        let c = s.$phase.sink { if until($0) { e.fulfill() } }
         wait(for: [e], timeout: 5)
+        c.cancel()
     }
 
     func testDeniedPermissionShowsHowToEnableIt() throws {
