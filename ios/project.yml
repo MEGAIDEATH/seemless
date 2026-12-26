@@ -12,7 +12,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.2.1"
+    MARKETING_VERSION: "1.2.2"
     CURRENT_PROJECT_VERSION: "1"
     # Signing: set your own team here or in Xcode. Never commit certificates or profiles.
     DEVELOPMENT_TEAM: ""
@@ -23,8 +23,14 @@ targets:
     platform: iOS
     sources:
       - path: Seemless
+      - path: WidgetShared
     dependencies:
       - package: SeemlessCore
+      - target: SeemlessWidgets
+    entitlements:
+      path: Seemless/Resources/Seemless.entitlements
+      properties:
+        com.apple.security.application-groups: [group.io.github.megaideath.seemless]
     info:
       path: Seemless/Resources/Info.plist
       properties:
@@ -38,6 +44,7 @@ targets:
         UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
         NSMicrophoneUsageDescription: "Seemless listens through the microphone only while you use Identify Song, to recognise the music playing around you with Shazam. Nothing is recorded or stored."
         # Seemless's Documents folder appears in Files as On My iPhone › Seemless
         CFBundleURLTypes:
@@ -62,6 +69,33 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1"
         ENABLE_PREVIEWS: NO
+  SeemlessWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: SeemlessWidgets
+      - path: WidgetShared
+    entitlements:
+      path: SeemlessWidgets/SeemlessWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.io.github.megaideath.seemless]
+    info:
+      path: SeemlessWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Seemless
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.megaideath.seemless.widgets
+        PRODUCT_NAME: SeemlessWidgets
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        ENABLE_PREVIEWS: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
   SeemlessTests:
     type: bundle.unit-test
     platform: iOS

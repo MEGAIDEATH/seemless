@@ -100,6 +100,13 @@ struct SettingsView: View {
                 } header: { Text("Discovery") } footer: {
                     Text("Mixes are made on this iPhone from your library and listening history; nothing is sent. Online Information looks up artists and recognised songs on MusicBrainz, the Apple iTunes catalog and Wikidata/Wikipedia: only artist names, song titles and ISRCs are sent — never audio or your history. Automatic downloads fetch up to 25 artists per session, one per second.")
                 }
+                Section {
+                    Toggle("Live Activity", isOn: plainBinding(\.liveActivity))
+                        .accessibilityIdentifier("settings.liveActivity")
+                    LabeledContent("Widget data", value: WidgetStore.container == nil ? "Not available" : "Shared")
+                } header: { Text("Widgets") } footer: {
+                    Text("Add Seemless widgets from the Home Screen or Lock Screen. Widgets show what Seemless last saved; iOS decides how often they update, so they can lag behind. The Live Activity shows the playing song on the Lock Screen and in the Dynamic Island. “Not available” means this installation has no shared App Group (for example when the signing service removed it), so widgets cannot show your data.")
+                }
                 Section("Library") {
                     LabeledContent("Songs", value: "\(library.tracks.count)")
                     LabeledContent("Saved loops", value: "\(library.loops.count)")

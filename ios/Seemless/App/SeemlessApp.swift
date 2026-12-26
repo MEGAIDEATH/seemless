@@ -47,7 +47,7 @@ struct SeemlessApp: App {
             .onAppear { app.applyTheme(systemDark: Self.systemDark); ThemeState.shared.applyToWindows() }
         }
         .onChange(of: phase) { p in
-            if p != .active { app.player?.saveQueue(); app.library?.saveNow() }
+            if p != .active { app.player?.saveQueue(); app.library?.saveNow(); app.widgets?.update() }
             if p == .active {
                 app.scrobbles?.flush()
                 app.applyTheme(systemDark: Self.systemDark)
@@ -69,6 +69,7 @@ final class AppModel: ObservableObject {
     let artistInfo: ArtistInfoService?
     let mixes: MixService?
     let recognition: RecognitionService?
+    let widgets: WidgetBridge?
     let startupError: String?
     private var bag: Set<AnyCancellable> = []
     private var systemDark = true
@@ -91,6 +92,7 @@ final class AppModel: ObservableObject {
             let mx = MixService(library: lib, artistInfo: info)
             mixes = mx
             recognition = RecognitionService(library: lib, player: pl)
+            widgets = WidgetBridge(library: lib, player: pl, mixes: mx)
             startupError = nil
             // For You follows listening and the library (debounced; computed off the main thread)
             lib.$historyVersion.merge(with: lib.$tracks.map { _ in 0 }).debounce(for: .seconds(2), scheduler: DispatchQueue.main)
@@ -103,7 +105,7 @@ final class AppModel: ObservableObject {
             }.store(in: &bag)
             ls.onListen = { [weak self] _ in self?.scrobbles?.flush() }
         } catch {
-            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil
+            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; widgets = nil
             startupError = "Seemless could not open its library storage: \(error.localizedDescription)"
         }
     }

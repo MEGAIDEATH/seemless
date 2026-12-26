@@ -92,6 +92,7 @@ struct RootView: View {
             tab = "search"
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .seemlessOpenRecognition, object: nil) }
         case "loops": tab = "loops"
+        case "recap": tab = "recap"
         case "nowplaying": if player.current != nil { showNowPlaying = true }
         case "foryou", "library": tab = "library"
         case "track":

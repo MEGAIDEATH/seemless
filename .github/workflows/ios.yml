@@ -107,6 +107,13 @@ jobs:
           APP=build/dd/Build/Products/Release-iphoneos/Seemless.app
           rm -rf build/ipa && mkdir -p build/ipa/Payload
           cp -R "$APP" build/ipa/Payload/
+          # Ad-hoc signature (no certificate) only to carry the entitlements (App Group shared with the
+          # widgets): SideStore / AltStore read them when they sign the app with the user's own account.
+          P=build/ipa/Payload/Seemless.app
+          if [ -d "$P/PlugIns/SeemlessWidgets.appex" ]; then
+            codesign --force --sign - --entitlements SeemlessWidgets/SeemlessWidgets.entitlements "$P/PlugIns/SeemlessWidgets.appex"
+          fi
+          codesign --force --sign - --entitlements Seemless/Resources/Seemless.entitlements "$P"
           VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
           (cd build/ipa && zip -qry "$GITHUB_WORKSPACE/Seemless-iOS-$VERSION-unsigned.ipa" Payload)
           (cd "$GITHUB_WORKSPACE" && shasum -a 256 "Seemless-iOS-$VERSION-unsigned.ipa" > SHA256SUMS.txt && cat SHA256SUMS.txt)
@@ -127,9 +134,14 @@ jobs:
             echo "Executable: $(lipo -info "$APP/Seemless")"
             echo "Platform: $(otool -l "$APP/Seemless" | grep -A4 LC_BUILD_VERSION | tr -s ' ' | tr '\n' ' ')"
             echo "Signature: $(codesign -dv "$APP" 2>&1 | head -1 || true)"
+            echo "Entitlements (app):"; codesign -d --entitlements - --xml "$APP" 2>/dev/null | plutil -p - 2>/dev/null || true
+            echo "Widget extension: $(ls "$APP/PlugIns" 2>/dev/null | tr '\n' ' ')"
+            [ -d "$APP/PlugIns/SeemlessWidgets.appex" ] && echo "Widget extension minimum iOS: $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/PlugIns/SeemlessWidgets.appex/Info.plist")"
+            echo "Live Activities: $(/usr/libexec/PlistBuddy -c 'Print :NSSupportsLiveActivities' "$APP/Info.plist" 2>/dev/null)"
             echo "Contents:"; ls "$APP"
           } | tee ipa-verify.txt
           test -f "$APP/Seemless"
+          test -d "$APP/PlugIns/SeemlessWidgets.appex"
           lipo -info "$APP/Seemless" | grep -q arm64
       - uses: actions/upload-artifact@v4
         if: always()

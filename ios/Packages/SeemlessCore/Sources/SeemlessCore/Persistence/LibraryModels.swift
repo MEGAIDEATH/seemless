@@ -272,6 +272,8 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var cosmicStarfield: Bool = true
     public var artworkAnimation: ArtworkAnimation = .subtle
     public var nowPlayingBackground: NowPlayingBackground = .artworkGradient
+    /// Live Activity / Dynamic Island for the playing song (off by default: iOS already shows playback controls).
+    public var liveActivity: Bool = false
 
     public init() {}
 
@@ -284,7 +286,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         case eqCustomPresets, autoMix, theme, themeMode, accentColor, accentFromArtwork, customBackground, visualizer, visualizerStyle, historyEnabled
         case homeItems, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
         case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites, loopFeaturesEnabled, onlineMetadata, artistInfoAutoDownload
-        case cosmicStarfield, artworkAnimation, nowPlayingBackground
+        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity
     }
 
     public init(from d: Decoder) throws {
@@ -308,6 +310,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         loopFeaturesEnabled = v(.loopFeaturesEnabled, true)
         onlineMetadata = v(.onlineMetadata, false); artistInfoAutoDownload = v(.artistInfoAutoDownload, false)
         cosmicStarfield = v(.cosmicStarfield, true); artworkAnimation = v(.artworkAnimation, .subtle); nowPlayingBackground = v(.nowPlayingBackground, .artworkGradient)
+        liveActivity = v(.liveActivity, false)
         if let m = (try? c.decodeIfPresent(AccentMode.self, forKey: .accentMode)) ?? nil { accentMode = m }
         // schema 2 kept only "accent from artwork" and a colour: carry them over
         else if accentFromArtwork { accentMode = .nowPlaying }
