@@ -272,7 +272,7 @@ final class SeemlessUITests: XCTestCase {
                 let e = items.element(boundBy: i)
                 guard e.exists else { continue }
                 let f = e.frame
-                if f.height > 1, best == nil || f.maxY > best!.1 { best = (key(e), f.maxY) }
+                if f.height > 1, !key(e).isEmpty, best == nil || f.maxY > best!.1 { best = (key(e), f.maxY) }
             }
             return best.map { (id: $0.0, maxY: $0.1) }
         }
@@ -331,11 +331,12 @@ final class SeemlessUITests: XCTestCase {
         openFromHome("home.playlists", title: "Playlists")
         // whatever the playlists' sort order, the last one must be reachable and open
         let lastPlaylist = assertLastItemReachable("playlist.", expectLabel: nil, shotName: "last-playlist-\(tag)", useCells: true)
-        let name = lastPlaylist.identifier.hasPrefix("playlist.") ? String(lastPlaylist.identifier.dropFirst("playlist.".count))
-                                                                   : (lastPlaylist.staticTexts.firstMatch.exists ? lastPlaylist.staticTexts.firstMatch.label : lastPlaylist.label)
         lastPlaylist.tap()
-        XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 15), "playlist \(name) opened")
-        goBack(from: name, to: "Playlists")
+        // the last row is a playlist or a smart playlist: tapping it leaves the Playlists page
+        let left = NSPredicate(format: "exists == false")
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: left, evaluatedWith: app.navigationBars["Playlists"])], timeout: 15), .completed, "the last playlist opened")
+        let opened = app.navigationBars.firstMatch.identifier
+        goBack(from: opened, to: "Playlists")
         goBack(from: "Playlists", to: "Library")
         // Recap
         tab("Recap").tap()

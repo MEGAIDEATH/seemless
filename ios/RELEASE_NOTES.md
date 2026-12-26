@@ -1,3 +1,28 @@
+**Seemless for iOS 1.2.2 — the personalised music experience.** Unsigned IPA for **SideStore**; not on the App Store. No GitHub release has been published; the IPA and its checksum are on the `ci-results-ios` branch.
+
+### Fixed
+- The mini-player no longer covers the last song, album, playlist or Recap item: the space it needs is reserved in every tab, on every iOS version, at every text size, and it hides while the keyboard is up.
+- Artwork always follows the playing song, including automatic track changes, same-album songs, songs without artwork, edited artwork and rapid skipping.
+
+### New
+- **Favourite playlists** (hearts on cards, rows, the playlist page, menus and pickers; All / Favourite Playlists filter).
+- **Identify Song** with ShazamKit, a history of recognised songs linked to your library, and opt-in **online information** from MusicBrainz, the Apple iTunes catalog and Wikipedia, combined field by field without overwriting your own edits.
+- **Artist profiles** (biography, genres, members, discography, links, similar artists in your library), cached for offline use.
+- **For You**: mixes made on your iPhone from what you play — a daily mix and mixes named after what they contain; play, shuffle, refresh, save, rename, remove, exclude songs or artists.
+- **Loop control**: Enable Loop Features, Never Loop This Song, loop availability statuses and a Loop Availability list. Saved loops are never deleted.
+- Collaborations are listed under the **primary artist** ("Listed Under" can be set per song or album).
+- **Cosmic theme** with a drifting starfield; **Now Playing backgrounds** (Static, Artwork Gradient, Animated Gradient, Nebula, Audio Reactive, Cosmic); **artwork animation** (Off, Subtle, Cinematic, Audio Reactive) and animated GIF/WebP artwork. All motion stops with Reduce Motion, in Low Power Mode and off screen.
+- A simpler **Now Playing**: artwork, title, artist, favourite, progress with More / Queue / Lyrics beside it, then the controls.
+- **Widgets** (iOS 17+), an optional **Live Activity**, **Control Center** controls (iOS 18+) and **Shortcuts**.
+
+### Please read
+- **Nothing in 1.2.2 has been tested on a physical iPhone.** Automated tests ran in CI (engine tests on Linux and macOS, app and UI tests on the iOS Simulator). See `ios/IOS_MIGRATION_REPORT.md` §9b for the list of device checks still outstanding.
+- **Identify Song needs Apple's ShazamKit App Service**, which apps installed with SideStore normally do not have; the app then explains that recognition is unavailable. Real recognition has not been verified.
+- **Widgets** need the App Group to survive signing; under SideStore this is unverified. With a free Apple ID, the widget extension uses a second App ID. Widgets update when iOS allows, not continuously.
+- Library schema 4: a 1.2.1 library and 1.2.1 backups upgrade automatically; a 1.2.2 backup cannot be restored by 1.2.1.
+
+---
+
 **Seemless for iOS 1.2.1** — the native iOS version of Seemless (SwiftUI + AVAudioEngine), at feature level with the Android 1.2.1 app wherever iOS allows. Unsigned IPA for **SideStore**; Seemless is **not on the App Store**.
 
 ### Install
