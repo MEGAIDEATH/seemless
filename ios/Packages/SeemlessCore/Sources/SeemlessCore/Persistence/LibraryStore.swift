@@ -44,6 +44,17 @@ public final class LibraryStore {
     /// Replaces the whole library document (restoring a backup). Call `save()` to write it.
     public func replaceSnapshot(_ s: LibrarySnapshot) { snapshot = s }
 
+    public var recognitions: [RecognitionRecord] { snapshot.recognitions }
+    public func addRecognition(_ r: RecognitionRecord) { snapshot.recognitions.insert(r, at: 0) }
+    public func updateRecognition(_ id: UUID, _ change: (inout RecognitionRecord) -> Void) {
+        if let i = snapshot.recognitions.firstIndex(where: { $0.id == id }) { change(&snapshot.recognitions[i]) }
+    }
+    public func deleteRecognition(_ id: UUID) { snapshot.recognitions.removeAll { $0.id == id } }
+    public var mixPreferences: MixPreferences {
+        get { snapshot.mixPreferences }
+        set { snapshot.mixPreferences = newValue }
+    }
+
     public func updateFolders(_ change: (inout [MusicFolder]) -> Void) { change(&snapshot.folders) }
     public var folders: [MusicFolder] { snapshot.folders }
 

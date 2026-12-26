@@ -5,6 +5,7 @@ import SeemlessCore
 /// The Library home, as on Android: the title, a "…" menu (Edit, Import, Find Loops), icon rows for
 /// Playlists, Artists, Albums and Songs (editable), and what was added recently.
 struct LibraryView: View {
+    @EnvironmentObject var mixes: MixService
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
@@ -88,6 +89,29 @@ struct LibraryView: View {
                     Divider().padding(.leading, 44)
                 }
                 .padding(.horizontal, 16)
+                if mixes.preferences.enabled && !mixes.feed.mixes.isEmpty {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("For You").font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        NavigationLink("See All") { ForYouView() }.font(.subheadline).accessibilityIdentifier("home.forYou")
+                    }
+                    .padding(.horizontal, 16).padding(.top, 26).padding(.bottom, 10)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(alignment: .top, spacing: 14) {
+                            ForEach(mixes.feed.mixes.prefix(8)) { m in
+                                NavigationLink { MixDetailView(mixId: m.id) } label: {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        MixArtwork(trackIds: m.trackIds, size: 150)
+                                        Text(m.title).font(.subheadline.weight(.medium)).lineLimit(2).frame(width: 150, alignment: .leading)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu { MixMenu(mix: m) }
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                }
                 if let habit = habitSection {
                     sectionTitle(habit.title, subtitle: habit.subtitle)
                     trackShelf(habit.tracks)

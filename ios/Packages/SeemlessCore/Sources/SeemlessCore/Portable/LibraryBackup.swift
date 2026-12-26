@@ -77,6 +77,7 @@ public enum LibraryBackup {
     @discardableResult
     public static func export(snapshot: LibrarySnapshot, history: [ListenRecord], musicDirectory: URL, artworkDirectory: URL,
                               includeAudio: Bool, appVersion: String, platform: String = "iOS", to url: URL, now: Date = Date(),
+                              artistInfo: ArtistProfileStore? = nil,
                               isCancelled: () -> Bool = { false }, progress: (Progress) -> Void = { _ in }) throws -> Manifest {
         var snap = snapshot
         for i in snap.folders.indices { snap.folders[i].bookmark = Data() }
@@ -99,6 +100,7 @@ public enum LibraryBackup {
         }
         try add("data/library.json", data: try JSONEncoder.seemless.encode(snap), kind: "library")
         try add("data/history.json", data: try JSONEncoder.seemless.encode(history), kind: "history")
+        if let info = artistInfo, !info.profiles.isEmpty { try add("data/artist-info.json", data: try JSONEncoder.seemless.encode(info), kind: "artistInfo") }
 
         var artworkCount = 0, audioCount = 0, audioBytes: UInt64 = 0
         for t in snap.tracks where t.hasArtwork {
@@ -123,6 +125,8 @@ public enum LibraryBackup {
         }
         var sections = ["library", "songs", "metadata", "loops", "playlists", "smartPlaylists", "analyses", "achievements", "settings", "history", "artwork"]
         if includeAudio { sections.append("audio") }
+        if let info = artistInfo, !info.profiles.isEmpty { sections.append("artistInfo") }
+        sections += ["playlistFavorites", "recognitions", "mixPreferences"]
         let manifest = Manifest(format: format, formatVersion: formatVersion, appVersion: appVersion, platform: platform, createdAt: now,
                                 schemaVersion: snap.schemaVersion, sections: sections, files: files,
                                 media: .init(tracks: snap.tracks.count, audioIncluded: includeAudio, audioFiles: audioCount, audioBytes: audioBytes,
@@ -146,6 +150,8 @@ public enum LibraryBackup {
         public var manifest: Manifest
         public var snapshot: LibrarySnapshot
         public var history: [ListenRecord]
+        /// Cached artist information, when the backup has it.
+        public var artistInfo: ArtistProfileStore?
         /// Songs whose audio is in the backup.
         public var audioTrackIds: Set<UUID>
     }
@@ -180,7 +186,8 @@ public enum LibraryBackup {
         let history = (try? JSONDecoder.seemless.decode([ListenRecord].self, from: try zip.data("data/history.json"))) ?? []
         let audio = Set(m.files.filter { $0.kind == "audio" }.map { String($0.path.dropFirst("audio/".count)) })
         let ids = Set(snap.tracks.filter { audio.contains($0.fileName) }.map(\.id))
-        return Summary(manifest: m, snapshot: snap, history: history, audioTrackIds: ids)
+        let info = zip.entries["data/artist-info.json"] == nil ? nil : (try? JSONDecoder.seemless.decode(ArtistProfileStore.self, from: try zip.data("data/artist-info.json")))
+        return Summary(manifest: m, snapshot: snap, history: history, artistInfo: info, audioTrackIds: ids)
     }
 
     // MARK: restore
@@ -256,6 +263,13 @@ public enum LibraryBackup {
             }
             for (k, v) in b.achievements { if let have = out.achievements[k] { out.achievements[k] = min(have, v) } else { out.achievements[k] = v } }
             for f in b.folders where !out.folders.contains(where: { $0.id == f.id }) { out.folders.append(f) }
+            for r in b.recognitions where !out.recognitions.contains(where: { $0.id == r.id }) {
+                var x = r; x.linkedTrackId = r.linkedTrackId.map { idMap[$0] ?? $0 }; out.recognitions.append(x)
+            }
+            out.recognitions.sort { $0.recognizedAt > $1.recognizedAt }
+            out.mixPreferences.excludedTrackIds.formUnion(b.mixPreferences.excludedTrackIds.map { idMap[$0] ?? $0 })
+            out.mixPreferences.excludedArtistKeys.formUnion(b.mixPreferences.excludedArtistKeys)
+            for (k, v) in b.mixPreferences.states where out.mixPreferences.states[k] == nil { out.mixPreferences.states[k] = v }
             if restoreSettings { out.settings = b.settings }
         }
         // files: audio for songs taken from the backup and not already here; artwork for songs from the backup
@@ -299,6 +313,9 @@ public enum LibraryBackup {
         if here.userLyrics == nil { t.userLyrics = backup.userLyrics; t.userLyricsSource = backup.userLyricsSource }
         if here.selectedLoopId == nil { t.selectedLoopId = backup.selectedLoopId }
         if here.manualGainDb == nil { t.manualGainDb = backup.manualGainDb }
+        if here.primaryArtist == nil { t.primaryArtist = backup.primaryArtist }
+        for (k, v) in backup.provenance where t.provenance[k] == nil { t.provenance[k] = v }
+        if backup.unloopable && !here.unloopable { t.unloopable = true }   // a "Never Loop" choice is kept
         return t
     }
 

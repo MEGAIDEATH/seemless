@@ -115,7 +115,7 @@ final class PlayerController: ObservableObject {
     }
 
     /// Loop playback is on and a loop exists for this song.
-    var isLooping: Bool { preview != nil || (library.settings.loopPlayback && resolved != nil && current?.unloopable != true) }
+    var isLooping: Bool { preview != nil || (library.settings.loopFeaturesEnabled && library.settings.loopPlayback && resolved != nil && current?.unloopable != true) }
 
     var upcoming: [Track] { index + 1 < queue.count ? queue[(index + 1)...].compactMap { library.track($0) } : [] }
 
@@ -235,7 +235,7 @@ final class PlayerController: ObservableObject {
     // MARK: loading
 
     private func resolve(_ track: Track, rate: Int) -> ResolvedLoop? {
-        if track.unloopable { return nil }
+        if track.unloopable || !library.settings.loopFeaturesEnabled { return nil }
         return LoopResolver.resolve(track: track, loops: library.loops(for: track.id), analysis: library.analysis(for: track.id),
                                     settings: library.settings, decodeRate: rate)
     }
@@ -278,7 +278,7 @@ final class PlayerController: ObservableObject {
         decodedFormat = engine.decodedFormat
         positionMs = startFrame * 1000 / Int64(max(engine.sampleRate, 1))
         library.markPlayed(track.id)
-        if library.settings.analyzeOnPlay && resolved == nil && !track.unloopable { analysis.analyze(track) }
+        if library.settings.loopFeaturesEnabled && library.settings.analyzeOnPlay && resolved == nil && !track.unloopable { analysis.analyze(track) }
         if library.settings.normalizationEnabled && track.loudness == nil {
             let token = currentToken
             sound.loudness(for: track) { [weak self] _ in

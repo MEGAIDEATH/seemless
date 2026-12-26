@@ -48,7 +48,16 @@ struct LoopInsightsView: View {
 
     @ViewBuilder private func content(_ s: LoopStatistics) -> some View {
         VStack(alignment: .leading, spacing: 18) {
-            if let t = player.current {
+            if !library.settings.loopFeaturesEnabled {
+                Label("Loop features are off (Settings › Smart Loop). Songs play normally; your saved loops and statistics are kept.", systemImage: "pause.circle")
+                    .font(.subheadline).foregroundStyle(Theme.secondaryText)
+            }
+            NavigationLink { LoopAvailabilityView() } label: {
+                Label("Loop Availability", systemImage: "list.bullet.rectangle").frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("insights.availability")
+            if let t = player.current, library.settings.loopFeaturesEnabled {
                 Button { editorTrack = t } label: {
                     Label("Open the Loop Editor for “\(t.title)”", systemImage: "slider.horizontal.3").frame(maxWidth: .infinity, alignment: .leading)
                 }

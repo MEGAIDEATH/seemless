@@ -53,6 +53,7 @@ final class BackupService: ObservableObject {
         FilesLocations.ensureFolders()
         let snap = library.store.snapshot, records = library.history.records
         let music = library.store.musicDirectory, art = library.store.artworkDirectory
+        let info = ArtistProfileStore.load(library.store.directory.appendingPathComponent("artist-info.json"))
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let url = FilesLocations.folder("Backups").appendingPathComponent("Seemless Backup \(FilesLocations.stamp())\(includeAudio ? " with audio" : "").zip")
         lock.lock(); cancelFlag = false; lock.unlock()
@@ -62,7 +63,7 @@ final class BackupService: ObservableObject {
             var lastReport = Date.distantPast
             do {
                 let m = try LibraryBackup.export(snapshot: snap, history: records, musicDirectory: music, artworkDirectory: art, includeAudio: includeAudio,
-                                                 appVersion: version, to: url, isCancelled: { self.cancelled }) { p in
+                                                 appVersion: version, to: url, artistInfo: info, isCancelled: { self.cancelled }) { p in
                     let now = Date()
                     guard now.timeIntervalSince(lastReport) > 0.15 else { return }
                     lastReport = now
@@ -142,6 +143,14 @@ final class BackupService: ObservableObject {
                 }
                 DispatchQueue.main.async {
                     let ok = self.commit(plan, staging: staging)
+                    if ok, let info = i.summary.artistInfo {
+                        // cached artist information from the backup, where none is cached here
+                        let file = self.library.store.directory.appendingPathComponent("artist-info.json")
+                        var here = ArtistProfileStore.load(file)
+                        for (k, v) in info.profiles where here.profiles[k] == nil { here.profiles[k] = v }
+                        try? here.save(file)
+                        NotificationCenter.default.post(name: .seemlessArtistInfoChanged, object: nil)
+                    }
                     try? FileManager.default.removeItem(at: staging)
                     try? FileManager.default.removeItem(at: i.url)
                     done(ok)

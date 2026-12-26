@@ -32,10 +32,12 @@ enum UITestSeed {
         for (ai, a) in albums.enumerated() {
             for (si, s) in a.songs.enumerated() {
                 let name = "\(UUID().uuidString).wav"
-                let wav = tone(seconds: 3, frequency: 220 + Double(ai * 40 + si * 10))
+                // the artwork test watches these play on by themselves: long enough to observe each one
+                let seconds: Double = ["Delta Album", "Echo Album"].contains(a.title) || a.artist == "Eve Artist" ? 8 : 3
+                let wav = tone(seconds: seconds, frequency: 220 + Double(ai * 40 + si * 10))
                 try? wav.write(to: store.musicDirectory.appendingPathComponent(name))
                 var t = Track(fileName: name, title: s, artist: a.artist, album: a.title, albumArtist: a.artist, genre: "Test", trackNumber: si + 1,
-                              discNumber: 1, year: 2020 + ai, durationMs: 3000, format: "WAV", sampleRate: 44_100, channels: 1, bitDepth: 16,
+                              discNumber: 1, year: 2020 + ai, durationMs: Int64(seconds * 1000), format: "WAV", sampleRate: 44_100, channels: 1, bitDepth: 16,
                               fileSize: Int64(wav.count), hasArtwork: a.hue != nil, addedAt: Date(timeIntervalSince1970: 1_750_000_000 + added))
                 added += 60
                 if let hue = a.hue, let png = testImage(hue: hue, label: String(a.title.prefix(1))) {

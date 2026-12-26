@@ -171,7 +171,7 @@ struct TrackRow: View {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(formatTime(track.durationMs)).font(.caption.monospacedDigit()).foregroundStyle(Theme.secondaryText)
                 HStack(spacing: 4) {
-                    if track.unloopable { Image(systemName: "arrow.right.to.line").font(.caption2).foregroundStyle(Theme.secondaryText).accessibilityLabel("Marked unloopable") }
+                    if track.unloopable { Image(systemName: "arrow.right.to.line").font(.caption2).foregroundStyle(Theme.secondaryText).accessibilityLabel("Never looped") }
                     else if hasLoop { Image(systemName: "infinity").font(.caption2).foregroundStyle(Theme.accent).accessibilityLabel("Has a loop") }
                     if !library.isAvailable(track) { Image(systemName: "exclamationmark.triangle.fill").font(.caption2).foregroundStyle(.yellow).accessibilityLabel("File missing") }
                     if !typeSize.isAccessibilitySize { Text(track.format).font(.caption2).foregroundStyle(Theme.secondaryText) }
@@ -213,8 +213,10 @@ struct TrackMenu: View {
         Button { library.update(track.id) { $0.disliked.toggle(); if $0.disliked { $0.favorite = false } } } label: {
             Label(track.disliked ? "Remove Dislike" : "Dislike", systemImage: track.disliked ? "hand.thumbsdown.fill" : "hand.thumbsdown")
         }
-        Button { library.setUnloopable(track.id, !track.unloopable); player.applyLoop() } label: {
-            Label(track.unloopable ? "Allow Looping" : "Mark as Unloopable", systemImage: track.unloopable ? "infinity" : "arrow.right.to.line")
+        if library.settings.loopFeaturesEnabled {
+            Button { library.setUnloopable(track.id, !track.unloopable); player.applyLoop() } label: {
+                Label(track.unloopable ? "Allow Looping Again" : "Never Loop This Song", systemImage: track.unloopable ? "infinity" : "arrow.right.to.line")
+            }
         }
         if let onEditTags { Button(action: onEditTags) { Label("Edit Song Info…", systemImage: "pencil") } }
         if let onInfo { Button(action: onInfo) { Label("Song Info", systemImage: "info.circle") } }

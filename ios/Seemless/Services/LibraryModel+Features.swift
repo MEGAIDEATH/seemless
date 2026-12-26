@@ -25,6 +25,9 @@ extension LibraryModel {
     }
     func setRating(_ id: UUID, _ stars: Int) { update(id) { $0.rating = min(max(stars, 0), 5) } }
     func setUnloopable(_ id: UUID, _ on: Bool) { update(id) { $0.unloopable = on } }
+    func loopAvailability(_ t: Track) -> LoopAvailability {
+        LoopAvailability.of(featuresEnabled: settings.loopFeaturesEnabled, excluded: t.unloopable, savedLoops: loops(for: t.id).count, analysis: analysis(for: t.id))
+    }
 
     // MARK: playlists
 

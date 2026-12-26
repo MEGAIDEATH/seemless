@@ -63,6 +63,11 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
     public var artworkEdited: Bool = false
     /// Which fields of this track the user changed in Seemless only (not in the file).
     public var libraryOnlyFields: [String] = []
+    /// The artist an album is listed under, when the credit names several (set by the user or from
+    /// structured metadata). Nil = worked out from the credit (see `PrimaryArtist`).
+    public var primaryArtist: String?
+    /// Where enriched fields came from: field name → source (e.g. "album": "MusicBrainz").
+    public var provenance: [String: String] = [:]
 
     /// Bits per second (from size and length; approximate for files with large tags).
     public var bitrate: Int? { durationMs > 0 ? Int(fileSize * 8000 / durationMs) : nil }
@@ -84,7 +89,7 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
         case bitDepth, fileSize, hasArtwork, addedAt, lastPlayedAt, playCount, selectedLoopId, lyrics
         case favorite, disliked, rating, skipCount, unloopable, userLyrics, userLyricsSource, loudness, manualGainDb, mixAnalysis, contentHash
         case originalTags, tagsWrittenToFile
-        case composer, favoritedAt, folderId, relativePath, artworkEdited, libraryOnlyFields
+        case composer, favoritedAt, folderId, relativePath, artworkEdited, libraryOnlyFields, primaryArtist, provenance
     }
 
     /// Schema 1 documents lack the schema 2 fields: they get their defaults (see LibraryMigration).
@@ -114,6 +119,8 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
         relativePath = try c.decodeIfPresent(String.self, forKey: .relativePath)
         artworkEdited = try c.decodeIfPresent(Bool.self, forKey: .artworkEdited) ?? false
         libraryOnlyFields = try c.decodeIfPresent([String].self, forKey: .libraryOnlyFields) ?? []
+        primaryArtist = try c.decodeIfPresent(String.self, forKey: .primaryArtist)
+        provenance = try c.decodeIfPresent([String: String].self, forKey: .provenance) ?? [:]
     }
 
     public var displayArtist: String { artist?.isEmpty == false ? artist! : "Unknown Artist" }
@@ -255,6 +262,12 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var albumFilterFavorites: Bool = false
     public var artistFilterFavorites: Bool = false
     public var playlistFilterFavorites: Bool = false
+    /// "Enable Loop Features": off = plain playback, no detection, loop controls hidden; nothing is deleted.
+    public var loopFeaturesEnabled: Bool = true
+    /// Online information (MusicBrainz, Apple iTunes Search, Wikidata/Wikipedia): off until the user allows it.
+    public var onlineMetadata: Bool = false
+    /// Download artist information in the background for artists in the library (needs `onlineMetadata`).
+    public var artistInfoAutoDownload: Bool = false
 
     public init() {}
 
@@ -266,7 +279,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         case repeatMode, shuffle, shuffleSettings, gapless, normalizationEnabled, normalizationMode, normalizationTargetLufs, eqEnabled, eqProfile
         case eqCustomPresets, autoMix, theme, themeMode, accentColor, accentFromArtwork, customBackground, visualizer, visualizerStyle, historyEnabled
         case homeItems, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
-        case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites
+        case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites, loopFeaturesEnabled, onlineMetadata, artistInfoAutoDownload
     }
 
     public init(from d: Decoder) throws {
@@ -287,6 +300,8 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         listenBrainzEnabled = v(.listenBrainzEnabled, def.listenBrainzEnabled); achievementNotices = v(.achievementNotices, def.achievementNotices)
         sorts = v(.sorts, def.sorts); albumFilterFavorites = v(.albumFilterFavorites, false); artistFilterFavorites = v(.artistFilterFavorites, false)
         playlistFilterFavorites = v(.playlistFilterFavorites, false)
+        loopFeaturesEnabled = v(.loopFeaturesEnabled, true)
+        onlineMetadata = v(.onlineMetadata, false); artistInfoAutoDownload = v(.artistInfoAutoDownload, false)
         if let m = (try? c.decodeIfPresent(AccentMode.self, forKey: .accentMode)) ?? nil { accentMode = m }
         // schema 2 kept only "accent from artwork" and a colour: carry them over
         else if accentFromArtwork { accentMode = .nowPlaying }
@@ -395,7 +410,7 @@ extension MixPreferences {
 
 /// Everything Seemless stores, written as one JSON document.
 public struct LibrarySnapshot: Codable, Equatable, Sendable {
-    public static let currentSchema = 3
+    public static let currentSchema = 4
     public var schemaVersion = LibrarySnapshot.currentSchema
     public var tracks: [Track] = []
     public var loops: [SavedLoop] = []
@@ -410,9 +425,14 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
     public var playback: PlaybackSnapshot?
     // schema 3
     public var folders: [MusicFolder] = []
+    // schema 4
+    /// Songs recognised with Shazam (history; linked to library songs where the user chose).
+    public var recognitions: [RecognitionRecord] = []
+    /// Personalised-mix choices: exclusions, custom names, removed and refreshed mixes.
+    public var mixPreferences = MixPreferences()
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, achievements, playback, folders }
+    enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, achievements, playback, folders, recognitions, mixPreferences }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
@@ -425,6 +445,8 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
         achievements = try c.decodeIfPresent([String: LocalDate].self, forKey: .achievements) ?? [:]
         playback = try? c.decodeIfPresent(PlaybackSnapshot.self, forKey: .playback)
         folders = try c.decodeIfPresent([MusicFolder].self, forKey: .folders) ?? []
+        recognitions = (try? c.decodeIfPresent([RecognitionRecord].self, forKey: .recognitions)) ?? []
+        mixPreferences = (try? c.decodeIfPresent(MixPreferences.self, forKey: .mixPreferences)) ?? MixPreferences()
     }
 }
 
@@ -446,8 +468,11 @@ public enum LibraryMigration {
     /// - 2 → 3: tracks gain composer, favourite date, music-folder location, artwork and library-only
     ///   edit markers; saved loops gain last use and pass count; settings gain sort orders, accent mode and
     ///   music folders. Missing fields take their defaults; nothing is removed.
+    /// - 3 → 4 (1.2.2): playlists gain a favourite date; tracks gain the "listed under" primary artist and
+    ///   metadata provenance; settings gain the loop-features switch, playlist filter and the 1.2.2
+    ///   appearance and discovery settings. All optional or defaulted; nothing is removed.
     public static func migrate(_ s: inout LibrarySnapshot) {
-        if s.schemaVersion < 3 { s.schemaVersion = LibrarySnapshot.currentSchema }
+        if s.schemaVersion < LibrarySnapshot.currentSchema { s.schemaVersion = LibrarySnapshot.currentSchema }
     }
 }
 

@@ -22,6 +22,9 @@ struct SeemlessApp: App {
                         .environmentObject(app.player!)
                         .environmentObject(app.listening!)
                         .environmentObject(app.scrobbles!)
+                        .environmentObject(app.artistInfo!)
+                        .environmentObject(app.mixes!)
+                        .environmentObject(app.recognition!)
                 }
             }
             .preferredColorScheme(theme.palette.dark ? .dark : .light)
@@ -29,6 +32,7 @@ struct SeemlessApp: App {
             .accentColor(theme.palette.accent) // menu-style pickers still read the older accent colour
             .onOpenURL { url in
                 guard let lib = app.library else { return }
+                if url.scheme == "seemless" { NotificationCenter.default.post(name: .seemlessDeepLink, object: url); return }
                 if url.pathExtension.lowercased() == "zip" {
                     lib.backup.inspect(url) { r in
                         switch r {
@@ -62,6 +66,9 @@ final class AppModel: ObservableObject {
     let player: PlayerController?
     let listening: ListeningService?
     let scrobbles: ScrobbleController?
+    let artistInfo: ArtistInfoService?
+    let mixes: MixService?
+    let recognition: RecognitionService?
     let startupError: String?
     private var bag: Set<AnyCancellable> = []
     private var systemDark = true
@@ -77,8 +84,18 @@ final class AppModel: ObservableObject {
             analysis = an
             listening = ls
             scrobbles = ScrobbleController(library: lib)
-            player = PlayerController(library: lib, analysis: an, listening: ls)
+            let pl = PlayerController(library: lib, analysis: an, listening: ls)
+            player = pl
+            let info = ArtistInfoService(library: lib)
+            artistInfo = info
+            let mx = MixService(library: lib, artistInfo: info)
+            mixes = mx
+            recognition = RecognitionService(library: lib, player: pl)
             startupError = nil
+            // For You follows listening and the library (debounced; computed off the main thread)
+            lib.$historyVersion.merge(with: lib.$tracks.map { _ in 0 }).debounce(for: .seconds(2), scheduler: DispatchQueue.main)
+                .sink { _ in mx.refresh() }.store(in: &bag)
+            DispatchQueue.main.async { info.startAutomaticDownloads() }
             lib.$settings.removeDuplicates().sink { [weak self] s in self?.applyTheme(s) }.store(in: &bag)
             player?.$current.removeDuplicates { $0?.id == $1?.id }.sink { [weak self] t in
                 self?.updateArtworkAccent(t)
@@ -86,7 +103,7 @@ final class AppModel: ObservableObject {
             }.store(in: &bag)
             ls.onListen = { [weak self] _ in self?.scrobbles?.flush() }
         } catch {
-            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil
+            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil
             startupError = "Seemless could not open its library storage: \(error.localizedDescription)"
         }
     }

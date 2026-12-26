@@ -6,6 +6,7 @@ struct RootView: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var listening: ListeningService
+    @EnvironmentObject var mixes: MixService
     @State private var showNowPlaying = false
 
     /// The selected tab is kept here (and saved), so nothing — a theme change included — can send the
@@ -27,6 +28,7 @@ struct RootView: View {
                 }
             }
             .animation(.spring(), value: listening.newUnlocks.map(\.def.id))
+            .onReceive(NotificationCenter.default.publisher(for: .seemlessDeepLink)) { n in if let u = n.object as? URL { handle(u) } }
             .alert("Seemless", isPresented: Binding(get: { player.errorMessage != nil }, set: { if !$0 { player.errorMessage = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -34,36 +36,123 @@ struct RootView: View {
             }
     }
 
-    /// One layout on every iOS version: each tab's content gets the mini-player as a bottom safe-area
-    /// inset. The inset is part of the layout, so every list, grid and scroll view in the tab (and
-    /// every screen pushed in it) ends above the mini-player and its last item can always be
-    /// scrolled into view and tapped. The inset is always attached (empty when nothing is loaded), so
-    /// starting playback never rebuilds a tab's navigation.
+    /// One layout on every iOS version. The mini-player gets its own space: every tab's view
+    /// controller is given an extra bottom safe-area inset of exactly the mini-player's height
+    /// (`additionalSafeAreaInsets`, see `MiniPlayerSpace`). UIKit and SwiftUI scroll views — lists,
+    /// grids, forms, pushed screens — then end above the mini-player, so their last item can always be
+    /// scrolled into view and tapped. The mini-player itself sits in that reserved space, directly
+    /// above the tab bar. (A SwiftUI `safeAreaInset` on each tab was tried first: the UI tests showed
+    /// lists inside a NavigationStack did not take it into account, which is the reported bug.)
+    @State private var miniHeight: CGFloat = 0
+    @State private var tabBarTop: CGFloat?
+    @State private var keyboardUp = false
+
+    private var showsMini: Bool { player.current != nil && !keyboardUp }
+
     @ViewBuilder private var tabs: some View {
         TabView(selection: $tab) {
-            LibraryView().modifier(MiniPlayerInset(open: openNowPlaying))
+            LibraryView()
                 .tabItem { Label("Library", systemImage: "music.note.house") }.tag("library")
-            SearchView().modifier(MiniPlayerInset(open: openNowPlaying))
+            SearchView()
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag("search")
-            RecapView().modifier(MiniPlayerInset(open: openNowPlaying))
+            RecapView()
                 .tabItem { Label("Recap", systemImage: "chart.bar") }.tag("recap")
-            LoopsTabView().modifier(MiniPlayerInset(open: openNowPlaying))
+            LoopsTabView()
                 .tabItem { Label("Loops", systemImage: "infinity") }.tag("loops")
-            SettingsView().modifier(MiniPlayerInset(open: openNowPlaying))
+            SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }.tag("settings")
         }
+        .background(MiniPlayerSpace(inset: showsMini ? miniHeight : 0, tabBarTop: $tabBarTop))
+        .overlay(alignment: .bottom) {
+            GeometryReader { geo in
+                if showsMini, let top = tabBarTop {
+                    let screen = geo.frame(in: .global)
+                    MiniPlayer(style: .floating, open: openNowPlaying)
+                        .background(GeometryReader { g in Color.clear.preference(key: MiniHeightKey.self, value: g.size.height) })
+                        .frame(maxWidth: .infinity)
+                        .position(x: geo.size.width / 2, y: top - screen.minY - miniHeight / 2)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .ignoresSafeArea()
+        }
+        .onPreferenceChange(MiniHeightKey.self) { h in if abs(h - miniHeight) > 0.5 { miniHeight = h } }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
     }
 
     private func openNowPlaying() { showNowPlaying = true }
+
+    /// seemless://identify | loops | nowplaying | track/<id> | playlist/<id> | mix/<id> | foryou
+    /// (used by widgets, controls and Shortcuts). Playing needs the item to still be in the library.
+    private func handle(_ url: URL) {
+        let parts = ([url.host ?? ""] + url.pathComponents.filter { $0 != "/" }).filter { !$0.isEmpty }
+        switch parts.first {
+        case "identify":
+            tab = "search"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .seemlessOpenRecognition, object: nil) }
+        case "loops": tab = "loops"
+        case "nowplaying": if player.current != nil { showNowPlaying = true }
+        case "foryou", "library": tab = "library"
+        case "track":
+            if let id = parts.dropFirst().first.flatMap(UUID.init(uuidString:)), let t = library.track(id) { player.play([t], startAt: 0, shuffle: false); showNowPlaying = true }
+        case "playlist":
+            if let id = parts.dropFirst().first.flatMap(UUID.init(uuidString:)), let p = library.playlists.first(where: { $0.id == id }) {
+                let ts = library.tracks(of: p); if !ts.isEmpty { player.play(ts, startAt: 0, shuffle: false) }
+            }
+        case "mix":
+            if let id = parts.dropFirst().first?.removingPercentEncoding, let m = mixes.feed.mixes.first(where: { $0.id == id }) {
+                let ts = m.trackIds.compactMap { library.track($0) }; if !ts.isEmpty { player.play(ts, startAt: 0, shuffle: false) }
+            }
+        default: break
+        }
+    }
 }
 
-struct MiniPlayerInset: ViewModifier {
-    @EnvironmentObject var player: PlayerController
-    let open: () -> Void
-    func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if player.current != nil { MiniPlayer(style: .floating, open: open) }
+private struct MiniHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// Reserves the mini-player's space in every tab and reports where the tab bar starts (global
+/// coordinates). Works on the UITabBarController that SwiftUI's TabView uses on every supported iOS.
+struct MiniPlayerSpace: UIViewRepresentable {
+    let inset: CGFloat
+    @Binding var tabBarTop: CGFloat?
+
+    final class Probe: UIView {
+        var inset: CGFloat = 0
+        var report: ((CGFloat) -> Void)?
+        private var lastTop: CGFloat?
+        override func didMoveToWindow() { super.didMoveToWindow(); DispatchQueue.main.async { self.apply() } }
+        override func layoutSubviews() { super.layoutSubviews(); apply() }
+
+        func apply() {
+            guard let window, let tbc = Self.tabBarController(in: window.rootViewController) else { return }
+            for vc in tbc.viewControllers ?? [] where abs(vc.additionalSafeAreaInsets.bottom - inset) > 0.5 {
+                vc.additionalSafeAreaInsets.bottom = inset
+            }
+            let bar = tbc.tabBar
+            let top = bar.isHidden || bar.window == nil ? window.bounds.height - window.safeAreaInsets.bottom : bar.convert(bar.bounds, to: nil).minY
+            if lastTop == nil || abs(lastTop! - top) > 0.5 { lastTop = top; let r = report; DispatchQueue.main.async { r?(top) } }
         }
+
+        static func tabBarController(in vc: UIViewController?) -> UITabBarController? {
+            guard let vc else { return nil }
+            if let t = vc as? UITabBarController { return t }
+            for c in vc.children { if let t = tabBarController(in: c) { return t } }
+            return nil
+        }
+    }
+
+    func makeUIView(context: Context) -> Probe {
+        let p = Probe(); p.isUserInteractionEnabled = false; p.isHidden = false; p.backgroundColor = .clear
+        return p
+    }
+    func updateUIView(_ p: Probe, context: Context) {
+        p.inset = inset
+        p.report = { top in if tabBarTop.map({ abs($0 - top) > 0.5 }) ?? true { tabBarTop = top } }
+        p.apply()
     }
 }
 

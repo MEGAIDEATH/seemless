@@ -55,7 +55,7 @@ struct TrackInfoView: View {
                     }
                     Section("Loop") {
                         row("Saved loops", "\(library.loops(for: t.id).count)")
-                        row("Unloopable", t.unloopable ? "Yes (always plays to the end)" : "No")
+                        LoopAvailabilityBadge(status: library.loopAvailability(t))
                     }
                 }
             }

@@ -38,7 +38,11 @@ targets:
         UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: "Seemless listens through the microphone only while you use Identify Song, to recognise the music playing around you with Shazam. Nothing is recorded or stored."
         # Seemless's Documents folder appears in Files as On My iPhone › Seemless
+        CFBundleURLTypes:
+          - CFBundleURLName: io.github.megaideath.seemless
+            CFBundleURLSchemes: [seemless]
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         CFBundleDocumentTypes:

@@ -16,6 +16,7 @@ struct TagEditorView: View {
     @State private var year = ""
     @State private var trackNo = ""
     @State private var discNo = ""
+    @State private var listedUnder = ""
     @State private var lyrics = ""
     @State private var originalLyrics = ""
     @State private var artwork: Data?
@@ -53,6 +54,8 @@ struct TagEditorView: View {
                     Section("Album") {
                         optional("Album", \.album)
                         optional("Album Artist", \.albumArtist)
+                        LabeledContent("Listed Under") { TextField("Worked out from the credit", text: $listedUnder).multilineTextAlignment(.trailing) }
+                            .accessibilityHint("The artist this song's album is listed under when the credit names several artists")
                         optional("Genre", \.genre)
                         numberField("Year", $year)
                     }
@@ -141,6 +144,7 @@ struct TagEditorView: View {
         guard let t = library.track(trackId) else { return }
         tags = t.tagSnapshot
         year = t.year.map(String.init) ?? ""; trackNo = t.trackNumber.map(String.init) ?? ""; discNo = t.discNumber.map(String.init) ?? ""
+        listedUnder = t.primaryArtist ?? ""
         lyrics = t.userLyrics ?? t.lyrics ?? ""; originalLyrics = lyrics
         artwork = nil
     }
@@ -153,6 +157,8 @@ struct TagEditorView: View {
         defer { saving = false }
         do {
             let lyricsEdit: String?? = lyrics == originalLyrics ? nil : .some(lyrics)
+            let primary = listedUnder.trimmingCharacters(in: .whitespaces)
+            if (library.track(trackId)?.primaryArtist ?? "") != primary { library.update(trackId) { $0.primaryArtist = primary.isEmpty ? nil : primary } }
             switch try library.editTags(trackId, to: new, artwork: artwork.map(LibraryModel.ArtworkEdit.init), lyrics: lyricsEdit) {
             case .writtenToFile: message = "Saved into the file."
             case .savedInLibraryOnly(let reason): message = "Saved in Seemless's library only. " + reason
@@ -176,6 +182,8 @@ struct AlbumEditorView: View {
     @State private var artist = ""
     @State private var genre = ""
     @State private var year = ""
+    @State private var listedUnder = ""
+    @State private var initialListed = ""
     @State private var initial: (String, String, String, String) = ("", "", "", "")
     @State private var artwork: Data?
     @State private var photo: PhotosPickerItem?
@@ -202,6 +210,7 @@ struct AlbumEditorView: View {
                     Section {
                         LabeledContent("Album") { TextField("Album", text: $title).multilineTextAlignment(.trailing) }
                         LabeledContent("Album Artist") { TextField("Album Artist", text: $artist).multilineTextAlignment(.trailing) }
+                        LabeledContent("Listed Under") { TextField("Worked out from the credit", text: $listedUnder).multilineTextAlignment(.trailing) }
                         LabeledContent("Genre") { TextField("Genre", text: $genre).multilineTextAlignment(.trailing) }
                         LabeledContent("Year") { TextField("Year", text: $year).keyboardType(.numberPad).multilineTextAlignment(.trailing) }
                     } footer: {
@@ -239,6 +248,7 @@ struct AlbumEditorView: View {
         genre = a.genre ?? ""
         year = a.year.map(String.init) ?? ""
         initial = (title, artist, genre, year)
+        listedUnder = first?.primaryArtist ?? ""; initialListed = listedUnder
     }
 
     private func save() {
@@ -248,7 +258,11 @@ struct AlbumEditorView: View {
         if artist != initial.1 { c.albumArtist = .some(opt(artist)) }
         if genre != initial.2 { c.genre = .some(opt(genre)) }
         if year != initial.3 { c.year = .some(Int(year)) }
-        if c.isEmpty && artwork == nil { dismiss(); return }
+        let listed = listedUnder.trimmingCharacters(in: .whitespaces)
+        if listed != initialListed, let a = library.index.albums[albumId] {
+            for id in a.trackIds { library.update(id) { $0.primaryArtist = listed.isEmpty ? nil : listed } }
+        }
+        if c.isEmpty && artwork == nil { if listed != initialListed { message = "The album is now listed under \(listed.isEmpty ? "its credited artist" : listed) (kept in Seemless's library)." } else { dismiss() }; return }
         let r = library.editAlbum(albumId, changes: c, artwork: artwork.map(LibraryModel.ArtworkEdit.init))
         var parts: [String] = []
         if r.written > 0 { parts.append("\(r.written) song\(r.written == 1 ? "" : "s") saved into the file.") }

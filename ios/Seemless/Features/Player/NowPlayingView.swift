@@ -51,7 +51,7 @@ struct NowPlayingView: View {
                             }
                             .padding(10).background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
                         }
-                        loopControls(t)
+                        if library.settings.loopFeaturesEnabled { loopControls(t) }
                         if !player.decodedFormat.isEmpty {
                             Text(player.decodedFormat).font(.caption).foregroundStyle(Theme.secondaryText)
                         }
@@ -198,7 +198,7 @@ struct NowPlayingView: View {
     }
 
     private func loopStatus(_ t: Track) -> String {
-        if library.track(t.id)?.unloopable == true { return "Marked unloopable: plays to its end" }
+        if library.track(t.id)?.unloopable == true { return "Never Loop This Song: plays to its end" }
         if let r = player.resolved {
             let what: String
             switch r.source {

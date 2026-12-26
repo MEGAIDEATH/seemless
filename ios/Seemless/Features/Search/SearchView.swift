@@ -5,6 +5,7 @@ import SeemlessCore
 /// whole library. Typing searches the library index on a background task, a moment after the last
 /// keystroke; a newer query cancels the one still running. Results are grouped and lazily drawn.
 struct SearchView: View {
+    @State private var identifying = false
     @ObservedObject var themeObserver = ThemeState.shared
     enum Scope: String, CaseIterable { case all = "All", songs = "Songs", albums = "Albums", artists = "Artists", playlists = "Playlists" }
     @EnvironmentObject var library: LibraryModel
@@ -35,6 +36,14 @@ struct SearchView: View {
             .scrollDismissesKeyboard(.interactively)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Songs, albums, artists, playlists")
             .navigationTitle("Search")
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button { identifying = true } label: { Label("Identify Song", systemImage: "shazam.logo") }
+                        .accessibilityIdentifier("search.identify")
+                }
+            }
+            .sheet(isPresented: $identifying) { RecognitionView() }
+            .onReceive(NotificationCenter.default.publisher(for: .seemlessOpenRecognition)) { _ in identifying = true }
             .task(id: SearchKey(query: trimmed, generation: library.index.generation)) { await runSearch() }
             .onAppear { if trimmed.isEmpty { landingSeed = UInt64.random(in: 1...UInt64.max / 2) } }
         }

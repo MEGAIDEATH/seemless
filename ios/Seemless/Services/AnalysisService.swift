@@ -20,6 +20,8 @@ final class AnalysisService: ObservableObject {
     /// Analyses `track` unless a current result exists (or `force`).
     func analyze(_ track: Track, thorough: Bool = false, force: Bool = false) {
         if isBusy(track.id) { return }
+        // with loop features off (or the song excluded) nothing is analysed unless the user asks explicitly
+        if !force && (!library.settings.loopFeaturesEnabled || track.unloopable) { return }
         if !force, let a = library.analysis(for: track.id), a.isCurrent, a.fileSize == track.fileSize { return }
         let url = library.fileURL(track)
         let flag = CancellationFlag()

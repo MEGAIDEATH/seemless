@@ -281,7 +281,9 @@ final class SeemlessUITests: XCTestCase {
         tab("Library").tap()
         app.buttons["home.songs"].firstMatch.tap()
         assertLastItemReachable("song.", expectLabel: "Zulu 25", shotName: "last-song-\(tag)").tap()
-        XCTAssertTrue(app.descendants(matching: .any)["miniPlayer"].staticTexts["Zulu 25"].waitForExistence(timeout: 15), "tapping the last song plays it")
+        let art = miniPlayer.descendants(matching: .any)["artwork"].firstMatch
+        let playing = XCTWaiter.wait(for: [expectation(for: NSPredicate(format: "label ENDSWITH %@", "Zulu 25"), evaluatedWith: art)], timeout: 15) == .completed
+        XCTAssertTrue(playing, "tapping the last song plays it (mini-player shows “\(art.exists ? art.label : "nothing")”)")
         goBack(from: "Songs", to: "Library")
         // Albums
         app.buttons["home.albums"].firstMatch.tap()
@@ -336,13 +338,14 @@ final class SeemlessUITests: XCTestCase {
         for (title, hasArt) in [("Delta One", true), ("Delta Three", true), ("Delta Two", true), ("Echo One", false), ("Eve Hit", true)] {
             let expected = hasArt ? "Artwork for \(title)" : "No artwork for \(title)"
             let p = NSPredicate(format: "label == %@", expected)
-            let ok = XCTWaiter.wait(for: [expectation(for: p, evaluatedWith: art)], timeout: 12) == .completed
+            let ok = XCTWaiter.wait(for: [expectation(for: p, evaluatedWith: art)], timeout: 25) == .completed
             XCTAssertTrue(ok, "while \(title) plays the artwork reads “\(art.exists ? art.label : "missing")”")
             if title == "Echo One" { shot("artwork-missing-echo") }
         }
         // skipping quickly ends on the right artwork
         for _ in 0..<3 { miniPlayer.buttons["Next song"].tap() }
         sleep(2)
+        // the mini-player's title is the first text in it; the artwork must name the same song
         let title = miniPlayer.staticTexts.element(boundBy: 0).label
         XCTAssertTrue(art.label.hasSuffix(title), "after skipping, artwork “\(art.label)” matches “\(title)”")
     }

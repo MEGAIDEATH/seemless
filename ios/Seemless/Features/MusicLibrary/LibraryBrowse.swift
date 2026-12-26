@@ -444,12 +444,23 @@ struct ArtistDetailView: View {
                 let albums = LibrarySorter.albums(a.albumIds.compactMap { library.index.albums[$0] }, SortPreference(key: .year, ascending: false))
                 let tracks = albums.flatMap { library.index.tracks($0.trackIds) }
                 let top = Array(LibrarySorter.songs(tracks, SortPreference(key: .playCount, ascending: false)).prefix(10))
+                let favs = tracks.filter(\.favorite)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ShuffleHeader(tracks: tracks).padding(.horizontal, 16).padding(.top, 8)
+                        ArtistAboutSection(artist: a)
                         sectionTitle("Albums")
                         AlbumGrid(albums: albums).padding(.horizontal, 16)
-                        sectionTitle("Songs")
+                        if !favs.isEmpty {
+                            sectionTitle("Favourite Songs")
+                            ForEach(favs) { t in
+                                Button { player.play(favs, startAt: favs.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
+                                    .buttonStyle(.plain).padding(.horizontal, 16).padding(.vertical, 6)
+                                    .contextMenu { TrackMenu(track: t, onEditTags: { editing = t }, onInfo: { info = t }) }
+                                Divider().padding(.leading, 76)
+                            }
+                        }
+                        sectionTitle("Most Played")
                         ForEach(top) { t in
                             Button { player.play(tracks, startAt: tracks.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
                                 .buttonStyle(.plain)

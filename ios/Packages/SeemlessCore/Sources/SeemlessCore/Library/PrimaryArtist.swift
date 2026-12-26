@@ -1,0 +1,71 @@
+import Foundation
+
+/// Which artist an album (and its songs) is listed under when its credit names several artists.
+///
+/// Priority:
+/// 1. an explicit primary artist on the song (`Track.primaryArtist`, set by the user or from
+///    structured metadata such as MusicBrainz artist credits);
+/// 2. structured multi-value tags: the first of several artist values ("A; B", or values separated by
+///    a NUL character as tag readers deliver them);
+/// 3. the first credited artist of a collaboration ("A & B", "A, B", "A x B", "A with B", "A vs. B") —
+///    but only when that first name is known in the library as an artist in its own right, so names
+///    such as "Simon & Garfunkel", "Earth, Wind & Fire" or "AC/DC" are never broken up;
+/// 4. otherwise the full credit, unchanged.
+/// Featured artists ("A feat. B", "A (ft. B)") are never the primary artist. "Various Artists" stays a
+/// compilation grouping. The full credit is always kept for display.
+public struct PrimaryArtist: Sendable {
+    let known: Set<String>
+
+    static let featuring = try! NSRegularExpression(pattern: #"\s*[\(\[]?\s*\b(feat\.?|ft\.?|featuring)\s+.*$"#, options: [.caseInsensitive])
+    static let collaboration = [" & ", " and ", ", ", " x ", " × ", " vs. ", " vs ", " with ", " + "]
+    static let compilations: Set<String> = ["various artists", "various", "va", "v a", "verschiedene interpreten", "artistes divers"]
+
+    /// `tracks`: the whole library, so a name is "known" if it is credited alone somewhere.
+    public init(tracks: [Track]) {
+        var k = Set<String>()
+        for t in tracks {
+            for credit in [t.artist, t.albumArtist, t.primaryArtist] {
+                guard let c = credit else { continue }
+                k.insert(Self.key(Self.ordered(Self.withoutFeaturing(c)).first ?? c))
+            }
+        }
+        known = k
+    }
+
+    public static func key(_ name: String) -> String {
+        var k = TextKey.fold(name)
+        if k.hasPrefix("the ") { k.removeFirst(4) }
+        return k
+    }
+
+    static func withoutFeaturing(_ s: String) -> String {
+        let r = NSRange(s.startIndex..., in: s)
+        let out = featuring.stringByReplacingMatches(in: s, range: r, withTemplate: "")
+        let t = out.trimmingCharacters(in: .whitespaces)
+        return t.isEmpty ? s.trimmingCharacters(in: .whitespaces) : t
+    }
+
+    /// Values of a multi-value tag, in order.
+    static func ordered(_ s: String) -> [String] {
+        let parts = s.components(separatedBy: CharacterSet(charactersIn: "\u{0};")).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        return parts.isEmpty ? [s] : parts
+    }
+
+    /// The name the credit is listed under.
+    public func resolve(_ credit: String?, explicit: String? = nil) -> String? {
+        if let e = explicit?.trimmingCharacters(in: .whitespaces), !e.isEmpty { return e }
+        guard let raw = credit?.trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return nil }
+        if Self.compilations.contains(TextKey.fold(raw)) { return raw }
+        let first = Self.ordered(Self.withoutFeaturing(raw))[0]
+        // earliest collaboration separator
+        var cut: Range<String.Index>?
+        for sep in Self.collaboration {
+            if let r = first.range(of: sep, options: .caseInsensitive), cut == nil || r.lowerBound < cut!.lowerBound { cut = r }
+        }
+        if let c = cut {
+            let lead = String(first[..<c.lowerBound]).trimmingCharacters(in: .whitespaces)
+            if !lead.isEmpty, known.contains(Self.key(lead)), Self.key(lead) != Self.key(first) { return lead }
+        }
+        return first
+    }
+}

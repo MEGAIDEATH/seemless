@@ -53,10 +53,22 @@ public struct ArtistSummary: Identifiable, Equatable, Sendable {
 }
 
 public enum LibraryIdentity {
-    public static func artistId(_ t: Track) -> ArtistID { ArtistID(TextKey.artist(t.albumArtist ?? t.artist) ?? "unknown-artist") }
-    public static func albumId(_ t: Track) -> AlbumID {
-        if let k = TextKey.album(t.albumArtist ?? t.artist, t.album) { return AlbumID(k) }
-        return AlbumID("unknown-album\u{1}" + artistId(t).raw)
+    /// The name the song's album is listed under (see `PrimaryArtist`), or nil for no or a placeholder artist.
+    public static func primaryName(_ t: Track, _ r: PrimaryArtist) -> String? {
+        guard let p = r.resolve(t.albumArtist ?? t.artist, explicit: t.primaryArtist), TextKey.artist(p) != nil else { return nil }
+        return p
+    }
+    public static func artistId(_ t: Track, resolver: PrimaryArtist? = nil) -> ArtistID {
+        let r = resolver ?? PrimaryArtist(tracks: [t])
+        return ArtistID(primaryName(t, r).map(PrimaryArtist.key) ?? "unknown-artist")
+    }
+    public static func albumId(_ t: Track, resolver: PrimaryArtist? = nil) -> AlbumID {
+        let r = resolver ?? PrimaryArtist(tracks: [t])
+        let artist = artistId(t, resolver: r).raw
+        if let album = t.album, TextKey.album(t.albumArtist ?? t.artist, album) != nil {
+            return AlbumID((artist == "unknown-artist" ? "?" : artist) + "\u{1}" + TextKey.fold(album))
+        }
+        return AlbumID("unknown-album\u{1}" + artist)
     }
     static func albumOrder(_ a: Track, _ b: Track) -> Bool {
         let da = a.discNumber ?? 1, db = b.discNumber ?? 1
@@ -89,7 +101,8 @@ public struct LibraryIndex: Sendable {
         self.generation = generation
         var tracks: [UUID: Track] = [:]
         var byAlbum: [AlbumID: [Track]] = [:]
-        for t in list { tracks[t.id] = t; byAlbum[LibraryIdentity.albumId(t), default: []].append(t) }
+        let resolver = PrimaryArtist(tracks: list)
+        for t in list { tracks[t.id] = t; byAlbum[LibraryIdentity.albumId(t, resolver: resolver), default: []].append(t) }
         var albums: [AlbumID: AlbumSummary] = [:], albumOfTrack: [UUID: AlbumID] = [:]
         for (id, ts) in byAlbum {
             let sorted = ts.sorted(by: LibraryIdentity.albumOrder)
@@ -103,7 +116,7 @@ public struct LibraryIndex: Sendable {
             let unknown = id.raw.hasPrefix("unknown-album")
             let artistName = common { $0.albumArtist } ?? common { $0.artist } ?? "Unknown Artist"
             albums[id] = AlbumSummary(id: id, title: unknown ? "Unknown Album" : (common { $0.album } ?? first.displayAlbum), artist: artistName,
-                                      artistId: LibraryIdentity.artistId(first), year: sorted.compactMap(\.year).max(), genre: common { $0.genre },
+                                      artistId: LibraryIdentity.artistId(first, resolver: resolver), year: sorted.compactMap(\.year).max(), genre: common { $0.genre },
                                       trackIds: sorted.map(\.id), durationMs: sorted.reduce(0) { $0 + $1.durationMs },
                                       artworkTrackId: sorted.first { $0.hasArtwork }?.id, addedAt: sorted.map(\.addedAt).max() ?? first.addedAt,
                                       lastPlayedAt: sorted.compactMap(\.lastPlayedAt).max(), playCount: sorted.reduce(0) { $0 + $1.playCount },
@@ -111,11 +124,11 @@ public struct LibraryIndex: Sendable {
             for t in sorted { albumOfTrack[t.id] = id }
         }
         var byArtist: [ArtistID: [Track]] = [:]
-        for t in list { byArtist[LibraryIdentity.artistId(t), default: []].append(t) }
+        for t in list { byArtist[LibraryIdentity.artistId(t, resolver: resolver), default: []].append(t) }
         var artists: [ArtistID: ArtistSummary] = [:]
         for (id, ts) in byArtist {
             var names: [String: Int] = [:]
-            for t in ts { if let n = (t.albumArtist ?? t.artist)?.trimmingCharacters(in: .whitespaces), !n.isEmpty { names[n, default: 0] += 1 } }
+            for t in ts { if let n = LibraryIdentity.primaryName(t, resolver), !n.isEmpty { names[n, default: 0] += 1 } }
             let name = id.raw == "unknown-artist" ? "Unknown Artist" : (names.max { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }?.key ?? "Unknown Artist")
             var albumIds: [AlbumID] = []
             for t in ts { let a = albumOfTrack[t.id]!; if !albumIds.contains(a) { albumIds.append(a) } }
