@@ -81,9 +81,9 @@ All results below come from the iOS Simulator in CI. **No real iPhone was used**
 - **Screen:** Search.
 - **Reproduce:** found by `testMiniPlayerWithKeyboard`, which failed in some runs: tapping the search
   field did not leave it focused.
-- **Cause:** the results scroll view dismissed the keyboard as soon as any scrolling started; focusing
-  the field moves the content (the large title collapses), which counted as scrolling.
-- **Fix:** the keyboard is dismissed only when the user drags the results.
+- **Likely cause:** the results scroll view dismissed the keyboard as soon as any scrolling started;
+  focusing the field moves the content (the large title collapses), which can count as scrolling.
+- **Fix:** the keyboard is dismissed only when the user drags the results; the test has passed since.
 - **Test:** `testMiniPlayerWithKeyboard` (types a query, checks the result and that the mini-player is
   not under the keyboard).
 

@@ -26,13 +26,14 @@ final class SeemlessUITests: XCTestCase {
         }
     }
 
+    // Waits are generous (15 s): CI simulators are sometimes slow to settle after a tap.
     private func tab(_ label: String) -> XCUIElement { app.tabBars.buttons[label].firstMatch }
 
     private func openAlbums() {
         let link = app.buttons["home.albums"].firstMatch
         XCTAssertTrue(link.waitForExistence(timeout: 10))
         link.tap()
-        XCTAssertTrue(app.navigationBars["Albums"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Albums"].waitForExistence(timeout: 15))
     }
 
     /// Taps the page's back button (labelled with the previous page's title, or "Back").
@@ -40,12 +41,12 @@ final class SeemlessUITests: XCTestCase {
         let bar = app.navigationBars[title].firstMatch
         let back = [bar.buttons[previous], bar.buttons["Back"], app.navigationBars.buttons[previous]].first { $0.exists } ?? bar.buttons.element(boundBy: 0)
         back.tap()
-        if !app.navigationBars[previous].waitForExistence(timeout: 5) {
+        if !app.navigationBars[previous].waitForExistence(timeout: 15) {
             // fall back to the edge-swipe gesture
             let w = app.windows.firstMatch
             w.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
         }
-        XCTAssertTrue(app.navigationBars[previous].waitForExistence(timeout: 5), "back to \(previous)")
+        XCTAssertTrue(app.navigationBars[previous].waitForExistence(timeout: 15), "back to \(previous)")
     }
 
     /// The album page shows the album's title in its navigation bar.
@@ -62,7 +63,7 @@ final class SeemlessUITests: XCTestCase {
         openAlbums()
         shot("albums-grid")
         let expected = ["Alpha Album", "Bravo Album", "Charlie Album", "Delta Album", "Echo Album", "Greatest Hits", "Greatest Hits"]
-        XCTAssertTrue(albumCells.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(albumCells.firstMatch.waitForExistence(timeout: 15))
         XCTAssertEqual(albumCells.count, expected.count)
         for (i, title) in expected.enumerated() {
             let cell = albumCells.element(boundBy: i)
@@ -70,7 +71,7 @@ final class SeemlessUITests: XCTestCase {
             XCTAssertTrue(cell.label.hasPrefix(title), "cell \(i) is \(cell.label)")
             cell.tap()
             if i == 0 { sleep(1); shot("album-detail-first") }
-            XCTAssertTrue(albumPage(title).waitForExistence(timeout: 5), "position \(i + 1) did not open \(title)")
+            XCTAssertTrue(albumPage(title).waitForExistence(timeout: 15), "position \(i + 1) did not open \(title)")
             if i == 3 { shot("album-detail-fourth") }
             goBack(from: title, to: "Albums")
         }
@@ -84,8 +85,8 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertEqual(hits.count, 2)
         app.swipeUp()
         hits.element(boundBy: 1).tap()
-        XCTAssertTrue(albumPage("Greatest Hits").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Eve Hit"].waitForExistence(timeout: 5) || app.staticTexts["Dee Hit"].waitForExistence(timeout: 1))
+        XCTAssertTrue(albumPage("Greatest Hits").waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Eve Hit"].waitForExistence(timeout: 15) || app.staticTexts["Dee Hit"].waitForExistence(timeout: 1))
         let songsShown = ["Eve Hit", "Dee Hit"].filter { app.staticTexts[$0].exists }
         XCTAssertEqual(songsShown.count, 1, "one album's songs only")
     }
@@ -110,18 +111,18 @@ final class SeemlessUITests: XCTestCase {
         launch()
         openAlbums()
         albumCells.element(boundBy: 3).tap()
-        XCTAssertTrue(albumPage("Delta Album").waitForExistence(timeout: 5))
+        XCTAssertTrue(albumPage("Delta Album").waitForExistence(timeout: 15))
 
         tab("Settings").tap()
         let appearance = app.descendants(matching: .any)["settings.appearance"].firstMatch
-        XCTAssertTrue(appearance.waitForExistence(timeout: 5))
+        XCTAssertTrue(appearance.waitForExistence(timeout: 15))
         appearance.tap()
-        XCTAssertTrue(app.navigationBars["Theme & Accent"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Theme & Accent"].waitForExistence(timeout: 15))
 
         for theme in ["Midnight", "Warm Paper", "OLED Black"] {
             app.buttons["appearance.theme"].firstMatch.tap()
             let option = app.buttons[theme].firstMatch
-            XCTAssertTrue(option.waitForExistence(timeout: 5))
+            XCTAssertTrue(option.waitForExistence(timeout: 15))
             option.tap()
             XCTAssertTrue(app.navigationBars["Theme & Accent"].waitForExistence(timeout: 3), "still on Theme & Accent after choosing \(theme)")
             XCTAssertTrue(tab("Settings").isSelected, "still on the Settings tab after choosing \(theme)")
@@ -129,13 +130,13 @@ final class SeemlessUITests: XCTestCase {
         }
         for accent in ["Custom colour", "Artwork of the playing song", "Seemless (default)"] {
             let option = app.buttons[accent].firstMatch
-            XCTAssertTrue(option.waitForExistence(timeout: 5))
+            XCTAssertTrue(option.waitForExistence(timeout: 15))
             option.tap()
             XCTAssertTrue(app.navigationBars["Theme & Accent"].exists, "still on Theme & Accent after accent \(accent)")
         }
 
         tab("Library").tap()
-        XCTAssertTrue(albumPage("Delta Album").waitForExistence(timeout: 5), "the Library tab kept its album page")
+        XCTAssertTrue(albumPage("Delta Album").waitForExistence(timeout: 15), "the Library tab kept its album page")
     }
 
     /// The theme survives a restart.
@@ -143,7 +144,7 @@ final class SeemlessUITests: XCTestCase {
         launch()
         tab("Settings").tap()
         let appearance = app.descendants(matching: .any)["settings.appearance"].firstMatch
-        XCTAssertTrue(appearance.waitForExistence(timeout: 5))
+        XCTAssertTrue(appearance.waitForExistence(timeout: 15))
         appearance.tap()
         app.buttons["appearance.theme"].firstMatch.tap()
         app.buttons["Ocean"].firstMatch.tap()
@@ -154,7 +155,7 @@ final class SeemlessUITests: XCTestCase {
         app.launch()
         tab("Settings").tap()
         let summary = app.descendants(matching: .any)["settings.appearance"].firstMatch
-        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        XCTAssertTrue(summary.waitForExistence(timeout: 15))
         XCTAssertTrue(summary.label.contains("Ocean"), summary.label)
         XCTAssertTrue(summary.label.contains("Custom colour"), summary.label)
     }
@@ -166,7 +167,7 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(songs.waitForExistence(timeout: 10))
         songs.tap()
         let first = app.staticTexts["Alpha One"].firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
         first.tap()
         XCTAssertTrue(app.descendants(matching: .any)["miniPlayer"].firstMatch.waitForExistence(timeout: 10))
     }
@@ -192,7 +193,7 @@ final class SeemlessUITests: XCTestCase {
             XCTAssertTrue(t.isHittable, "\(name) tab can be tapped")
             t.tap()
             XCTAssertTrue(t.isSelected, "\(name) tab opened")
-            if let nav { XCTAssertTrue(app.navigationBars[nav].waitForExistence(timeout: 5)) }
+            if let nav { XCTAssertTrue(app.navigationBars[nav].waitForExistence(timeout: 15)) }
         }
     }
 
@@ -209,7 +210,7 @@ final class SeemlessUITests: XCTestCase {
         startPlaying()
         tab("Search").tap()
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.waitForExistence(timeout: 15))
         // the tab switch can still be animating: tap until the field has the keyboard focus
         let focused = NSPredicate(format: "hasKeyboardFocus == true")
         for _ in 0..<3 {
@@ -217,7 +218,7 @@ final class SeemlessUITests: XCTestCase {
             if XCTWaiter.wait(for: [expectation(for: focused, evaluatedWith: field)], timeout: 3) == .completed { break }
         }
         field.typeText("Delta")
-        XCTAssertTrue(app.staticTexts["Delta One"].waitForExistence(timeout: 5), "search finds the song")
+        XCTAssertTrue(app.staticTexts["Delta One"].waitForExistence(timeout: 15), "search finds the song")
         shot("search-keyboard")
         if app.keyboards.firstMatch.exists {
             let mini = app.descendants(matching: .any)["miniPlayer"].firstMatch
@@ -231,7 +232,7 @@ final class SeemlessUITests: XCTestCase {
     func testSearchLandingShowsAFewAlbums() {
         launch()
         tab("Search").tap()
-        XCTAssertTrue(albumCells.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(albumCells.firstMatch.waitForExistence(timeout: 15))
         XCTAssertLessThanOrEqual(albumCells.count, 8)
         XCTAssertFalse(app.staticTexts["Alpha One"].exists, "no song list on the landing page")
         shot("search-landing")
