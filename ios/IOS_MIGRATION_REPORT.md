@@ -133,14 +133,29 @@ audio comes through iOS's FLAC decoder.
   Art Archive. They are opt-in and were not exercised against the live services in CI.
 - **SideStore with a free account:** apps must be refreshed every 7 days.
 
-## 8. Tests (CI, `.github/workflows/ios.yml`; final run on commit `54deeb5`)
+## 8. Tests (CI, `.github/workflows/ios.yml`; final run on commit `@@COMMIT@@`)
 
 | Suite | Where | Result |
 |---|---|---|
-| SeemlessCore: 100 tests | Linux (Swift 5.10) | 100 / 100 passed |
-| SeemlessCore: 100 tests | macOS (Xcode toolchain) | 100 / 100 passed |
+| SeemlessCore: 119 tests | Linux (Swift 5.10) | 119 / 119 passed |
+| SeemlessCore: 119 tests | macOS (Xcode 26.6 toolchain) | 119 / 119 passed |
 | App: 17 tests | iOS Simulator (iPhone 17, iOS 26.5) | 17 / 17 passed |
-| Android reference: `loopengine` 54 tests, `core` 71 tests | JVM (this branch's unchanged Kotlin code) | 125 / 125 passed |
+| UI: 9 tests on a seeded test library | iOS Simulator (iPhone 17, iOS 26.5) | 9 / 9 passed |
+| Android reference: `loopengine` 54 tests, `core` 71 tests | JVM (unchanged Kotlin code, run for 1.2.1) | 125 / 125 passed |
+
+New in 1.2.1+: `LibraryIndexTests` (album/artist identity incl. same title by different artists,
+missing artwork, spelling variants and unknown albums; the fourth album resolves to itself; sorting with
+missing values and stable ties; sort preferences per section; search ranking, grouping and
+cancellation; 5,000 songs indexed in 0.35 s, sorted in 0.15 s, searched in 0.009 s on the Linux CI
+machine in a debug build), `BackupTests` (300 songs with audio, artwork, loops, playlists, history and
+settings exported, restored into an empty library and compared field by field and byte by byte; merge
+with duplicate detection and remapped loops/history; replace; damaged, foreign and newer archives
+refused; no credentials or device bookmarks; ZIP64 with 65,600 entries; size estimate),
+`LoopStatisticsTests`, `testSchema3DecodesOlderData`, `testAudioVerificationDetectsChanges`.
+UI tests: each album opens itself (all seven positions), same-title albums stay separate, even album
+grid, theme and accent changes keep the tab and the navigation of other tabs, theme persists across
+launches, the mini-player never overlaps a tab button (default and Accessibility XXXL text, with the
+keyboard up) and every tab stays reachable, Search opens on a few albums.
 
 What the core tests compare with the **Kotlin reference** (goldens produced by running the Kotlin code
 on the same input — `scripts/kotlin_goldens/*.kt`, `scripts/make_history_goldens.sh`):
@@ -175,9 +190,10 @@ once from playback events, tag editing (FLAC rewritten and read back, revert, M4
 playlists/smart playlists persistence, and loop export → import into a second library.
 
 **Not tested:** anything on a physical iPhone (audio through real outputs, background playback,
-lock-screen and AirPods controls, calls, Bluetooth, long sessions, battery, SideStore installation);
-the SwiftUI screens have no automated UI tests; Last.fm, ListenBrainz, LRCLIB and MusicBrainz were not
-called live.
+lock-screen and AirPods controls, whether iOS shows the lock-screen favourite control, calls,
+Bluetooth, long sessions, battery, SideStore installation, the Files app and real music folders on
+iCloud Drive or external drives); Last.fm, ListenBrainz, LRCLIB and MusicBrainz were not called live.
+Only the simulator was used.
 
 ## 9. Known issues and remaining gaps
 
@@ -187,6 +203,20 @@ background (BGProcessingTask) library scans, the audio-signature check for loop 
 metadata, reading SYLT lyrics from MP3 at import, Opus/APE/WMA. Blocked or entitlement-bound:
 scanning the device's music, Apple Music songs, CarPlay. Multichannel files play their first two
 channels. Online lookups are rate-limited by the services (MusicBrainz: 1 request/s).
+
+## 9a. The 1.2.1+ overhaul (UI, library, data)
+
+See UI_IMPROVEMENT_REPORT.md for each bug (cause, fix, test) and DATA_BACKUP_FORMAT.md for backups.
+In short: theme and accent changes apply in place (the root view no longer changes identity); album
+identity is a stable key instead of a list position and album/artist pages open by it; the Library
+home, album and artist pages are scrolling pages with one control per tile; a song and album editor
+(composer, lyrics, artwork) that writes FLAC/MP3 only after checking the rewritten copy carries
+byte-identical audio and otherwise labels the edit as library-only; favourites with dates, the
+lock-screen like command (shown where iOS chooses), album and artist favourite filters; one sort menu
+for every section; Search over a background index; full backup/restore with a streaming ZIP64 writer,
+manifest and checksums, merge or replace, staged and rolled back on failure; music folders through
+security-scoped bookmarks; Seemless's folder in Files; Loop Insights from recorded listens. Library
+schema 3 adds the new fields; older libraries and backups decode with defaults.
 
 ## 10. Build status
 

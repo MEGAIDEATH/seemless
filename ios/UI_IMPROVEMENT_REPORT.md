@@ -104,6 +104,7 @@ All results below come from the iOS Simulator in CI. **No real iPhone was used**
 - Album tiles, rows and statistics tiles have combined VoiceOver labels; the favourite and menu buttons
   are labelled per song; mini-player and controls have labels and hints.
 - Layouts use system text styles (Dynamic Type); the mini-player was tested at Accessibility XXXL.
+  At accessibility sizes Play and Shuffle stack instead of truncating, and song titles wrap.
 - Accent colours are adjusted to at least 3:1 contrast.
 
 ## Still needs a real iPhone

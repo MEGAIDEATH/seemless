@@ -210,7 +210,12 @@ final class SeemlessUITests: XCTestCase {
         tab("Search").tap()
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
+        // the tab switch can still be animating: tap until the field has the keyboard focus
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        for _ in 0..<3 {
+            field.tap()
+            if XCTWaiter.wait(for: [expectation(for: focused, evaluatedWith: field)], timeout: 3) == .completed { break }
+        }
         field.typeText("Delta")
         XCTAssertTrue(app.staticTexts["Delta One"].waitForExistence(timeout: 5), "search finds the song")
         shot("search-keyboard")
