@@ -32,6 +32,8 @@ final class SeemlessUITests: XCTestCase {
     private func openAlbums() {
         let link = app.buttons["home.albums"].firstMatch
         XCTAssertTrue(link.waitForExistence(timeout: 10))
+        let hittable = NSPredicate(format: "isHittable == true")
+        _ = XCTWaiter.wait(for: [expectation(for: hittable, evaluatedWith: link)], timeout: 5)
         link.tap()
         XCTAssertTrue(app.navigationBars["Albums"].waitForExistence(timeout: 15))
     }
@@ -39,7 +41,8 @@ final class SeemlessUITests: XCTestCase {
     /// Taps the page's back button (labelled with the previous page's title, or "Back").
     private func goBack(from title: String, to previous: String) {
         let bar = app.navigationBars[title].firstMatch
-        let back = [bar.buttons[previous], bar.buttons["Back"], app.navigationBars.buttons[previous]].first { $0.exists } ?? bar.buttons.element(boundBy: 0)
+        let back = [bar.buttons["BackButton"], bar.buttons[previous], bar.buttons["Back"], app.navigationBars.buttons["BackButton"], app.navigationBars.buttons[previous]]
+            .first { $0.exists } ?? bar.buttons.element(boundBy: 0)
         back.tap()
         if !app.navigationBars[previous].waitForExistence(timeout: 15) {
             // fall back to the edge-swipe gesture
@@ -247,39 +250,36 @@ final class SeemlessUITests: XCTestCase {
 
     private var miniPlayer: XCUIElement { app.descendants(matching: .any)["miniPlayer"].firstMatch }
 
-    /// Scrolls to the end, takes the lowest element whose identifier starts with `prefix`, checks it is
-    /// entirely above the mini-player and the tab bar, and that it can be tapped.
+    /// Scrolls to the real end of the list (until the lowest item stops moving), takes the lowest element
+    /// whose identifier starts with `prefix`, checks it is entirely above the mini-player and the tab bar,
+    /// and that it can be tapped. `expectLabel` (when given) must be part of that last item's label.
+    /// Elements are always looked up again: lazy lists create and drop rows while scrolling.
     @discardableResult
-    private func assertLastItemReachable(_ prefix: String, expectLabel: String, shotName: String) -> XCUIElement {
+    private func assertLastItemReachable(_ prefix: String, expectLabel: String?, shotName: String) -> XCUIElement {
         let items = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
         XCTAssertTrue(items.firstMatch.waitForExistence(timeout: 15), "\(prefix) items exist")
-        var last: XCUIElement?
-        for _ in 0..<15 {
-            app.swipeUp(velocity: .fast)
-            last = nil
-            var maxY: CGFloat = -.greatestFiniteMagnitude
+        func lowest() -> (id: String, maxY: CGFloat)? {
+            var best: (String, CGFloat)?
             for i in 0..<items.count {
                 let e = items.element(boundBy: i)
                 guard e.exists else { continue }
                 let f = e.frame
-                if !f.isEmpty && f.maxY > maxY { maxY = f.maxY; last = e }
+                if !f.isEmpty, best == nil || f.maxY > best!.1 { best = (e.identifier, f.maxY) }
             }
-            if let l = last, l.label.contains(expectLabel) { break }
+            return best.map { (id: $0.0, maxY: $0.1) }
         }
-        guard let found = last else { XCTFail("no \(prefix) item"); return app }
-        // look the item up by its (unique) identifier: index-based elements change while scrolling
-        let item = app.descendants(matching: .any)[found.identifier].firstMatch
-        XCTAssertTrue(item.label.contains(expectLabel), "scrolled to the end: last is \(item.label)")
-        // lazy lists and grids create rows a little below the screen: keep scrolling until the last
-        // item stops moving, i.e. the list really is at its end
-        var previousY = item.frame.maxY
-        for _ in 0..<8 {
+        var previous: (id: String, maxY: CGFloat)?
+        for _ in 0..<25 {
             app.swipeUp(velocity: .fast)
-            sleep(1)
-            let y = item.frame.maxY
-            if abs(y - previousY) < 1 { break }
-            previousY = y
+            usleep(800_000)
+            guard let now = lowest() else { continue }
+            if let p = previous, p.id == now.id, abs(p.maxY - now.maxY) < 1 { break }   // stopped moving: the end
+            previous = now
         }
+        guard let end = lowest() else { XCTFail("no \(prefix) item"); return app }
+        let item = app.descendants(matching: .any)[end.id].firstMatch
+        XCTAssertTrue(item.exists, "last item \(end.id) exists")
+        if let expectLabel { XCTAssertTrue(item.label.contains(expectLabel), "scrolled to the end: last is \(item.label)") }
         let f = item.frame
         if miniPlayer.exists {
             XCTAssertLessThanOrEqual(f.maxY, miniPlayer.frame.minY + 1, "\(item.label) ends at \(f.maxY), the mini-player starts at \(miniPlayer.frame.minY)")
@@ -308,9 +308,12 @@ final class SeemlessUITests: XCTestCase {
         goBack(from: "Albums", to: "Library")
         // Playlists
         app.buttons["home.playlists"].firstMatch.tap()
-        assertLastItemReachable("playlist.", expectLabel: "Playlist 01", shotName: "last-playlist-\(tag)").tap()
-        XCTAssertTrue(app.navigationBars["Playlist 01"].waitForExistence(timeout: 15))
-        goBack(from: "Playlist 01", to: "Playlists")
+        // whatever the playlists' sort order, the last one must be reachable and open
+        let lastPlaylist = assertLastItemReachable("playlist.", expectLabel: nil, shotName: "last-playlist-\(tag)")
+        let name = String(lastPlaylist.identifier.dropFirst("playlist.".count))
+        lastPlaylist.tap()
+        XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 15), "playlist \(name) opened")
+        goBack(from: name, to: "Playlists")
         goBack(from: "Playlists", to: "Library")
         // Recap
         tab("Recap").tap()
@@ -354,7 +357,7 @@ final class SeemlessUITests: XCTestCase {
         var seen: [String] = []
         let deadline = Date().addingTimeInterval(70)
         while Date() < deadline && seen.count < 4 {
-            let titleText = miniPlayer.staticTexts.element(boundBy: 0)
+            let titleText = miniPlayer.descendants(matching: .any)["miniPlayer.title"].firstMatch
             guard titleText.exists else { usleep(300_000); continue }
             let title = titleText.label
             if !title.isEmpty && seen.last != title {
@@ -373,7 +376,9 @@ final class SeemlessUITests: XCTestCase {
         for _ in 0..<3 { miniPlayer.buttons["Next song"].tap() }
         sleep(2)
         // the mini-player's title is the first text in it; the artwork must name the same song
-        let title = miniPlayer.staticTexts.element(boundBy: 0).label
+        let titleElement = miniPlayer.descendants(matching: .any)["miniPlayer.title"].firstMatch
+        XCTAssertTrue(titleElement.waitForExistence(timeout: 5), "the mini-player shows a title")
+        let title = titleElement.label
         XCTAssertTrue(art.label.hasSuffix(title), "after skipping, artwork “\(art.label)” matches “\(title)”")
     }
 }

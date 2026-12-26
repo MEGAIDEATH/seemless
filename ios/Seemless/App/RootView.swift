@@ -178,6 +178,7 @@ struct MiniPlayer: View {
                 ArtworkImage(trackId: t.id, size: style == .accessory ? 32 : 40, corner: 5, accessibilityTitle: t.title)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(t.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        .accessibilityIdentifier("miniPlayer.title")
                     HStack(spacing: 4) {
                         if player.isLooping { Image(systemName: "infinity").foregroundStyle(Theme.accent) }
                         if player.mixing { Image(systemName: "waveform.path").foregroundStyle(Theme.accent) }
