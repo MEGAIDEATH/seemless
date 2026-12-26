@@ -265,7 +265,13 @@ final class SeemlessUITests: XCTestCase {
         // `useCells`: plain list rows, found as cells (a row's identifier is not always exposed on the cell)
         let items = useCells ? app.cells : app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
         XCTAssertTrue(items.firstMatch.waitForExistence(timeout: 15), "\(prefix) items exist")
-        func key(_ e: XCUIElement) -> String { e.identifier.isEmpty ? e.label : e.identifier }
+        // list cells expose neither identifier nor label: they are known by their first text
+        func key(_ e: XCUIElement) -> String {
+            if !e.identifier.isEmpty { return e.identifier }
+            if !e.label.isEmpty { return e.label }
+            let t = e.staticTexts.firstMatch
+            return t.exists ? t.label : ""
+        }
         func lowest() -> (id: String, maxY: CGFloat)? {
             var best: (String, CGFloat)?
             for i in 0..<items.count {
@@ -289,17 +295,17 @@ final class SeemlessUITests: XCTestCase {
             let ids = (0..<min(items.count, 30)).map { "\(items.element(boundBy: $0).identifier)|\(items.element(boundBy: $0).label)|\(items.element(boundBy: $0).frame)" }
             XCTFail("no \(prefix) item; matches: \(ids)"); return app
         }
-        let item = useCells ? app.cells.matching(NSPredicate(format: "identifier == %@ OR label == %@", end.id, end.id)).firstMatch
+        let item = useCells ? app.cells.containing(NSPredicate(format: "identifier == %@ OR label == %@", end.id, end.id)).firstMatch
                             : app.descendants(matching: .any)[end.id].firstMatch
         XCTAssertTrue(item.exists, "last item \(end.id) exists")
         if let expectLabel { XCTAssertTrue(item.label.contains(expectLabel), "scrolled to the end: last is \(item.label)") }
         let f = item.frame
         if miniPlayer.exists {
-            XCTAssertLessThanOrEqual(f.maxY, miniPlayer.frame.minY + 1, "\(item.label) ends at \(f.maxY), the mini-player starts at \(miniPlayer.frame.minY)")
+            XCTAssertLessThanOrEqual(f.maxY, miniPlayer.frame.minY + 1, "\(end.id) ends at \(f.maxY), the mini-player starts at \(miniPlayer.frame.minY)")
         }
         let bar = app.tabBars.firstMatch
-        if bar.exists { XCTAssertLessThanOrEqual(f.maxY, bar.frame.minY + 1, "\(item.label) is above the tab bar") }
-        XCTAssertTrue(item.isHittable, "\(item.label) can be tapped")
+        if bar.exists { XCTAssertLessThanOrEqual(f.maxY, bar.frame.minY + 1, "\(end.id) is above the tab bar") }
+        XCTAssertTrue(item.isHittable, "\(end.id) can be tapped")
         shot(shotName)
         return item
     }
