@@ -65,6 +65,30 @@ jobs:
           mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
           xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
             -resultBundlePath build/Tests.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/app-tests.log"
+      - name: Last items reachable on a small and a large iPhone
+        if: always()
+        working-directory: ios
+        run: |
+          set -o pipefail
+          for want in small large; do
+            UDID=$(WANT=$want xcrun simctl list devices available -j | python3 -c '
+          import json,os,sys
+          d=json.load(sys.stdin)["devices"]
+          rts=sorted(rt for rt in d if "iOS" in rt)
+          xs=[x for x in d[rts[-1]] if x["name"].startswith("iPhone")] if rts else []
+          prefs={"small":["iPhone SE","e","mini"],"large":["Pro Max","Plus","Air"]}[os.environ["WANT"]]
+          for p in prefs:
+              m=[x for x in xs if (x["name"].endswith(p) if p in ("e",) else p in x["name"])]
+              if m: print(m[0]["udid"] + " " + m[0]["name"]); break')
+            if [ -z "$UDID" ]; then echo "No $want iPhone simulator available"; continue; fi
+            echo "Simulator ($want): $UDID"
+            export TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/screenshots/$want"
+            mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
+            xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=${UDID%% *}" \
+              -only-testing:SeemlessUITests/SeemlessUITests/testLastItemsReachableWhilePlaying \
+              -only-testing:SeemlessUITests/SeemlessUITests/testMiniPlayerLeavesEveryTabReachable \
+              CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a "$GITHUB_WORKSPACE/app-tests-sizes.log"
+          done
       - name: Test summary
         if: always()
         working-directory: ios
@@ -121,7 +145,7 @@ jobs:
           set -e
           mkdir -p /tmp/results && cp -f *.log *.json ipa-verify.txt SHA256SUMS.txt Seemless-*.ipa /tmp/results/ 2>/dev/null || true
           if [ -d screenshots ]; then cp -R screenshots /tmp/results/; fi
-          grep -E "error:|failed \(|XCTAssert|Test Case .* failed" app-tests.log ipa-build.log 2>/dev/null | head -200 > /tmp/results/FAILURES.txt || true
+          grep -E "error:|failed \(|XCTAssert|Test Case .* failed" app-tests.log app-tests-sizes.log ipa-build.log 2>/dev/null | head -200 > /tmp/results/FAILURES.txt || true
           echo "commit: $GITHUB_SHA" > /tmp/results/SUMMARY.txt
           grep -hE "Executed [0-9]+ tests|TEST SUCCEEDED|TEST FAILED|BUILD SUCCEEDED|BUILD FAILED" /tmp/results/*.log >> /tmp/results/SUMMARY.txt || true
           cd /tmp/results

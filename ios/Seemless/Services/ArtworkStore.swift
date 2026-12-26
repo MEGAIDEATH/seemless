@@ -71,6 +71,35 @@ final class ArtworkStore: @unchecked Sendable {
     }
 }
 
+/// Keeps one view's artwork request current. Every request gets a new generation; a completion that
+/// arrives for an older request is dropped. (The previous view compared the finished track id with a
+/// copy of itself, so after A → B a slow load of A could finish last and put A's artwork on B.)
+final class ArtworkLoader: ObservableObject {
+    typealias Fetch = (_ id: UUID, _ px: Int, _ done: @escaping (UIImage?) -> Void) -> Void
+    @Published private(set) var image: UIImage?
+    /// The track whose artwork `image` is (nil while nothing, or the placeholder, is shown).
+    @Published private(set) var shownTrackId: UUID?
+    private(set) var key: String?
+    private var generation = 0
+
+    /// `cached` answers at once from memory; `fetch` loads in the background.
+    func request(trackId: UUID?, hasArtwork: Bool, px: Int, revision: Int, cached: (UUID, Int) -> UIImage?, fetch: Fetch) {
+        let k = trackId.map { "\($0)#\(px)#\(revision)#\(hasArtwork)" }
+        if k == key { return }
+        key = k
+        generation += 1
+        let gen = generation
+        guard let id = trackId, hasArtwork else { image = nil; shownTrackId = nil; return }
+        if let c = cached(id, px) { image = c; shownTrackId = id; return }
+        // never keep showing the previous song's artwork while the new one loads
+        if shownTrackId != id { image = nil; shownTrackId = nil }
+        fetch(id, px) { [weak self] img in
+            guard let self, gen == self.generation else { return }
+            self.image = img; self.shownTrackId = img == nil ? nil : id
+        }
+    }
+}
+
 /// Song artwork at a given size, loaded asynchronously; a neutral placeholder only when the song has none.
 struct ArtworkImage: View {
     @EnvironmentObject var library: LibraryModel
@@ -78,15 +107,16 @@ struct ArtworkImage: View {
     let trackId: UUID?
     var size: CGFloat? = nil
     var corner: CGFloat = 6
-    @State private var image: UIImage?
-    @State private var loadedKey: String?
+    /// When set, the artwork is announced ("Artwork for …" / "No artwork for …") instead of hidden.
+    var accessibilityTitle: String? = nil
+    @StateObject private var loader = ArtworkLoader()
     @Environment(\.displayScale) private var scale
 
     var body: some View {
         GeometryReader { geo in
             let side = size ?? geo.size.width
             ZStack {
-                if let image {
+                if let image = loader.image, loader.shownTrackId == trackId {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {
                     Rectangle().fill(Theme.surface.opacity(2))
@@ -98,22 +128,20 @@ struct ArtworkImage: View {
             .onAppear { load(side) }
             .onChange(of: trackId) { _ in load(side) }
             .onChange(of: library.artworkRevision) { _ in load(side) }
+            .onChange(of: library.track(trackId ?? UUID())?.hasArtwork) { _ in load(side) }
         }
         .aspectRatio(1, contentMode: .fit)
         .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        .modifier(ArtworkAccessibility(title: accessibilityTitle, shown: loader.image != nil && loader.shownTrackId == trackId))
     }
 
     private func load(_ side: CGFloat) {
-        guard let id = trackId, library.track(id)?.hasArtwork == true else { image = nil; loadedKey = nil; return }
-        let px = Self.bucket(Int(side * scale))
-        let k = "\(id)#\(px)#\(library.artworkStore.revision(id))"
-        if k == loadedKey { return }
-        if let c = library.artworkStore.cached(id, maxPixel: px) { image = c; loadedKey = k; return }
-        library.artworkStore.load(id, maxPixel: px) { img in
-            guard id == trackId else { return }
-            image = img; loadedKey = k
-        }
+        let store = library.artworkStore
+        let has = trackId.flatMap { library.track($0) }?.hasArtwork == true
+        loader.request(trackId: trackId, hasArtwork: has, px: Self.bucket(Int(side * scale)),
+                       revision: trackId.map { store.revision($0) } ?? 0,
+                       cached: { store.cached($0, maxPixel: $1) },
+                       fetch: { id, px, done in store.load(id, maxPixel: px, done: done) })
     }
 
     /// A few fixed sizes, so the cache is shared between screens.
@@ -170,4 +198,19 @@ enum AccentExtraction {
         return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
     }
     static func contrast(_ l1: Double, _ l2: Double) -> Double { (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05) }
+}
+
+private struct ArtworkAccessibility: ViewModifier {
+    let title: String?
+    let shown: Bool
+    func body(content: Content) -> some View {
+        if let title {
+            content.accessibilityElement()
+                .accessibilityLabel(shown ? "Artwork for \(title)" : "No artwork for \(title)")
+                .accessibilityAddTraits(.isImage)
+                .accessibilityIdentifier("artwork")
+        } else {
+            content.accessibilityHidden(true)
+        }
+    }
 }

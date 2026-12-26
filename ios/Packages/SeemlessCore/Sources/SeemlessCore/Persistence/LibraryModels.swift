@@ -254,6 +254,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     /// Albums / Artists filter: all or only those with favourite songs.
     public var albumFilterFavorites: Bool = false
     public var artistFilterFavorites: Bool = false
+    public var playlistFilterFavorites: Bool = false
 
     public init() {}
 
@@ -265,7 +266,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         case repeatMode, shuffle, shuffleSettings, gapless, normalizationEnabled, normalizationMode, normalizationTargetLufs, eqEnabled, eqProfile
         case eqCustomPresets, autoMix, theme, themeMode, accentColor, accentFromArtwork, customBackground, visualizer, visualizerStyle, historyEnabled
         case homeItems, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
-        case accentMode, sorts, albumFilterFavorites, artistFilterFavorites
+        case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites
     }
 
     public init(from d: Decoder) throws {
@@ -285,6 +286,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         homeItems = v(.homeItems, def.homeItems); onlineLyrics = v(.onlineLyrics, def.onlineLyrics); onlineArtwork = v(.onlineArtwork, def.onlineArtwork); lastFmEnabled = v(.lastFmEnabled, def.lastFmEnabled)
         listenBrainzEnabled = v(.listenBrainzEnabled, def.listenBrainzEnabled); achievementNotices = v(.achievementNotices, def.achievementNotices)
         sorts = v(.sorts, def.sorts); albumFilterFavorites = v(.albumFilterFavorites, false); artistFilterFavorites = v(.artistFilterFavorites, false)
+        playlistFilterFavorites = v(.playlistFilterFavorites, false)
         if let m = (try? c.decodeIfPresent(AccentMode.self, forKey: .accentMode)) ?? nil { accentMode = m }
         // schema 2 kept only "accent from artwork" and a colour: carry them over
         else if accentFromArtwork { accentMode = .nowPlaying }
@@ -323,6 +325,10 @@ public struct Playlist: Codable, Identifiable, Equatable, Sendable {
     public var trackIds: [UUID]
     public var createdAt: Date
     public var updatedAt: Date
+    /// When the playlist was made a favourite (nil = not a favourite). Optional, so libraries and
+    /// backups from before 1.2.2 decode unchanged.
+    public var favoritedAt: Date?
+    public var favorite: Bool { favoritedAt != nil }
     public init(id: UUID = UUID(), name: String, trackIds: [UUID] = [], createdAt: Date = Date()) {
         // whole seconds: the library is stored with ISO-8601 dates, which keep no fractions
         let whole = Date(timeIntervalSince1970: createdAt.timeIntervalSince1970.rounded(.down))

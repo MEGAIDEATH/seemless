@@ -59,7 +59,9 @@ struct RecapView: View {
             }
             Section {
                 NavigationLink { StatisticsView() } label: { Label("All-time Statistics", systemImage: "chart.xyaxis.line") }
+                    .accessibilityIdentifier("recap.statistics")
                 NavigationLink { AchievementsView() } label: { Label("Achievements", systemImage: "rosette") }
+                    .accessibilityIdentifier("recap.achievements")
                 if library.history.years.count >= 2 { NavigationLink { YearCompareView() } label: { Label("Compare Years", systemImage: "arrow.left.arrow.right") } }
             }
         }

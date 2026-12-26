@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 import AVFoundation
 @testable import Seemless
 import SeemlessCore
@@ -217,5 +218,64 @@ final class EngineAudioTests: XCTestCase {
         }
         XCTAssertLessThan(peak, 0.01)
         XCTAssertEqual(engine.currentFrame, before, "the playhead does not move while paused")
+    }
+}
+
+/// The artwork shown is always the current song's, whatever order loads finish in.
+final class ArtworkLoaderTests: XCTestCase {
+    private let a = UUID(), b = UUID(), c = UUID()
+    private func img(_ w: CGFloat) -> UIImage { UIGraphicsImageRenderer(size: CGSize(width: w, height: w)).image { _ in } }
+
+    /// Fetches complete only when the test says so, in any order.
+    final class ManualFetch {
+        var pending: [UUID: (UIImage?) -> Void] = [:]
+        func fetch(_ id: UUID, _ px: Int, _ done: @escaping (UIImage?) -> Void) { pending[id] = done }
+        func finish(_ id: UUID, _ image: UIImage?) { pending.removeValue(forKey: id)?(image) }
+    }
+
+    func testSlowPreviousLoadCannotOverwriteNextSong() {
+        let l = ArtworkLoader(), f = ManualFetch()
+        let imgB = img(2)
+        l.request(trackId: a, hasArtwork: true, px: 96, revision: 0, cached: { _, _ in nil }, fetch: f.fetch)
+        l.request(trackId: b, hasArtwork: true, px: 96, revision: 0, cached: { id, _ in id == self.b ? imgB : nil }, fetch: f.fetch)
+        XCTAssertEqual(l.shownTrackId, b)
+        f.finish(a, img(1))                          // A finishes last
+        XCTAssertEqual(l.shownTrackId, b); XCTAssertTrue(l.image === imgB)
+    }
+
+    func testNextSongWithoutArtworkShowsPlaceholder() {
+        let l = ArtworkLoader(), f = ManualFetch()
+        l.request(trackId: a, hasArtwork: true, px: 96, revision: 0, cached: { _, _ in nil }, fetch: f.fetch)
+        f.finish(a, img(1))
+        XCTAssertEqual(l.shownTrackId, a)
+        l.request(trackId: b, hasArtwork: false, px: 96, revision: 0, cached: { _, _ in nil }, fetch: f.fetch)
+        XCTAssertNil(l.image); XCTAssertNil(l.shownTrackId)
+    }
+
+    func testSameAlbumArtworkStillBelongsToTheNewSong() {
+        let l = ArtworkLoader(), f = ManualFetch()
+        let shared = img(3) // both songs carry the same picture
+        l.request(trackId: a, hasArtwork: true, px: 96, revision: 0, cached: { _, _ in shared }, fetch: f.fetch)
+        l.request(trackId: b, hasArtwork: true, px: 96, revision: 0, cached: { _, _ in shared }, fetch: f.fetch)
+        XCTAssertEqual(l.shownTrackId, b)
+    }
+
+    func testRapidSkippingEndsOnTheLastSong() {
+        let l = ArtworkLoader(), f = ManualFetch()
+        for id in [a, b, c] { l.request(trackId: id, hasArtwork: true, px: 96, revision: 0, cached: { _, _ in nil }, fetch: f.fetch) }
+        XCTAssertNil(l.image, "no earlier song's artwork while the last one loads")
+        let imgC = img(4)
+        f.finish(c, imgC); f.finish(a, img(1)); f.finish(b, img(2))
+        XCTAssertEqual(l.shownTrackId, c); XCTAssertTrue(l.image === imgC)
+    }
+
+    func testEditedArtworkReloads() {
+        let l = ArtworkLoader(), f = ManualFetch()
+        l.request(trackId: a, hasArtwork: true, px: 96, revision: 0, cached: { _, _ in nil }, fetch: f.fetch)
+        f.finish(a, img(1))
+        l.request(trackId: a, hasArtwork: true, px: 96, revision: 1, cached: { _, _ in nil }, fetch: f.fetch)
+        let edited = img(5)
+        f.finish(a, edited)
+        XCTAssertTrue(l.image === edited)
     }
 }

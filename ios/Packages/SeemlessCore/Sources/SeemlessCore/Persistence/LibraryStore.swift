@@ -130,14 +130,21 @@ public final class LibraryStore {
 
     public var playlists: [Playlist] { snapshot.playlists }
     @discardableResult
-    public func createPlaylist(_ name: String, trackIds: [UUID] = []) -> Playlist {
-        let p = Playlist(name: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "New Playlist" : name, trackIds: trackIds)
+    public func createPlaylist(_ name: String, trackIds: [UUID] = [], createdAt: Date = Date()) -> Playlist {
+        let p = Playlist(name: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "New Playlist" : name, trackIds: trackIds, createdAt: createdAt)
         snapshot.playlists.append(p)
         return p
     }
     public func updatePlaylist(_ id: UUID, _ change: (inout Playlist) -> Void) {
         guard let i = snapshot.playlists.firstIndex(where: { $0.id == id }) else { return }
         change(&snapshot.playlists[i]); snapshot.playlists[i].updatedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+    }
+    /// Favourite or not; does not count as changing the playlist's songs (updatedAt is kept).
+    public func setPlaylistFavorite(_ id: UUID, _ on: Bool, at date: Date = Date()) {
+        guard let i = snapshot.playlists.firstIndex(where: { $0.id == id }) else { return }
+        let whole = Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down))
+        if on { if snapshot.playlists[i].favoritedAt == nil { snapshot.playlists[i].favoritedAt = whole } }
+        else { snapshot.playlists[i].favoritedAt = nil }
     }
     public func deletePlaylist(_ id: UUID) { snapshot.playlists.removeAll { $0.id == id } }
     public func addToPlaylist(_ id: UUID, _ trackIds: [UUID]) { updatePlaylist(id) { $0.trackIds += trackIds } }

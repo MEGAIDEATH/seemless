@@ -20,7 +20,7 @@ struct NowPlayingView: View {
             if let t = player.current {
                 ScrollView {
                     VStack(spacing: 22) {
-                        ArtworkImage(trackId: t.id, size: 300, corner: 14)
+                        ArtworkImage(trackId: t.id, size: 300, corner: 14, accessibilityTitle: t.title)
                             .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
                             .scaleEffect(player.isPlaying ? 1 : 0.9)
                             .animation(.spring(response: 0.4, dampingFraction: 0.8), value: player.isPlaying)

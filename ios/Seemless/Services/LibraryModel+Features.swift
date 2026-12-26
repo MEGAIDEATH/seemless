@@ -31,6 +31,16 @@ extension LibraryModel {
     @discardableResult func createPlaylist(_ name: String, trackIds: [UUID] = []) -> Playlist { let p = store.createPlaylist(name, trackIds: trackIds); refresh(); scheduleSave(); return p }
     func renamePlaylist(_ id: UUID, _ name: String) { store.updatePlaylist(id) { $0.name = name }; refresh(); scheduleSave() }
     func deletePlaylist(_ id: UUID) { store.deletePlaylist(id); refresh(); scheduleSave() }
+    func setPlaylistFavorite(_ id: UUID, _ on: Bool) { store.setPlaylistFavorite(id, on); refresh(); scheduleSave(); favoritesChanged.send() }
+    func togglePlaylistFavorite(_ id: UUID) { if let p = playlists.first(where: { $0.id == id }) { setPlaylistFavorite(id, !p.favorite) } }
+    /// Favourite playlists first (most recently favourited first), then the rest by name — for "Add to Playlist" menus.
+    var playlistsForPicking: [Playlist] {
+        playlists.sorted { a, b in
+            if a.favorite != b.favorite { return a.favorite }
+            if let x = a.favoritedAt, let y = b.favoritedAt, x != y { return x > y }
+            return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
+        }
+    }
     func addToPlaylist(_ id: UUID, _ tracks: [UUID]) { store.addToPlaylist(id, tracks); refresh(); scheduleSave() }
     func removeFromPlaylist(_ id: UUID, at offsets: IndexSet) { store.updatePlaylist(id) { p in for i in offsets.sorted(by: >) where p.trackIds.indices.contains(i) { p.trackIds.remove(at: i) } }; refresh(); scheduleSave() }
     func movePlaylistItems(_ id: UUID, from: IndexSet, to: Int) {

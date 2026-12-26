@@ -34,7 +34,9 @@ final class BackupTests: XCTestCase {
                                      startedAt: 1_766_000_000_000 + Int64(i) * 1000, utcOffsetSeconds: 0, listenedMs: 60_000, durationMs: 200_000,
                                      completed: true, skipped: false, localTrackId: t.id))
         }
-        _ = store.createPlaylist("Mix", trackIds: store.tracks.prefix(20).map(\.id))
+        let mix = store.createPlaylist("Mix", trackIds: store.tracks.prefix(20).map(\.id))
+        store.setPlaylistFavorite(mix.id, true)
+        _ = store.createPlaylist("Not a favourite")
         var s = store.settings
         s.theme = .ocean; s.accentMode = .custom; s.accentColor = 0x34D399
         s.setSort(SortPreference(key: .year, ascending: false), for: .albums)
@@ -179,5 +181,34 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(e.audioFiles, 5)
         XCTAssertEqual(e.audio, UInt64((0..<5).reduce(0) { $0 + 512 + $1 }))
         XCTAssertGreaterThan(e.withoutAudio, 0)
+    }
+
+    /// Playlist favourites survive a restart, a full backup and restore, and a merge in either direction.
+    func testPlaylistFavoritesPersistAndRestore() throws {
+        let src = dir()
+        let (store, history) = try makeLibrary(5, in: src)
+        let reloaded = try LibraryStore(directory: src)
+        XCTAssertEqual(reloaded.snapshot.playlists.filter(\.favorite).map(\.name), ["Mix"], "kept across a restart")
+        let updatedBefore = reloaded.snapshot.playlists.first { $0.name == "Mix" }!.updatedAt
+        reloaded.setPlaylistFavorite(reloaded.snapshot.playlists.first { $0.name == "Mix" }!.id, true)
+        XCTAssertEqual(reloaded.snapshot.playlists.first { $0.name == "Mix" }!.updatedAt, updatedBefore, "favouriting is not an edit of the songs")
+
+        let zip = dir().appendingPathComponent("p.zip")
+        try LibraryBackup.export(snapshot: store.snapshot, history: history.records, musicDirectory: store.musicDirectory,
+                                 artworkDirectory: store.artworkDirectory, includeAudio: false, appVersion: "1.2.2", to: zip)
+        let s = try LibraryBackup.inspect(zip)
+        let replaced = LibraryBackup.plan(current: LibrarySnapshot(), currentHistory: [], backup: s, mode: .replace, restoreSettings: true, musicFileExists: { _ in true })
+        XCTAssertEqual(replaced.snapshot.playlists.filter(\.favorite).map(\.name), ["Mix"])
+        // merge: the same playlist here, not a favourite but edited later → stays a favourite (from the backup)
+        var here = LibrarySnapshot()
+        var mine = s.snapshot.playlists.first { $0.name == "Mix" }!
+        mine.favoritedAt = nil; mine.updatedAt = mine.updatedAt.addingTimeInterval(3600); mine.trackIds = []
+        here.playlists = [mine]
+        let merged = LibraryBackup.plan(current: here, currentHistory: [], backup: s, mode: .merge, restoreSettings: false, musicFileExists: { _ in true })
+        let m = merged.snapshot.playlists.first { $0.id == mine.id }!
+        XCTAssertTrue(m.favorite); XCTAssertEqual(m.trackIds, [], "the newer contents here are kept")
+        // older backups (no favourite field) decode as not favourite
+        let old = #"{"id":"6F1E2B3C-0000-4000-8000-000000000009","name":"Old","trackIds":[],"createdAt":"2025-01-01T00:00:00Z","updatedAt":"2025-01-01T00:00:00Z"}"#
+        XCTAssertFalse(try JSONDecoder.seemless.decode(Playlist.self, from: Data(old.utf8)).favorite)
     }
 }

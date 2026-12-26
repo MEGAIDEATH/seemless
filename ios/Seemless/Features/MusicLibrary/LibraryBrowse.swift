@@ -156,7 +156,7 @@ struct AlbumMenu: View {
         Button { player.addToQueue(album.trackIds) } label: { Label("Add to Queue", systemImage: "text.append") }
         Menu {
             Button { library.createPlaylist(album.title, trackIds: album.trackIds) } label: { Label("New Playlist", systemImage: "plus") }
-            ForEach(library.playlists) { p in Button(p.name) { library.addToPlaylist(p.id, album.trackIds) } }
+            ForEach(library.playlistsForPicking) { p in Button { library.addToPlaylist(p.id, album.trackIds) } label: { Label(p.name, systemImage: p.favorite ? "heart.fill" : "music.note.list") } }
         } label: { Label("Add to Playlist", systemImage: "music.note.list") }
         let allFav = album.favoriteCount == album.trackCount
         Button { library.setFavorite(album.trackIds, !allFav) } label: {
@@ -509,6 +509,7 @@ struct SongsView: View {
                 ForEach(sorted) { t in
                     Button { player.play(sorted, startAt: sorted.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("song.\(t.title)")
                         .swipeActions { Button(role: .destructive) { pendingDelete = t } label: { Label("Remove", systemImage: "trash") } }
                         .swipeActions(edge: .leading) {
                             Button { player.playNext([t.id]) } label: { Label("Play Next", systemImage: "text.insert") }.tint(Theme.accent)

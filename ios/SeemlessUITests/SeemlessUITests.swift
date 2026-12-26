@@ -62,9 +62,9 @@ final class SeemlessUITests: XCTestCase {
         launch()
         openAlbums()
         shot("albums-grid")
+        // the first seven albums by title (filler "Zeta Album" entries follow)
         let expected = ["Alpha Album", "Bravo Album", "Charlie Album", "Delta Album", "Echo Album", "Greatest Hits", "Greatest Hits"]
         XCTAssertTrue(albumCells.firstMatch.waitForExistence(timeout: 15))
-        XCTAssertEqual(albumCells.count, expected.count)
         for (i, title) in expected.enumerated() {
             let cell = albumCells.element(boundBy: i)
             if !cell.isHittable { app.swipeUp() }
@@ -170,6 +170,7 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 15))
         first.tap()
         XCTAssertTrue(app.descendants(matching: .any)["miniPlayer"].firstMatch.waitForExistence(timeout: 10))
+        goBack(from: "Songs", to: "Library")
     }
 
     private func assertMiniPlayerClearOfTabBar(_ label: String) {
@@ -236,5 +237,113 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertLessThanOrEqual(albumCells.count, 8)
         XCTAssertFalse(app.staticTexts["Alpha One"].exists, "no song list on the landing page")
         shot("search-landing")
+    }
+
+    // MARK: last item reachable with the mini-player (1.2.2)
+
+    private var miniPlayer: XCUIElement { app.descendants(matching: .any)["miniPlayer"].firstMatch }
+
+    /// Scrolls to the end, takes the lowest element whose identifier starts with `prefix`, checks it is
+    /// entirely above the mini-player and the tab bar, and that it can be tapped.
+    @discardableResult
+    private func assertLastItemReachable(_ prefix: String, expectLabel: String, shotName: String) -> XCUIElement {
+        let items = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
+        XCTAssertTrue(items.firstMatch.waitForExistence(timeout: 15), "\(prefix) items exist")
+        var last: XCUIElement?
+        for _ in 0..<15 {
+            app.swipeUp(velocity: .fast)
+            last = nil
+            var maxY: CGFloat = -.greatestFiniteMagnitude
+            for i in 0..<items.count {
+                let e = items.element(boundBy: i)
+                guard e.exists else { continue }
+                let f = e.frame
+                if !f.isEmpty && f.maxY > maxY { maxY = f.maxY; last = e }
+            }
+            if let l = last, l.label.contains(expectLabel) { break }
+        }
+        guard let item = last else { XCTFail("no \(prefix) item"); return app }
+        XCTAssertTrue(item.label.contains(expectLabel), "scrolled to the end: last is \(item.label)")
+        sleep(1) // let scrolling settle
+        let f = item.frame
+        if miniPlayer.exists {
+            XCTAssertLessThanOrEqual(f.maxY, miniPlayer.frame.minY + 1, "\(item.label) ends at \(f.maxY), the mini-player starts at \(miniPlayer.frame.minY)")
+        }
+        let bar = app.tabBars.firstMatch
+        if bar.exists { XCTAssertLessThanOrEqual(f.maxY, bar.frame.minY + 1, "\(item.label) is above the tab bar") }
+        XCTAssertTrue(item.isHittable, "\(item.label) can be tapped")
+        shot(shotName)
+        return item
+    }
+
+    private func checkEverySection(_ tag: String) {
+        // Songs
+        tab("Library").tap()
+        app.buttons["home.songs"].firstMatch.tap()
+        assertLastItemReachable("song.", expectLabel: "Zulu 25", shotName: "last-song-\(tag)").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["miniPlayer"].staticTexts["Zulu 25"].waitForExistence(timeout: 15), "tapping the last song plays it")
+        goBack(from: "Songs", to: "Library")
+        // Albums
+        app.buttons["home.albums"].firstMatch.tap()
+        assertLastItemReachable("album.", expectLabel: "Zeta Album 12", shotName: "last-album-\(tag)").tap()
+        XCTAssertTrue(albumPage("Zeta Album 12").waitForExistence(timeout: 15))
+        goBack(from: "Zeta Album 12", to: "Albums")
+        goBack(from: "Albums", to: "Library")
+        // Playlists
+        app.buttons["home.playlists"].firstMatch.tap()
+        assertLastItemReachable("playlist.", expectLabel: "Playlist 01", shotName: "last-playlist-\(tag)").tap()
+        XCTAssertTrue(app.navigationBars["Playlist 01"].waitForExistence(timeout: 15))
+        goBack(from: "Playlist 01", to: "Playlists")
+        goBack(from: "Playlists", to: "Library")
+        // Recap
+        tab("Recap").tap()
+        assertLastItemReachable("recap.", expectLabel: "Achievements", shotName: "last-recap-\(tag)").tap()
+        XCTAssertTrue(app.navigationBars["Achievements"].waitForExistence(timeout: 15))
+    }
+
+    func testLastItemsReachableWhilePlaying() {
+        launch()
+        startPlaying()
+        checkEverySection("playing")
+    }
+
+    func testLastItemsReachablePausedWithLargestText() {
+        launch(extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        startPlaying()
+        let pause = miniPlayer.buttons["Pause"]
+        if pause.waitForExistence(timeout: 10) { pause.tap() }
+        XCTAssertTrue(miniPlayer.buttons["Play"].waitForExistence(timeout: 10), "paused")
+        checkEverySection("paused-xxxl")
+    }
+
+    func testLastItemsReachableWithoutMiniPlayer() {
+        launch()
+        checkEverySection("no-miniplayer")
+    }
+
+    // MARK: artwork follows the playing song (1.2.2)
+
+    /// Songs play on by themselves (3-second test tones): same album, different album, and a song
+    /// without artwork. The mini-player's artwork must always be the playing song's.
+    func testArtworkFollowsAutomaticTrackChanges() {
+        launch()
+        app.buttons["home.songs"].firstMatch.tap()
+        let start = app.buttons["song.Delta One"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 15))
+        start.tap()
+        let art = miniPlayer.descendants(matching: .any)["artwork"].firstMatch
+        // Songs are sorted by title: Delta One → Delta Three (same album) → Delta Two → Echo One (no artwork) → Eve Hit
+        for (title, hasArt) in [("Delta One", true), ("Delta Three", true), ("Delta Two", true), ("Echo One", false), ("Eve Hit", true)] {
+            let expected = hasArt ? "Artwork for \(title)" : "No artwork for \(title)"
+            let p = NSPredicate(format: "label == %@", expected)
+            let ok = XCTWaiter.wait(for: [expectation(for: p, evaluatedWith: art)], timeout: 12) == .completed
+            XCTAssertTrue(ok, "while \(title) plays the artwork reads “\(art.exists ? art.label : "missing")”")
+            if title == "Echo One" { shot("artwork-missing-echo") }
+        }
+        // skipping quickly ends on the right artwork
+        for _ in 0..<3 { miniPlayer.buttons["Next song"].tap() }
+        sleep(2)
+        let title = miniPlayer.staticTexts.element(boundBy: 0).label
+        XCTAssertTrue(art.label.hasSuffix(title), "after skipping, artwork “\(art.label)” matches “\(title)”")
     }
 }

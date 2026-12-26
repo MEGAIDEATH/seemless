@@ -242,7 +242,11 @@ public enum LibraryBackup {
             for var l in b.loops where !loopIds.contains(l.id) { l.trackId = idMap[l.trackId] ?? l.trackId; out.loops.append(l) }
             for p in b.playlists {
                 var q = p; q.trackIds = p.trackIds.map { idMap[$0] ?? $0 }
-                if let i = out.playlists.firstIndex(where: { $0.id == p.id }) { if p.updatedAt > out.playlists[i].updatedAt { out.playlists[i] = q } }
+                if let i = out.playlists.firstIndex(where: { $0.id == p.id }) {
+                    let fav = out.playlists[i].favoritedAt ?? q.favoritedAt   // a favourite on either side stays a favourite
+                    if p.updatedAt > out.playlists[i].updatedAt { out.playlists[i] = q }
+                    out.playlists[i].favoritedAt = fav
+                }
                 else { out.playlists.append(q) }
             }
             for p in b.smartPlaylists where !out.smartPlaylists.contains(where: { $0.id == p.id }) { out.smartPlaylists.append(p) }

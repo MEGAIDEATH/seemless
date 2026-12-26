@@ -34,41 +34,36 @@ struct RootView: View {
             }
     }
 
-    /// On iOS 26.1 and later the mini-player is the tab view's bottom accessory: the system places it
-    /// above the (floating) tab bar, so it never covers a tab button. Earlier versions put it in each
-    /// tab's bottom safe-area inset, which sits above the classic tab bar.
+    /// One layout on every iOS version: each tab's content gets the mini-player as a bottom safe-area
+    /// inset. The inset is part of the layout, so every list, grid and scroll view in the tab (and
+    /// every screen pushed in it) ends above the mini-player and its last item can always be
+    /// scrolled into view and tapped. The inset is always attached (empty when nothing is loaded), so
+    /// starting playback never rebuilds a tab's navigation.
     @ViewBuilder private var tabs: some View {
-        if #available(iOS 26.1, *) {
-            tabView(inset: false)
-                .tabViewBottomAccessory(isEnabled: player.current != nil) { MiniPlayer(style: .accessory) { showNowPlaying = true } }
-        } else {
-            tabView(inset: true)
-        }
-    }
-
-    private func tabView(inset: Bool) -> some View {
         TabView(selection: $tab) {
-            LibraryView().miniInset(inset ? mini : nil)
+            LibraryView().modifier(MiniPlayerInset(open: openNowPlaying))
                 .tabItem { Label("Library", systemImage: "music.note.house") }.tag("library")
-            SearchView().miniInset(inset ? mini : nil)
+            SearchView().modifier(MiniPlayerInset(open: openNowPlaying))
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag("search")
-            RecapView().miniInset(inset ? mini : nil)
+            RecapView().modifier(MiniPlayerInset(open: openNowPlaying))
                 .tabItem { Label("Recap", systemImage: "chart.bar") }.tag("recap")
-            LoopsTabView().miniInset(inset ? mini : nil)
+            LoopsTabView().modifier(MiniPlayerInset(open: openNowPlaying))
                 .tabItem { Label("Loops", systemImage: "infinity") }.tag("loops")
-            SettingsView().miniInset(inset ? mini : nil)
+            SettingsView().modifier(MiniPlayerInset(open: openNowPlaying))
                 .tabItem { Label("Settings", systemImage: "gearshape") }.tag("settings")
         }
     }
 
-    private var mini: AnyView? {
-        player.current == nil ? nil : AnyView(MiniPlayer(style: .floating) { showNowPlaying = true })
-    }
+    private func openNowPlaying() { showNowPlaying = true }
 }
 
-private extension View {
-    @ViewBuilder func miniInset(_ v: AnyView?) -> some View {
-        if let v { safeAreaInset(edge: .bottom, spacing: 0) { v } } else { self }
+struct MiniPlayerInset: ViewModifier {
+    @EnvironmentObject var player: PlayerController
+    let open: () -> Void
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            if player.current != nil { MiniPlayer(style: .floating, open: open) }
+        }
     }
 }
 
@@ -84,7 +79,7 @@ struct MiniPlayer: View {
     var body: some View {
         if let t = player.current {
             HStack(spacing: 12) {
-                ArtworkImage(trackId: t.id, size: style == .accessory ? 32 : 40, corner: 5)
+                ArtworkImage(trackId: t.id, size: style == .accessory ? 32 : 40, corner: 5, accessibilityTitle: t.title)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(t.title).font(.subheadline.weight(.semibold)).lineLimit(1)
                     HStack(spacing: 4) {

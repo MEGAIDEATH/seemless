@@ -151,15 +151,20 @@ struct LibraryView: View {
             NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
                 VStack(alignment: .leading, spacing: 6) {
                     ArtworkImage(trackId: library.tracks(of: p).first { $0.hasArtwork }?.id, corner: 8)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(p.name).font(.subheadline.weight(.medium)).lineLimit(1)
-                        Text("Playlist").font(.subheadline).foregroundStyle(Theme.secondaryText)
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(p.name).font(.subheadline.weight(.medium)).lineLimit(1)
+                            Text("Playlist").font(.subheadline).foregroundStyle(Theme.secondaryText)
+                        }
+                        Spacer(minLength: 0)
+                        if p.favorite { Image(systemName: "heart.fill").font(.caption).foregroundStyle(Theme.accent).accessibilityLabel("Favourite") }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .contextMenu { PlaylistMenu(playlist: p) }
         }
     }
 

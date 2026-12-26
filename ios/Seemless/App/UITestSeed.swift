@@ -45,6 +45,33 @@ enum UITestSeed {
                 store.add(t)
             }
         }
+        // filler so every list scrolls: 25 songs (titles sort last), 12 albums, 20 playlists, listening history
+        let fillerAlbums = (1...12).map { String(format: "Zeta Album %02d", $0) }
+        var ids: [UUID] = []
+        for i in 1...25 {
+            let name = "\(UUID().uuidString).wav"
+            let wav = tone(seconds: 3, frequency: 300 + Double(i * 7))
+            try? wav.write(to: store.musicDirectory.appendingPathComponent(name))
+            let album = i <= 12 ? fillerAlbums[i - 1] : "Alpha Album"
+            let artist = i <= 12 ? "Zed Artist" : "Ada Artist"
+            let t = Track(fileName: name, title: String(format: "Zulu %02d", i), artist: artist, album: album, albumArtist: artist, genre: "Test",
+                          trackNumber: 10 + i, discNumber: 1, year: 2010, durationMs: 3000, format: "WAV", sampleRate: 44_100, channels: 1, bitDepth: 16,
+                          fileSize: Int64(wav.count), hasArtwork: false, addedAt: Date(timeIntervalSince1970: 1_740_000_000 + Double(i)))
+            store.add(t); ids.append(t.id)
+        }
+        for i in 1...20 {
+            let p = store.createPlaylist(String(format: "Playlist %02d", i), trackIds: Array(ids.prefix(i % 5 + 1)), createdAt: Date(timeIntervalSince1970: 1_750_000_000 + Double(i) * 60))
+            if i == 3 { store.setPlaylistFavorite(p.id, true) }
+        }
+        if let history = try? HistoryStore(directory: directory) {
+            let now = Int64(Date().timeIntervalSince1970 * 1000)
+            for (i, t) in store.tracks.prefix(30).enumerated() {
+                history.add(ListenRecord(trackKey: "seed-\(i)", title: t.title, artist: t.artist, album: t.album, albumArtist: t.albumArtist, genre: t.genre,
+                                         startedAt: now - Int64(i + 1) * 600_000, utcOffsetSeconds: TimeZone.current.secondsFromGMT(), listenedMs: 3000,
+                                         durationMs: 3000, completed: true, skipped: false, localTrackId: t.id))
+            }
+            try? history.save()
+        }
         var s = store.settings
         s.analyzeOnPlay = false
         store.settings = s

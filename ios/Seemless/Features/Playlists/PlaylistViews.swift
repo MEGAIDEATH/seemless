@@ -10,10 +10,14 @@ struct PlaylistsView: View {
     @State private var editingSmart: SmartPlaylist?
 
     var body: some View {
-        let sorted = LibrarySorter.playlists(library.playlists, library.settings.sort(.playlists), seed: library.shuffleSeed)
+        let favOnly = library.settings.playlistFilterFavorites
+        let sorted = LibrarySorter.playlists(library.playlists.filter { !favOnly || $0.favorite }, library.settings.sort(.playlists), seed: library.shuffleSeed)
         ThemedList(grouped: true) {
-            Section("Playlists") {
+            Section {
                 Button { newName = ""; creating = true } label: { Label("New Playlist", systemImage: "plus") }
+                if favOnly && sorted.isEmpty {
+                    Text("No favourite playlists yet. Tap the heart on a playlist to add it here.").font(.subheadline).foregroundStyle(Theme.secondaryText)
+                }
                 ForEach(sorted) { p in
                     NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
                         HStack(spacing: 12) {
@@ -22,11 +26,15 @@ struct PlaylistsView: View {
                                 Text(p.name)
                                 Text("\(p.trackIds.count) song\(p.trackIds.count == 1 ? "" : "s")").font(.caption).foregroundStyle(Theme.secondaryText)
                             }
+                            Spacer(minLength: 4)
+                            PlaylistHeart(playlist: p)
                         }
                     }
+                    .accessibilityIdentifier("playlist.\(p.name)")
+                    .contextMenu { PlaylistMenu(playlist: p) }
                 }
                 .onDelete { for i in $0 { library.deletePlaylist(sorted[i].id) } }
-            }
+            } header: { Text(favOnly ? "Favourite Playlists" : "Playlists") }
             Section("Smart Playlists") {
                 Button { editingSmart = SmartPlaylist(id: UUID().uuidString, name: "", matchAll: true, rules: [SmartRule(.favorite, .is, "true")]) } label: {
                     Label("New Smart Playlist", systemImage: "wand.and.stars")
@@ -44,7 +52,13 @@ struct PlaylistsView: View {
             }
         }
         .navigationTitle("Playlists")
-        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { SortMenu(section: .playlists) } }
+        .toolbar {
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                FavoritesFilterButton(on: Binding(get: { library.settings.playlistFilterFavorites }, set: { library.settings.playlistFilterFavorites = $0 }),
+                                      what: "playlists")
+                SortMenu(section: .playlists)
+            }
+        }
         .alert("New Playlist", isPresented: $creating) {
             TextField("Name", text: $newName)
             Button("Create") { library.createPlaylist(newName) }
@@ -80,6 +94,7 @@ struct PlaylistDetailView: View {
             .navigationTitle(p.name)
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    PlaylistHeart(playlist: p)
                     EditButton()
                     Menu {
                         Button { adding = true } label: { Label("Add Songs", systemImage: "plus") }
@@ -209,6 +224,38 @@ struct SmartPlaylistEditor: View {
                 if !SmartOp.forKind(f.kind).contains(rule.op) { rule.op = SmartOp.forKind(f.kind)[0] }
                 if f.kind == .flag { rule.value = "true" } else if f.kind == .choice { rule.value = LoopState.loopable.rawValue }
             }
+        }
+    }
+}
+
+/// The favourite heart for a playlist: toggles at once.
+struct PlaylistHeart: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    @EnvironmentObject var library: LibraryModel
+    let playlist: Playlist
+    var body: some View {
+        Button { library.togglePlaylistFavorite(playlist.id) } label: {
+            Image(systemName: playlist.favorite ? "heart.fill" : "heart")
+                .foregroundStyle(playlist.favorite ? Theme.accent : Theme.secondaryText)
+                .frame(width: 36, height: 36).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(playlist.favorite ? "Remove \(playlist.name) from favourites" : "Add \(playlist.name) to favourites")
+        .accessibilityIdentifier("playlistHeart.\(playlist.name)")
+    }
+}
+
+struct PlaylistMenu: View {
+    @EnvironmentObject var library: LibraryModel
+    @EnvironmentObject var player: PlayerController
+    let playlist: Playlist
+    var body: some View {
+        let tracks = library.tracks(of: playlist)
+        Button { player.play(tracks, startAt: 0, shuffle: false) } label: { Label("Play", systemImage: "play") }.disabled(tracks.isEmpty)
+        Button { if !tracks.isEmpty { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } } label: { Label("Shuffle", systemImage: "shuffle") }.disabled(tracks.isEmpty)
+        Button { player.addToQueue(playlist.trackIds) } label: { Label("Add to Queue", systemImage: "text.append") }
+        Button { library.togglePlaylistFavorite(playlist.id) } label: {
+            Label(playlist.favorite ? "Remove from Favourites" : "Add to Favourites", systemImage: playlist.favorite ? "heart.slash" : "heart")
         }
     }
 }
