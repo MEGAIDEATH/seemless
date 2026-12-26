@@ -55,8 +55,10 @@ public struct ArtistSummary: Identifiable, Equatable, Sendable {
 public enum LibraryIdentity {
     /// The name the song's album is listed under (see `PrimaryArtist`), or nil for no or a placeholder artist.
     public static func primaryName(_ t: Track, _ r: PrimaryArtist) -> String? {
-        guard let p = r.resolve(t.albumArtist ?? t.artist, explicit: t.primaryArtist), TextKey.artist(p) != nil else { return nil }
-        return p
+        guard let p = r.resolve(t.albumArtist ?? t.artist, explicit: t.primaryArtist) else { return nil }
+        // "Various Artists" is a placeholder for history keys, but in the library it groups compilations
+        if PrimaryArtist.isCompilation(p) { return p }
+        return TextKey.artist(p) != nil ? p : nil
     }
     public static func artistId(_ t: Track, resolver: PrimaryArtist? = nil) -> ArtistID {
         let r = resolver ?? PrimaryArtist(tracks: [t])

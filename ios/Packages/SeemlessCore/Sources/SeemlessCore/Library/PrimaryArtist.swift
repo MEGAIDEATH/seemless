@@ -19,6 +19,7 @@ public struct PrimaryArtist: Sendable {
     static let featuring = try! NSRegularExpression(pattern: #"\s*[\(\[]?\s*\b(feat\.?|ft\.?|featuring)\s+.*$"#, options: [.caseInsensitive])
     static let collaboration = [" & ", " and ", ", ", " x ", " × ", " vs. ", " vs ", " with ", " + "]
     static let compilations: Set<String> = ["various artists", "various", "va", "v a", "verschiedene interpreten", "artistes divers"]
+    public static func isCompilation(_ name: String) -> Bool { compilations.contains(TextKey.fold(name)) }
 
     /// `tracks`: the whole library, so a name is "known" if it is credited alone somewhere.
     public init(tracks: [Track]) {
