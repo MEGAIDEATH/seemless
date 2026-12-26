@@ -1,7 +1,7 @@
 import Foundation
 
 /// The user's choices about personalised mixes (stored in the library, included in backups).
-public struct MixPreferences: Codable, Equatable, Sendable {
+public struct ForYouPreferences: Codable, Equatable, Sendable {
     public struct State: Codable, Equatable, Sendable {
         public var customTitle: String?
         public var removed: Bool = false
@@ -52,11 +52,11 @@ public enum MixEngine {
         public var playlists: [Playlist]
         /// Artist key → genres (from cached artist information; may be empty).
         public var artistGenres: [String: [String]]
-        public var preferences: MixPreferences
+        public var preferences: ForYouPreferences
         public var now: Date
         public var calendar: Calendar
         public init(tracks: [Track], history: [ListenRecord], loops: [SavedLoop] = [], playlists: [Playlist] = [], artistGenres: [String: [String]] = [:],
-                    preferences: MixPreferences = MixPreferences(), now: Date = Date(), calendar: Calendar = .current) {
+                    preferences: ForYouPreferences = ForYouPreferences(), now: Date = Date(), calendar: Calendar = .current) {
             self.tracks = tracks; self.history = history; self.loops = loops; self.playlists = playlists; self.artistGenres = artistGenres
             self.preferences = preferences; self.now = now; self.calendar = calendar
         }
@@ -147,9 +147,11 @@ public enum MixEngine {
             x.last = max(x.last, r.startedAt); x.first = min(x.first, r.startedAt); x.listenedMs += r.listenedMs
             f[id] = x
         }
-        for (id, n) in Dictionary(grouping: input.loops, by: \.trackId).mapValues({ $0.reduce(0) { $0 + $1.passCount } }) { f[id, default: Features()].loopReps += n }
-        let favPlaylistTracks = Set(input.playlists.filter(\.favorite).flatMap(\.trackIds))
-        let favArtists = Set(usable.filter(\.favorite).map(artistKey))
+        for l in input.loops { f[l.trackId, default: Features()].loopReps += l.passCount }
+        var favPlaylistTracks = Set<UUID>()
+        for p in input.playlists where p.favorite { favPlaylistTracks.formUnion(p.trackIds) }
+        var favArtists = Set<String>()
+        for t in usable where t.favorite { favArtists.insert(artistKey(t)) }
 
         func skipRate(_ t: Track) -> Double {
             let x = f[t.id]
@@ -166,8 +168,14 @@ public enum MixEngine {
             if favArtists.contains(artistKey(t)) { s += 0.7 }
             return s
         }
-        let scores = Dictionary(uniqueKeysWithValues: usable.map { ($0.id, score($0)) })
-        let byScore = usable.sorted { scores[$0.id]! != scores[$1.id]! ? scores[$0.id]! > scores[$1.id]! : $0.id.uuidString < $1.id.uuidString }
+        var scores: [UUID: Double] = [:]
+        for t in usable { scores[t.id] = score(t) }
+        func sc(_ t: Track) -> Double { scores[t.id] ?? 0 }
+        func byScoreOrder(_ a: Track, _ b: Track) -> Bool {
+            let x = sc(a), y = sc(b)
+            return x != y ? x > y : a.id.uuidString < b.id.uuidString
+        }
+        let byScore = usable.sorted(by: byScoreOrder)
         func genre(_ t: Track) -> String? { t.genre ?? input.artistGenres[artistKey(t)]?.first }
         let tw = timeWord(recent)
         let dayNumber = Int64(input.calendar.startOfDay(for: input.now).timeIntervalSince1970 / 86_400)
@@ -211,36 +219,50 @@ public enum MixEngine {
 
         // Daily mix: the best-liked third of the library, sampled with the day as seed.
         do {
-            let pool = Array(byScore.filter { scores[$0.id]! > 0 }.prefix(max(40, usable.count / 3)))
+            let pool = Array(byScore.filter { sc($0) > 0 }.prefix(max(40, usable.count / 3)))
             var rng = SeededShuffleRandom(seed: UInt64(bitPattern: dayNumber) &* 31 &+ UInt64(prefs.states["daily"]?.refreshCount ?? 0))
-            var weighted = pool.map { t -> (Track, Double) in (t, rng.nextDouble() * (1 + max(0, scores[t.id]!))) }
+            var weighted: [(Track, Double)] = []
+            for t in pool { weighted.append((t, rng.nextDouble() * (1 + max(0, sc(t))))) }
             weighted.sort { $0.1 > $1.1 }
-            make("daily", .daily, diverse(weighted.map(\.0), limit: 25), describe: "your favourites and most played, new each day")
+            make("daily", .daily, diverse(weighted.map { $0.0 }, limit: 25), describe: "your favourites and most played, new each day")
         }
         // On repeat: most played and looped in the last 30 days.
         do {
-            let ts = usable.filter { (f[$0.id]?.recentPlays ?? 0) + (f[$0.id]?.loopReps ?? 0) >= 2 }
-                .sorted { let a = (f[$0.id]?.recentPlays ?? 0) * 2 + (f[$0.id]?.loopReps ?? 0), b = (f[$1.id]?.recentPlays ?? 0) * 2 + (f[$1.id]?.loopReps ?? 0); return a != b ? a > b : $0.id.uuidString < $1.id.uuidString }
+            func heat(_ t: Track) -> Int { let x = f[t.id]; return (x?.recentPlays ?? 0) * 2 + (x?.loopReps ?? 0) }
+            let ts = usable.filter { t in (f[t.id]?.recentPlays ?? 0) + (f[t.id]?.loopReps ?? 0) >= 2 }
+                .sorted { a, b in heat(a) != heat(b) ? heat(a) > heat(b) : a.id.uuidString < b.id.uuidString }
             make("onRepeat", .onRepeat, Array(ts.prefix(25)), describe: "what you played and looped most this month", minCount: 5)
         }
         // Rediscover: liked or often played, but not heard for 45 days.
         do {
-            let ts = usable.filter { t in
-                let last = max(f[t.id]?.last ?? 0, t.lastPlayedAt.map { Int64($0.timeIntervalSince1970 * 1000) } ?? 0)
-                return (t.favorite || t.playCount >= 3) && skipRate(t) < 0.5 && last > 0 && nowMs - last > 45 * day
-            }.sorted { scores[$0.id]! != scores[$1.id]! ? scores[$0.id]! > scores[$1.id]! : $0.id.uuidString < $1.id.uuidString }
+            let ts = usable.filter { (t: Track) -> Bool in
+                let played: Int64 = t.lastPlayedAt.map { Int64($0.timeIntervalSince1970 * 1000) } ?? 0
+                let last: Int64 = max(f[t.id]?.last ?? 0, played)
+                let liked = t.favorite || t.playCount >= 3
+                return liked && skipRate(t) < 0.5 && last > 0 && nowMs - last > 45 * day
+            }.sorted(by: byScoreOrder)
             make("rediscover", .rediscover, diverse(ts, limit: 25), describe: "songs you liked but have not heard in a while")
         }
         // Discoveries: added or first heard in the last 30 days.
         do {
-            let ts = usable.filter { t in nowMs - Int64(t.addedAt.timeIntervalSince1970 * 1000) <= 30 * day || (f[t.id].map { nowMs - $0.first <= 30 * day } ?? false) }
-                .sorted { scores[$0.id]! != scores[$1.id]! ? scores[$0.id]! > scores[$1.id]! : $0.id.uuidString < $1.id.uuidString }
+            let ts = usable.filter { (t: Track) -> Bool in
+                let added: Int64 = Int64(t.addedAt.timeIntervalSince1970 * 1000)
+                if nowMs - added <= 30 * day { return true }
+                guard let x = f[t.id] else { return false }
+                return nowMs - x.first <= 30 * day
+            }.sorted(by: byScoreOrder)
             make("discoveries", .discoveries, diverse(ts, limit: 25), describe: "music new to your library or to you this month")
         }
         // Genre families you listen to most (by time actually listened).
         do {
             var time: [String: Int64] = [:]
-            for t in usable { if let fam = family(of: genre(t)) { time[fam.id, default: 0] += (f[t.id]?.listenedMs ?? 0) + Int64(t.playCount) * t.durationMs / 2 + (t.favorite ? t.durationMs : 0) } }
+            for t in usable {
+                guard let fam = family(of: genre(t)) else { continue }
+                let listened: Int64 = f[t.id]?.listenedMs ?? 0
+                let counted: Int64 = Int64(t.playCount) * t.durationMs / 2
+                let liked: Int64 = t.favorite ? t.durationMs : 0
+                time[fam.id, default: 0] += listened + counted + liked
+            }
             for (famId, ms) in time.sorted(by: { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }).prefix(3) where ms > 0 {
                 let ts = byScore.filter { family(of: genre($0))?.id == famId && skipRate($0) < 0.6 }
                 make("genre:" + famId, .genre, diverse(ts, limit: 25), describe: "built from the \(families.first { $0.id == famId }!.label) you play")
@@ -251,10 +273,17 @@ public enum MixEngine {
             var t30: [String: Int64] = [:]
             for t in usable { if let x = f[t.id], nowMs - x.last <= 30 * day { t30[artistKey(t), default: 0] += x.listenedMs } }
             if let top = t30.max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key })?.key, !top.isEmpty {
-                let topGenres = Set((input.artistGenres[top] ?? usable.filter { artistKey($0) == top }.compactMap(\.genre)).map { $0.lowercased() })
-                let near = Set(input.artistGenres.filter { $0.key != top && !Set($0.value.map { $0.lowercased() }).isDisjoint(with: topGenres) }.map(\.key))
+                let rawGenres: [String] = input.artistGenres[top] ?? usable.filter { artistKey($0) == top }.compactMap { $0.genre }
+                let topGenres = Set(rawGenres.map { $0.lowercased() })
+                var near = Set<String>()
+                for (k, v) in input.artistGenres where k != top && !Set(v.map { $0.lowercased() }).isDisjoint(with: topGenres) { near.insert(k) }
                 let own = byScore.filter { artistKey($0) == top }
-                let others = byScore.filter { near.contains(artistKey($0)) || (artistKey($0) != top && $0.genre.map { topGenres.contains($0.lowercased()) } == true) }
+                let others = byScore.filter { (t: Track) -> Bool in
+                    let k = artistKey(t)
+                    if near.contains(k) { return true }
+                    guard k != top, let g = t.genre else { return false }
+                    return topGenres.contains(g.lowercased())
+                }
                 let name = usable.first { artistKey($0) == top }.flatMap { resolver.resolve($0.albumArtist ?? $0.artist, explicit: $0.primaryArtist) } ?? top
                 var ts = Array(own.prefix(12)) + diverse(others, limit: 13, perArtist: 2)
                 ts = Array(ts.prefix(25))
@@ -267,27 +296,47 @@ public enum MixEngine {
 
         // Continue listening: songs left unfinished in the last 3 days.
         var seen = Set<UUID>()
-        feed.continueListening = input.history.filter { nowMs - $0.startedAt <= 3 * day && !$0.completed && !$0.skipped && $0.loopPass == 0 && $0.listenedMs >= 30_000 }
-            .sorted { $0.startedAt > $1.startedAt }.compactMap(\.localTrackId).filter { id in usable.contains { $0.id == id } && seen.insert(id).inserted }
-            .prefix(10).map { $0 }
+        let usableIds = Set(usable.map { $0.id })
+        let unfinished = input.history.filter { r in
+            nowMs - r.startedAt <= 3 * day && !r.completed && !r.skipped && r.loopPass == 0 && r.listenedMs >= 30_000
+        }.sorted { $0.startedAt > $1.startedAt }
+        var cont: [UUID] = []
+        for r in unfinished where cont.count < 10 {
+            if let id = r.localTrackId, usableIds.contains(id), seen.insert(id).inserted { cont.append(id) }
+        }
+        feed.continueListening = cont
         // Artists first heard in the last 30 days.
         var firstHeard: [String: Int64] = [:]
-        for r in input.history { if let id = r.localTrackId, let t = input.tracks.first(where: { $0.id == id }) { let k = artistKey(t); firstHeard[k] = min(firstHeard[k] ?? .max, r.startedAt) } }
-        feed.discoveredArtists = firstHeard.filter { nowMs - $0.value <= 30 * day && !$0.key.isEmpty }.sorted { $0.value > $1.value }.map(\.key).prefix(10).map { $0 }
+        var trackById: [UUID: Track] = [:]
+        for t in input.tracks { trackById[t.id] = t }
+        for r in input.history {
+            guard let id = r.localTrackId, let t = trackById[id] else { continue }
+            let k = artistKey(t)
+            firstHeard[k] = min(firstHeard[k] ?? Int64.max, r.startedAt)
+        }
+        let recentArtists = firstHeard.filter { nowMs - $0.value <= 30 * day && !$0.key.isEmpty }.sorted { a, b in a.value != b.value ? a.value > b.value : a.key < b.key }
+        feed.discoveredArtists = Array(recentArtists.prefix(10).map { $0.key })
         // Albums by artists you favour or play, not heard in 30 days.
         let index = LibraryIndex(tracks: usable)
-        let likedArtists = Set(byScore.prefix(30).map(artistKey))
-        feed.recommendedAlbums = index.albums.values.filter { a in
-            let last = a.lastPlayedAt.map { nowMs - Int64($0.timeIntervalSince1970 * 1000) } ?? .max
+        var likedArtists = Set<String>()
+        for t in byScore.prefix(30) { likedArtists.insert(artistKey(t)) }
+        let candidates = index.albums.values.filter { a in
+            let last: Int64 = a.lastPlayedAt.map { nowMs - Int64($0.timeIntervalSince1970 * 1000) } ?? Int64.max
             return likedArtists.contains(a.artistId.raw) && last > 30 * day && !a.isUnknownAlbum
-        }.sorted { ($0.favoriteCount, $0.playCount, $0.id.raw) > ($1.favoriteCount, $1.playCount, $1.id.raw) }.prefix(10).map(\.id)
+        }
+        let ranked = candidates.sorted { a, b in
+            if a.favoriteCount != b.favoriteCount { return a.favoriteCount > b.favoriteCount }
+            if a.playCount != b.playCount { return a.playCount > b.playCount }
+            return a.id.raw > b.id.raw
+        }
+        feed.recommendedAlbums = Array(ranked.prefix(10).map { $0.id })
         return feed
     }
 
     /// After showing a feed: remembers contents and names so names stay stable until contents change.
-    public static func remember(_ feed: DiscoveryFeed, in prefs: inout MixPreferences) {
+    public static func remember(_ feed: DiscoveryFeed, in prefs: inout ForYouPreferences) {
         for m in feed.mixes {
-            var s = prefs.states[m.id] ?? MixPreferences.State()
+            var s = prefs.states[m.id] ?? ForYouPreferences.State()
             s.lastTrackIds = m.trackIds; s.lastTitle = m.generatedTitle
             prefs.states[m.id] = s
         }

@@ -225,7 +225,7 @@ final class MixEngineTests: XCTestCase {
         XCTAssertEqual(a.mixes.map(\.trackIds), b.mixes.map(\.trackIds), "same day, same inputs: same mixes")
         XCTAssertEqual(a.mixes.map(\.title), b.mixes.map(\.title))
         // the user's choices
-        var prefs = MixPreferences()
+        var prefs = ForYouPreferences()
         MixEngine.remember(a, in: &prefs)
         prefs.states["daily", default: .init()].customTitle = "My Evening Mix"
         prefs.excludedArtistKeys = ["neon artist 1"]
@@ -250,7 +250,7 @@ final class MixEngineTests: XCTestCase {
         let feed = MixEngine.feed(.init(tracks: ts, history: [], now: now))
         XCTAssertNotNil(feed.note)
         XCTAssertTrue(feed.mixes.allSatisfy { $0.kind != .onRepeat && $0.kind != .genre && $0.kind != .rediscover })
-        var off = MixPreferences(); off.enabled = false
+        var off = ForYouPreferences(); off.enabled = false
         XCTAssertTrue(MixEngine.feed(.init(tracks: ts, history: [], preferences: off, now: now)).mixes.isEmpty, "can be turned off")
     }
 }

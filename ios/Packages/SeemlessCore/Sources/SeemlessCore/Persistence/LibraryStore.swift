@@ -50,7 +50,7 @@ public final class LibraryStore {
         if let i = snapshot.recognitions.firstIndex(where: { $0.id == id }) { change(&snapshot.recognitions[i]) }
     }
     public func deleteRecognition(_ id: UUID) { snapshot.recognitions.removeAll { $0.id == id } }
-    public var mixPreferences: MixPreferences {
+    public var mixPreferences: ForYouPreferences {
         get { snapshot.mixPreferences }
         set { snapshot.mixPreferences = newValue }
     }

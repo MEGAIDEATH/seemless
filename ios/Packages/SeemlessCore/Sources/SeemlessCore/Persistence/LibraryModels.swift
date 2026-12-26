@@ -488,7 +488,7 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
     /// Songs recognised with Shazam (history; linked to library songs where the user chose).
     public var recognitions: [RecognitionRecord] = []
     /// Personalised-mix choices: exclusions, custom names, removed and refreshed mixes.
-    public var mixPreferences = MixPreferences()
+    public var mixPreferences = ForYouPreferences()
     public init() {}
 
     enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, achievements, playback, folders, recognitions, mixPreferences }
@@ -505,7 +505,7 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
         playback = try? c.decodeIfPresent(PlaybackSnapshot.self, forKey: .playback)
         folders = try c.decodeIfPresent([MusicFolder].self, forKey: .folders) ?? []
         recognitions = (try? c.decodeIfPresent([RecognitionRecord].self, forKey: .recognitions)) ?? []
-        mixPreferences = (try? c.decodeIfPresent(MixPreferences.self, forKey: .mixPreferences)) ?? MixPreferences()
+        mixPreferences = (try? c.decodeIfPresent(ForYouPreferences.self, forKey: .mixPreferences)) ?? ForYouPreferences()
     }
 }
 

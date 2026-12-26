@@ -114,7 +114,7 @@ final class MixService: ObservableObject {
 
     init(library: LibraryModel, artistInfo: ArtistInfoService) { self.library = library; self.artistInfo = artistInfo }
 
-    var preferences: MixPreferences { library.store.mixPreferences }
+    var preferences: ForYouPreferences { library.store.mixPreferences }
 
     func refresh() {
         generation += 1
@@ -134,7 +134,7 @@ final class MixService: ObservableObject {
         }
     }
 
-    private func change(_ f: (inout MixPreferences) -> Void) {
+    private func change(_ f: (inout ForYouPreferences) -> Void) {
         var p = library.store.mixPreferences; f(&p); library.store.mixPreferences = p; library.scheduleSave(); refresh()
     }
     func rename(_ id: String, _ title: String?) { change { $0.states[id, default: .init()].customTitle = title?.isEmpty == true ? nil : title } }

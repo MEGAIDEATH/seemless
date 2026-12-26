@@ -105,9 +105,13 @@ public struct ArtistProfileStore: Codable, Equatable, Sendable {
     /// Library artists sharing genres with `key`, most shared first (only artists with cached genres).
     public func similarInLibrary(to key: String, libraryKeys: Set<String>, limit: Int = 8) -> [String] {
         guard let g = profiles[key].map({ Set($0.genres.map { $0.lowercased() }) }), !g.isEmpty else { return [] }
-        return profiles.values.filter { $0.key != key && libraryKeys.contains($0.key) }
-            .map { ($0.key, Set($0.genres.map { $0.lowercased() }).intersection(g).count) }
-            .filter { $0.1 > 0 }.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0 < $1.0 }.prefix(limit).map(\.0)
+        var scored: [(key: String, shared: Int)] = []
+        for p in profiles.values where p.key != key && libraryKeys.contains(p.key) {
+            let shared = Set(p.genres.map { $0.lowercased() }).intersection(g).count
+            if shared > 0 { scored.append((p.key, shared)) }
+        }
+        scored.sort { a, b in a.shared != b.shared ? a.shared > b.shared : a.key < b.key }
+        return scored.prefix(limit).map { $0.key }
     }
 }
 
