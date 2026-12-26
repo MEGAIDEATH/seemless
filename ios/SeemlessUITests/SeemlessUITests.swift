@@ -44,7 +44,13 @@ final class SeemlessUITests: XCTestCase {
         let back = [bar.buttons["BackButton"], bar.buttons[previous], bar.buttons["Back"], app.navigationBars.buttons["BackButton"], app.navigationBars.buttons[previous]]
             .first { $0.exists } ?? bar.buttons.element(boundBy: 0)
         back.tap()
-        if !app.navigationBars[previous].waitForExistence(timeout: 15) {
+        // a tap that lands while the mini-player is still animating in can be dropped: retry a few times
+        for _ in 0..<3 where !app.navigationBars[previous].waitForExistence(timeout: 4) {
+            sleep(1)
+            let again = [bar.buttons["BackButton"], bar.buttons[previous], bar.buttons["Back"]].first { $0.exists }
+            again?.tap()
+        }
+        if !app.navigationBars[previous].waitForExistence(timeout: 5) {
             // fall back to the edge-swipe gesture
             let w = app.windows.firstMatch
             w.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
@@ -291,23 +297,31 @@ final class SeemlessUITests: XCTestCase {
         return item
     }
 
+    private func openFromHome(_ id: String, title: String) {
+        let link = app.buttons[id].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 10), "\(id) exists")
+        for _ in 0..<6 where !link.isHittable { app.swipeUp(velocity: .slow) }
+        link.tap()
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 15), "\(title) opened")
+    }
+
     private func checkEverySection(_ tag: String) {
         // Songs
         tab("Library").tap()
-        app.buttons["home.songs"].firstMatch.tap()
+        openFromHome("home.songs", title: "Songs")
         assertLastItemReachable("song.", expectLabel: "Zulu 25", shotName: "last-song-\(tag)").tap()
         let art = miniPlayer.descendants(matching: .any)["artwork"].firstMatch
         let playing = XCTWaiter.wait(for: [expectation(for: NSPredicate(format: "label ENDSWITH %@", "Zulu 25"), evaluatedWith: art)], timeout: 15) == .completed
         XCTAssertTrue(playing, "tapping the last song plays it (mini-player shows “\(art.exists ? art.label : "nothing")”)")
         goBack(from: "Songs", to: "Library")
         // Albums
-        app.buttons["home.albums"].firstMatch.tap()
+        openFromHome("home.albums", title: "Albums")
         assertLastItemReachable("album.", expectLabel: "Zeta Album 12", shotName: "last-album-\(tag)").tap()
         XCTAssertTrue(albumPage("Zeta Album 12").waitForExistence(timeout: 15))
         goBack(from: "Zeta Album 12", to: "Albums")
         goBack(from: "Albums", to: "Library")
-        // Playlists
-        app.buttons["home.playlists"].firstMatch.tap()
+        // Playlists (the link can be below the For You shelf: scroll to it first)
+        openFromHome("home.playlists", title: "Playlists")
         // whatever the playlists' sort order, the last one must be reachable and open
         let lastPlaylist = assertLastItemReachable("playlist.", expectLabel: nil, shotName: "last-playlist-\(tag)")
         let name = String(lastPlaylist.identifier.dropFirst("playlist.".count))
