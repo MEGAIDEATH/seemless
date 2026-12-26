@@ -99,7 +99,7 @@ restriction · Requires external entitlement or service.
 | Accent colour, accent from artwork | `ArtworkAccent.kt` | Theme & Accent screen: Seemless, custom (swatches + picker), playing song's artwork, viewed album's artwork; contrast-adjusted; changes apply in place without resetting navigation or playback | — | Complete | UI tests (theme/accent keep tabs and navigation; persist across launches) |
 | Launch page setting | `LaunchPage` | — | Tab selection at launch | Not implemented | — |
 | CarPlay | Android Auto | — | Apple CarPlay audio entitlement | Requires external entitlement or service | — |
-| Home-screen widgets | none | — | — | Not implemented | — |
+| Home-screen widgets | none | WidgetKit extension (1.2.2), see below | — | Partially implemented | see 1.2.2 table |
 
 ## Data safety
 
@@ -109,3 +109,27 @@ restriction · Requires external entitlement or service.
 | Unreadable data kept aside | — | Unreadable library/history files are copied aside, never overwritten | — | Complete | Core |
 | Atomic writes | Room | JSON written atomically | — | Complete | Core |
 | Schema 3 | — | Composer, favourite dates, folder locations, edited artwork, library-only fields, loop pass counts, accent mode, sort orders, music folders; older data decodes with defaults | — | Complete | Core (`testSchema3DecodesOlderData`) |
+
+## iOS 1.2.2 — the personalised music experience
+
+These features go beyond the Android reference (Android has none of them unless noted). "Device" means a
+check on a physical iPhone; **none has been done** for 1.2.2.
+
+| Feature | iOS implementation | Status | Tests |
+|---|---|---|---|
+| Mini-player never covers the last row (Songs, Albums, Playlists, Recap, every scrolling screen) | Tab view controllers get `additionalSafeAreaInsets` equal to the mini-player's height; one layout on every iOS version; hidden while the keyboard is up | Complete on the Simulator; device check outstanding | UI: playing, paused at Accessibility XXXL, without a mini-player; small (SE-class) and large (Pro Max-class) simulators |
+| Artwork follows every track change | `ArtworkLoader` with request generations (stale loads dropped), placeholder while loading, accessibility label names the song | Complete on the Simulator; device check outstanding | App: slow previous load, same album, rapid skipping, no artwork, edited artwork; UI: automatic track changes and rapid skipping |
+| Playlist favourites | Hearts on cards, rows, detail, context menus and pickers (favourites first); All / Favourite Playlists filter; persisted, migrated, in backups (merge keeps a favourite from either side) | Complete | Core (`testPlaylistFavoritesPersistAndRestore`); UI (seeded favourite) |
+| Identify Song (ShazamKit) | Explained permission, 15 s listening, pauses own playback, result screen, history, links to the library song, no duplicates | **Requires external entitlement or service** (ShazamKit App Service; not available to SideStore-signed builds) | App with a simulated matcher; **real ShazamKit not verified** |
+| Online information (MusicBrainz, iTunes Search, Wikidata/Wikipedia) | Opt-in; User-Agent, 1 req/s, cache, 503/429 retry; reconciliation with conflicts and provenance; manual edits never overwritten silently | Complete (network calls not run live) | Core with recorded responses |
+| Artist profiles | Biography, type, area, years, genres, members, links, discography, similar artists in the library; offline cache; download/refresh/clear; optional automatic downloads | Complete (network calls not run live) | Core (`testArtistProfileFromMusicBrainzAndWikipedia`, recorded responses) |
+| For You (local recommendations) | Daily, On Repeat, Rediscover, Discoveries, genre families, artist & similar; names from contents, stable until contents change; play, shuffle, refresh, save as playlist, rename, remove, exclude songs/artists | Complete | Core (`MixEngineTests`: listening/favourites/skips shape mixes, names from contents, reproducible with stable names, exclusions and custom names, no invented mixes without history) |
+| Loop availability | "Enable Loop Features", "Never Loop This Song", six statuses, Loop Availability list with filter/sort/badges; saved loops never deleted | Complete | Core (`LoopAvailabilityTests`) |
+| Primary artist for collaborations | Explicit "Listed Under", multi-value tags, known first credit; featuring stripped; compilations under Various Artists; no blind splitting | Complete | Core (`PrimaryArtistTests`) |
+| Cosmic theme | Deep sky with a seeded drifting starfield (toggle); still with Reduce Motion, Low Power Mode, in the background | Complete on the Simulator | Core (`VisualsTests`: starfield, motion policy); battery cost not measured |
+| Artwork animation | Off, Subtle, Cinematic, Audio Reactive; animated GIF/WebP artwork | Complete | App (`AnimatedArtworkTests`: real GIF and animated WebP decoded); Core (policy) |
+| Now Playing backgrounds | Static, Artwork Gradient, Animated Gradient, Nebula, Audio Reactive, Cosmic; palettes cached per artwork revision; paused off screen | Complete | Core (palette extraction, policy); App (palette cache) |
+| Simpler Now Playing | Artwork, title, artist, favourite, progress with More / Queue / Lyrics beside it, then shuffle / previous / play / next / repeat | Complete | UI tests open Now Playing; no layout snapshot test |
+| Widgets | Now Playing (3 sizes + 3 Lock Screen), Recently Played, Favourite Playlists, Favourite Songs, Smart Mix, Loop, Loop Statistics, Discovery, Listening Statistics, Identify Song | Partially implemented: built and embedded; **not verified on a device**; App Group under SideStore unverified | App (`WidgetTests`: snapshot, statistics, reload decisions, file round trip) |
+| Live Activity / Dynamic Island, Control Center controls, App Shortcuts | Optional Live Activity; Play/Pause and Identify controls (iOS 18); five Shortcuts | Partially implemented: **not verified on a device** | Builds in CI only |
+| Data safety for 1.2.2 | Schema 4 with defaults for every new field; older libraries and backups restore; no credentials in backups | Complete | Core (migration and backup tests) |

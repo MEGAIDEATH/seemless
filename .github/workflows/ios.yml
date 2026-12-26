@@ -71,7 +71,8 @@ jobs:
         run: |
           set -o pipefail
           for want in small large; do
-            UDID=$(WANT=$want xcrun simctl list devices available -j | python3 -c '
+            export WANT=$want
+            UDID=$(xcrun simctl list devices available -j | python3 -c '
           import json,os,sys
           d=json.load(sys.stdin)["devices"]
           rts=sorted(rt for rt in d if "iOS" in rt)

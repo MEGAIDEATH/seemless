@@ -266,7 +266,9 @@ final class SeemlessUITests: XCTestCase {
             }
             if let l = last, l.label.contains(expectLabel) { break }
         }
-        guard let item = last else { XCTFail("no \(prefix) item"); return app }
+        guard let found = last else { XCTFail("no \(prefix) item"); return app }
+        // look the item up by its (unique) identifier: index-based elements change while scrolling
+        let item = app.descendants(matching: .any)[found.identifier].firstMatch
         XCTAssertTrue(item.label.contains(expectLabel), "scrolled to the end: last is \(item.label)")
         // lazy lists and grids create rows a little below the screen: keep scrolling until the last
         // item stops moving, i.e. the list really is at its end
@@ -352,18 +354,22 @@ final class SeemlessUITests: XCTestCase {
         var seen: [String] = []
         let deadline = Date().addingTimeInterval(70)
         while Date() < deadline && seen.count < 4 {
-            let title = miniPlayer.staticTexts.element(boundBy: 0).label
+            let titleText = miniPlayer.staticTexts.element(boundBy: 0)
+            guard titleText.exists else { usleep(300_000); continue }
+            let title = titleText.label
             if !title.isEmpty && seen.last != title {
                 let p = NSPredicate(format: "label == %@ OR label == %@", "Artwork for \(title)", "No artwork for \(title)")
                 let ok = XCTWaiter.wait(for: [expectation(for: p, evaluatedWith: art)], timeout: 6) == .completed
                 XCTAssertTrue(ok, "while \(title) plays the artwork reads “\(art.exists ? art.label : "missing")”")
-                if art.label.hasPrefix("No artwork") { shot("artwork-missing") }
+                if art.exists && art.label.hasPrefix("No artwork") { shot("artwork-missing") }
                 seen.append(title)
             }
             usleep(300_000)
         }
         XCTAssertGreaterThanOrEqual(seen.count, 3, "songs played on by themselves: \(seen)")
-        // skipping quickly ends on the right artwork
+        // skipping quickly ends on the right artwork (start again: the queue may have played out)
+        if !miniPlayer.buttons["Next song"].exists { start.tap() }
+        XCTAssertTrue(miniPlayer.buttons["Next song"].waitForExistence(timeout: 10))
         for _ in 0..<3 { miniPlayer.buttons["Next song"].tap() }
         sleep(2)
         // the mini-player's title is the first text in it; the artwork must name the same song
