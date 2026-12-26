@@ -2,7 +2,7 @@
 
 ### Install
 1. Download `Seemless-iOS-1.2.1-unsigned.ipa` and `SHA256SUMS.txt`, and check: `shasum -a 256 -c SHA256SUMS.txt`
-   (SHA-256 `@@SHA@@`, @@SIZE@@ bytes).
+   (SHA-256 `95161c7d6e92d48526f71e8068bdf4fa2ace212005f29b91c0522be7864786ba`, 3,846,633 bytes).
 2. Put the IPA on your iPhone (AirDrop, Files or Safari).
 3. SideStore › My Apps › **+** › choose the IPA. SideStore signs it with your own Apple Account. With a free account, refresh it within 7 days.
 
@@ -36,4 +36,4 @@ Full feature table with the status and tests of each item: `ios/FEATURE_PARITY.m
 - iOS restrictions: songs come from Files — imported, or played from folders you choose (iOS apps cannot scan the whole device like Android); Apple Music songs cannot be played; CarPlay needs an Apple entitlement that SideStore installs cannot have.
 - Scrobbling, LRCLIB and MusicBrainz were not tested against the live services.
 
-Built by the iOS workflow from commit `@@COMMIT@@`. Android releases are unchanged.
+Built by the iOS workflow from commit `d7bdb8f`. Android releases are unchanged.

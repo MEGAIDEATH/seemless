@@ -133,7 +133,7 @@ audio comes through iOS's FLAC decoder.
   Art Archive. They are opt-in and were not exercised against the live services in CI.
 - **SideStore with a free account:** apps must be refreshed every 7 days.
 
-## 8. Tests (CI, `.github/workflows/ios.yml`; final run on commit `@@COMMIT@@`)
+## 8. Tests (CI, `.github/workflows/ios.yml`; final run on commit `d7bdb8f`)
 
 | Suite | Where | Result |
 |---|---|---|
@@ -220,15 +220,15 @@ schema 3 adds the new fields; older libraries and backups decode with defaults.
 
 ## 10. Build status
 
-- The final CI run (commit `54deeb5`) compiled the app with **no warnings from Seemless code**, ran all
-  tests above, built a Release binary for iPhone (arm64, minimum iOS 16.0, iOS SDK 26.5) and packaged
-  **`Seemless-iOS-1.2.1-unsigned.ipa`** — 2,907,455 bytes, SHA-256
-  `38376d643127a1fbac1f7962d6fa712d082160937e34416f2add307847784997`. Verified after downloading: the
-  checksum matches; bundle id `io.github.megaideath.seemless`, version 1.2.1 (1), minimum iOS 16.0,
-  `UIBackgroundModes = audio`, arm64 executable, not code-signed (SideStore signs it at install).
-- The IPA, `SHA256SUMS.txt` and the logs are on the `ci-results-ios` branch and in the workflow
-  artifact. **The GitHub release `ios-v1.2.1` has not been created yet**: this session is not allowed
-  to create releases. Its notes are ready in `RELEASE_NOTES.md`.
+- The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone
+  (arm64, minimum iOS 16.0, iOS SDK 26.5) and packaged **`Seemless-iOS-1.2.1-unsigned.ipa`** —
+  3,846,633 bytes, SHA-256 `95161c7d6e92d48526f71e8068bdf4fa2ace212005f29b91c0522be7864786ba`. Verified after downloading: the checksum matches; bundle id
+  `io.github.megaideath.seemless`, version 1.2.1 (1), minimum iOS 16.0, `UIBackgroundModes = audio`,
+  `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` on, arm64 executable, not code-signed
+  (SideStore signs it at install).
+- The IPA, `SHA256SUMS.txt`, logs and UI-test screenshots are on the `ci-results-ios` branch and in the
+  workflow artifact. **The GitHub release `ios-v1.2.1` has not been created**: this session is not
+  allowed to create releases. Its notes are ready in `RELEASE_NOTES.md`.
 
 ## 11. Producing the IPA yourself
 
