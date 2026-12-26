@@ -29,6 +29,10 @@ public struct Mix: Equatable, Sendable, Identifiable {
     public var trackIds: [UUID]
     /// The family of sounds the name was taken from (nil when the library has no genre information).
     public var family: String?
+    public init(id: String, kind: Kind, title: String, generatedTitle: String, subtitle: String, trackIds: [UUID], family: String? = nil) {
+        self.id = id; self.kind = kind; self.title = title; self.generatedTitle = generatedTitle; self.subtitle = subtitle
+        self.trackIds = trackIds; self.family = family
+    }
 }
 
 public struct DiscoveryFeed: Equatable, Sendable {
@@ -38,6 +42,7 @@ public struct DiscoveryFeed: Equatable, Sendable {
     public var discoveredArtists: [String] = []
     /// Shown when there is not enough listening yet for mixes.
     public var note: String?
+    public init() {}
 }
 
 /// Local, transparent recommendations: everything is computed on the device from the library and the
