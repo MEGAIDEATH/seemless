@@ -165,11 +165,6 @@ public enum MetadataApplication {
             case .disc: return snap.discNumber.map(String.init); case .composer: return snap.composer
             }
         }
-        func edited(_ f: TagField) -> Bool {
-            if t.libraryOnlyFields.contains(f.rawValue) { return true }
-            guard let o = t.originalTags else { return false }
-            return snap.edits(from: o).keys.contains(f)
-        }
         return m.fields.compactMap { fc in
             guard let c = fc.chosen else { return nil }
             let cur = current(fc.field)
@@ -177,7 +172,7 @@ public enum MetadataApplication {
             var alternatives = [Proposal.Alternative(value: c.value, source: c.source)]
             for v in fc.values where seen.insert(TextKey.fold(v.value)).inserted { alternatives.append(Proposal.Alternative(value: v.value, source: v.source)) }
             if let cur, TextKey.fold(cur) == TextKey.fold(c.value) { return nil }
-            let ed = edited(fc.field)
+            let ed = t.editedByUser(fc.field)
             return Proposal(field: fc.field, current: cur, proposed: c.value, source: c.source, selected: !ed && (cur == nil || fc.field != .title), editedByUser: ed, alternatives: alternatives)
         }
     }

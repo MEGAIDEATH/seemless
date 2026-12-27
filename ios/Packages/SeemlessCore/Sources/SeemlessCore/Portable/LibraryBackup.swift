@@ -316,6 +316,8 @@ public enum LibraryBackup {
         if here.manualGainDb == nil { t.manualGainDb = backup.manualGainDb }
         if here.primaryArtist == nil { t.primaryArtist = backup.primaryArtist }
         if here.catalogue == nil { t.catalogue = backup.catalogue }
+        if here.dates.isEmpty { t.dates = backup.dates }
+        else if here.provenance["originalDate"] != Track.manual, backup.provenance["originalDate"] == Track.manual { t.dates.original = backup.dates.original; t.provenance["originalDate"] = Track.manual }
         for (k, v) in backup.provenance where t.provenance[k] == nil { t.provenance[k] = v }
         if backup.unloopable && !here.unloopable { t.unloopable = true }   // a "Never Loop" choice is kept
         return t

@@ -7,9 +7,15 @@ public struct TrackTags: Equatable, Sendable {
     public var album: String?
     public var albumArtist: String?
     public var genre: String?
+    /// Every genre the file names; `genre` is the first.
+    public var genres: [String] = []
     public var trackNumber: Int?
+    public var trackTotal: Int?
     public var discNumber: Int?
+    public var discTotal: Int?
     public var year: Int?
+    public var composer: String?
+    public var dates = SongDates()
     public var artwork: Data?
     /// Lyrics embedded in the file (plain or LRC text).
     public var lyrics: String?
@@ -26,7 +32,40 @@ public struct TrackTags: Equatable, Sendable {
         Double(s.uppercased().replacingOccurrences(of: "DB", with: "").trimmingCharacters(in: .whitespaces))
     }
 
+    mutating func add(genres g: [String]) {
+        genres = Genres.split(Genres.join(genres + g))
+        genre = genres.first
+    }
+    /// "3" or "3/12".
+    static func numbers(_ s: String) -> (Int?, Int?) {
+        let p = s.split(separator: "/", omittingEmptySubsequences: false).map { Int($0.trimmingCharacters(in: .whitespaces)).flatMap { $0 > 0 ? $0 : nil } }
+        return (p.first ?? nil, p.count > 1 ? p[1] : nil)
+    }
+
+    /// Fields named in words rather than by a standard frame: Vorbis comments, ID3's TXXX and MP4's free-form
+    /// atoms share the names taggers use. Returns false for a name it does not know.
+    @discardableResult mutating func apply(named key: String, _ value: String) -> Bool {
+        switch key.uppercased().replacingOccurrences(of: "_", with: "").replacingOccurrences(of: " ", with: "") {
+        case "ORIGINALDATE", "ORIGINALRELEASEDATE", "ORIGINALYEAR", "ORIGYEAR", "ORIGDATE":
+            // the most exact one, whichever comes first
+            if let d = SongDates.normalize(value), d.count > (dates.original?.count ?? 0) { dates.original = d }
+        case "RELEASEDATE", "RELEASETIME": dates.release = SongDates.normalize(value) ?? dates.release
+        case "RECORDINGDATE", "RECORDEDDATE", "DATERECORDED", "RECORDINGTIME": dates.recorded = dates.recorded ?? SongDates.normalize(value)
+        case "REISSUEDATE", "REISSUEYEAR", "REMASTERDATE", "REMASTERYEAR", "REMASTEREDDATE": dates.reissue = dates.reissue ?? SongDates.normalize(value)
+        case "TRACKTOTAL", "TOTALTRACKS": trackTotal = trackTotal ?? Int(value)
+        case "DISCTOTAL", "TOTALDISCS": discTotal = discTotal ?? Int(value)
+        case "ALBUMARTIST": albumArtist = albumArtist ?? value
+        case "REPLAYGAINTRACKGAIN": replayGainTrack = replayGainTrack ?? Self.decibels(value)
+        case "REPLAYGAINTRACKPEAK": replayGainTrackPeak = replayGainTrackPeak ?? Double(value.trimmingCharacters(in: .whitespaces))
+        case "REPLAYGAINALBUMGAIN": replayGainAlbum = replayGainAlbum ?? Self.decibels(value)
+        case "REPLAYGAINALBUMPEAK": replayGainAlbumPeak = replayGainAlbumPeak ?? Double(value.trimmingCharacters(in: .whitespaces))
+        default: return false
+        }
+        return true
+    }
+
     public mutating func apply(vorbisComments: [String]) {
+        var date: String?
         for entry in vorbisComments {
             guard let eq = entry.firstIndex(of: "=") else { continue }
             let key = entry[..<eq].uppercased()
@@ -37,20 +76,34 @@ public struct TrackTags: Equatable, Sendable {
             case "ARTIST": artist = artist ?? value
             case "ALBUM": album = album ?? value
             case "ALBUMARTIST", "ALBUM ARTIST": albumArtist = albumArtist ?? value
-            case "GENRE": genre = genre ?? value
-            case "TRACKNUMBER": trackNumber = trackNumber ?? Int(value.split(separator: "/").first ?? "")
-            case "DISCNUMBER": discNumber = discNumber ?? Int(value.split(separator: "/").first ?? "")
-            case "DATE", "YEAR": year = year ?? Int(value.prefix(4))
+            case "GENRE": add(genres: Genres.split(value))
+            case "TRACKNUMBER": let n = Self.numbers(value); trackNumber = trackNumber ?? n.0; trackTotal = trackTotal ?? n.1
+            case "DISCNUMBER": let n = Self.numbers(value); discNumber = discNumber ?? n.0; discTotal = discTotal ?? n.1
+            case "DATE", "YEAR":
+                year = year ?? Int(value.prefix(4))
+                if let d = SongDates.normalize(value), d.count > (date?.count ?? 0) { date = d }
+            case "COMPOSER": composer = composer ?? value
             case "LYRICS", "UNSYNCEDLYRICS", "UNSYNCED LYRICS": lyrics = lyrics ?? value
-            case "REPLAYGAIN_TRACK_GAIN": replayGainTrack = replayGainTrack ?? Self.decibels(value)
-            case "REPLAYGAIN_TRACK_PEAK": replayGainTrackPeak = replayGainTrackPeak ?? Double(value.trimmingCharacters(in: .whitespaces))
-            case "REPLAYGAIN_ALBUM_GAIN": replayGainAlbum = replayGainAlbum ?? Self.decibels(value)
-            case "REPLAYGAIN_ALBUM_PEAK": replayGainAlbumPeak = replayGainAlbumPeak ?? Double(value.trimmingCharacters(in: .whitespaces))
             case "METADATA_BLOCK_PICTURE":
                 if artwork == nil, let d = Data(base64Encoded: value) { artwork = FlacTags.pictureData(d) }
-            default: break
+            default: apply(named: key, value)
             }
         }
+        // DATE is the release for nearly every tagger
+        dates.release = dates.release ?? date
+        year = year ?? SongDates.year(dates.release)
+    }
+
+    /// Fills what is missing from another reading of the same file.
+    public mutating func fill(from o: TrackTags) {
+        title = title ?? o.title; artist = artist ?? o.artist; album = album ?? o.album; albumArtist = albumArtist ?? o.albumArtist
+        if genres.isEmpty { genres = o.genres; genre = genre ?? o.genre }
+        trackNumber = trackNumber ?? o.trackNumber; trackTotal = trackTotal ?? o.trackTotal; discNumber = discNumber ?? o.discNumber; discTotal = discTotal ?? o.discTotal
+        year = year ?? o.year; composer = composer ?? o.composer; artwork = artwork ?? o.artwork; lyrics = lyrics ?? o.lyrics
+        dates.original = dates.original ?? o.dates.original; dates.release = dates.release ?? o.dates.release
+        dates.recorded = dates.recorded ?? o.dates.recorded; dates.reissue = dates.reissue ?? o.dates.reissue
+        replayGainTrack = replayGainTrack ?? o.replayGainTrack; replayGainTrackPeak = replayGainTrackPeak ?? o.replayGainTrackPeak
+        replayGainAlbum = replayGainAlbum ?? o.replayGainAlbum; replayGainAlbumPeak = replayGainAlbumPeak ?? o.replayGainAlbumPeak
     }
 }
 

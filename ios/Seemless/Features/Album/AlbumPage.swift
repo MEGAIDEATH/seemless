@@ -133,9 +133,11 @@ struct AlbumDetailView: View {
 
     private func footer(_ album: AlbumSummary, tracks: [Track]) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            if let d = details?.firstReleaseDate, d.count >= 10, let date = NewMusic.date(d) {
-                Text(date.formatted(date: .long, time: .omitted))
-            } else if let y = album.year { Text(String(y)) }
+            // the files' own original date first, then MusicBrainz's
+            let original = tracks.lazy.compactMap(\.dates.original).max { $0.count < $1.count } ?? details?.firstReleaseDate
+            if let d = SongDates.display(original) { Text("Originally released \(d)") }
+            if let e = album.editionYear { Text("This edition \(String(e))") }
+            else if original == nil, let d = SongDates.display(tracks.lazy.compactMap(\.dates.release).first) ?? album.year.map(String.init) { Text(d) }
             Text(AlbumFacts.length(count: album.trackCount, durationMs: album.durationMs))
             if let tech = AlbumFacts.technical(tracks) { Text(tech) }
             if album.favoriteCount > 0 { Text("\(album.favoriteCount) favourite\(album.favoriteCount == 1 ? "" : "s")") }

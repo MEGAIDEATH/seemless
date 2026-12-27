@@ -16,6 +16,7 @@ struct TagEditorView: View {
     @State private var year = ""
     @State private var trackNo = ""
     @State private var discNo = ""
+    @State private var originalDate = ""
     @State private var listedUnder = ""
     @State private var lyrics = ""
     @State private var originalLyrics = ""
@@ -51,14 +52,16 @@ struct TagEditorView: View {
                             numberField("Disc", $discNo)
                         }
                     }
-                    Section("Album") {
+                    Section {
                         optional("Album", \.album)
                         optional("Album Artist", \.albumArtist)
                         LabeledContent("Listed Under") { TextField("Worked out from the credit", text: $listedUnder).multilineTextAlignment(.trailing) }
                             .accessibilityHint("The artist this song's album is listed under when the credit names several artists")
                         optional("Genre", \.genre)
                         numberField("Year", $year)
-                    }
+                        LabeledContent("Original Release") { TextField("1973 or 1973-03-01", text: $originalDate).keyboardType(.numbersAndPunctuation).multilineTextAlignment(.trailing) }
+                            .accessibilityIdentifier("tagEditor.originalDate")
+                    } header: { Text("Album") } footer: { Text("Separate several genres with “;”. Year is this edition’s; Original Release is when the song first came out, and is kept in Seemless’s library.") }
                     Section {
                         TextEditor(text: $lyrics).frame(minHeight: 120).font(.body)
                             .accessibilityLabel("Lyrics")
@@ -144,6 +147,7 @@ struct TagEditorView: View {
         guard let t = library.track(trackId) else { return }
         tags = t.tagSnapshot
         year = t.year.map(String.init) ?? ""; trackNo = t.trackNumber.map(String.init) ?? ""; discNo = t.discNumber.map(String.init) ?? ""
+        originalDate = t.dates.original ?? ""
         listedUnder = t.primaryArtist ?? ""
         lyrics = t.userLyrics ?? t.lyrics ?? ""; originalLyrics = lyrics
         artwork = nil
@@ -157,6 +161,9 @@ struct TagEditorView: View {
         defer { saving = false }
         do {
             let lyricsEdit: String?? = lyrics == originalLyrics ? nil : .some(lyrics)
+            let date = originalDate.trimmingCharacters(in: .whitespaces), dateChanged = date != (library.track(trackId)?.dates.original ?? "")
+            if dateChanged, !date.isEmpty, SongDates.normalize(date) == nil { message = "Write the original release as 1973, 1973-03 or 1973-03-01."; return }
+            if dateChanged { library.update(trackId) { $0.setOriginalDate(date) } }
             let primary = listedUnder.trimmingCharacters(in: .whitespaces)
             if (library.track(trackId)?.primaryArtist ?? "") != primary { library.update(trackId) { $0.primaryArtist = primary.isEmpty ? nil : primary } }
             switch try library.editTags(trackId, to: new, artwork: artwork.map(LibraryModel.ArtworkEdit.init), lyrics: lyricsEdit) {
@@ -246,7 +253,7 @@ struct AlbumEditorView: View {
         title = a.isUnknownAlbum ? "" : a.title
         artist = first?.albumArtist ?? ""
         genre = a.genre ?? ""
-        year = a.year.map(String.init) ?? ""
+        year = (a.editionYear ?? a.year).map(String.init) ?? ""
         initial = (title, artist, genre, year)
         listedUnder = first?.primaryArtist ?? ""; initialListed = listedUnder
     }

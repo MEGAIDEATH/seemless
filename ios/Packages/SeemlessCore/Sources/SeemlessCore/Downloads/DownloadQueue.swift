@@ -212,9 +212,11 @@ extension Track {
         set("artist", \.artist, i.artist)
         set("album", \.album, i.album)
         set("albumArtist", \.albumArtist, i.albumArtist ?? (i.album == nil ? nil : i.artist.map { PrimaryArtist.withoutFeaturing($0) }))
-        set("trackNumber", \.trackNumber, i.trackNumber)
-        set("discNumber", \.discNumber, i.discNumber)
-        set("genre", \.genre, i.genre)
+        set("track", \.trackNumber, i.trackNumber)
+        set("disc", \.discNumber, i.discNumber)
+        if let g = i.genre { setGenres([g]); provenance["genre"] = Track.catalogueName } else if genre != nil { provenance["genre"] = "File" }
+        trackTotal = trackTotal ?? i.trackCount; discTotal = discTotal ?? i.discCount
+        if dates.release == nil, let d = SongDates.normalize(i.releaseDate) { dates.release = d; provenance["releaseDate"] = Track.catalogueName }
         set("year", \.year, i.year)
         if tagSnapshot != file { originalTags = file }
         catalogue = CatalogueInfo(i, source: Track.catalogueName, savedAt: date)

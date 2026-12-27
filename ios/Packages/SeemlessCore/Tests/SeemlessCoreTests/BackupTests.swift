@@ -126,7 +126,8 @@ final class BackupTests: XCTestCase {
         try LibraryBackup.export(snapshot: store.snapshot, history: history.records, musicDirectory: store.musicDirectory,
                                  artworkDirectory: store.artworkDirectory, includeAudio: true, appVersion: "1.2.1", to: zip)
         var bytes = try Data(contentsOf: zip)
-        let at = bytes.count / 2
+        // inside the library document; a header field that nothing reads would not count as damage
+        let at = try XCTUnwrap(bytes.range(of: Data("library.json".utf8))).upperBound + 200
         bytes[at] ^= 0x55
         let bad = dir().appendingPathComponent("bad.zip"); try bytes.write(to: bad)
         XCTAssertThrowsError(try LibraryBackup.inspect(bad))

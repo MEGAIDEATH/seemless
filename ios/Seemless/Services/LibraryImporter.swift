@@ -55,6 +55,15 @@ enum LibraryImporter {
         }
     }
 
+    /// The tags Seemless reads itself (see `FileTags`).
+    static func tags(of url: URL) -> TrackTags? {
+        guard ["ogg", "oga"].contains(url.pathExtension.lowercased()) else { return TagRefresh.read(url) }
+        guard let v = try? VorbisSource(url: url) else { return nil }
+        defer { v.close() }
+        var t = TrackTags(); t.apply(vorbisComments: v.comments)
+        return t
+    }
+
     /// Checks that a file decodes and reads its tags and artwork.
     static func describe(_ dest: URL, originalName url: URL, id: UUID, fileName: String, artworkDirectory: URL) -> Result<Track, Error> {
         let ext = dest.pathExtension.lowercased()
@@ -63,16 +72,11 @@ enum LibraryImporter {
             return .failure(ImportError.undecodable((error as? LocalizedError)?.errorDescription ?? error.localizedDescription))
         }
 
-        var tags = TrackTags()
+        var tags = self.tags(of: dest) ?? TrackTags()
         var bitDepth: Int?
-        switch ext {
-        case "flac":
-            if let r = FlacTags.read(url: dest) { tags = r.0; bitDepth = r.1?.bitsPerSample }
-        case "ogg", "oga":
-            if let v = try? VorbisSource(url: dest) { tags.apply(vorbisComments: v.comments); v.close() }
-        default:
-            tags = AssetTags.read(dest)
-        }
+        if ext == "flac" { bitDepth = FlacTags.read(url: dest)?.1?.bitsPerSample }
+        // artwork and lyrics of MP3 and M4A files, and whatever Seemless's own reader did not find
+        else if ext != "ogg", ext != "oga" { tags.fill(from: AssetTags.read(dest)) }
         if ext == "wav" || ext == "aif" || ext == "aiff" { bitDepth = (try? AVAudioFile(forReading: dest))?.fileFormat.settings[AVLinearPCMBitDepthKey] as? Int }
 
         var hasArt = false
@@ -87,6 +91,7 @@ enum LibraryImporter {
                           durationMs: probe.frames * 1000 / Int64(max(probe.sampleRate, 1)), format: codec,
                           sampleRate: probe.sampleRate, channels: probe.channels, bitDepth: bitDepth, fileSize: size, hasArtwork: hasArt)
         var withLyrics = track
+        withLyrics.take(tags)
         withLyrics.lyrics = tags.lyrics?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         // ReplayGain tags are used instead of measuring, as on Android (ReplayGain 2 refers to -18 LUFS)
         if let g = tags.replayGainTrack { withLyrics.loudness = LoudnessNormalization.fromReplayGain(gainDb: g, peakLinear: tags.replayGainTrackPeak) }
@@ -114,9 +119,9 @@ enum AssetTags {
                     case .commonKeyTitle: box.tags.title = try? await item.load(.stringValue)
                     case .commonKeyArtist: box.tags.artist = try? await item.load(.stringValue)
                     case .commonKeyAlbumName: box.tags.album = try? await item.load(.stringValue)
-                    case .commonKeyType: box.tags.genre = try? await item.load(.stringValue)
+                    case .commonKeyType: if let g = try? await item.load(.stringValue) { box.tags.genres = Genres.split(g); box.tags.genre = box.tags.genres.first }
                     case .commonKeyCreationDate:
-                        if let s = try? await item.load(.stringValue) { box.tags.year = Int(s.prefix(4)) }
+                        if let s = try? await item.load(.stringValue) { box.tags.year = Int(s.prefix(4)); box.tags.dates.release = SongDates.normalize(s) }
                     case .commonKeyArtwork: box.tags.artwork = try? await item.load(.dataValue)
                     default: break
                     }

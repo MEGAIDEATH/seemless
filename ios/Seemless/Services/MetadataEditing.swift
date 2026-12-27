@@ -54,6 +54,7 @@ extension LibraryModel {
         update(id) { tr in
             if !edits.isEmpty || artwork != nil, tr.originalTags == nil { tr.originalTags = old }
             tr.apply(new)
+            for f in edits.keys { tr.provenance[f.rawValue] = Track.manual }
             if artwork != nil { tr.hasArtwork = true; tr.artworkEdited = true }
             if case .some(let l) = lyrics {
                 let text = l?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -105,7 +106,10 @@ extension LibraryModel {
     func revertTags(_ id: UUID) throws -> TagEditOutcome? {
         guard let orig = track(id)?.originalTags else { return nil }
         let r = try editTags(id, to: orig)
-        update(id) { $0.originalTags = nil; $0.libraryOnlyFields.removeAll { $0 != "artwork" } }
+        update(id) { t in
+            t.originalTags = nil; t.libraryOnlyFields.removeAll { $0 != "artwork" }
+            for f in TagField.allCases where t.provenance[f.rawValue] == Track.manual { t.provenance[f.rawValue] = nil }
+        }
         return r
     }
 

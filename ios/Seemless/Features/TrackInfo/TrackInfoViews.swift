@@ -25,6 +25,16 @@ struct TrackInfoView: View {
                             }
                         }
                     }
+                    Section("Song") {
+                        row("Track", t.trackNumber.map { n in t.trackTotal.map { "\(n) of \($0)" } ?? "\(n)" } ?? "Not in the file", from: t.provenance["track"])
+                        if let d = t.discNumber { row("Disc", t.discTotal.map { "\(d) of \($0)" } ?? "\(d)", from: t.provenance["disc"]) }
+                        row(t.allGenres.count > 1 ? "Genres" : "Genre", t.allGenres.isEmpty ? "Not in the file" : t.allGenres.joined(separator: ", "), from: t.provenance["genre"])
+                        row("Original release", SongDates.display(t.dates.original) ?? "Not in the file", from: t.provenance["originalDate"])
+                        if let d = SongDates.display(t.dates.release) ?? t.year.map(String.init) { row(t.dates.isLaterEdition ? "This edition" : "Release", d, from: t.provenance["releaseDate"] ?? t.provenance["year"]) }
+                        if let d = SongDates.display(t.dates.reissue) { row("Reissue", d) }
+                        if let d = SongDates.display(t.dates.recorded) { row("Recorded", d) }
+                        if let c = t.composer { row("Composer", c, from: t.provenance["composer"]) }
+                    }
                     Section("File") {
                         row("Format", t.format)
                         row("Sample rate", "\(t.sampleRate) Hz")
@@ -41,8 +51,8 @@ struct TrackInfoView: View {
                             if let r = c.copyright { row("Copyright", r) }
                             if let u = (c.trackURL ?? c.albumURL).flatMap(URL.init(string:)) { Link("Open in Apple Music", destination: u) }
                         }
-                        ForEach(TagField.allCases.filter { t.provenance[$0.rawValue] != nil }, id: \.self) { f in
-                            row("\(RecognitionResultView.fieldName(f)) from", t.provenance[f.rawValue] ?? "")
+                        ForEach([TagField.title, .artist, .album, .albumArtist].filter { t.provenance[$0.rawValue] != nil }, id: \.self) { f in
+                            row("\(RecognitionResultView.fieldName(f)) from", t.provenance[f.rawValue] == Track.manual ? "You" : t.provenance[f.rawValue] ?? "")
                         }
                         NavigationLink("Fetch Metadata") { MetadataFetcherView(target: .track(t.id)) }.accessibilityIdentifier("songInfo.fetch")
                     }
@@ -76,7 +86,17 @@ struct TrackInfoView: View {
         }
     }
 
-    private func row(_ k: String, _ v: String) -> some View { HStack { Text(k); Spacer(); Text(v).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.trailing) } }
+    private func row(_ k: String, _ v: String, from source: String? = nil) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(k); Spacer()
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(v).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.trailing)
+                if let source { Text(source == Track.manual ? "Edited by you" : source).font(.caption2).foregroundStyle(Theme.secondaryText) }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("songInfo.\(k)")
+    }
 
     private func keyName(_ m: MixAnalysis) -> String {
         let names = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]

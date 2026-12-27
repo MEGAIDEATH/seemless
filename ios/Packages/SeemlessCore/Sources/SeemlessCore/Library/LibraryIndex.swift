@@ -26,7 +26,10 @@ public struct AlbumSummary: Identifiable, Equatable, Sendable {
     public let title: String
     public let artist: String
     public let artistId: ArtistID
+    /// The year the album first came out where the songs say so, else its newest song's year.
     public let year: Int?
+    /// The year of this edition when it is a later one.
+    public let editionYear: Int?
     public let genre: String?
     /// Disc, track number, title order.
     public let trackIds: [UUID]
@@ -118,8 +121,11 @@ public struct LibraryIndex: Sendable {
             }
             let unknown = id.raw.hasPrefix("unknown-album")
             let artistName = common { $0.albumArtist } ?? common { $0.artist } ?? "Unknown Artist"
+            // one old song on a compilation does not date the album: every song must name an original year
+            let originals = sorted.compactMap(\.dates.originalYear), edition = sorted.compactMap(\.year).max()
+            let original = originals.count == sorted.count ? originals.max() : nil
             albums[id] = AlbumSummary(id: id, title: unknown ? "Unknown Album" : (common { $0.album } ?? first.displayAlbum), artist: artistName,
-                                      artistId: LibraryIdentity.artistId(first, resolver: resolver), year: sorted.compactMap(\.year).max(), genre: common { $0.genre },
+                                      artistId: LibraryIdentity.artistId(first, resolver: resolver), year: original ?? edition, editionYear: original != nil && edition != nil && edition! > original! ? edition : nil, genre: common { $0.genre },
                                       trackIds: sorted.map(\.id), durationMs: sorted.reduce(0) { $0 + $1.durationMs },
                                       artworkTrackId: sorted.first { $0.hasArtwork }?.id, addedAt: sorted.map(\.addedAt).max() ?? first.addedAt,
                                       lastPlayedAt: sorted.compactMap(\.lastPlayedAt).max(), playCount: sorted.reduce(0) { $0 + $1.playCount },
@@ -146,7 +152,7 @@ public struct LibraryIndex: Sendable {
                                         artworkTrackId: albumIds.lazy.compactMap { albums[$0]?.artworkTrackId }.first)
         }
         self.tracks = tracks; self.albums = albums; self.artists = artists; self.albumOfTrack = albumOfTrack; self.artistOfTrack = artistOfTrack
-        songText = list.map { ($0.id, TextKey.fold("\($0.title) \($0.artist ?? "") \($0.album ?? "") \($0.albumArtist ?? "") \($0.composer ?? "") \($0.genre ?? "")")) }
+        songText = list.map { ($0.id, TextKey.fold("\($0.title) \($0.artist ?? "") \($0.album ?? "") \($0.albumArtist ?? "") \($0.composer ?? "") \($0.allGenres.joined(separator: " "))")) }
         var st: [UUID: String] = [:]
         for (id, text) in songText { st[id] = text }
         searchText = st

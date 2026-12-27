@@ -49,11 +49,14 @@ enum FilesExporter {
             struct Row: Encodable {
                 let title: String, artist: String?, album: String?, albumArtist: String?, genre: String?, year: Int?, track: Int?, disc: Int?
                 let composer: String?, durationMs: Int64, format: String, favorite: Bool, rating: Int, playCount: Int, editedInLibraryOnly: [String]
+                let genres: [String], trackTotal: Int?, discTotal: Int?, originalReleaseDate: String?, releaseDate: String?, recordingDate: String?, reissueDate: String?, sources: [String: String]
             }
             let rows = library.tracks.map { t in
                 Row(title: t.title, artist: t.artist, album: t.album, albumArtist: t.albumArtist, genre: t.genre, year: t.year, track: t.trackNumber,
                     disc: t.discNumber, composer: t.composer, durationMs: t.durationMs, format: t.format, favorite: t.favorite, rating: t.rating,
-                    playCount: t.playCount, editedInLibraryOnly: t.libraryOnlyFields)
+                    playCount: t.playCount, editedInLibraryOnly: t.libraryOnlyFields,
+                    genres: t.allGenres, trackTotal: t.trackTotal, discTotal: t.discTotal, originalReleaseDate: t.dates.original, releaseDate: t.dates.release,
+                    recordingDate: t.dates.recorded, reissueDate: t.dates.reissue, sources: t.provenance)
             }
             let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]
             try e.encode(rows).write(to: dir.appendingPathComponent("Seemless Songs \(FilesLocations.stamp()).json"), options: .atomic)

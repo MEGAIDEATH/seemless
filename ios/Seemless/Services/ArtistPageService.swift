@@ -57,6 +57,7 @@ final class ArtistPageService: ObservableObject {
                     pages[key]?.discography = try await catalogue.discography(id)
                     if pictures[key] == nil { await picture(name: name, key: key, catalogueId: id) }
                     pages[key]?.popular = try await catalogue.songs(artistIds: [id], perArtist: 25, newest: false)
+                    library.fillFromCatalogue(pages[key]?.popular ?? [])
                 } else { pages[key]?.problem = "Apple’s catalogue does not know \(name)." }
             } catch {
                 if !Task.isCancelled { pages[key]?.problem = error.localizedDescription }
@@ -87,5 +88,9 @@ final class ArtistPageService: ObservableObject {
         asking[key] = nil
     }
 
-    func songs(ofAlbum id: Int) async throws -> [CatalogueItem] { try await catalogue.albumSongs([id]) }
+    @MainActor func songs(ofAlbum id: Int) async throws -> [CatalogueItem] {
+        let s = try await catalogue.albumSongs([id])
+        library.fillFromCatalogue(s)
+        return s
+    }
 }

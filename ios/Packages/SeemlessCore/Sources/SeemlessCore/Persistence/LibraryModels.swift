@@ -72,6 +72,14 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
     public var catalogue: CatalogueInfo?
     /// Where the file was downloaded from (nil: not downloaded in Seemless).
     public var download: DownloadOrigin?
+    /// The file's or catalogue's further genres; `genre` is the first (see `allGenres`).
+    public var moreGenres: [String] = []
+    /// Original release, this edition's release, recording and reissue, each only when a source names it.
+    public var dates = SongDates()
+    public var trackTotal: Int?
+    public var discTotal: Int?
+    /// Which version of the tag reader has read the file (see `TagRefresh`).
+    public var tagReader: Int = 0
 
     /// Bits per second (from size and length; approximate for files with large tags).
     public var bitrate: Int? { durationMs > 0 ? Int(fileSize * 8000 / durationMs) : nil }
@@ -94,6 +102,7 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
         case favorite, disliked, rating, skipCount, unloopable, userLyrics, userLyricsSource, loudness, manualGainDb, mixAnalysis, contentHash
         case originalTags, tagsWrittenToFile
         case composer, favoritedAt, folderId, relativePath, artworkEdited, libraryOnlyFields, primaryArtist, provenance, catalogue, download
+        case moreGenres, dates, trackTotal, discTotal, tagReader
     }
 
     /// Schema 1 documents lack the schema 2 fields: they get their defaults (see LibraryMigration).
@@ -127,16 +136,20 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
         provenance = try c.decodeIfPresent([String: String].self, forKey: .provenance) ?? [:]
         catalogue = (try? c.decodeIfPresent(CatalogueInfo.self, forKey: .catalogue)) ?? nil
         download = (try? c.decodeIfPresent(DownloadOrigin.self, forKey: .download)) ?? nil
+        moreGenres = try c.decodeIfPresent([String].self, forKey: .moreGenres) ?? []
+        dates = (try? c.decodeIfPresent(SongDates.self, forKey: .dates)) ?? SongDates()
+        trackTotal = try c.decodeIfPresent(Int.self, forKey: .trackTotal); discTotal = try c.decodeIfPresent(Int.self, forKey: .discTotal)
+        tagReader = try c.decodeIfPresent(Int.self, forKey: .tagReader) ?? 0
     }
 
     public var displayArtist: String { artist?.isEmpty == false ? artist! : "Unknown Artist" }
 
     /// Current tag values.
     public var tagSnapshot: TagSnapshot {
-        TagSnapshot(title: title, artist: artist, album: album, albumArtist: albumArtist, genre: genre, year: year, trackNumber: trackNumber, discNumber: discNumber, composer: composer)
+        TagSnapshot(title: title, artist: artist, album: album, albumArtist: albumArtist, genre: Genres.join(allGenres), year: year, trackNumber: trackNumber, discNumber: discNumber, composer: composer)
     }
     public mutating func apply(_ t: TagSnapshot) {
-        title = t.title; artist = t.artist; album = t.album; albumArtist = t.albumArtist; genre = t.genre; year = t.year; trackNumber = t.trackNumber; discNumber = t.discNumber
+        title = t.title; artist = t.artist; album = t.album; albumArtist = t.albumArtist; setGenres(Genres.split(t.genre)); year = t.year; trackNumber = t.trackNumber; discNumber = t.discNumber
         composer = t.composer
     }
     /// Lyrics in priority order: imported/downloaded lyrics, then lyrics embedded in the file.
