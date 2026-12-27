@@ -52,7 +52,11 @@ struct NowPlayingView: View {
                     .padding(.horizontal, 24)
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: pane)
                 }
-                .background(NowPlayingBackdrop(mode: library.settings.nowPlayingBackground, palette: palette))
+                .background(ZStack {
+                    NowPlayingBackdrop(mode: library.settings.nowPlayingBackground, palette: palette)
+                    // the design's smooth blurred artwork, over the artwork's colours
+                    if library.settings.nowPlayingBackground == .artworkGradient && t.hasArtwork { BlurredArtworkBackground(trackId: t.id) }
+                }.ignoresSafeArea())
                 .environment(\.colorScheme, tinted ? .dark : (Theme.isDark ? .dark : .light))
                 .toolbar(.hidden, for: .navigationBar)
                 .task(id: "\(t.id)#\(library.artworkRevision)#\(library.settings.artworkAnimation.rawValue)") { loadVisuals(t) }
@@ -143,6 +147,7 @@ struct NowPlayingView: View {
         VStack(spacing: 18) {
             PlaybackProgress(clock: player.clock, secondary: secondary)
             transport
+            volume
         }
         .padding(.top, 8)
     }
@@ -153,8 +158,11 @@ struct NowPlayingView: View {
             paneButton(.lyrics, symbol: t.effectiveLyrics != nil ? "quote.bubble.fill" : "quote.bubble", label: "Lyrics")
                 .accessibilityIdentifier("nowPlaying.lyrics")
             Spacer()
-            Button { dismiss() } label: { Image(systemName: "chevron.down").font(.title3.weight(.semibold)).foregroundStyle(secondary).frame(width: 44, height: 44) }
-                .accessibilityLabel("Close")
+            // as in the design: the output button in the middle (the sheet closes with a swipe down,
+            // its grabber or VoiceOver's escape gesture)
+            OutputPickerButton(tint: UIColor(secondary), active: UIColor(Theme.accent))
+                .frame(width: 44, height: 44)
+                .accessibilityIdentifier("nowPlaying.output")
             Spacer()
             paneButton(.queue, symbol: "list.bullet", label: "Queue")
                 .accessibilityIdentifier("nowPlaying.queue")
@@ -228,6 +236,16 @@ struct NowPlayingView: View {
                 guard player.current?.id == id else { return }   // a later song is showing now
                 palette = p; animation = loaded
             }
+        }
+    }
+
+    /// The iPhone's volume, between a quiet and a loud speaker, as in the design.
+    private var volume: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "speaker.fill").font(.caption).foregroundStyle(secondary).accessibilityHidden(true)
+            SystemVolumeSlider(tint: UIColor(secondary)).frame(height: 34)
+                .accessibilityIdentifier("nowPlaying.volume")
+            Image(systemName: "speaker.wave.3.fill").font(.caption).foregroundStyle(secondary).accessibilityHidden(true)
         }
     }
 
@@ -315,5 +333,26 @@ struct NowPlayingView: View {
     private func editingLoop(_ t: Track) -> SavedLoop? {
         guard case .saved(let id)? = player.resolved?.source else { return nil }
         return library.loops.first { $0.id == id }
+    }
+}
+
+/// The playing song's artwork, enlarged and strongly blurred, darkened so light text stays readable.
+/// A small thumbnail is scaled up, so the blur is cheap and drawn once per song (nothing animates).
+struct BlurredArtworkBackground: View {
+    let trackId: UUID
+    var body: some View {
+        GeometryReader { g in
+            let side = max(g.size.width, g.size.height)
+            ArtworkImage(trackId: trackId, size: 64, corner: 0)
+                .scaleEffect(side / 64 * 1.3)
+                .frame(width: g.size.width, height: g.size.height)
+                .blur(radius: 40, opaque: true)
+                .overlay(LinearGradient(colors: [.black.opacity(0.25), .black.opacity(0.5)], startPoint: .top, endPoint: .bottom))
+                .drawingGroup()
+        }
+        .clipped()
+        .transition(.opacity)
+        .id(trackId)
+        .accessibilityHidden(true)
     }
 }

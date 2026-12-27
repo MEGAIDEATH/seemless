@@ -502,4 +502,57 @@ final class SeemlessUITests: XCTestCase {
         let title = titleElement.label
         XCTAssertTrue(art.label.hasSuffix(title), "after skipping, artwork “\(art.label)” matches “\(title)”")
     }
+
+    // MARK: redesigned screens (compared by eye with the design references)
+
+    /// Opens every redesigned screen with real checks of what each must show, and photographs it.
+    func testRedesignedScreensShowTheirParts() {
+        launch()
+        tab("Home").tap()
+        XCTAssertTrue(app.buttons["home.account"].firstMatch.waitForExistence(timeout: 15), "Home shows the avatar")
+        XCTAssertTrue(app.staticTexts["Top Picks for You"].firstMatch.waitForExistence(timeout: 15) || app.buttons["home.recentlyPlayed"].firstMatch.exists,
+                      "Home shows its shelves")
+        shot("redesign-home")
+
+        openAccount()
+        XCTAssertTrue(app.buttons["account.edit"].firstMatch.waitForExistence(timeout: 15), "Account shows Edit")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'This Week'")).firstMatch.waitForExistence(timeout: 15),
+                      "Account shows the week's listening")
+        shot("redesign-account")
+        goBack(from: "Account", to: "Home")
+
+        startPlaying()
+        miniPlayer.tap()
+        let title = app.staticTexts["nowPlaying.title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 15), "Now Playing opened")
+        XCTAssertTrue(app.descendants(matching: .any)["nowPlaying.output"].firstMatch.exists, "Now Playing has the audio output button")
+        XCTAssertTrue(app.buttons["nowPlaying.lyrics"].firstMatch.exists && app.buttons["nowPlaying.queue"].firstMatch.exists, "Lyrics and Queue buttons")
+        sleep(1)
+        shot("redesign-now-playing")
+
+        app.buttons["nowPlaying.lyrics"].firstMatch.tap()
+        let line = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'test' OR label CONTAINS 'tone' OR label CONTAINS 'lyrics'")).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 15) || app.descendants(matching: .any)["lyrics.empty"].firstMatch.exists, "the Lyrics pane opened")
+        shot("redesign-lyrics")
+
+        app.buttons["nowPlaying.queue"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["queue.list"].firstMatch.waitForExistence(timeout: 15), "the Queue pane opened")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Delete'")).firstMatch.exists, "no red delete buttons in the queue")
+        shot("redesign-queue")
+        app.swipeDown(velocity: .fast)
+
+        tab("Library").tap()
+        openFromHome("home.playlists", title: "Playlists")
+        let first = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'playlist.'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        first.tap()
+        let menu = app.buttons["playlist.menu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 15))
+        menu.tap()
+        let add = app.buttons["playlist.addMusic"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["addToPlaylist.done"].firstMatch.waitForExistence(timeout: 15), "Add to Playlist opened")
+        shot("redesign-add-to-playlist")
+    }
 }

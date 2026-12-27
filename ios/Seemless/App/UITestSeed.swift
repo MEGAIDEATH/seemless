@@ -44,6 +44,10 @@ enum UITestSeed {
                     try? png.write(to: store.artworkURL(for: t.id))
                 }
                 t.playCount = 0
+                // synced lyrics on the first song, so the Lyrics screen can be seen and photographed
+                if s == "Alpha One" {
+                    t.lyrics = "[00:00.00]Every line here is a test\n[00:00.80]Sung over a single tone\n[00:01.60]The lyrics follow the song\n[00:02.40]And light up one by one"
+                }
                 store.add(t)
             }
         }

@@ -179,6 +179,7 @@ struct PlaylistDetailView: View {
                     EditButton()
                     Menu {
                         Button { adding = true } label: { Label("Add Music", systemImage: "plus") }
+                            .accessibilityIdentifier("playlist.addMusic")
                         Button { name = p.name; renaming = true } label: { Label("Rename", systemImage: "pencil") }
                         Button { player.addToQueue(p.trackIds) } label: { Label("Add to Queue", systemImage: "text.append") }
                         Button { library.pendingPlaylistShare = p.id } label: { Label("Share Playlist…", systemImage: "square.and.arrow.up") }

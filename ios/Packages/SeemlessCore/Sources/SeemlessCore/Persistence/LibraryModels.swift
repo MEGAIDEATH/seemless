@@ -409,7 +409,7 @@ public enum NowPlayingBackground: String, Codable, CaseIterable, Sendable {
     case staticColor, artworkGradient, animatedGradient, nebula, audioReactive, cosmic, auroraFlow
     public var label: String {
         switch self {
-        case .staticColor: return "Static"; case .artworkGradient: return "Artwork Gradient"; case .animatedGradient: return "Animated Gradient"
+        case .staticColor: return "Static"; case .artworkGradient: return "Blurred Artwork"; case .animatedGradient: return "Animated Gradient"
         case .nebula: return "Nebula"; case .audioReactive: return "Audio Reactive"; case .cosmic: return "Cosmic"
         case .auroraFlow: return "Aurora Flow"
         }
