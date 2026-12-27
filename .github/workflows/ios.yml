@@ -82,6 +82,10 @@ jobs:
           mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
           xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
             -resultBundlePath build/Tests.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/app-tests.log"
+      # readable while the rest of the job still runs (the log is only available at its end)
+      - name: Name the failures
+        if: failure()
+        run: grep -E "error:" app-tests.log | sort -u | head -10 | cut -c1-600 | sed 's/^/::error::/' || true
       - name: Last items reachable on a small and a large iPhone
         if: always()
         working-directory: ios
