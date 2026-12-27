@@ -480,6 +480,26 @@ description and the table of what was and was not ported: `AUTOMIX.md`.
   settled between beats, a held note is not a beat, paused comes to rest, Aurora moves slowly and
   swells without flashing).
 
+## 9l. Playlist sharing between iPhones (eleventh stage of the overhaul)
+
+- **Share Playlist…** (playlist menu and context menu) offers **Playlist Information** (names, order,
+  tags, fingerprints, catalogue links and artwork; no audio) or **Playlist with Audio Files** (the same
+  plus the unchanged song files). The estimated size is shown before exporting, a warning appears
+  from 500 MB, the export shows progress and can be cancelled (the unfinished file is removed), then
+  the iOS share sheet opens (AirDrop, Files, …). Packages are written to a temporary folder.
+- **Import**: tapping a `.seemlessplaylist` file (or Playlists › + › Import Playlist…) shows the
+  playlist, how many songs are on this iPhone and which are missing, before anything changes. From a
+  package with audio the missing songs can be added (as new files; nothing replaced or deleted).
+  Missing songs keep an Apple Music link when known and an "Import Music for Missing Songs…" button;
+  once their music is imported they are placed in the playlist in order. A playlist name already in
+  use gets a number.
+- Format, matching and version rules: DATA_BACKUP_FORMAT.md › Playlist packages. No online sync.
+- Tests: `PlaylistPackageTests` (core: information-only round trip keeps order and holds no audio,
+  artwork once per album, audio files carried byte for byte and size estimated, cancelling leaves no
+  file and an existing file is never overwritten, matching by fingerprint / file / tags / title with
+  missing songs listed, foreign files and newer versions refused); UI:
+  `testSharePlaylistShowsSizeAndBothMethods`.
+
 ## 10. Build status
 
 - The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone

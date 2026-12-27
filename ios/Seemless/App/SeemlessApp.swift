@@ -44,6 +44,7 @@ struct SeemlessApp: App {
             .onOpenURL { url in
                 guard let lib = app.library else { return }
                 if url.scheme == "seemless" { NotificationCenter.default.post(name: .seemlessDeepLink, object: url); return }
+                if url.pathExtension.lowercased() == PlaylistPackage.fileExtension { lib.pendingPlaylistImport = url; return }
                 if url.pathExtension.lowercased() == "zip" {
                     lib.backup.inspect(url) { r in
                         switch r {

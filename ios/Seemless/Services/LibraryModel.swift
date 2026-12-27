@@ -32,6 +32,9 @@ final class LibraryModel: ObservableObject {
     @Published var pendingAlbumEdit: AlbumID?
     /// Asks the root view to open the Metadata Fetcher (menus cannot own a sheet).
     @Published var pendingFetch: FetchTarget?
+    /// A playlist to share, and a playlist package to import (asked for by menus or by opening a file).
+    @Published var pendingPlaylistShare: UUID?
+    @Published var pendingPlaylistImport: URL?
     @Published private(set) var importing = false
 
     private var saveWork: DispatchWorkItem?

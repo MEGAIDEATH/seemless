@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import SeemlessCore
 
 /// Playlists made by the user (grid or list, remembered) and, apart from them, smart playlists that
@@ -9,6 +10,7 @@ struct PlaylistsView: View {
     @State private var creating = false
     @State private var newName = ""
     @State private var editingSmart: SmartPlaylist?
+    @State private var importingPackage = false
     @State private var pendingDelete: Playlist?
 
     var body: some View {
@@ -34,6 +36,7 @@ struct PlaylistsView: View {
                 Menu {
                     Button { newName = ""; creating = true } label: { Label("New Playlist", systemImage: "music.note.list") }
                     Button { newSmart() } label: { Label("New Smart Playlist", systemImage: "wand.and.stars") }
+                    Button { importingPackage = true } label: { Label("Import Playlist…", systemImage: "square.and.arrow.down") }
                 } label: { Image(systemName: "plus") }
                 .accessibilityLabel("New Playlist")
                 .accessibilityIdentifier("playlists.new")
@@ -48,6 +51,9 @@ struct PlaylistsView: View {
             Button("Delete Playlist", role: .destructive) { if let p = pendingDelete { library.deletePlaylist(p.id) }; pendingDelete = nil }
         } message: { Text("The songs stay in your library.") }
         .sheet(item: $editingSmart) { SmartPlaylistEditor(playlist: $0) }
+        .fileImporter(isPresented: $importingPackage, allowedContentTypes: [PlaylistPackageType.type, .zip]) { r in
+            if case .success(let url) = r { library.pendingPlaylistImport = url }
+        }
     }
 
     private var sorted: [Playlist] {
@@ -175,7 +181,11 @@ struct PlaylistDetailView: View {
                         Button { adding = true } label: { Label("Add Music", systemImage: "plus") }
                         Button { name = p.name; renaming = true } label: { Label("Rename", systemImage: "pencil") }
                         Button { player.addToQueue(p.trackIds) } label: { Label("Add to Queue", systemImage: "text.append") }
+                        Button { library.pendingPlaylistShare = p.id } label: { Label("Share Playlist…", systemImage: "square.and.arrow.up") }
+                            .accessibilityIdentifier("playlist.share")
                     } label: { Image(systemName: "ellipsis.circle") }
+                    .accessibilityLabel("Playlist actions")
+                    .accessibilityIdentifier("playlist.menu")
                 }
             }
             .alert("Rename Playlist", isPresented: $renaming) {
@@ -333,6 +343,7 @@ struct PlaylistMenu: View {
         Button { library.togglePlaylistFavorite(playlist.id) } label: {
             Label(playlist.favorite ? "Remove from Favourites" : "Add to Favourites", systemImage: playlist.favorite ? "heart.slash" : "heart")
         }
+        Button { library.pendingPlaylistShare = playlist.id } label: { Label("Share Playlist…", systemImage: "square.and.arrow.up") }
         if let onDelete { Button(role: .destructive, action: onDelete) { Label("Delete Playlist", systemImage: "trash") } }
     }
 }

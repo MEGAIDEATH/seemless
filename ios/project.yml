@@ -61,6 +61,16 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.zip-archive]
+          - CFBundleTypeName: Seemless Playlist
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [io.github.megaideath.seemless.playlist]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: io.github.megaideath.seemless.playlist
+            UTTypeDescription: Seemless Playlist
+            UTTypeConformsTo: [public.zip-archive, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [seemlessplaylist]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.megaideath.seemless

@@ -21,6 +21,12 @@ struct RootView: View {
                 AlbumEditorView(albumId: $0.id)
             }
             .sheet(item: $library.pendingFetch) { MetadataFetcherSheet(target: $0) }
+            .sheet(item: Binding(get: { library.pendingPlaylistShare.map(PlaylistShareItem.init) }, set: { if $0 == nil { library.pendingPlaylistShare = nil } })) {
+                PlaylistShareSheet(playlistId: $0.id)
+            }
+            .sheet(item: Binding(get: { library.pendingPlaylistImport.map(ShareItem.init) }, set: { if $0 == nil { library.pendingPlaylistImport = nil } })) {
+                PlaylistImportSheet(url: $0.url)
+            }
             .sheet(isPresented: $showNowPlaying) { NowPlayingView() }
             .overlay(alignment: .top) {
                 if let a = listening.newUnlocks.first {
@@ -215,3 +221,5 @@ struct MiniPlayer: View {
         }
     }
 }
+
+struct PlaylistShareItem: Identifiable { let id: UUID }

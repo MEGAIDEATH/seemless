@@ -108,3 +108,32 @@ Settings › Your Data › Export to Files writes, for use in other apps: saved 
 Seemless loop archive, same as Android/desktop) to `SavedLoops`, playlists as M3U8 to `Playlists`, song
 information as JSON to `Metadata`, lyrics as `.lrc`/`.txt` to `Lyrics`, and album artwork to `Artwork`.
 These are not backups; use Backup & Restore to move Seemless itself.
+
+## Playlist packages (`.seemlessplaylist`, format `seemless-playlist`, version 1)
+
+Made by **Share Playlist…** (a playlist's menu) to move one playlist to another iPhone with AirDrop,
+Files or any share target; opened by tapping the file, or with Playlists › + › Import Playlist….
+A ZIP (stored entries, ZIP64 when large) with the exported type `io.github.megaideath.seemless.playlist`:
+
+| Entry | Content |
+|---|---|
+| `playlist.json` | the manifest (below), ISO-8601 dates in whole seconds |
+| `artwork/<n>.img` | the songs' artwork as stored in the library, once per album |
+| `audio/<nnn>.<ext>` | only in packages **with audio**: the song files, unchanged, numbered in playlist order |
+| `README.txt` | a short description |
+
+Manifest: `format` ("seemless-playlist"), `version` (1), `exportedAt`, `appVersion`, `includesAudio`,
+`playlist` (`name`, `description` (null: playlists have none yet), `createdAt`, `cover` (an artwork
+entry)), and `tracks`, each with `position` (1-based order), `title`, `artist`, `album`,
+`albumArtist`, `trackNumber`, `discNumber`, `year`, `genre`, `durationMs`, `format`, `fileSize`,
+`contentHash` (the `FileIdentity.quickHash` fingerprint also used by loop archives),
+`catalogueTrackId`, `catalogueAlbumId`, `appleMusicURL` (from saved Metadata Fetcher results),
+`artwork` and `audio` (entry names). Unknown keys are ignored; a newer `version` is refused with a
+message asking to update Seemless.
+
+Import matches each song in the receiving library, best evidence first: the same fingerprint; the same
+file size, title and length (±1 s); the same title and artist with length ±3 s (same album preferred);
+the same title and artist. Songs not found are listed (with an Apple Music link when known) and left
+out of the playlist until their music is imported, after which they are put in place in order. From a
+package with audio, the missing songs can be added: they are copied into the library as new files
+(never over an existing file); nothing is deleted. Nothing is uploaded anywhere.

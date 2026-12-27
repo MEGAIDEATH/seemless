@@ -160,6 +160,34 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertEqual(follow.label, "Follow Cy Artist")
     }
 
+    // MARK: playlist sharing
+
+    /// Share Playlist offers information only or with audio, shows the size first, and makes the package.
+    func testSharePlaylistShowsSizeAndBothMethods() {
+        launch()
+        tab("Library").tap()
+        openFromHome("home.playlists", title: "Playlists")
+        let first = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'playlist.'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        first.tap()
+        let menu = app.buttons["playlist.menu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 15))
+        menu.tap()
+        app.buttons["playlist.share"].firstMatch.tap()
+        let size = app.descendants(matching: .any)["share.size"].firstMatch
+        XCTAssertTrue(size.waitForExistence(timeout: 15), "the size is shown before exporting")
+        func shown() -> String { size.label + " " + ((size.value as? String) ?? "") }
+        let infoSize = shown()
+        app.buttons["share.withAudio"].firstMatch.tap()
+        XCTAssertNotEqual(shown(), infoSize, "the size includes the audio when chosen")
+        shot("share-playlist")
+        app.buttons["share.export"].firstMatch.tap()
+        // the system share sheet opens with the package
+        let sheet = app.otherElements["ActivityListView"]
+        let opened = sheet.waitForExistence(timeout: 30) || app.staticTexts["AirDrop"].exists || app.cells["Save to Files"].exists
+        XCTAssertTrue(opened, "the share sheet opened")
+    }
+
     // MARK: theme
 
     /// Changing the theme and accent keeps the current tab and screen (it used to jump to Library's
