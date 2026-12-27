@@ -76,7 +76,7 @@ struct RecapView: View {
         }
     }
 
-    static func title(_ r: PeriodRecap) -> String {
+    nonisolated static func title(_ r: PeriodRecap) -> String {
         let months = DateFormatter().monthSymbols ?? []
         switch r.period {
         case .day: return "\(r.start.day) \(months[r.start.month - 1]) \(r.start.year)"

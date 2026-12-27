@@ -5,7 +5,10 @@ import Foundation
 public struct ArtistProfile: Codable, Equatable, Sendable {
     public struct Member: Codable, Equatable, Sendable { public var name: String; public var begin: String?; public var end: String?; public var current: Bool }
     public struct Link: Codable, Equatable, Sendable { public var kind: String; public var url: String }
-    public struct Release: Codable, Equatable, Sendable { public var title: String; public var year: Int?; public var type: String }
+    public struct Release: Codable, Equatable, Sendable { 
+        public var title: String; public var year: Int?; public var type: String
+        public init(title: String, year: Int?, type: String) { self.title = title; self.year = year; self.type = type }
+    }
 
     /// Library artist key (`PrimaryArtist.key`).
     public var key: String

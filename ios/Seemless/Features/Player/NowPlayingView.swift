@@ -16,6 +16,7 @@ struct NowPlayingView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var pane: Pane = .artwork
     @State private var sheet: NowPlayingSheet?
+    @State private var share: ShareSubject?
     @State private var download: DownloadRequest?
     /// How far the screen is pulled down.
     @State private var pull: CGFloat = 0
@@ -87,6 +88,7 @@ struct NowPlayingView: View {
             }
         }
         .sheet(item: $download) { DownloadSheet(request: $0) }
+        .sheet(item: $share) { ShareSheetView(subject: $0) }
         .accessibilityAction(.escape) { dismiss() }
     }
 
@@ -230,7 +232,7 @@ struct NowPlayingView: View {
         Menu {
             if library.settings.loopFeaturesEnabled { LoopMenu(track: t) { sheet = $0 } }
             TrackMenu(track: library.track(t.id) ?? t, onEditTags: { sheet = .tags }, onInfo: { sheet = .info }, onFetch: { sheet = .fetcher },
-                      onDownload: { download = DownloadRequest(track: t) })
+                      onDownload: { download = DownloadRequest(track: t) }, onShare: { share = .track(t.id) })
         } label: { circleLabel("ellipsis") }
         .accessibilityLabel("More")
         .accessibilityIdentifier("nowPlaying.more")
