@@ -133,22 +133,6 @@ struct NewView: View {
     }
 }
 
-/// Catalogue artwork from Apple's servers (never stored as the artwork of a library song).
-struct RemoteArtwork: View {
-    let url: String?
-    let size: CGFloat
-    var corner: CGFloat = 8
-    var body: some View {
-        AsyncImage(url: url.flatMap(URL.init(string:))) { phase in
-            if let img = phase.image { img.resizable().scaledToFill() }
-            else { Rectangle().fill(Color.gray.opacity(0.25)).overlay(Image(systemName: "music.note").foregroundStyle(.secondary)) }
-        }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
-        .accessibilityHidden(true)
-    }
-}
-
 private struct ReleaseCell: View {
     @ObservedObject var themeObserver = ThemeState.shared
     let release: NewMusic.Release

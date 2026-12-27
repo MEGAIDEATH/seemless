@@ -5,13 +5,13 @@ import SeemlessCore
 enum GenreSession { static let seed = UInt64.random(in: 1...UInt64.max / 2) }
 
 /// Works out the tiles off the main thread, again only when the library changes.
-@MainActor final class GenreTilesModel: ObservableObject {
+final class GenreTilesModel: ObservableObject {
     static let shared = GenreTilesModel()
     @Published private(set) var tiles: [GenreTiles.Tile] = []
     private var generation = -1
     private var task: Task<Void, Never>?
 
-    func update(_ library: LibraryModel) {
+    @MainActor func update(_ library: LibraryModel) {
         guard library.index.generation != generation else { return }
         generation = library.index.generation
         let tracks = library.tracks

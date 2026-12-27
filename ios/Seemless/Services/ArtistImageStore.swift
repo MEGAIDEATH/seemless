@@ -33,30 +33,31 @@ final class ArtistImageStore: @unchecked Sendable {
     func image(_ url: String, allowDownload: Bool) async -> UIImage? {
         if let c = cached(url) { return c }
         guard allowDownload, let remote = URL(string: url), remote.host?.hasSuffix("wikimedia.org") == true else { return nil }
-        lock.lock()
-        if let t = inFlight[url] { lock.unlock(); return await t.value }
         let target = file(url)
-        let t = Task.detached(priority: .utility) { () -> UIImage? in
-            var req = URLRequest(url: remote, timeoutInterval: 20)
-            req.setValue(SeemlessClient.userAgent(version: OnlineSources.version), forHTTPHeaderField: "User-Agent")
-            do {
-                let (data, resp) = try await URLSession.shared.data(for: req)
-                guard (resp as? HTTPURLResponse)?.statusCode == 200, data.count < 25_000_000 else { return nil }
-                let tmp = target.appendingPathExtension("part")
-                try data.write(to: tmp)
-                defer { try? FileManager.default.removeItem(at: tmp) }
-                guard let img = ArtworkStore.decode(tmp, maxPixel: 1400), let jpg = img.jpegData(compressionQuality: 0.85) else { return nil }
-                try jpg.write(to: target, options: .atomic)
-                return img
-            } catch {
-                Diagnostics.shared.log.record(.network, "artist picture could not be downloaded", error: error)
-                return nil
+        let task: Task<UIImage?, Never> = lock.withLock {
+            if let t = inFlight[url] { return t }
+            let t = Task.detached(priority: .utility) { () -> UIImage? in
+                var req = URLRequest(url: remote, timeoutInterval: 20)
+                req.setValue(SeemlessClient.userAgent(version: OnlineSources.version), forHTTPHeaderField: "User-Agent")
+                do {
+                    let (data, resp) = try await URLSession.shared.data(for: req)
+                    guard (resp as? HTTPURLResponse)?.statusCode == 200, data.count < 25_000_000 else { return nil }
+                    let tmp = target.appendingPathExtension("part")
+                    try data.write(to: tmp)
+                    defer { try? FileManager.default.removeItem(at: tmp) }
+                    guard let img = ArtworkStore.decode(tmp, maxPixel: 1400), let jpg = img.jpegData(compressionQuality: 0.85) else { return nil }
+                    try jpg.write(to: target, options: .atomic)
+                    return img
+                } catch {
+                    Diagnostics.shared.log.record(.network, "artist picture could not be downloaded", error: error)
+                    return nil
+                }
             }
+            inFlight[url] = t
+            return t
         }
-        inFlight[url] = t
-        lock.unlock()
-        let img = await t.value
-        lock.lock(); inFlight[url] = nil; lock.unlock()
+        let img = await task.value
+        lock.withLock { inFlight[url] = nil }
         if let img { memory.setObject(img, forKey: url as NSString) }
         return img
     }

@@ -240,6 +240,7 @@ struct RemoteArtwork: View {
     @ObservedObject var themeObserver = ThemeState.shared
     let url: String?
     let size: CGFloat
+    var corner: CGFloat = 10
     var body: some View {
         AsyncImage(url: url.flatMap { URL(string: $0.replacingOccurrences(of: "{w}", with: "400").replacingOccurrences(of: "{h}", with: "400")) }) { img in
             img.resizable().scaledToFill()
@@ -247,7 +248,7 @@ struct RemoteArtwork: View {
             ZStack { Rectangle().fill(Theme.surface.opacity(2)); Image(systemName: "music.note").foregroundStyle(Theme.secondaryText) }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .accessibilityHidden(true)
     }
 }
