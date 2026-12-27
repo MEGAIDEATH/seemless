@@ -102,9 +102,15 @@ final class PlaybackStabilityAppTests: XCTestCase {
         let governor = ResourceGovernor(work: work)
         governor.apply(.critical)
         let ran = expectation(description: "ran")
-        work.submit(key: "x", priority: .requested) { _ in ran.fulfill(); return true }
+        // automatic analysis of the playing song is held back; only what the user asks for explicitly
+        // (`.requested`) still runs, by design
+        work.submit(key: "x", priority: .current) { _ in ran.fulfill(); return true }
         spin(0.2)
-        XCTAssertEqual(work.startedCount, 0, "nothing starts while the device is critically hot")
+        XCTAssertEqual(work.startedCount, 0, "no automatic work starts while the device is critically hot")
+        let asked = expectation(description: "asked")
+        work.submit(key: "y", priority: .requested) { _ in asked.fulfill(); return true }
+        wait(for: [asked], timeout: 5)
+        XCTAssertEqual(work.startedCount, 1, "a request by the user still runs, and only it")
         governor.apply(.nominal)
         wait(for: [ran], timeout: 5)
     }

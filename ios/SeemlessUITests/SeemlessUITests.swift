@@ -286,7 +286,10 @@ final class SeemlessUITests: XCTestCase {
     private func assertLastItemReachable(_ prefix: String, expectLabel: String?, shotName: String, useCells: Bool = false) -> XCUIElement {
         // `useCells`: plain list rows, found as cells (a row's identifier is not always exposed on the cell)
         let items = useCells ? app.cells : app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
-        XCTAssertTrue(items.firstMatch.waitForExistence(timeout: 15), "\(prefix) items exist")
+        // rows at the bottom of a long list are only created once scrolled near: look for them while scrolling
+        var found = items.firstMatch.waitForExistence(timeout: 8)
+        for _ in 0..<12 where !found { app.swipeUp(); found = items.firstMatch.waitForExistence(timeout: 2) }
+        XCTAssertTrue(found, "\(prefix) items exist")
         // list cells expose neither identifier nor label: they are known by their first text
         func key(_ e: XCUIElement) -> String {
             if !e.identifier.isEmpty { return e.identifier }
