@@ -123,6 +123,13 @@ final class LibraryIndexTests: XCTestCase {
 
     /// 5,000 songs / 500 albums, in a debug build on a CI machine: index under 5 s, sorting under 2 s,
     /// search under 0.25 s (the app indexes and sorts large libraries off the main thread).
+    func testArtistOfASong() {
+        let a = t("One", artist: "Ann", album: "First", no: 1, year: 2020, plays: 0), b = t("Two", artist: nil, album: nil)
+        let idx = LibraryIndex(tracks: [a, b])
+        XCTAssertEqual(idx.artist(of: a.id)?.name, "Ann")
+        XCTAssertNil(idx.artist(of: b.id), "no artist in the tags: nothing to open")
+    }
+
     func testLargeLibraryPerformance() {
         var lib: [Track] = []
         for a in 0..<500 { for n in 1...10 { lib.append(t("Song \(n) of album \(a) é", artist: "Artist \(a % 120)", album: "Album \(a)", no: n, year: 1960 + a % 60, plays: (a * n) % 17)) } }

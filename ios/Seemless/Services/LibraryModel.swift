@@ -34,6 +34,8 @@ final class LibraryModel: ObservableObject {
     @Published var pendingFetch: FetchTarget?
     /// Asks the root view for the download choices (menus cannot own a sheet).
     @Published var pendingDownload: DownloadRequest?
+    /// Asks the root view to open a page on the selected tab (Now Playing closes itself first).
+    @Published var pendingPage: PageRoute?
     /// A playlist to share, and a playlist package to import (asked for by menus or by opening a file).
     @Published var pendingPlaylistShare: UUID?
     @Published var pendingPlaylistImport: URL?

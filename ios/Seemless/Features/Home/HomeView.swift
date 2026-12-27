@@ -11,7 +11,7 @@ struct HomeView: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var mixes: MixService
-    @Binding var path: [HomeRoute]
+    @Binding var path: NavigationPath
     @StateObject private var picks = TopPicksModel()
     @StateObject private var habits = HabitShelfModel()
     @State private var importing = false
@@ -30,6 +30,7 @@ struct HomeView: View {
                         .accessibilityIdentifier("home.account")
                 }
             }
+            .pageDestinations()
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
                 case .account: AccountView()

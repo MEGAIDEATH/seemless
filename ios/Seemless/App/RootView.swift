@@ -12,7 +12,11 @@ struct RootView: View {
     /// The selected tab is kept here (and saved), so nothing — a theme change included — can send the
     /// user back to the first tab.
     @SceneStorage("selectedTab") private var tab = "home"
-    @State private var homePath: [HomeRoute] = []
+    /// Each tab's navigation, so a page can be opened on the tab the user is on.
+    @State private var paths: [String: NavigationPath] = [:]
+    private func path(_ tab: String) -> Binding<NavigationPath> {
+        Binding(get: { paths[tab] ?? NavigationPath() }, set: { paths[tab] = $0 })
+    }
 
     var body: some View {
         tabs
@@ -28,7 +32,12 @@ struct RootView: View {
             .sheet(item: Binding(get: { library.pendingPlaylistImport.map(ShareItem.init) }, set: { if $0 == nil { library.pendingPlaylistImport = nil } })) {
                 PlaylistImportSheet(url: $0.url)
             }
-            .sheet(isPresented: $showNowPlaying) { NowPlayingView() }
+            .fullScreenCover(isPresented: $showNowPlaying) { NowPlayingView() }
+            .onChange(of: library.pendingPage) { page in
+                guard let page else { return }
+                library.pendingPage = nil
+                paths[tab, default: NavigationPath()].append(page)
+            }
             .overlay(alignment: .top) {
                 if let a = listening.newUnlocks.first {
                     Toast(icon: "rosette", title: "Achievement unlocked: \(a.def.title)", subtitle: a.def.description)
@@ -60,15 +69,15 @@ struct RootView: View {
 
     @ViewBuilder private var tabs: some View {
         TabView(selection: $tab) {
-            HomeView(path: $homePath)
+            HomeView(path: path("home"))
                 .tabItem { Label("Home", systemImage: "house") }.tag("home")
-            NewView()
+            NewView(path: path("new"))
                 .tabItem { Label("New", systemImage: "square.grid.2x2") }.tag("new")
-            LibraryView()
+            LibraryView(path: path("library"))
                 .tabItem { Label("Library", systemImage: "music.note.house") }.tag("library")
-            LoopsTabView()
+            LoopsTabView(path: path("loops"))
                 .tabItem { Label("Loops", systemImage: "infinity") }.tag("loops")
-            SearchView()
+            SearchView(path: path("search"))
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag("search")
         }
         // tabs saved by an older version (Recap and Settings now live in Account, on Home)
@@ -103,7 +112,7 @@ struct RootView: View {
             tab = "search"
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .seemlessOpenRecognition, object: nil) }
         case "loops": tab = "loops"
-        case "recap": tab = "home"; homePath = [.account, .recap]
+        case "recap": tab = "home"; paths["home"] = NavigationPath([HomeRoute.account, .recap])
         case "nowplaying": if player.current != nil { showNowPlaying = true }
         case "foryou": tab = "home"
         case "library": tab = "library"

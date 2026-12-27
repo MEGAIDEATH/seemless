@@ -88,6 +88,7 @@ public struct LibraryIndex: Sendable {
     public let albums: [AlbumID: AlbumSummary]
     public let artists: [ArtistID: ArtistSummary]
     public let albumOfTrack: [UUID: AlbumID]
+    public let artistOfTrack: [UUID: ArtistID]
     /// Folded title/artist/album/composer/genre text of each song (for filtering lists).
     public let searchText: [UUID: String]
     /// Increases each time the app rebuilds the index (views use it to know their sorted copy is stale).
@@ -127,8 +128,9 @@ public struct LibraryIndex: Sendable {
         }
         var byArtist: [ArtistID: [Track]] = [:]
         for t in list { byArtist[LibraryIdentity.artistId(t, resolver: resolver), default: []].append(t) }
-        var artists: [ArtistID: ArtistSummary] = [:]
+        var artists: [ArtistID: ArtistSummary] = [:], artistOfTrack: [UUID: ArtistID] = [:]
         for (id, ts) in byArtist {
+            for t in ts { artistOfTrack[t.id] = id }
             var names: [String: Int] = [:]
             for t in ts { if let n = LibraryIdentity.primaryName(t, resolver), !n.isEmpty { names[n, default: 0] += 1 } }
             let name = id.raw == "unknown-artist" ? "Unknown Artist" : (names.max { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }?.key ?? "Unknown Artist")
@@ -143,7 +145,7 @@ public struct LibraryIndex: Sendable {
                                         lastPlayedAt: ts.compactMap(\.lastPlayedAt).max(), favoriteCount: ts.filter(\.favorite).count,
                                         artworkTrackId: albumIds.lazy.compactMap { albums[$0]?.artworkTrackId }.first)
         }
-        self.tracks = tracks; self.albums = albums; self.artists = artists; self.albumOfTrack = albumOfTrack
+        self.tracks = tracks; self.albums = albums; self.artists = artists; self.albumOfTrack = albumOfTrack; self.artistOfTrack = artistOfTrack
         songText = list.map { ($0.id, TextKey.fold("\($0.title) \($0.artist ?? "") \($0.album ?? "") \($0.albumArtist ?? "") \($0.composer ?? "") \($0.genre ?? "")")) }
         var st: [UUID: String] = [:]
         for (id, text) in songText { st[id] = text }
@@ -153,6 +155,10 @@ public struct LibraryIndex: Sendable {
     }
 
     public func album(of trackId: UUID) -> AlbumSummary? { albumOfTrack[trackId].flatMap { albums[$0] } }
+    /// The artist page a song belongs to; nil when its tags name no artist.
+    public func artist(of trackId: UUID) -> ArtistSummary? {
+        artistOfTrack[trackId].flatMap { $0.raw == "unknown-artist" ? nil : artists[$0] }
+    }
     public func tracks(_ ids: [UUID]) -> [Track] { ids.compactMap { tracks[$0] } }
 
     /// `count` albums picked at random (with real artwork first when possible), for the Search landing page.

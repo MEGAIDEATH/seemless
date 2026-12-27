@@ -29,15 +29,17 @@ struct NewView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var service: NewMusicService
+    @Binding var path: NavigationPath
     @State private var shown: CatalogueItem?
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if !library.settings.onlineDiscovery { permission }
                 else if library.tracks.isEmpty && library.store.followedArtists.isEmpty { note("Import music or follow artists to get recommendations.") }
                 else { content }
             }
+            .pageDestinations()
             .navigationTitle("New")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) { DownloadsLink() }

@@ -584,6 +584,58 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertEqual(next.label, "Continue with 2 Releases", "Back keeps the choice")
     }
 
+    // MARK: full-screen player
+
+    /// The player covers the whole screen, its artist name offers the artist and the album, loop controls are
+    /// in More only, and closing it (or going to a page) leaves the music playing.
+    func testFullScreenPlayer() {
+        launch()
+        startPlaying()
+        miniPlayer.tap()
+        let title = app.staticTexts["nowPlaying.title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 15), "Now Playing opened")
+        XCTAssertFalse(tab("Library").isHittable, "the tab bar is covered")
+        XCTAssertTrue(app.staticTexts["nowPlaying.album"].firstMatch.exists, "the album is shown")
+        XCTAssertFalse(app.buttons["Loop Candidates"].exists || app.buttons["Edit Loop"].exists, "no loop section under the song")
+        for id in ["nowPlaying.lyrics", "nowPlaying.queue", "nowPlaying.output"] {
+            XCTAssertTrue(app.descendants(matching: .any)[id].firstMatch.isHittable, "\(id) is on screen without scrolling")
+        }
+
+        app.descendants(matching: .any)["nowPlaying.more"].firstMatch.tap()
+        let loop = app.buttons["Loop"].firstMatch
+        XCTAssertTrue(loop.waitForExistence(timeout: 10), "More has the loop controls")
+        loop.tap()
+        XCTAssertTrue(app.buttons["Loop Candidates…"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Edit Loop…"].firstMatch.exists && app.buttons["Saved Loops…"].firstMatch.exists)
+        shot("player-loop-menu")
+        app.buttons["Saved Loops…"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Saved Loops"].firstMatch.waitForExistence(timeout: 10))
+        app.swipeDown(velocity: .fast)
+
+        let artist = app.descendants(matching: .any)["nowPlaying.artist"].firstMatch
+        XCTAssertTrue(artist.waitForExistence(timeout: 10))
+        artist.tap()
+        XCTAssertTrue(app.buttons["Go to Album"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Go to Artist"].firstMatch.exists)
+        shot("player-artist-menu")
+        app.buttons["Go to Artist"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["artist.name"].firstMatch.waitForExistence(timeout: 15), "the artist page opened")
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 10), "the player closed")
+
+        miniPlayer.tap()
+        XCTAssertTrue(artist.waitForExistence(timeout: 15))
+        artist.tap()
+        app.buttons["Go to Album"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["albumDetail.title"].firstMatch.waitForExistence(timeout: 15), "the album page opened")
+        XCTAssertTrue(miniPlayer.buttons["Pause"].waitForExistence(timeout: 10), "the music kept playing")
+
+        miniPlayer.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 15))
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
+        XCTAssertTrue(tab("Library").waitForExistence(timeout: 10) && title.waitForNonExistence(timeout: 10), "pulling down closes the player")
+    }
+
     // MARK: redesigned screens (compared by eye with the design references)
 
     /// Opens every redesigned screen with real checks of what each must show, and photographs it.
@@ -620,7 +672,8 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["queue.list"].firstMatch.waitForExistence(timeout: 15), "the Queue pane opened")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Delete'")).firstMatch.exists, "no red delete buttons in the queue")
         shot("redesign-queue")
-        app.swipeDown(velocity: .fast)
+        app.descendants(matching: .any)["nowPlaying.close"].firstMatch.tap()
+        XCTAssertTrue(tab("Library").waitForExistence(timeout: 10))
 
         tab("Library").tap()
         openFromHome("home.playlists", title: "Playlists")

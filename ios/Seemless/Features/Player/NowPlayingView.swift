@@ -1,26 +1,26 @@
 import SwiftUI
 import SeemlessCore
 
-/// Now Playing, in three views that share the background, progress bar and controls, so they stay in
-/// step: the artwork (large, with title, artist, favourite and More), the lyrics (small artwork and
-/// title at the top, the sung line large in the middle) and the queue (pills for Shuffle, Repeat, loop
-/// playback and AutoMix, then Continue Playing). Lyrics and Queue are switched from the bottom row.
-/// Loop controls, the AutoMix notice, the visualiser and the format follow below the artwork view.
+/// Now Playing fills the whole screen, in three views that share the background, progress bar and
+/// controls, so they stay in step: the artwork (large, with title, artist, album, favourite and More), the
+/// lyrics (small artwork and title at the top, the sung line large in the middle) and the queue (pills for
+/// Shuffle, Repeat, loop playback and AutoMix, then Continue Playing). Lyrics and Queue are switched from
+/// the bottom row; loop controls are in the More menu. Pulling the screen down closes it.
 struct NowPlayingView: View {
     enum Pane: String { case artwork, lyrics, queue }
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
-    @EnvironmentObject var analysis: AnalysisService
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var pane: Pane = .artwork
-    @State private var showCandidates = false
-    @State private var showEditor = false
-    @State private var showTags = false
-    @State private var showInfo = false
-    @State private var showFetcher = false
+    @State private var sheet: NowPlayingSheet?
     @State private var download: DownloadRequest?
+    /// How far the screen is pulled down.
+    @State private var pull: CGFloat = 0
+    /// Height of everything on the artwork view except the artwork, at the text size in use.
+    @ScaledMetric(relativeTo: .title3) private var textHeight: CGFloat = 122
 
     @State private var palette = ArtworkPalette.fallback
     private struct LoadedAnimation { let trackId: UUID; let animation: ArtworkStore.Animation }
@@ -31,78 +31,167 @@ struct NowPlayingView: View {
     private var secondary: Color { tinted ? Color.white.opacity(0.65) : Theme.secondaryText }
 
     var body: some View {
-        NavigationStack {
-            if let t = player.current {
-                GeometryReader { geo in
-                    VStack(spacing: 0) {
-                        Capsule().fill(secondary.opacity(0.6)).frame(width: 40, height: 5).padding(.top, 6).padding(.bottom, 10)
-                            .accessibilityHidden(true)
-                        switch pane {
-                        case .artwork: artworkPane(t, size: geo.size)
-                        case .lyrics:
-                            compactHeader(t)
-                            LyricsPanel(trackId: t.id, secondary: secondary).frame(maxHeight: .infinity)
-                            controls(t)
-                        case .queue:
-                            compactHeader(t)
-                            QueuePanel(secondary: secondary).frame(maxHeight: .infinity)
-                            controls(t)
-                        }
-                        bottomRow(t)
-                    }
-                    .padding(.horizontal, 24)
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: pane)
+        Group {
+            if let t = player.current { screen(t) }
+            else {
+                VStack(spacing: 16) {
+                    Text("Nothing is playing").foregroundStyle(Theme.secondaryText)
+                    Button("Close") { dismiss() }
                 }
-                .background(ZStack {
-                    NowPlayingBackdrop(mode: library.settings.nowPlayingBackground, palette: palette)
-                    // the design's smooth blurred artwork, over the artwork's colours
-                    if library.settings.nowPlayingBackground == .artworkGradient && t.hasArtwork { BlurredArtworkBackground(trackId: t.id) }
-                }.ignoresSafeArea())
-                .environment(\.colorScheme, tinted ? .dark : (Theme.isDark ? .dark : .light))
-                .toolbar(.hidden, for: .navigationBar)
-                .task(id: "\(t.id)#\(library.artworkRevision)#\(library.settings.artworkAnimation.rawValue)") { loadVisuals(t) }
-                .onReceive(ResourceGovernor.shared.memoryWarning) { animation = nil }
-                .sheet(isPresented: $showCandidates) { CandidatesView(track: t) }
-                .sheet(isPresented: $showEditor) { LoopEditorView(track: t, editing: editingLoop(t)) }
-                .sheet(isPresented: $showTags) { TagEditorView(trackId: t.id) }
-                .sheet(isPresented: $showInfo) { TrackInfoView(trackId: t.id) }
-                .sheet(isPresented: $showFetcher) { MetadataFetcherSheet(target: .track(t.id)) }
-                .sheet(item: $download) { DownloadSheet(request: $0) }
-                .accessibilityAction(.escape) { dismiss() }
-            } else {
-                Text("Nothing is playing").foregroundStyle(Theme.secondaryText)
+                .frame(maxWidth: .infinity, maxHeight: .infinity).themedBackground()
             }
         }
+        .offset(y: pull)
+        .preferredColorScheme(tinted && player.current != nil ? .dark : nil)   // the status bar over the dark background
+        .clearCoverBackground()
+    }
+
+    private func screen(_ t: Track) -> some View {
+        GeometryReader { geo in
+            VStack(spacing: 0) {
+                grabber
+                switch pane {
+                case .artwork: artworkPane(t, size: geo.size)
+                case .lyrics:
+                    compactHeader(t)
+                    LyricsPanel(trackId: t.id, secondary: secondary).frame(maxHeight: .infinity)
+                    controls
+                case .queue:
+                    compactHeader(t)
+                    QueuePanel(secondary: secondary).frame(maxHeight: .infinity)
+                    controls
+                }
+                bottomRow(t)
+            }
+            .padding(.horizontal, 26)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: pane)
+        }
+        .background(ZStack {
+            NowPlayingBackdrop(mode: library.settings.nowPlayingBackground, palette: palette)
+            // the design's smooth blurred artwork, over the artwork's colours
+            if library.settings.nowPlayingBackground == .artworkGradient && t.hasArtwork { BlurredArtworkBackground(trackId: t.id) }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: pull > 0 ? 38 : 0, style: .continuous))
+        .ignoresSafeArea())
+        .environment(\.colorScheme, tinted ? .dark : (Theme.isDark ? .dark : .light))
+        .task(id: "\(t.id)#\(library.artworkRevision)#\(library.settings.artworkAnimation.rawValue)") { loadVisuals(t) }
+        .onReceive(ResourceGovernor.shared.memoryWarning) { animation = nil }
+        .sheet(item: $sheet) { s in
+            switch s {
+            case .candidates: CandidatesView(track: t)
+            case .loopEditor: LoopEditorView(track: t, editing: editingLoop)
+            case .savedLoops: SavedLoopsView()
+            case .tags: TagEditorView(trackId: t.id)
+            case .info: TrackInfoView(trackId: t.id)
+            case .fetcher: MetadataFetcherSheet(target: .track(t.id))
+            }
+        }
+        .sheet(item: $download) { DownloadSheet(request: $0) }
+        .accessibilityAction(.escape) { dismiss() }
+    }
+
+    // MARK: closing
+
+    private var grabber: some View {
+        Capsule().fill(secondary.opacity(0.7)).frame(width: 40, height: 5)
+            .frame(maxWidth: .infinity, minHeight: 28)
+            .contentShape(Rectangle())
+            .gesture(pullDown)
+            .onTapGesture { dismiss() }
+            .accessibilityElement()
+            .accessibilityLabel("Close Now Playing")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { dismiss() }
+            .accessibilityIdentifier("nowPlaying.close")
+    }
+
+    /// Follows the finger down and closes past a quarter of a screen or with a quick flick.
+    private var pullDown: some Gesture {
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
+            .onChanged { v in
+                guard v.translation.height > abs(v.translation.width) || pull > 0 else { return }
+                pull = max(0, v.translation.height)
+            }
+            .onEnded { v in
+                if pull > 0 && (v.translation.height > 180 || v.predictedEndTranslation.height > 420) { dismiss() }
+                else { withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85)) { pull = 0 } }
+            }
     }
 
     // MARK: panes
 
-    /// Artwork, title row, progress and transport fill the screen; the rest is below, by scrolling.
-    private func artworkPane(_ t: Track, size: CGSize) -> some View {
-        let side = max(160, min(size.width - 48, size.height * 0.46))
-        return ScrollView(showsIndicators: false) {
-            VStack(spacing: 0) {
-                artwork(t, side: side).padding(.top, 8).padding(.bottom, 26)
-                titleRow(t).padding(.bottom, 18)
-                controls(t)
-                extras(t).padding(.top, 26)
+    /// Artwork, title, progress, transport and volume share the height of the screen: the artwork takes what
+    /// the rest leaves (up to the full width) and the space between the parts grows with the screen. With
+    /// the accessibility text sizes the parts scroll instead.
+    @ViewBuilder private func artworkPane(_ t: Track, size: CGSize) -> some View {
+        let extra: CGFloat = (library.settings.visualizer ? 60 : 0) + (player.upcomingMix != nil ? 52 : 0) + (player.preview != nil ? 52 : 0)
+        let side = max(150, min(size.width - 52, size.height - textHeight - 268 - extra))
+        if typeSize.isAccessibilitySize {
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 24) {
+                    artwork(t, side: min(side, size.width * 0.7)).gesture(pullDown)
+                    titleRow(t)
+                    notices
+                    controls
+                }
             }
-            .padding(.bottom, 16)
+        } else {
+            VStack(spacing: 0) {
+                Spacer(minLength: 4)
+                artwork(t, side: side).gesture(pullDown)
+                Spacer(minLength: 14)
+                notices
+                titleRow(t)
+                Spacer(minLength: 6)
+                controls
+                Spacer(minLength: 0)
+            }
         }
     }
 
     private func titleRow(_ t: Track) -> some View {
         HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(t.title).font(.title3.weight(.bold)).lineLimit(1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t.title).font(.title3.weight(.bold)).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     .accessibilityIdentifier("nowPlaying.title")
-                Text(t.displayArtist).font(.title3).foregroundStyle(secondary).lineLimit(1)
+                artistMenu(t)
+                if let album = t.album, !album.isEmpty {
+                    Text(album).font(.subheadline).foregroundStyle(secondary.opacity(0.85)).lineLimit(1)
+                        .accessibilityLabel("Album: \(album)")
+                        .accessibilityIdentifier("nowPlaying.album")
+                }
             }
             Spacer(minLength: 4)
             favouriteButton(t)
             moreMenu(t)
         }
     }
+
+    /// The artist's name asks where to go: the artist or the album. What the song's tags do not say cannot
+    /// be opened and is shown greyed out.
+    private func artistMenu(_ t: Track) -> some View {
+        let artist = library.index.artist(of: t.id), album = library.index.album(of: t.id)
+        return Menu {
+            Button { if let artist { go(.artist(artist.id)) } } label: { Label("Go to Artist", systemImage: "music.mic") }
+                .disabled(artist == nil)
+            Button { if let album { go(.album(album.id)) } } label: { Label("Go to Album", systemImage: "square.stack") }
+                .disabled(album?.isUnknownAlbum != false)
+        } label: {
+            HStack(spacing: 5) {
+                Text(t.displayArtist).font(.title3).lineLimit(1)
+                Image(systemName: "chevron.down").font(.caption2.weight(.bold)).opacity(0.8)
+            }
+            .foregroundStyle(secondary)
+            .contentShape(Rectangle())
+        }
+        .menuOrder(.fixed)
+        .accessibilityLabel(t.displayArtist)
+        .accessibilityHint("Go to the artist or the album")
+        .accessibilityIdentifier("nowPlaying.artist")
+    }
+
+    /// Closes Now Playing and opens the page on the tab the user came from.
+    private func go(_ page: PageRoute) { library.pendingPage = page; dismiss() }
 
     /// Small artwork, title and artist (tap: back to the artwork), for the lyrics and queue views.
     private func compactHeader(_ t: Track) -> some View {
@@ -118,6 +207,7 @@ struct NowPlayingView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Shows the artwork")
+            .simultaneousGesture(pullDown)
             Spacer(minLength: 4)
             if pane == .queue { favouriteButton(t) }
             moreMenu(t)
@@ -138,16 +228,18 @@ struct NowPlayingView: View {
 
     private func moreMenu(_ t: Track) -> some View {
         Menu {
-            TrackMenu(track: t, onEditTags: { showTags = true }, onInfo: { showInfo = true }, onFetch: { showFetcher = true }, onDownload: { download = DownloadRequest(track: t) })
+            if library.settings.loopFeaturesEnabled { LoopMenu(track: t) { sheet = $0 } }
+            TrackMenu(track: library.track(t.id) ?? t, onEditTags: { sheet = .tags }, onInfo: { sheet = .info }, onFetch: { sheet = .fetcher },
+                      onDownload: { download = DownloadRequest(track: t) })
         } label: { circleLabel("ellipsis") }
         .accessibilityLabel("More")
         .accessibilityIdentifier("nowPlaying.more")
     }
 
     /// Progress and transport: the same in all three views.
-    private func controls(_ t: Track) -> some View {
-        VStack(spacing: 18) {
-            PlaybackProgress(clock: player.clock, secondary: secondary)
+    private var controls: some View {
+        VStack(spacing: 14) {
+            PlaybackProgress(clock: player.clock, secondary: secondary, format: player.decodedFormat)
             transport
             volume
         }
@@ -183,25 +275,30 @@ struct NowPlayingView: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    @ViewBuilder private func extras(_ t: Track) -> some View {
-        VStack(spacing: 20) {
-            if library.settings.visualizer {
-                VisualizerView(style: library.settings.visualizerStyle).frame(height: 60)
-            }
-            if let m = player.upcomingMix, let nt = library.track(m.trackId) {
-                HStack(spacing: 8) {
-                    Image(systemName: player.mixing ? "waveform.path" : "arrow.triangle.merge").foregroundStyle(Theme.accent)
-                    Text(player.mixing ? "Mixing into “\(nt.title)”" : "AutoMix into “\(nt.title)”: \(m.plan.style.label)").font(.footnote).lineLimit(2)
-                    Spacer()
-                    Button("Skip") { player.skipUpcomingMix() }.font(.footnote)
-                }
-                .padding(10).background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
-            }
-            if library.settings.loopFeaturesEnabled { loopControls(t) }
-            if !player.decodedFormat.isEmpty {
-                Text(player.decodedFormat).font(.caption).foregroundStyle(secondary)
-            }
+    /// What is only sometimes there: the visualiser, the loop being previewed and the upcoming AutoMix.
+    @ViewBuilder private var notices: some View {
+        if library.settings.visualizer {
+            VisualizerView(style: library.settings.visualizerStyle).frame(height: 48).padding(.bottom, 12)
         }
+        if let p = player.preview {
+            notice("ear", "Previewing \(p.label)", button: "Stop Preview") { player.endPreview() }
+        }
+        if let m = player.upcomingMix, let nt = library.track(m.trackId) {
+            notice(player.mixing ? "waveform.path" : "arrow.triangle.merge",
+                   player.mixing ? "Mixing into “\(nt.title)”" : "AutoMix into “\(nt.title)”: \(m.plan.style.label)", button: "Skip") { player.skipUpcomingMix() }
+        }
+    }
+
+    private func notice(_ symbol: String, _ text: String, button: String, action: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol).foregroundStyle(Theme.accent)
+            Text(text).lineLimit(1)
+            Spacer(minLength: 4)
+            Button(button, action: action).fontWeight(.semibold)
+        }
+        .font(.footnote).padding(.horizontal, 12).frame(minHeight: 40)
+        .background(Color.primary.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+        .padding(.bottom, 12)
     }
 
     @ViewBuilder private func artwork(_ t: Track, side: CGFloat) -> some View {
@@ -276,65 +373,16 @@ struct NowPlayingView: View {
         .foregroundStyle(.primary)
     }
 
-    // MARK: loop
-
-    @ViewBuilder private func loopControls(_ t: Track) -> some View {
-        VStack(spacing: 12) {
-            if let p = player.preview {
-                HStack {
-                    Image(systemName: "ear")
-                    Text("Previewing \(p.label)").lineLimit(1)
-                    Spacer()
-                    Button("Stop Preview") { player.endPreview() }
-                }
-                .font(.subheadline).padding(12).background(Theme.accent.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
-            }
-            Button { player.setLoopPlayback(!library.settings.loopPlayback) } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "infinity").font(.title3.weight(.bold))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(library.settings.loopPlayback ? "Loop playback on" : "Loop playback off").font(.headline)
-                        Text(loopStatus(t)).font(.caption).foregroundStyle(secondary).lineLimit(2)
-                    }
-                    Spacer()
-                    if player.isLooping { Pill(text: "LOOPING") }
-                }
-                .padding(14)
-                .background(player.isLooping ? Theme.accent.opacity(0.2) : Theme.surface, in: RoundedRectangle(cornerRadius: 14))
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Turns repeating the song's loop on or off")
-            HStack(spacing: 12) {
-                Button { showCandidates = true } label: { Label("Loop Candidates", systemImage: "wand.and.stars").frame(maxWidth: .infinity) }
-                    .buttonStyle(.bordered)
-                Button { showEditor = true } label: { Label("Edit Loop", systemImage: "slider.horizontal.below.square.filled.and.square").frame(maxWidth: .infinity) }
-                    .buttonStyle(.bordered)
-            }
-        }
-    }
-
-    private func loopStatus(_ t: Track) -> String {
-        if library.track(t.id)?.unloopable == true { return "Never Loop This Song: plays to its end" }
-        if let r = player.resolved {
-            let what: String
-            switch r.source {
-            case .saved(let id): what = library.loops.first { $0.id == id }?.displayName ?? "Saved loop"
-            case .detected: what = "Best detected loop"
-            }
-            return "\(what): \(formatTime(r.startMs)) – \(formatTime(r.endMs))"
-        }
-        switch analysis.status[t.id] {
-        case .queued?, .running?: return "Finding loop points…"
-        case .failed(let m)?: return "Analysis failed: \(m)"
-        case nil:
-            if let a = library.analysis(for: t.id), a.result.candidates.isEmpty { return a.result.message ?? LoopAnalyzer.noLoopMessage }
-            return library.settings.useDetectedLoopByDefault ? "No loop yet" : "No saved loop chosen"
-        }
-    }
-
-    private func editingLoop(_ t: Track) -> SavedLoop? {
+    private var editingLoop: SavedLoop? {
         guard case .saved(let id)? = player.resolved?.source else { return nil }
         return library.loops.first { $0.id == id }
+    }
+}
+
+extension View {
+    /// The screen behind shows while Now Playing is pulled down (iOS 16.4 and later).
+    @ViewBuilder fileprivate func clearCoverBackground() -> some View {
+        if #available(iOS 16.4, *) { presentationBackground(.clear) } else { self }
     }
 }
 
