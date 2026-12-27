@@ -17,7 +17,6 @@ struct RecapView: View {
 
     private var content: some View {
         let today = LocalDate.today()
-        let unlocked = library.store.milestones.compactMap { id, d in Milestones.title(id).map { ($0, d) } }.sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0 < $1.0 }
         let r = library.history.recap(period, anyDay: anchor, today: today, unlocked: unlocked)
         let _ = library.historyVersion
         return ThemedList(grouped: true) {
@@ -35,35 +34,8 @@ struct RecapView: View {
                 }
                 .buttonStyle(.borderless)
             }
-            if !r.hasListening {
-                Text("No listening in this \(period.rawValue).").foregroundStyle(Theme.secondaryText)
-            } else {
-                Section {
-                    HStack(spacing: 16) {
-                        stat("\(r.minutes)", "minutes"); stat("\(r.plays)", "plays"); stat("\(r.uniqueArtists)", "artists"); stat("\(r.activeDays)", "days")
-                    }
-                    if let c = r.change, let pct = c.minutesPercent {
-                        Text(pct >= 0 ? "\(pct) % more than the previous \(period.rawValue)" : "\(-pct) % less than the previous \(period.rawValue)")
-                            .font(.footnote).foregroundStyle(Theme.secondaryText)
-                    }
-                    ForEach(r.milestones, id: \.self) { Label($0, systemImage: "sparkles").font(.footnote) }
-                }
-                tops("Top Songs", r.topTracks, plays: true)
-                tops("Top Artists", r.topArtists, plays: false)
-                tops("Top Albums", r.topAlbums, plays: false)
-                tops("Top Genres", r.topGenres, plays: false)
-                Section("When you listened") { HourChart(hours: r.hourlyMs).frame(height: 90) }
-                if period == .year { Section("Months") { BarRow(values: r.monthlyMs, labels: ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]).frame(height: 90) } }
-                if period == .month { Section("Calendar") { CalendarGrid(month: library.history.calendar(year: r.start.year, month: r.start.month)) } }
-                if !r.newArtists.isEmpty { Section("Discovered") { Text(r.newArtists.prefix(12).joined(separator: ", ")).font(.footnote) } }
-            }
-            Section {
-                NavigationLink { StatisticsView() } label: { Label("All-time Statistics", systemImage: "chart.xyaxis.line") }
-                    .accessibilityIdentifier("recap.statistics")
-                NavigationLink { MilestonesView() } label: { Label("Milestones", systemImage: "seal") }
-                    .accessibilityIdentifier("recap.milestones")
-                if library.history.years.count >= 2 { NavigationLink { YearCompareView() } label: { Label("Compare Years", systemImage: "arrow.left.arrow.right") } }
-            }
+            listening(r)
+            more
         }
         .navigationTitle("Recap")
         .toolbar {
@@ -73,6 +45,48 @@ struct RecapView: View {
                         .accessibilityLabel("Share this recap").accessibilityIdentifier("recap.share")
                 }
             }
+        }
+    }
+
+    /// What was reached so far, oldest first.
+    private var unlocked: [(String, LocalDate)] {
+        var out: [(String, LocalDate)] = []
+        for (id, day) in library.store.milestones { if let title = Milestones.title(id) { out.append((title, day)) } }
+        return out.sorted { a, b in a.1 == b.1 ? a.0 < b.0 : a.1 < b.1 }
+    }
+
+    @ViewBuilder private func listening(_ r: PeriodRecap) -> some View {
+        if !r.hasListening {
+            Text("No listening in this \(period.rawValue).").foregroundStyle(Theme.secondaryText)
+        } else {
+            Section {
+                HStack(spacing: 16) {
+                    stat("\(r.minutes)", "minutes"); stat("\(r.plays)", "plays"); stat("\(r.uniqueArtists)", "artists"); stat("\(r.activeDays)", "days")
+                }
+                if let c = r.change, let pct = c.minutesPercent {
+                    Text(pct >= 0 ? "\(pct) % more than the previous \(period.rawValue)" : "\(-pct) % less than the previous \(period.rawValue)")
+                        .font(.footnote).foregroundStyle(Theme.secondaryText)
+                }
+                ForEach(r.milestones, id: \.self) { Label($0, systemImage: "sparkles").font(.footnote) }
+            }
+            tops("Top Songs", r.topTracks, plays: true)
+            tops("Top Artists", r.topArtists, plays: false)
+            tops("Top Albums", r.topAlbums, plays: false)
+            tops("Top Genres", r.topGenres, plays: false)
+            Section("When you listened") { HourChart(hours: r.hourlyMs).frame(height: 90) }
+            if period == .year { Section("Months") { BarRow(values: r.monthlyMs, labels: ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]).frame(height: 90) } }
+            if period == .month { Section("Calendar") { CalendarGrid(month: library.history.calendar(year: r.start.year, month: r.start.month)) } }
+            if !r.newArtists.isEmpty { Section("Discovered") { Text(r.newArtists.prefix(12).joined(separator: ", ")).font(.footnote) } }
+        }
+    }
+
+    private var more: some View {
+        Section {
+            NavigationLink { StatisticsView() } label: { Label("All-time Statistics", systemImage: "chart.xyaxis.line") }
+                .accessibilityIdentifier("recap.statistics")
+            NavigationLink { MilestonesView() } label: { Label("Milestones", systemImage: "seal") }
+                .accessibilityIdentifier("recap.milestones")
+            if library.history.years.count >= 2 { NavigationLink { YearCompareView() } label: { Label("Compare Years", systemImage: "arrow.left.arrow.right") } }
         }
     }
 

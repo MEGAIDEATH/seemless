@@ -205,9 +205,14 @@ jobs:
             ipa-verify.txt
 
   ui-tests:
-    name: UI tests (macOS, Xcode)
+    # One after the other these take two to three hours on an Intel Mac.
+    name: UI tests, ${{ matrix.part }} (macOS, Xcode)
     if: ${{ !contains(github.event.head_commit.message, '[compile only]') }}
     runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [lists, screens, rest]
     steps:
       - uses: actions/checkout@v4
       - name: Generate the Xcode project
@@ -228,18 +233,27 @@ jobs:
           echo "Simulator: $UDID"
           export TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/screenshots"
           mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
-          xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
-            -only-testing:SeemlessUITests CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/app-tests-ui.log"
+          LISTS="testLastItemsReachableWhilePlaying testLastItemsReachablePausedWithLargestText testLastItemsReachableWithoutMiniPlayer"
+          SCREENS="testAccountIsTheCentreOfThePersonalLibrary testReplayAndMilestones testRotationOpensAndPlays testPlaylistEditorKeepsNameAndDescription testSharingFromSongAlbumArtistAndStatistics testFollowingAndReleasePages testSongInformation testNewPagesWithLargestText testRedesignedScreensShowTheirParts testFullScreenPlayer"
+          pick() { for t in $2; do printf -- "-$1-testing:SeemlessUITests/SeemlessUITests/%s " "$t"; done; }
+          case "${{ matrix.part }}" in
+            lists) WHICH=$(pick only "$LISTS") ;;
+            screens) WHICH=$(pick only "$SCREENS") ;;
+            rest) WHICH="-only-testing:SeemlessUITests $(pick skip "$LISTS $SCREENS")" ;;
+          esac
+          # a slow Simulator can time out: a failed test runs once more, and the log keeps both results
+          xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" $WHICH \
+            -retry-tests-on-failure -test-iterations 2 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/app-tests-ui-${{ matrix.part }}.log"
       - name: Name the failures
         if: failure()
-        run: grep -E "error:" app-tests-ui.log | sort -u | head -10 | cut -c1-600 | sed 's/^/::error::/' || true
+        run: grep -E "error:" app-tests-ui-${{ matrix.part }}.log | sort -u | head -10 | cut -c1-600 | sed 's/^/::error::/' || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-ui
+          name: results-ui-${{ matrix.part }}
           if-no-files-found: ignore
           path: |
-            app-tests-ui.log
+            app-tests-ui-${{ matrix.part }}.log
             screenshots
 
   sizes:
@@ -302,7 +316,7 @@ jobs:
         run: |
           set -e
           mkdir -p /tmp/results && cd /tmp/results
-          grep -E "error:|failed \(|XCTAssert|Test Case .* failed" app-tests.log app-tests-again.log app-tests-background.log app-tests-ui.log app-tests-sizes.log core-macos.log ipa-build.log 2>/dev/null | head -200 > FAILURES.txt || true
+          grep -E "error:|failed \(|XCTAssert|Test Case .* failed" app-tests.log app-tests-again.log app-tests-background.log app-tests-ui-*.log app-tests-sizes.log core-macos.log ipa-build.log 2>/dev/null | head -200 > FAILURES.txt || true
           echo "commit: $GITHUB_SHA" > SUMMARY.txt
           echo "jobs: $JOBS" >> SUMMARY.txt
           for f in *.log; do

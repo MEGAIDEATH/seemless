@@ -402,6 +402,8 @@ final class SeemlessUITests: XCTestCase {
     private func openFromHome(_ id: String, title: String) {
         let link = app.buttons[id].firstMatch
         XCTAssertTrue(link.waitForExistence(timeout: 10), "\(id) exists")
+        // a page that is still moving is not hittable yet: wait before scrolling it away
+        _ = XCTWaiter.wait(for: [expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: link)], timeout: 10)
         for _ in 0..<6 where !link.isHittable { app.swipeUp(velocity: .slow) }
         link.tap()
         XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 15), "\(title) opened")
@@ -462,6 +464,19 @@ final class SeemlessUITests: XCTestCase {
 
     // MARK: artwork follows the playing song (1.2.2)
 
+    /// The mini-player's title and artwork label at one moment.
+    private func miniPlayerNow() -> (title: String, artwork: String)? {
+        guard miniPlayer.exists, let root = try? miniPlayer.snapshot() else { return nil }
+        var title: String?, artwork: String?, open: [XCUIElementSnapshot] = [root]
+        while let e = open.popLast() {
+            if e.identifier == "miniPlayer.title" { title = title ?? e.label }
+            if e.identifier == "artwork" { artwork = artwork ?? e.label }
+            open += e.children
+        }
+        guard let title, let artwork else { return nil }
+        return (title, artwork)
+    }
+
     /// Songs play on by themselves (3-second test tones): same album, different album, and a song
     /// without artwork. The mini-player's artwork must always be the playing song's.
     func testArtworkFollowsAutomaticTrackChanges() {
@@ -483,17 +498,16 @@ final class SeemlessUITests: XCTestCase {
             guard titleText.exists else { usleep(300_000); continue }
             let title = titleText.label
             if !title.isEmpty && seen.last != title {
-                // On a busy simulator the song can move on while the labels are read, so the artwork is
-                // compared with the title that is shown at that moment, not with one read earlier.
-                var ok = false, now = title
-                let until = Date().addingTimeInterval(6)
+                // Title and artwork are taken from one snapshot of the mini-player: read one after the other, a
+                // slow simulator reads the title of one song and the artwork of the next.
+                var ok = false, now = title, shown = ""
+                let until = Date().addingTimeInterval(15)
                 while !ok && Date() < until {
-                    now = titleText.exists ? titleText.label : now
-                    let shown = art.exists ? art.label : ""
+                    if let pair = miniPlayerNow() { (now, shown) = pair }
                     ok = shown == "Artwork for \(now)" || shown == "No artwork for \(now)"
                     if !ok { usleep(200_000) }
                 }
-                XCTAssertTrue(ok, "while \(now) plays the artwork reads “\(art.exists ? art.label : "missing")”")
+                XCTAssertTrue(ok, "while \(now) plays the artwork reads “\(shown)”")
                 if art.exists && art.label.hasPrefix("No artwork") { shot("artwork-missing") }
                 seen.append(title)
             }

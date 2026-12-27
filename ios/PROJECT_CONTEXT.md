@@ -142,7 +142,7 @@ then `swift test --skip-build`; about a minute), and `swiftc -frontend -parse` f
   - Job "Core package on Linux": `swift test` with Swift 5.10.
   - Four macOS jobs side by side (since 2026-12-27, on `macos-26-intel`): "Core package on macOS"; "App tests
     and unsigned IPA" (`xcodegen`, `SeemlessTests`, release build, ad-hoc entitlement signing, IPA verification,
-    checksums, then the background download test once more in a signed app); "UI tests"; "Small and large iPhone"
+    checksums, then the background download test once more in a signed app); "UI tests" in three parts (lists, screens, rest; a failed test runs once more); "Small and large iPhone"
     (last items reachable).
   - Job "Publish results": collects their logs, screenshots and the IPA into `ci-results-ios`, whatever failed.
     `SUMMARY.txt` names the result of each job.
@@ -153,7 +153,7 @@ then `swift test --skip-build`; about a minute), and `swiftc -frontend -parse` f
   - steps: `gh api repos/MEGAIDEATH/seemless/actions/runs/<id>/jobs`
   - re-run a cancelled macOS job: `gh api -X POST repos/MEGAIDEATH/seemless/actions/runs/<id>/rerun-failed-jobs`
   - results: `git fetch origin ci-results-ios && git show FETCH_HEAD:SUMMARY.txt` (also `FAILURES.txt`,
-    `app-tests.log`, `app-tests-ui.log`, `app-tests-background.log`, `app-tests-sizes.log`, `ipa-verify.txt`, `SHA256SUMS.txt`, `screenshots/`, the IPA).
+    `app-tests.log`, `app-tests-ui-<part>.log`, `app-tests-background.log`, `app-tests-sizes.log`, `ipa-verify.txt`, `SHA256SUMS.txt`, `screenshots/`, the IPA).
 - One run took 45–75 minutes when the macOS work was a single job. arm64 runners (`macos-latest`) are often
   unavailable and jobs get **cancelled before starting**; that is why the Intel ones are used.
 - **Lesson:** read new code carefully before pushing; each compile mistake costs an hour.
