@@ -29,6 +29,8 @@ struct WidgetNowPlaying: Codable, Equatable {
     var loopLabel: String?
     var artwork: String?
     var favorite: Bool
+    /// Dark background colour made from the artwork ("RRGGBB").
+    var tint: String? = nil
 }
 
 struct WidgetLoopStats: Codable, Equatable {
@@ -70,29 +72,18 @@ struct WidgetSnapshot: Codable, Equatable {
     static let empty = WidgetSnapshot(generatedAt: Date(timeIntervalSince1970: 0))
 }
 
-/// The shared App Group container. Under a signing service that renames App Groups (SideStore,
-/// AltStore), the renamed identifier is read from `ALTAppGroups` in Info.plist when present.
+/// The files the app and its widgets share, in the App Group's folder.
 enum WidgetStore {
-    static let defaultGroup = "group.io.github.megaideath.seemless"
     static let fileName = "widgets.json"
-
-    static var groupIdentifiers: [String] {
-        var ids: [String] = []
-        if let alt = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] { ids += alt.filter { $0.hasPrefix(defaultGroup) } }
-        ids.append(defaultGroup)
-        return ids
-    }
+    /// Written by the extension when it reads the snapshot, so the app can tell whether widgets reach it.
+    static let readMarker = "last-read.txt"
 
     /// nil when the App Group is not available (unsigned simulator builds, or a signer that dropped it).
     static var container: URL? {
-        for id in groupIdentifiers {
-            if let u = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id) {
-                let dir = u.appendingPathComponent("Widgets", isDirectory: true)
-                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                return dir
-            }
-        }
-        return nil
+        guard let u = AppGroup.resolve()?.url else { return nil }
+        let dir = u.appendingPathComponent("Widgets", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
     }
 
     static func load(from dir: URL? = container) -> WidgetSnapshot? {
@@ -106,7 +97,21 @@ enum WidgetStore {
         guard let dir else { return false }
         let e = JSONEncoder(); e.dateEncodingStrategy = .secondsSince1970; e.outputFormatting = [.sortedKeys]
         guard let data = try? e.encode(s) else { return false }
-        return (try? data.write(to: dir.appendingPathComponent(fileName), options: .atomic)) != nil
+        return write(data, to: dir.appendingPathComponent(fileName))
+    }
+
+    /// Readable while the iPhone is locked, or Lock Screen widgets could not show anything.
+    static func write(_ data: Data, to url: URL) -> Bool {
+        (try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
+    }
+
+    static func markRead(in dir: URL?, now: Date = Date()) {
+        guard let dir else { return }
+        _ = write(Data("\(Int(now.timeIntervalSince1970))".utf8), to: dir.appendingPathComponent(readMarker))
+    }
+    static func lastRead(in dir: URL? = container) -> Date? {
+        guard let dir, let t = try? String(contentsOf: dir.appendingPathComponent(readMarker), encoding: .utf8), let s = Double(t) else { return nil }
+        return Date(timeIntervalSince1970: s)
     }
 
     static func artworkURL(_ name: String, in dir: URL? = container) -> URL? { dir?.appendingPathComponent(name) }

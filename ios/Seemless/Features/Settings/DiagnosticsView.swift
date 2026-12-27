@@ -39,6 +39,10 @@ struct DiagnosticsView: View {
                     LabeledContent("Audio dropouts", value: "\(s.dropouts)")
                 }
             }
+            Section("Widgets") {
+                LabeledContent("Shared data", value: AppGroup.resolve() == nil ? "Not available" : "Available")
+                LabeledContent("Last read by a widget", value: WidgetStore.lastRead().map { $0.formatted(date: .abbreviated, time: .standard) } ?? "Never")
+            }
             Section("Reports from iOS") {
                 if diagnostics.systemReports.isEmpty { Text("None").foregroundStyle(Theme.secondaryText) }
                 ForEach(diagnostics.systemReports) { r in Text(r.summary).font(.footnote).textSelection(.enabled) }
@@ -106,9 +110,13 @@ extension LibraryModel {
     /// Sizes and the settings that decide what runs while music plays.
     var diagnosticLines: [String] {
         let s = settings
+        let group = AppGroup.resolve()
+        let shared = group.map { $0.id == AppGroup.configured ? "shared" : "shared under a renamed group" } ?? "not available"
+        let read = WidgetStore.lastRead().map { ISO8601DateFormatter().string(from: $0) } ?? "never"
         return ["Songs: \(tracks.count), loops: \(loops.count), playlists: \(playlists.count), listens: \(history.records.count)",
                 "Loop features: \(s.loopFeaturesEnabled), analyse on play: \(s.analyzeOnPlay), loop playback: \(s.loopPlayback)",
                 "Gapless: \(s.gapless), AutoMix: \(s.autoMix.enabled), normalisation: \(s.normalizationEnabled), equalizer: \(s.eqEnabled)",
-                "Background: \(s.nowPlayingBackground.rawValue), artwork animation: \(s.artworkAnimation.rawValue)"]
+                "Background: \(s.nowPlayingBackground.rawValue), artwork animation: \(s.artworkAnimation.rawValue)",
+                "Widget data: \(shared), written: \(WidgetStore.load() != nil), last read by a widget: \(read)"]
     }
 }

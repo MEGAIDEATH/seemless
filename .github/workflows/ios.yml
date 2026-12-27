@@ -136,6 +136,7 @@ jobs:
             echo "Platform: $(otool -l "$APP/Seemless" | grep -A4 LC_BUILD_VERSION | tr -s ' ' | tr '\n' ' ')"
             echo "Signature: $(codesign -dv "$APP" 2>&1 | head -1 || true)"
             echo "Entitlements (app):"; codesign -d --entitlements - --xml "$APP" 2>/dev/null | plutil -p - 2>/dev/null || true
+            echo "Entitlements (widgets):"; codesign -d --entitlements - --xml "$APP/PlugIns/SeemlessWidgets.appex" 2>/dev/null | plutil -p - 2>/dev/null || true
             echo "Widget extension: $(ls "$APP/PlugIns" 2>/dev/null | tr '\n' ' ')"
             [ -d "$APP/PlugIns/SeemlessWidgets.appex" ] && echo "Widget extension minimum iOS: $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/PlugIns/SeemlessWidgets.appex/Info.plist")"
             echo "Live Activities: $(/usr/libexec/PlistBuddy -c 'Print :NSSupportsLiveActivities' "$APP/Info.plist" 2>/dev/null)"

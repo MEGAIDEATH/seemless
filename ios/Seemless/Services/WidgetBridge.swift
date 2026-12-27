@@ -156,6 +156,14 @@ final class WidgetBridge {
     init(library: LibraryModel, player: PlayerController, mixes: MixService) {
         self.library = library; self.player = player; self.mixes = mixes
         last = WidgetStore.load(from: container)
+        // a new version can draw the same data differently: every widget is drawn again once
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let build = version + "#" + (AppGroup.resolve()?.id ?? "")
+        if UserDefaults.standard.string(forKey: "widgetsDrawnBy") != build {
+            UserDefaults.standard.set(build, forKey: "widgetsDrawnBy")
+            last = nil
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         SeemlessIntentBridge.handler = { [weak self] c in self?.handle(c) ?? false }
         let trigger = PassthroughSubject<Void, Never>()
         player.$current.map { _ in () }.merge(with: player.$isPlaying.map { _ in () }, player.$resolved.map { _ in () }).sink { trigger.send() }.store(in: &bag)
@@ -175,14 +183,20 @@ final class WidgetBridge {
         io.async { [weak self] in
             defer { DispatchQueue.main.async(execute: done) }
             guard let self else { return }
-            let snap = WidgetSnapshotBuilder.build(state)
-            DispatchQueue.main.async { [weak self] in self?.updateLiveActivity(snap.nowPlaying) }
+            var snap = WidgetSnapshotBuilder.build(state)
+            if let t = state.current, t.hasArtwork { snap.nowPlaying?.tint = artwork.accent(t.id).map(Self.darkHex) }
+            let playing = snap.nowPlaying
+            DispatchQueue.main.async { [weak self] in self?.updateLiveActivity(playing) }
             guard let dir = self.container else { return }
             let kinds = WidgetSnapshotBuilder.changedKinds(self.last, snap)
             guard !kinds.isEmpty else { return }
             self.last = snap
             Self.writeArtwork(for: snap, in: dir, store: artwork)
-            guard WidgetStore.save(snap, to: dir) else { return }
+            guard WidgetStore.save(snap, to: dir) else {
+                Diagnostics.shared.log.record(.background, "widget data could not be written")
+                self.last = nil
+                return
+            }
             for k in kinds { WidgetCenter.shared.reloadTimelines(ofKind: k) }
         }
     }
@@ -217,10 +231,10 @@ final class WidgetBridge {
             let url = dir.appendingPathComponent(name)
             guard !fm.fileExists(atPath: url.path), let id = UUID(uuidString: String(idString.prefix(36))) else { continue }
             if let img = ArtworkStore.decode(store.url(id), maxPixel: 300), let data = img.jpegData(compressionQuality: 0.8) {
-                try? data.write(to: url, options: .atomic)
+                _ = WidgetStore.write(data, to: url)
             }
         }
-        let keep = Set(names.keys).union([WidgetStore.fileName])
+        let keep = Set(names.keys).union([WidgetStore.fileName, WidgetStore.readMarker])
         for f in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] where !keep.contains(f) {
             try? fm.removeItem(at: dir.appendingPathComponent(f))
         }
@@ -249,6 +263,16 @@ final class WidgetBridge {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.update() }
         return true
+    }
+
+    /// The artwork's colour, dark enough for white text.
+    static func darkHex(_ c: UIColor) -> String {
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        c.getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        var r: CGFloat = 0, g: CGFloat = 0, bl: CGFloat = 0
+        UIColor(hue: h, saturation: min(s, 0.8), brightness: min(b, 0.42), alpha: 1).getRed(&r, green: &g, blue: &bl, alpha: &a)
+        func byte(_ v: CGFloat) -> Int { Int((min(max(v, 0), 1) * 255).rounded()) }
+        return String(format: "%02X%02X%02X", byte(r), byte(g), byte(bl))
     }
 
     // MARK: Live Activity

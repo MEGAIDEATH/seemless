@@ -42,17 +42,35 @@ widgets appear.
 - Thumbnails no longer referenced are deleted. No credentials, history records or file paths are
   written to the shared container — only titles, artists, counts and thumbnails.
 
+## Empty frames (fixed after 1.2.2, still to be confirmed on the iPhone)
+
+Found by reading the code and reports from other sideloaded apps; it could not be reproduced here, because the
+simulator builds have no App Group.
+
+1. **The extension did not find the renamed App Group.** Signing tools write the new name (`ALTAppGroups`) to
+   the app's Info.plist, not always to the extension's. The app then wrote its data to one place while widgets
+   looked in another. `AppGroup` now looks, on both sides and in the same order, in the app's Info.plist, the
+   extension's, and the provisioning profiles, and uses the first group iOS grants.
+2. **Lock Screen sizes had no layout for "no data".** The message was a two-line stack, which an inline widget
+   does not draw at all and a circular one has no room for. Each size now has its own message.
+3. **Artwork on a tinted Home Screen** was painted as one plain block. It now keeps its colours (iOS 18+).
+4. **Data could be unreadable just after a restart**, and the timeline never asked again. Files are now readable
+   while the iPhone is locked (after the first unlock), and a widget without data tries again after 15 minutes.
+
+The views are in `WidgetShared/WidgetViews.swift`, and `WidgetRenderingTests` draws all 25 combinations of widget
+and size in five states and fails if one is blank. The extension notes when it last read the data; Diagnostics
+shows it, so an installation where widgets cannot reach the data can be recognised.
+
 ## Limitations (please read)
 
 - **Widgets do not refresh continuously.** iOS decides when a requested reload happens and limits how
   often; a widget can show a state that is minutes old, especially when the app is not running.
-- Timelines use the `.never` policy: nothing is refreshed on a schedule. Statistics such as "minutes
-  today" update when the app writes a new snapshot, not at midnight.
+- A timeline names one later moment: the end of the playing song, or just after midnight (when "minutes
+  today" starts again), or 15 minutes later when the data could not be read. iOS may be late.
 - **App Group under SideStore/AltStore.** The IPA carries an ad-hoc signature only so the App Group
-  entitlement is visible to the signing tool. If the tool renames the group, Seemless also looks for
-  identifiers listed in `ALTAppGroups` in Info.plist. If the installation ends up without a working App
-  Group, **Settings › Widgets › Widget data** says "Not available" and widgets show "Open Seemless to
-  set up widgets". **Not verified on a device.**
+  entitlement is visible to the signing tool, which then renames the group (it appends the team id). See
+  "Empty frames" below. If an installation ends up without a working App Group, widgets say so, and
+  Settings › About › Diagnostics › Widgets shows "Not available". **Not verified on a device.**
 - **Free Apple IDs:** a widget extension is a second App ID. Free accounts can register only a few App
   IDs per week (SideStore shows the current limit); installing Seemless with its widgets uses two.
 - Interactive buttons, Live Activities and controls depend on the system running the intent in the
@@ -68,6 +86,7 @@ widgets appear.
 | Listening and loop statistics in the user's calendar, week boundary | App (Simulator) |
 | Reload decisions (position drift ignored, seek and pause reload only playback widgets) | App (Simulator) |
 | Shared file round trip, missing App Group handled | App (Simulator) |
+| Finding a renamed App Group; no widget is ever blank | App (Simulator) `WidgetRenderingTests.swift` |
 | Identify command only navigates | App (Simulator) |
 | Widget extension builds and is embedded in the IPA | CI (IPA verification step) |
 | Widgets on a Home Screen, Lock Screen, Dynamic Island, Control Center | **Not tested** (needs a device) |
