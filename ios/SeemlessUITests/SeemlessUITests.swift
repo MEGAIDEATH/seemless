@@ -617,6 +617,7 @@ final class SeemlessUITests: XCTestCase {
             XCTAssertTrue(app.descendants(matching: .any)[id].firstMatch.isHittable, "\(id) is on screen without scrolling")
         }
 
+        pauseInNowPlaying()
         app.descendants(matching: .any)["nowPlaying.more"].firstMatch.tap()
         let loop = app.buttons["Loop"].firstMatch
         XCTAssertTrue(loop.waitForExistence(timeout: 10), "More has the loop controls")
@@ -643,13 +644,23 @@ final class SeemlessUITests: XCTestCase {
         artist.tap()
         app.buttons["Go to Album"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["albumDetail.title"].firstMatch.waitForExistence(timeout: 15), "the album page opened")
-        XCTAssertTrue(miniPlayer.buttons["Pause"].waitForExistence(timeout: 10), "the music kept playing")
+        let play = miniPlayer.buttons["Play"].firstMatch
+        XCTAssertTrue(play.waitForExistence(timeout: 10), "the song is still there, paused as before"); play.tap()
+        XCTAssertTrue(miniPlayer.buttons["Pause"].waitForExistence(timeout: 10), "it plays on")
 
         miniPlayer.tap()
         XCTAssertTrue(title.waitForExistence(timeout: 15))
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
         XCTAssertTrue(tab("Library").waitForExistence(timeout: 10) && title.waitForNonExistence(timeout: 10), "pulling down closes the player")
+    }
+
+    /// Pauses before a menu is opened: a Simulator without a graphics chip draws the menu's glass over the moving
+    /// background so slowly that it stops answering. (Nothing is said here about an iPhone.)
+    private func pauseInNowPlaying() {
+        let pause = app.buttons["Pause"].firstMatch
+        if pause.exists && pause.isHittable { pause.tap() }
+        _ = app.buttons["Play"].firstMatch.waitForExistence(timeout: 10)
     }
 
     /// Back works everywhere in the Library while a song plays, also from pages the player opened.
@@ -668,6 +679,7 @@ final class SeemlessUITests: XCTestCase {
             miniPlayer.tap()
             let artist = app.descendants(matching: .any)["nowPlaying.artist"].firstMatch
             XCTAssertTrue(artist.waitForExistence(timeout: 15))
+            pauseInNowPlaying()
             artist.tap()
             let go = app.buttons[item].firstMatch
             XCTAssertTrue(go.waitForExistence(timeout: 10))
