@@ -244,7 +244,7 @@ extension LibraryModel {
                 }
             }
             DispatchQueue.main.async {
-                self.importFiles(urls, describe: { url, t in if let e = entries[url] { t.describe(as: e) } }) { added in
+                self.importFiles(urls, describedBy: { url, t in if let e = entries[url] { t.describe(as: e) } }) { added in
                     var plan = plan
                     let again = SharePackage.match(wanted.map(\.entry), library: added)
                     let found = Dictionary(again.compactMap { m -> (Int, SharePackage.Match)? in m.trackId == nil ? nil : (m.entry.position, m) }, uniquingKeysWith: { a, _ in a })

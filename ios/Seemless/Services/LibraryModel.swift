@@ -259,8 +259,10 @@ final class LibraryModel: ObservableObject {
         return store.track(t.id)
     }
 
+    func importFiles(_ urls: [URL], completion: @escaping ([Track]) -> Void = { _ in }) { importFiles(urls, describedBy: { _, _ in }, completion: completion) }
+
     /// `describe` may complete what a file says about itself before the song joins the library.
-    func importFiles(_ urls: [URL], describe: ((URL, inout Track) -> Void)? = nil, completion: @escaping ([Track]) -> Void = { _ in }) {
+    func importFiles(_ urls: [URL], describedBy describe: @escaping (URL, inout Track) -> Void, completion: @escaping ([Track]) -> Void) {
         importing = true
         let musicDir = store.musicDirectory
         let artDir = store.artworkDirectory
@@ -269,7 +271,7 @@ final class LibraryModel: ObservableObject {
             var messages: [String] = []
             for url in urls {
                 switch LibraryImporter.importFile(url, musicDirectory: musicDir, artworkDirectory: artDir) {
-                case .success(var t): describe?(url, &t); added.append(t)
+                case .success(var t): describe(url, &t); added.append(t)
                 case .failure(let e): messages.append("\(url.lastPathComponent): \(e.localizedDescription)")
                 }
             }

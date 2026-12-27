@@ -175,7 +175,8 @@ final class SeemlessUITests: XCTestCase {
         menu.tap()
         app.buttons["playlist.share"].firstMatch.tap()
         let size = app.descendants(matching: .any)["share.size"].firstMatch
-        XCTAssertTrue(size.waitForExistence(timeout: 15), "the size is shown before exporting")
+        XCTAssertTrue(app.buttons["share.withAudio"].firstMatch.waitForExistence(timeout: 20))
+        scrollTo(size, "the size, before exporting,")
         func shown() -> String { size.label + " " + ((size.value as? String) ?? "") }
         let infoSize = shown()
         app.buttons["share.withAudio"].firstMatch.tap()

@@ -203,7 +203,7 @@ struct MilestoneNotice: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("milestone.notice")
-                .transition(.move(edge: .top).combined(with: .opacity))
+                .transition(.opacity.combined(with: .scale(scale: 0.95))) // never slides across the navigation bar
                 .task(id: s.id) { try? await Task.sleep(nanoseconds: 6_000_000_000); if !Task.isCancelled { collections.celebrating.removeAll() } }
             }
         }

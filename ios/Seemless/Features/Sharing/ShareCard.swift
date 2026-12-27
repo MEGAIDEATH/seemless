@@ -144,13 +144,13 @@ struct ShareCard: View {
 /// The card, made to fit the width it gets.
 struct ShareCardPreview: View {
     let card: ShareCard
-    var height: CGFloat = 320
+    var height: CGFloat = 270
     var body: some View {
         let scale = height / ShareCard.size.height
         card.scaleEffect(scale).frame(width: ShareCard.size.width * scale, height: height)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 20) // room for the shadow, which a list row would cut off
+            .padding(.vertical, 14) // room for the shadow, which a list row would cut off
     }
 }
