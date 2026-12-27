@@ -43,10 +43,11 @@ struct DownloadSheet: View {
                 .navigationTitle("Download")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Close") { lookup.back(); dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
                     ToolbarItem(placement: .primaryAction) { if canGoBack { Button("Back") { lookup.back() }.accessibilityIdentifier("download.back") } }
                 }
         }
+        .onDisappear { lookup.stop() }
         .presentationDetents([.large])
         .tint(Theme.accent)
     }
@@ -58,8 +59,8 @@ struct DownloadSheet: View {
         case .choose: DownloadChoices(request: lookup.request, artist: lookup.artistName) { lookup.choose($0, library: library, downloads: downloads) }
         case .working(let text, let done): working(text, done)
         case .releases(let list, let albumsOnly):
-            ReleasePicker(releases: list, albumsOnly: albumsOnly) { lookup.choose($0, library: library, downloads: downloads) }
-        case .review(let plan): DownloadReview(plan: plan, free: downloads.availableStorage) { lookup.added(downloads.add(plan.available)) }
+            ReleasePicker(releases: list, albumsOnly: albumsOnly, picked: $lookup.picked) { lookup.choose($0, library: library, downloads: downloads) }
+        case .review(let plan): DownloadReview(plan: plan, free: downloads.availableStorage, onlyWhileOpen: downloads.onlyWhileOpen) { lookup.added(downloads.add(plan.available, since: lookup.compared)) }
         case .failed(let text): failed(text)
         case .added(let n): added(n)
         }
@@ -87,7 +88,7 @@ struct DownloadSheet: View {
     private func added(_ n: Int) -> some View {
         VStack(spacing: 16) {
             Image(systemName: "arrow.down.circle.fill").font(.system(size: 60)).foregroundStyle(Theme.accent)
-            Text(n == 1 ? "1 song is on its way" : "\(n) songs are on their way").font(.title3.weight(.semibold))
+            Text(n == 0 ? "Nothing new to download" : n == 1 ? "1 song is on its way" : "\(n) songs are on their way").font(.title3.weight(.semibold))
             Text("Each song is checked when it arrives and then appears in your library.").font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
             NavigationLink { DownloadsView() } label: { Text("Show Downloads").frame(maxWidth: 240) }
                 .buttonStyle(.borderedProminent).controlSize(.large)
@@ -192,8 +193,8 @@ private struct ReleasePicker: View {
     @ObservedObject var themeObserver = ThemeState.shared
     let releases: [CatalogueItem]
     let albumsOnly: Bool
+    @Binding var picked: Set<String>
     let confirm: ([CatalogueItem]) -> Void
-    @State private var picked: Set<String> = []
     @State private var format = "All"
 
     private var shown: [CatalogueItem] { format == "All" ? releases : releases.filter { $0.releaseFormat == format } }
@@ -257,8 +258,10 @@ private struct DownloadReview: View {
     @Environment(\.openURL) private var openURL
     let plan: DownloadPlan
     let free: Int64
+    let onlyWhileOpen: Bool
     let confirm: () -> Void
     @State private var asking = false
+    private var continues: String { onlyWhileOpen ? "It needs Seemless to stay open." : "It continues in the background." }
 
     private var count: Int { plan.available.count }
     private var fits: Bool { plan.estimatedBytes + DownloadManager.reserve < free }
@@ -284,7 +287,7 @@ private struct DownloadReview: View {
         .confirmationDialog("Download \(count) songs?", isPresented: $asking, titleVisibility: .visible) {
             Button(button) { confirm() }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("This is a large download (\(size)). It continues in the background and can be paused at any time.") }
+        } message: { Text("This is a large download (\(size)). \(continues) It can be paused at any time.") }
     }
 
     private var summary: some View {

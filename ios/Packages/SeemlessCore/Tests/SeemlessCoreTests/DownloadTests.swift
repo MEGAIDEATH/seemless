@@ -139,10 +139,11 @@ final class DownloadTests: XCTestCase {
         let w = Web([("/users/search", ["data": [["id": "u0", "name": "Ada", "is_verified": false], ["id": "u1", "name": "Ada", "is_verified": true], ["id": "u2", "name": "Ada Fans", "is_verified": true]]]),
                      ("/users/u1/tracks", ["data": [audiusTrack("1", "Yes"), audiusTrack("2", "No", ["is_downloadable": false]), audiusTrack("3", "Gated", ["is_download_gated": true]),
                                                     audiusTrack("4", "Hidden", ["is_unlisted": true]), audiusTrack("5", "Denied", ["access": ["download": false]]),
-                                                    audiusTrack("6", "Stem", ["stem_of": ["parent_track_id": 1]]), audiusTrack("7", "Mp3", ["is_original_available": false])]])])
+                                                    audiusTrack("6", "Stem", ["stem_of": ["parent_track_id": 1]]), audiusTrack("7", "Mp3", ["is_original_available": false]),
+                                                    audiusTrack("8", "Upload", ["is_original_available": false, "orig_file_cid": "bafy"])]])])
         let r = try await AudiusSource(getter: getter(w, "Audius")).recordings(artist: "Ada", wanted: [])
-        XCTAssertEqual(r.map(\.itemId), ["1", "7"])
-        XCTAssertEqual(r[0].kind, .wav); XCTAssertEqual(r[1].kind, .mp3); XCTAssertEqual(r[0].durationMs, 200_000)
+        XCTAssertEqual(r.map(\.itemId), ["1", "7", "8"])
+        XCTAssertEqual(r[0].kind, .wav); XCTAssertEqual(r[1].kind, .mp3); XCTAssertEqual(r[2].kind, .wav); XCTAssertEqual(r[0].durationMs, 200_000)
         XCTAssertEqual(r[0].url, "https://api.audius.co/v1/tracks/1/download?app_name=Seemless")
         XCTAssertFalse(w.asked.contains { $0.contains("/users/u0/") || $0.contains("/users/u2/") }, "only the verified account of that name")
     }
@@ -234,7 +235,8 @@ final class DownloadTests: XCTestCase {
         var (q, ids) = queue(1); let id = ids[0], t0 = Date(timeIntervalSince1970: 1000)
         for wait in [5.0, 30, 120] {
             q.started(id); q.failed(id, .offline, now: t0)
-            XCTAssertEqual(q[id]?.state, .waiting); XCTAssertEqual(q.nextRetry, t0.addingTimeInterval(wait))
+            XCTAssertEqual(q[id]?.state, .waiting); XCTAssertEqual(q.nextRetry(after: t0), t0.addingTimeInterval(wait))
+            XCTAssertNil(q.nextRetry(after: t0.addingTimeInterval(wait)), "due already: it waits for a free place")
             XCTAssertTrue(q.next(limit: 1, now: t0).isEmpty); XCTAssertEqual(q.next(limit: 1, now: t0.addingTimeInterval(wait)).count, 1)
         }
         q.started(id); q.failed(id, .offline, now: t0)
@@ -251,6 +253,17 @@ final class DownloadTests: XCTestCase {
         q.resume(ids[0]); XCTAssertEqual(q[ids[0]]?.state, .waiting); XCTAssertEqual(q[ids[0]]?.received, 50)
         q.remove(ids[1]); XCTAssertEqual(q.items.count, 1)
     }
+    func testOneSongGoesOnAfterPauseAll() {
+        var (q, ids) = queue(4)
+        q.started(ids[3]); q.failed(ids[3], .gone)
+        q.pauseAll(); q.resume(ids[1])
+        XCTAssertEqual(q.next(limit: 9).map(\.id), [ids[1]]); XCTAssertEqual(q[ids[0]]?.state, .paused, "the others stay paused")
+        q.pauseAll(); q.retry(ids[3]); XCTAssertEqual(q.next(limit: 9).map(\.id), [ids[3]])
+        q.pauseAll(); q.resume(ids[3]); q.pauseAll(); q.retry(ids[0]); XCTAssertTrue(q.held, "nothing failed there, so nothing starts")
+        let new = q.add([.init(item: song("New", id: 99), status: .available(file("New", id: "99")))])
+        XCTAssertEqual(q.next(limit: 9).map(\.id), new)
+        XCTAssertTrue(q.add([.init(item: song("New", id: 99), status: .available(file("New", id: "99")))]).isEmpty)
+    }
     func testRecoveryAfterTermination() throws {
         var (q, ids) = queue(5)
         q.started(ids[0]); q.started(ids[1]); q.started(ids[2]); q.importing(ids[2]); q.started(ids[3]); q.importing(ids[3]); q.pause(ids[4])
@@ -260,6 +273,9 @@ final class DownloadTests: XCTestCase {
         XCTAssertEqual(r, q)
         r.recover(running: [ids[0]]) { $0 == ids[2] ? ("FLAC", 9) : nil }
         XCTAssertEqual(r.items.map(\.state), [.downloading, .waiting, .completed, .waiting, .paused])
+        // the same file was being checked again when the app ended
+        r.importing(ids[3]); r.recover(running: []) { _ in nil }
+        XCTAssertEqual(r[ids[3]]?.state, .failed); r.retry(ids[3]); XCTAssertEqual(r[ids[3]]?.state, .waiting); XCTAssertNil(r[ids[3]]?.cutOff)
         // imported, but the app ended before the queue file said so
         var late = DownloadQueueFile.load(u)
         late.recover(running: [ids[1]]) { $0 == ids[1] ? ("MP3", 3) : nil }

@@ -9,15 +9,16 @@ import SeemlessCore
 /// nothing with playback but the library a finished song is added to.
 final class DownloadManager: NSObject, ObservableObject {
     static let sessionId = "io.github.megaideath.seemless.downloads"
-    /// Given by iOS when it wakes the app for finished downloads; called when everything is imported.
-    static var systemCompletion: (() -> Void)?
 
     @Published private(set) var queue: DownloadQueue
     let meter = DownloadMeter()
 
-    /// Songs fetched at once. iOS goes on alone while the app is suspended, so it is handed more then.
+    /// Songs fetched at once.
     var foregroundLimit = 3
-    var backgroundLimit = 20
+    /// iOS goes on alone while the app is suspended, so it is handed more for that time. It may put off what an
+    /// app hands over that has left the screen already, so the first ones go to it a moment earlier.
+    var leavingLimit = 20
+    var backgroundLimit = 100
     /// Storage that is never used up by downloads.
     static let reserve: Int64 = 300_000_000
 
@@ -31,14 +32,19 @@ final class DownloadManager: NSObject, ObservableObject {
     private let importQueue = DispatchQueue(label: "Seemless download import", qos: .utility)
     private let fileQueue = DispatchQueue(label: "Seemless download queue file", qos: .utility)
     private var session: URLSession!
-    /// Off when iOS's background service refused to work and transfers run inside the app instead.
-    private(set) var usesBackgroundSession = false
+    /// Whether transfers go on while the app is suspended.
+    var usesBackgroundSession = false
+    /// iOS's background service refused to work: transfers run inside the app until the next start.
+    private(set) var onlyWhileOpen = false
     private var tasks: [UUID: URLSessionDownloadTask] = [:]
     /// Paused a moment ago; iOS is still handing over what can be continued.
     private var stopping: Set<UUID> = []
     private var ready = false
-    private var inBackground = false
+    private enum Place { case onScreen, leaving, away }
+    private var place = Place.away
     private var importsRunning = 0
+    /// Given by iOS when it wakes the app for finished downloads; called when everything is imported.
+    private var systemAnswer: (() -> Void)?
     private var systemEventsDone = false
     private var wake: DispatchWorkItem?
     private var saving = false
@@ -66,8 +72,9 @@ final class DownloadManager: NSObject, ObservableObject {
         session.getAllTasks { [weak self] list in DispatchQueue.main.async { self?.recover(list) } }
         let nc = NotificationCenter.default
         observers = [
+            nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.leaving() },
             nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.enteredBackground() },
-            nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.inBackground = false; self?.pump() },
+            nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.returned() },
         ]
     }
 
@@ -99,9 +106,11 @@ final class DownloadManager: NSObject, ObservableObject {
 
     // MARK: what the user does
 
-    @discardableResult func add(_ entries: [DownloadPlan.Entry]) -> Int {
+    /// `since`: when the plan was compared with the library. A song that came in after that is not fetched again.
+    @discardableResult func add(_ entries: [DownloadPlan.Entry], since: Date? = nil) -> Int {
         var n = 0
-        change { n = $0.add(entries).count }
+        let newer = OwnedSongs(since.map { s in library.tracks.filter { $0.addedAt >= s } } ?? [])
+        change { n = $0.add(entries.filter { newer.find($0.item) == nil }).count }
         pump()
         return n
     }
@@ -170,38 +179,75 @@ final class DownloadManager: NSObject, ObservableObject {
         }
         for (id, t) in tasks {
             // paused in the queue file but still running: the pause wins
-            if queue[id]?.state == .downloading { meter.begin(id, received: t.countOfBytesReceived, total: queue[id]?.total) } else { t.cancel(); tasks[id] = nil }
+            if let i = queue[id], i.state == .downloading { meter.begin(id, received: max(t.countOfBytesReceived, i.received), total: i.total) } else { t.cancel(); tasks[id] = nil }
         }
         ready = true
         // files that arrived while the app was away, or whose import was cut off
         var complete: [UUID] = []
         for f in files {
-            if f.hasSuffix(".part"), let id = UUID(uuidString: String(f.dropLast(5))), queue[id]?.isPending == true { complete.append(id) }
-            else { try? FileManager.default.removeItem(at: staging.appendingPathComponent(f)) }
+            let u = staging.appendingPathComponent(f)
+            if f.hasSuffix(".part"), let id = UUID(uuidString: String(f.dropLast(5))), queue[id]?.isPending == true { complete.append(id); continue }
+            if let id = UUID(uuidString: f), queue[id]?.isPending == true, DownloadImporter.takeBack(u, to: stagedURL(id)) { complete.append(id) }
+            try? FileManager.default.removeItem(at: u)
         }
         change { q in for id in complete { q.importing(id) } }   // all of them first, so that none is fetched again
         for id in complete { arrived(id) }
         for f in (try? FileManager.default.contentsOfDirectory(atPath: resumeFolder.path)) ?? [] where UUID(uuidString: f).flatMap({ queue[$0] })?.isPending != true {
             try? FileManager.default.removeItem(at: resumeFolder.appendingPathComponent(f))
         }
-        pump()
+        switch UIApplication.shared.applicationState {
+        case .active: returned()
+        // started by iOS for finished downloads: the next ones go out before the app is suspended again
+        case .background where systemEventsDone || systemAnswer != nil: pump()
+        // opened by the user, it is on the screen in a moment
+        default: DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.pump() }
+        }
+        finishSystemEvents()
     }
 
-    private func enteredBackground() {
-        inBackground = true
+    func leaving() {
+        place = .leaving
+        pump()
+    }
+    func enteredBackground() {
+        place = .away
+        systemEventsDone = false
         for id in tasks.keys { note(id) }
         pump()
         saveNow()
+    }
+    /// Back on the screen: what iOS was handed for the time away and has not begun yet waits for its turn again.
+    func returned() {
+        place = .onScreen
+        guard ready else { return }
+        let running = queue.items.filter { $0.state == .downloading }
+        let idle = running.filter { (meter.current($0.id)?.received ?? $0.received) == 0 }
+        for i in idle.dropFirst(max(0, foregroundLimit - (running.count - idle.count))) {
+            tasks.removeValue(forKey: i.id)?.cancel()
+            meter.end(i.id)
+            change { $0.startOver(i.id) }
+        }
+        pump()
+    }
+
+    private var limit: Int {
+        guard usesBackgroundSession else { return foregroundLimit }
+        switch place { case .onScreen: return foregroundLimit; case .leaving: return leavingLimit; case .away: return backgroundLimit }
     }
 
     /// Starts what may start now.
     private func pump() {
         guard ready else { return }
         // while the app is suspended nothing can be started, so iOS gets songs that wait for a retry too
-        let list = queue.next(limit: inBackground ? backgroundLimit : foregroundLimit, now: inBackground ? .distantFuture : Date())
-        for i in list where !stopping.contains(i.id) { start(i) }
+        let alone = usesBackgroundSession && place != .onScreen
+        while true {
+            // a song that cannot even be started must not hold up the ones behind it
+            let list = queue.next(limit: limit, now: alone ? .distantFuture : Date()).filter { !stopping.contains($0.id) }
+            if list.isEmpty { break }
+            for i in list { start(i) }
+        }
         wake?.cancel(); wake = nil
-        if let d = queue.nextRetry, !inBackground {
+        if let d = queue.nextRetry(), !alone {
             let w = DispatchWorkItem { [weak self] in self?.pump() }
             wake = w
             DispatchQueue.main.asyncAfter(deadline: .now() + max(0.05, d.timeIntervalSinceNow), execute: w)
@@ -238,7 +284,7 @@ final class DownloadManager: NSObject, ObservableObject {
         }
         t.countOfBytesClientExpectsToSend = 1_000
         t.countOfBytesClientExpectsToReceive = size
-        if inBackground, let d = i.retryAt { t.earliestBeginDate = d }
+        if let d = i.retryAt, d > Date() { t.earliestBeginDate = d }
         tasks[id] = t
         change { $0.started(id) }
         meter.begin(id, received: resumeData == nil ? 0 : i.received, total: i.total)
@@ -325,15 +371,23 @@ final class DownloadManager: NSObject, ObservableObject {
         let places = DownloadImporter.Places(music: library.store.musicDirectory, artwork: library.store.artworkDirectory)
         let file = stagedURL(id)
         importsRunning += 1
-        let time = UIApplication.shared.beginBackgroundTask(withName: "Import download")
+        // when iOS grants no more time the app is suspended; an import that is cut off begins again at the next start
+        var time = UIBackgroundTaskIdentifier.invalid
+        let endTime = {
+            if time != .invalid { UIApplication.shared.endBackgroundTask(time); time = .invalid }
+        }
+        time = UIApplication.shared.beginBackgroundTask(withName: "Import download") { [weak self] in self?.answerSystem(); endTime() }
         importQueue.async { [self] in
+            // on disk before the file is opened, so that `recover` knows what the app was doing if it ends here
+            let q = DispatchQueue.main.sync { queue }
+            fileQueue.sync { Self.write(q, queueFile) }
             let r = DownloadImporter.run(item, transferred: file, recent: recent, places: places, image: cover)
             DispatchQueue.main.async { [self] in
                 let done = { [self] in
                     importsRunning -= 1
                     pump()
                     finishSystemEvents()
-                    UIApplication.shared.endBackgroundTask(time)
+                    endTime()
                 }
                 switch r {
                 case .success(let t):
@@ -351,19 +405,29 @@ final class DownloadManager: NSObject, ObservableObject {
     }
 
     private func cover(_ u: URL) -> Data? {
-        if let d = covers[u] { return d }
-        guard let d = DownloadImporter.fetchImage(u) else { return nil }
+        if let d = covers[u] { return d.isEmpty ? nil : d }
         if covers.count > 5 { covers = [:] }
-        covers[u] = d
+        // a cover that did not come is not waited for again with every song of the album
+        let d = DownloadImporter.fetchImage(u)
+        covers[u] = d ?? Data()
         return d
     }
 
+    // MARK: woken by iOS
+
+    /// iOS started or woke the app for finished downloads; `answer` is called when all of them are imported.
+    func woken(_ answer: @escaping () -> Void) {
+        systemAnswer = answer
+        finishSystemEvents()
+    }
     private func finishSystemEvents() {
-        guard systemEventsDone, importsRunning == 0 else { return }
-        systemEventsDone = false
+        if ready, systemEventsDone, importsRunning == 0 { answerSystem() }
+    }
+    private func answerSystem() {
+        guard let answer = systemAnswer else { return }
+        systemAnswer = nil
         saveNow()
-        Self.systemCompletion?()
-        Self.systemCompletion = nil
+        answer()
     }
 }
 
@@ -421,7 +485,8 @@ extension DownloadManager: URLSessionDownloadDelegate {
         let data = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data
         let resumed = task.taskDescription?.hasSuffix(":r") == true, number = task.taskIdentifier
         let f = Self.failure(error)
-        let noService = session.configuration.identifier != nil && data == nil && Self.serviceFailed(error)
+        // not even a question went out: it is not the server's fault
+        let noService = session.configuration.identifier != nil && !resumed && task.response == nil && task.countOfBytesReceived == 0 && Self.serviceFailed(error)
         DispatchQueue.main.async { [self] in
             guard ready else {
                 // the app was closed by the user: iOS stopped the transfer and says where it can go on
@@ -430,7 +495,13 @@ extension DownloadManager: URLSessionDownloadDelegate {
             }
             if noService, tasks[id] === task {
                 Diagnostics.shared.log.record(.network, "background downloads unavailable", error: error)
-                if self.session === session { session.finishTasksAndInvalidate(); open(.default) }
+                if self.session === session {
+                    session.finishTasksAndInvalidate()
+                    let c = URLSessionConfiguration.default
+                    c.waitsForConnectivity = true
+                    open(c)
+                    onlyWhileOpen = true
+                }
                 tasks[id] = nil; meter.end(id)
                 change { $0.startOver(id) }
                 pump()
@@ -448,13 +519,18 @@ extension DownloadManager: URLSessionDownloadDelegate {
     func urlSession(_ session: URLSession, taskIsWaitingForConnectivity task: URLSessionTask) { if let id = Self.id(task) { meter.waiting(id) } }
 
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
-        DispatchQueue.main.async { [self] in systemEventsDone = true; finishSystemEvents() }
+        DispatchQueue.main.async { [self] in
+            systemEventsDone = true
+            pump()   // the next songs, before the app is suspended again
+            finishSystemEvents()
+        }
     }
 }
 
 /// Receives iOS's call when downloads finished while the app was not running.
 final class SeemlessAppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
-        if identifier == DownloadManager.sessionId { DownloadManager.systemCompletion = completionHandler } else { completionHandler() }
+        // nothing is on the screen now, so nobody else may have created the app's objects yet
+        if identifier == DownloadManager.sessionId, let d = AppModel.shared.downloads { d.woken(completionHandler) } else { completionHandler() }
     }
 }

@@ -63,8 +63,9 @@ public struct AudiusSource: DownloadSource {
               (t["is_available"] as? Bool) != false, ((t["access"] as? [String: Any])?["download"] as? Bool) != false,
               // parts of a song (stems) are not songs
               !(t["stem_of"] is [String: Any]) else { return nil }
+        // Audius gives out the file the artist uploaded where it still has it, else its MP3 of it
         var kind: AudioKind? = .mp3
-        if flag("is_original_available") {
+        if flag("is_original_available") || (t["orig_file_cid"] as? String)?.isEmpty == false {
             kind = (t["orig_filename"] as? String).flatMap(AudioKind.init(fileName:))
         }
         let seconds = (t["duration"] as? Int) ?? (t["duration"] as? Double).map { Int($0) } ?? 0

@@ -578,6 +578,10 @@ final class SeemlessUITests: XCTestCase {
         let summary = app.staticTexts["download.summary"].firstMatch
         XCTAssertTrue(summary.waitForExistence(timeout: 30))
         XCTAssertEqual(summary.label, "Every song is available as a full, authorized download.")
+        app.buttons["download.back"].firstMatch.tap()
+        let next = app.buttons["download.releases.continue"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 15))
+        XCTAssertEqual(next.label, "Continue with 2 Releases", "Back keeps the choice")
     }
 
     // MARK: redesigned screens (compared by eye with the design references)

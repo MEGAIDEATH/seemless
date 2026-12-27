@@ -76,6 +76,9 @@ struct DownloadsView: View {
                     }
                 }
             }
+            if downloads.onlyWhileOpen && q.pendingCount > 0 {
+                Section { Label("iOS does not allow this installation to download in the background. Songs arrive while Seemless is open.", systemImage: "info.circle").font(.footnote) }
+            }
             if !active.isEmpty { Section("Active") { ForEach(active) { ActiveDownloadRow(item: $0, meter: downloads.meter) } } }
             if !upcoming.isEmpty {
                 Section("Queue · \(upcoming.count)") {
@@ -161,8 +164,12 @@ private struct ActiveDownloadRow: View {
         let received = r?.received ?? item.received, total = r?.total ?? item.total
         let fraction = item.state == .importing ? 1 : (r?.fraction ?? item.fraction)
         DownloadRowFrame(item: item) {
-            if let fraction { ProgressView(value: fraction) } else { ProgressView(value: 0) }
-            Text(text(r, received, total, fraction)).font(.caption.monospacedDigit()).foregroundStyle(Theme.secondaryText).lineLimit(2)
+            HStack(spacing: 8) {
+                ProgressView(value: fraction ?? 0)
+                if let fraction, item.state != .importing { Text("\(Int(fraction * 100)) %").font(.caption.monospacedDigit()).foregroundStyle(Theme.secondaryText).fixedSize() }
+            }
+            Text(text(r, received, total)).font(.caption.monospacedDigit()).foregroundStyle(Theme.secondaryText)
+                .lineLimit(item.state == .importing ? 2 : 1).minimumScaleFactor(0.8)
         } buttons: {
             if item.state == .downloading { DownloadIcon(symbol: "pause.fill", label: "Pause \(item.item.name)") { downloads.pause(item.id) } }
             if item.state == .paused { DownloadIcon(symbol: "play.fill", label: "Resume \(item.item.name)") { downloads.resume(item.id) } }
@@ -171,15 +178,15 @@ private struct ActiveDownloadRow: View {
         .accessibilityIdentifier("downloads.active.\(item.item.name)")
     }
 
-    private func text(_ r: DownloadMeter.Reading?, _ received: Int64, _ total: Int64?, _ fraction: Double?) -> String {
+    private func text(_ r: DownloadMeter.Reading?, _ received: Int64, _ total: Int64?) -> String {
         if item.state == .importing { return "Checking the song and adding it to your library…" }
-        var parts: [String] = []
-        if let fraction { parts.append("\(Int(fraction * 100)) %") }
-        parts.append(total.map { "\(Bytes.text(received)) of \(Bytes.text($0))" } ?? Bytes.text(received))
-        if item.state == .paused { parts.append("Paused") }
-        else if r?.waitingForConnection == true { parts.append("Waiting for a connection") }
-        else if let s = r?.speed, s > 0 { parts.append(Bytes.text(Int64(s)) + "/s") }
-        return parts.joined(separator: " · ")
+        if item.state == .downloading {
+            if r?.waitingForConnection == true { return "Waiting for a connection" }
+            if received == 0 { return "Starting…" }
+        }
+        let size = total.map { "\(Bytes.text(received)) of \(Bytes.text($0))" } ?? Bytes.text(received)
+        if item.state == .paused { return size + " · Paused" }
+        return size + (r.flatMap { $0.speed > 0 ? " · " + Bytes.text(Int64($0.speed)) + "/s" : nil } ?? "")
     }
 }
 

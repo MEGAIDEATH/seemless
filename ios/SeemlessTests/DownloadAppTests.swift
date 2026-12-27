@@ -254,6 +254,56 @@ final class DownloadAppTests: XCTestCase {
         XCTAssertNotNil(state(m, "Harbour")?.retryAt)
     }
 
+    /// Songs that cannot even be started are listed as failed and the ones behind them go on.
+    func testBadAddressesDoNotHoldUpTheQueue() throws {
+        let flac = try data("groove.flac")
+        server = try DownloadTestServer { DownloadTestServer.file(flac, $0) }
+        let bad = (1...4).map { n -> DownloadPlan.Entry in
+            var c = entry("Bad \(n)", "/\(n).flac").candidate!; c.url = "ftp://example.invalid/\(n).flac"
+            return .init(item: entry("Bad \(n)", "/\(n).flac").item, status: .available(c))
+        }
+        let m = manager()
+        m.add(bad + [entry("Harbour", "/a.flac")])
+        wait("the good one") { finished(m) }
+        XCTAssertEqual(m.queue.failed.count, 4); XCTAssertEqual(state(m, "Harbour")?.state, .completed)
+    }
+
+    // MARK: leaving and coming back
+
+    /// Leaving the app hands iOS more songs, coming back takes back those it has not begun, and none is lost or doubled.
+    func testMoreSongsAreHandedOverForTheTimeAway() throws {
+        let flac = try data("groove.flac")
+        server = try DownloadTestServer { r in var a = DownloadTestServer.file(flac, r); a.delay = 0.02; return a }
+        let m = manager()
+        m.usesBackgroundSession = true   // an ordinary session stands in for iOS's own
+        m.leavingLimit = 5; m.backgroundLimit = 8
+        func running() -> Int { m.queue.items.filter { $0.state == .downloading }.count }
+        m.returned()
+        m.add((1...10).map { entry("Song \($0)", "/\($0).flac") })
+        wait("the start") { running() == 3 }
+        m.leaving(); XCTAssertEqual(running(), 5)
+        m.enteredBackground(); XCTAssertEqual(running(), 8)
+        m.returned(); XCTAssertLessThanOrEqual(running(), 3)
+        wait("all songs", 60) { finished(m) }
+        XCTAssertEqual(m.queue.completed.count, 10); XCTAssertEqual(Set(lib.tracks.map(\.title)).count, 10); XCTAssertEqual(lib.tracks.count, 10)
+    }
+
+    func testIOSIsAnsweredOnceEverythingIsImported() throws {
+        let flac = try data("groove.flac")
+        server = try DownloadTestServer { DownloadTestServer.file(flac, $0) }
+        let m = manager()
+        var answers = 0
+        m.woken { answers += 1 }
+        m.add([entry("Harbour", "/a.flac")])
+        wait("the import") { finished(m) }
+        XCTAssertEqual(answers, 0, "iOS has not said yet that this was all")
+        m.urlSessionDidFinishEvents(forBackgroundURLSession: .shared)
+        wait("the answer") { answers > 0 }
+        m.urlSessionDidFinishEvents(forBackgroundURLSession: .shared)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(answers, 1)
+    }
+
     // MARK: ending and starting the app
 
     func testTheQueueGoesOnAfterARestart() throws {
@@ -264,7 +314,7 @@ final class DownloadAppTests: XCTestCase {
         }
         let m = manager()
         m.foregroundLimit = 1
-        m.add([entry("Harbour", "/a.wav"), entry("Open Road", "/b.flac"), entry("Paused", "/c.flac")])
+        m.add([entry("Harbour", "/a.wav"), entry("Open Road", "/b.flac"), entry("Paused", "/c.flac"), entry("Cut Off", "/d.flac")])
         m.pause(m.queue.items[2].id)
         let ids = m.queue.items.map(\.id)
         wait("some progress") { (m.meter.readings[ids[0]]?.received ?? 0) > 100_000 }
@@ -272,20 +322,24 @@ final class DownloadAppTests: XCTestCase {
         // a file that arrived just before the end, but was not imported yet
         try flac.write(to: dir.appendingPathComponent("Downloads/Incoming/\(ids[1].uuidString).part"))
         try Data("x".utf8).write(to: dir.appendingPathComponent("Downloads/Incoming/leftover"))
+        // and one whose import had begun
+        let work = dir.appendingPathComponent("Downloads/Incoming/\(ids[3].uuidString)")
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        try flac.write(to: work.appendingPathComponent("\(ids[3].uuidString).flac"))
 
         lib = try LibraryModel(directory: dir)
         let again = manager()
         XCTAssertEqual(again.queue.items.map(\.id), ids)
-        wait("the rest") { again.queue.items.filter { $0.state == .completed }.count == 2 }
+        wait("the rest") { again.queue.items.filter { $0.state == .completed }.count == 3 }
         XCTAssertEqual(again.queue[ids[2]]?.state, .paused, "a paused download stays paused")
-        XCTAssertEqual(Set(lib.tracks.map(\.title)), ["Harbour", "Open Road"])
-        XCTAssertFalse(server.requests.contains { $0.path == "/b.flac" }, "what had arrived is not fetched again")
+        XCTAssertEqual(Set(lib.tracks.map(\.title)), ["Harbour", "Open Road", "Cut Off"])
+        XCTAssertFalse(server.requests.contains { $0.path == "/b.flac" || $0.path == "/d.flac" }, "what had arrived is not fetched again")
         XCTAssertEqual(incoming(), [])
         again.shutDown()
 
         lib = try LibraryModel(directory: dir)
-        XCTAssertEqual(manager().queue.completed.count, 2, "the finished songs stay listed")
-        XCTAssertEqual(lib.tracks.count, 2)
+        XCTAssertEqual(manager().queue.completed.count, 3, "the finished songs stay listed")
+        XCTAssertEqual(lib.tracks.count, 3)
     }
 
     /// The configuration the app uses: transfers run in iOS's own process. That needs a signed app; without one
@@ -355,5 +409,17 @@ final class DownloadAppTests: XCTestCase {
         for _ in 0..<600 { if case .review = l.step { break }; try await Task.sleep(nanoseconds: 50_000_000) }
         guard case .review(let a) = l.step else { return XCTFail("\(l.step)") }
         XCTAssertEqual([a.albumCount, a.songCount, a.available.count], [1, 8, 6])
+        // Back from the review of chosen releases returns to them with their marks
+        l.choose(.chooseReleases, library: lib, downloads: m)
+        for _ in 0..<600 { if case .releases = l.step { break }; try await Task.sleep(nanoseconds: 50_000_000) }
+        guard case .releases(let list, _) = l.step else { return XCTFail("\(l.step)") }
+        l.picked = [list[0].id]
+        l.choose([list[0]], library: lib, downloads: m)
+        for _ in 0..<600 { if case .review = l.step { break }; try await Task.sleep(nanoseconds: 50_000_000) }
+        l.back()
+        guard case .releases(let same, _) = l.step else { return XCTFail("\(l.step)") }
+        XCTAssertEqual(same, list); XCTAssertEqual(l.picked, [list[0].id])
+        l.back()
+        guard case .choose = l.step else { return XCTFail("\(l.step)") }
     }
 }

@@ -53,6 +53,13 @@ enum DownloadImporter {
         return .success(track)
     }
 
+    /// The transferred file out of the working folder of an import that was cut off.
+    static func takeBack(_ work: URL, to transferred: URL) -> Bool {
+        let fm = FileManager.default
+        guard let name = (try? fm.contentsOfDirectory(atPath: work.path))?.first(where: { !$0.hasSuffix(".img") }) else { return false }
+        return (try? fm.moveItem(at: work.appendingPathComponent(name), to: transferred)) != nil
+    }
+
     /// Decodes a little in the middle and just before the end: a cut-off file opens fine but has no sound there.
     static func playsThrough(_ url: URL) -> Bool {
         guard let src = try? Decoders.open(url) else { return false }

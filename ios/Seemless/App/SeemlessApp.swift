@@ -5,7 +5,7 @@ import SeemlessCore
 @main
 struct SeemlessApp: App {
     @UIApplicationDelegateAdaptor(SeemlessAppDelegate.self) private var delegate
-    @StateObject private var app = AppModel()
+    @StateObject private var app = AppModel.shared
     @Environment(\.scenePhase) private var phase
     @ObservedObject private var theme = ThemeState.shared
 
@@ -80,6 +80,8 @@ struct SeemlessApp: App {
 
 /// Owns the long-lived objects. If storage cannot be opened the app says so instead of crashing.
 final class AppModel: ObservableObject {
+    /// Also needed when iOS starts the app in the background, where no view asks for it.
+    static let shared = AppModel()
     let library: LibraryModel?
     let analysis: AnalysisService?
     let player: PlayerController?

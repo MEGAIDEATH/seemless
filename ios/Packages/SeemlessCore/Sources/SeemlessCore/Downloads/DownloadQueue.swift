@@ -22,6 +22,8 @@ public struct DownloadItem: Codable, Equatable, Sendable, Identifiable {
     /// Set when complete: the real format of the file and its size.
     public var format: String?
     public var fileSize: Int64?
+    /// How often the app ended while this song was checked and added.
+    public var cutOff: Int?
 
     public init(id: UUID = UUID(), item: CatalogueItem, candidate: SourceCandidate, addedAt: Date = Date()) {
         self.id = id; self.item = item; self.candidate = candidate
@@ -41,7 +43,8 @@ public struct DownloadItem: Codable, Equatable, Sendable, Identifiable {
 /// from any networking.
 public struct DownloadQueue: Codable, Equatable, Sendable {
     public private(set) var items: [DownloadItem] = []
-    /// "Pause All": nothing new starts until the user resumes.
+    /// "Pause All": nothing starts until the user starts something again. Resuming, retrying or asking for one
+    /// song lets that one go; the others stay paused.
     public private(set) var held = false
 
     public static let maxAttempts = 4
@@ -73,8 +76,8 @@ public struct DownloadQueue: Codable, Equatable, Sendable {
         guard free > 0 else { return [] }
         return Array(items.filter { $0.state == .waiting && ($0.retryAt ?? .distantPast) <= now }.prefix(free))
     }
-    /// When the next automatic retry is due.
-    public var nextRetry: Date? { held ? nil : items.filter { $0.state == .waiting }.compactMap(\.retryAt).min() }
+    /// When the next automatic retry falls due. One that is due already waits for a free place, not for the clock.
+    public func nextRetry(after now: Date = Date()) -> Date? { held ? nil : items.filter { $0.state == .waiting }.compactMap(\.retryAt).filter { $0 > now }.min() }
 
     // MARK: the user's changes
     /// Adds the available songs of a plan that are not in the queue yet; a failed entry for the same song is replaced.
@@ -86,12 +89,19 @@ public struct DownloadQueue: Codable, Equatable, Sendable {
             let i = DownloadItem(item: e.item, candidate: c, addedAt: date)
             items.append(i); have.insert(id: i.id, e.item); ids.append(i.id)
         }
+        if !ids.isEmpty { held = false }
         return ids
     }
     public mutating func pause(_ id: UUID) { change(id) { if $0.state == .waiting || $0.state == .downloading { $0.state = .paused; $0.retryAt = nil } } }
-    public mutating func resume(_ id: UUID) { change(id) { if $0.state == .paused { $0.state = .waiting; $0.attempts = 0; $0.retryAt = nil } } }
+    public mutating func resume(_ id: UUID) {
+        guard self[id]?.state == .paused else { return }
+        held = false
+        change(id) { $0.state = .waiting; $0.attempts = 0; $0.retryAt = nil }
+    }
     public mutating func retry(_ id: UUID) {
-        change(id) { if $0.state == .failed { $0.state = .waiting; $0.failure = nil; $0.attempts = 0; $0.retryAt = nil; $0.received = 0; $0.finishedAt = nil } }
+        guard self[id]?.state == .failed else { return }
+        held = false
+        change(id) { $0.state = .waiting; $0.failure = nil; $0.attempts = 0; $0.retryAt = nil; $0.received = 0; $0.finishedAt = nil; $0.cutOff = nil }
     }
     public mutating func pauseAll() { held = true; for i in items { pause(i.id) } }
     public mutating func resumeAll() { held = false; for i in items { resume(i.id) } }
@@ -151,6 +161,11 @@ public struct DownloadQueue: Codable, Equatable, Sendable {
             let id = items[i].id
             if let t = imported(id) { items[i].complete(t.format, t.fileSize, at: items[i].addedAt); continue }
             guard items[i].state != .failed, items[i].state != .paused else { continue }
+            if items[i].state == .importing {
+                // a file that brings the app down must not do so at every start
+                items[i].cutOff = (items[i].cutOff ?? 0) + 1
+                if items[i].cutOff! > 1 { items[i].state = .failed; items[i].failure = .importFailed("Seemless was closed twice while it was checked."); continue }
+            }
             items[i].state = running.contains(id) ? .downloading : .waiting
             items[i].retryAt = nil
         }

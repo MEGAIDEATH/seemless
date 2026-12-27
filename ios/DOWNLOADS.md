@@ -15,7 +15,9 @@ Seemless never substitutes a preview, a cover version or a similar recording.
    several releases (taken once), what is unavailable, size and free storage. Nothing starts before the
    Download button; more than 50 songs or 1 GB asks once more.
 4. `DownloadManager` runs the queue: three songs at a time, two connections per server, iOS's background
-   session, so transfers go on while the app is suspended.
+   session, so transfers go on while the app is suspended. A suspended app cannot start the next song, so iOS is
+   handed up to 20 songs when the app leaves the screen and up to 100 once it is gone (iOS may put off what it gets
+   from an app that is gone already). Back on the screen, songs iOS has not begun return to the queue.
 5. `DownloadImporter` checks each file and moves it into the library under the download's own id.
 
 Some releases (video albums, DJ mixes, a few editions) have no song list in Apple's API (6 of The Weeknd's newest 30 on
@@ -93,7 +95,8 @@ download source. Apple's artwork is shown while downloading but not stored.
 | Pause, lost connection | goes on where it stopped **if the server supports it** (byte ranges and a version mark); otherwise says that it starts over |
 | Lost connection, busy server | tries again after 5 s, 30 s and 2 min, then lists the song as failed |
 | Expired address | sources give a lasting address, only that is stored; a refused continuation begins again there |
-| App ended | the queue is on disk; iOS goes on with running transfers, finished files are imported at the next start. Swiping the app away stops transfers (iOS rule) until it is opened again |
+| App ended | the queue is on disk; iOS goes on with running transfers, finished files are imported at the next start, also one whose import was cut off. A file during whose import the app ended twice is listed as failed. Swiping the app away stops transfers (iOS rule) until it is opened again |
+| Pause All | everything stops; resuming, retrying or asking for one song starts that one, the others stay paused |
 | Storage | checked before each song; 300 MB always stay free |
 | Wrong, damaged or protected file | refused with the reason; never repeated by itself |
 
@@ -105,10 +108,11 @@ download source. Apple's artwork is shown while downloading but not stored.
   and real downloads. The job never fails the build, because a service may be down.
 - `DownloadAppTests` (Simulator, real HTTP from a server inside the test): import with metadata and artwork,
   playing right after it, six formats, refusals, storage, broken connection, pause and resume, server without
-  ranges, expired address, restart, iOS's background session, playback while songs arrive.
+  ranges, expired address, restart, handing over to iOS and taking back, answering iOS after a wake-up, addresses
+  that cannot be used, iOS's background session, playback while songs arrive.
 - iOS refuses its background download service to an app without a signature (the first Mac run showed this). The
-  manager then goes on inside the app until the next start and notes it in Diagnostics, so downloads pause when the
-  app is suspended. CI runs the background test a second time with an ad-hoc signature, where the service is required.
+  manager then goes on inside the app until the next start, says so in Downloads and in Diagnostics, and downloads
+  pause while the app is suspended. CI runs the background test a second time with an ad-hoc signature, where the service is required.
   Whether a SideStore-signed app gets the service has to be checked on an iPhone.
 - UI tests `testDownloadingAnAlbumFromNew`, `testDownloadChoicesOnTheArtistPage` (answers built into the app
   behind `-uiTestDownloads`).

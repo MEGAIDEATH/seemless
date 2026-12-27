@@ -72,6 +72,11 @@ struct DownloadServices {
         case added(Int)
     }
     @Published private(set) var step: Step = .choose
+    /// The releases with a check mark. Back returns to the list as it was left.
+    @Published var picked: Set<String> = []
+    private var offered: (list: [CatalogueItem], albumsOnly: Bool)?
+    /// When the library was compared for the plan that is shown.
+    private(set) var compared = Date()
 
     let request: DownloadRequest
     private let services: DownloadServices
@@ -81,10 +86,16 @@ struct DownloadServices {
 
     private struct Problem: LocalizedError { let errorDescription: String? }
 
-    func back() { task?.cancel(); task = nil; step = .choose }
+    func stop() { task?.cancel(); task = nil }
+    func back() {
+        stop()
+        if case .releases = step { offered = nil }
+        step = offered.map { .releases($0.list, albumsOnly: $0.albumsOnly) } ?? .choose
+    }
     func added(_ n: Int) { step = .added(n) }
 
     func choose(_ c: Choice, library: LibraryModel, downloads: DownloadManager) {
+        offered = nil; picked = []
         run {
             switch c {
             case .song:
@@ -104,10 +115,15 @@ struct DownloadServices {
             case .chooseAlbums:
                 let list = try await self.discography().filter { $0.releaseFormat == "Album" }
                 if list.isEmpty { throw Problem(errorDescription: "Apple’s catalogue lists no albums for \(self.artistName), only EPs or singles.") }
-                self.step = .releases(list, albumsOnly: true)
-            case .chooseReleases: self.step = .releases(try await self.discography(), albumsOnly: false)
+                self.offer(list, albumsOnly: true)
+            case .chooseReleases: self.offer(try await self.discography(), albumsOnly: false)
             }
         }
+    }
+
+    private func offer(_ list: [CatalogueItem], albumsOnly: Bool) {
+        offered = (list, albumsOnly)
+        step = .releases(list, albumsOnly: albumsOnly)
     }
 
     func choose(_ list: [CatalogueItem], library: LibraryModel, downloads: DownloadManager) {
@@ -182,6 +198,7 @@ struct DownloadServices {
             }
         }
         let tracks = library.tracks, queue = downloads.queue
+        compared = Date()
         var plan = await Task.detached(priority: .userInitiated) {
             DownloadPlan.make(scope: scope, title: title, songs: songs, candidates: answer.candidates, unreachable: answer.unreachable, owned: OwnedSongs(tracks), queue: queue)
         }.value
