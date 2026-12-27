@@ -370,12 +370,13 @@ final class SeemlessUITests: XCTestCase {
             }
             return best.map { (id: $0.0, maxY: $0.1) }
         }
-        var previous: (id: String, maxY: CGFloat)?
-        for _ in 0..<25 {
+        var previous: (id: String, maxY: CGFloat)?, still = 0
+        for _ in 0..<30 {
             app.swipeUp(velocity: .fast)
             usleep(800_000)
             guard let now = lowest() else { continue }
-            if let p = previous, p.id == now.id, abs(p.maxY - now.maxY) < 1 { break }   // stopped moving: the end
+            // the end: nothing moves on two swipes in a row (a busy simulator can swallow a single one)
+            if let p = previous, p.id == now.id, abs(p.maxY - now.maxY) < 1 { still += 1; if still == 2 { break } } else { still = 0 }
             previous = now
         }
         guard let end = lowest() else {
@@ -482,9 +483,17 @@ final class SeemlessUITests: XCTestCase {
             guard titleText.exists else { usleep(300_000); continue }
             let title = titleText.label
             if !title.isEmpty && seen.last != title {
-                let p = NSPredicate(format: "label == %@ OR label == %@", "Artwork for \(title)", "No artwork for \(title)")
-                let ok = XCTWaiter.wait(for: [expectation(for: p, evaluatedWith: art)], timeout: 6) == .completed
-                XCTAssertTrue(ok, "while \(title) plays the artwork reads “\(art.exists ? art.label : "missing")”")
+                // On a busy simulator the song can move on while the labels are read, so the artwork is
+                // compared with the title that is shown at that moment, not with one read earlier.
+                var ok = false, now = title
+                let until = Date().addingTimeInterval(6)
+                while !ok && Date() < until {
+                    now = titleText.exists ? titleText.label : now
+                    let shown = art.exists ? art.label : ""
+                    ok = shown == "Artwork for \(now)" || shown == "No artwork for \(now)"
+                    if !ok { usleep(200_000) }
+                }
+                XCTAssertTrue(ok, "while \(now) plays the artwork reads “\(art.exists ? art.label : "missing")”")
                 if art.exists && art.label.hasPrefix("No artwork") { shot("artwork-missing") }
                 seen.append(title)
             }
@@ -501,6 +510,71 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(titleElement.waitForExistence(timeout: 5), "the mini-player shows a title")
         let title = titleElement.label
         XCTAssertTrue(art.label.hasSuffix(title), "after skipping, artwork “\(art.label)” matches “\(title)”")
+    }
+
+    // MARK: downloads
+
+    /// From the Download button on a new release to the song playing from the library. The catalogue and
+    /// the source are the app's own test answers (`-uiTestDownloads`), not the internet.
+    func testDownloadingAnAlbumFromNew() {
+        launch(extra: ["-uiTestDownloads"])
+        tab("New").tap()
+        let button = app.buttons["download.New Horizons"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 60), "a new release has a Download button")
+        shot("download-new")
+        button.tap()
+        let album = app.buttons["download.choice.Download This Album"].firstMatch
+        XCTAssertTrue(album.waitForExistence(timeout: 15), "the choices opened")
+        XCTAssertTrue(app.buttons["download.choice.Download Artist’s Discography"].firstMatch.exists)
+        shot("download-choices-album")
+        album.tap()
+        let summary = app.staticTexts["download.summary"].firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 30), "the review opened")
+        XCTAssertTrue(summary.label.hasPrefix("6 of 8 songs"), summary.label)
+        shot("download-review")
+        app.buttons["download.confirm"].firstMatch.tap()
+        let show = app.buttons["download.show"].firstMatch
+        XCTAssertTrue(show.waitForExistence(timeout: 15))
+        show.tap()
+        XCTAssertTrue(app.navigationBars["Downloads"].waitForExistence(timeout: 15))
+        shot("downloads-active")
+        let play = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'downloads.play.'")).firstMatch
+        for _ in 0..<6 where !play.exists { _ = play.waitForExistence(timeout: 6); if !play.exists { app.swipeUp() } }
+        XCTAssertTrue(play.exists, "a finished song can be played")
+        sleep(4)
+        shot("downloads-completed")
+        for _ in 0..<4 where !play.isHittable { app.swipeUp(velocity: .slow) }
+        let title = play.identifier.replacingOccurrences(of: "downloads.play.", with: "")
+        play.tap()
+        app.buttons["Close"].firstMatch.exists ? app.buttons["Close"].firstMatch.tap() : app.swipeDown(velocity: .fast)
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 15), "the downloaded song \(title) plays")
+        XCTAssertEqual(miniPlayer.descendants(matching: .any)["miniPlayer.title"].firstMatch.label, title)
+    }
+
+    func testDownloadChoicesOnTheArtistPage() {
+        launch(extra: ["-uiTestDownloads"])
+        tab("Library").tap()
+        openFromHome("home.artists", title: "Artists")
+        let artist = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Ada Artist'")).firstMatch
+        XCTAssertTrue(artist.waitForExistence(timeout: 15))
+        artist.tap()
+        let button = app.buttons["download.Ada Artist"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 15), "the artist page has a Download button")
+        button.tap()
+        for c in ["Download All Songs", "Download All Albums", "Choose Albums to Download", "Download Selected Releases"] {
+            XCTAssertTrue(app.buttons["download.choice.\(c)"].firstMatch.waitForExistence(timeout: 15), c)
+        }
+        shot("download-choices-artist")
+        app.buttons["download.choice.Download Selected Releases"].firstMatch.tap()
+        let ep = app.buttons["download.release.Small Things - EP"].firstMatch
+        XCTAssertTrue(ep.waitForExistence(timeout: 30))
+        ep.tap()
+        app.buttons["download.release.First Light - Single"].firstMatch.tap()
+        shot("download-releases")
+        app.buttons["download.releases.continue"].firstMatch.tap()
+        let summary = app.staticTexts["download.summary"].firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 30))
+        XCTAssertEqual(summary.label, "Every song is available as a full, authorized download.")
     }
 
     // MARK: redesigned screens (compared by eye with the design references)

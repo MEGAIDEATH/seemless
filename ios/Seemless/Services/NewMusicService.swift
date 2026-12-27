@@ -25,7 +25,7 @@ final class NewMusicService: ObservableObject {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Seemless/New", isDirectory: true)
         let cache = ResponseCache(directory: dir)
         DispatchQueue.global(qos: .utility).async { cache.trim(maxBytes: 20_000_000) }
-        client = ITunesDiscoveryClient(http: URLSessionFetcher(), cache: cache, country: Locale.current.region?.identifier ?? "US")
+        client = ITunesDiscoveryClient(http: UITestDownloads.isActive ? UITestDownloads.http : URLSessionFetcher(), cache: UITestDownloads.isActive ? nil : cache, country: Locale.current.region?.identifier ?? "US")
     }
 
     var allowed: Bool { library.settings.onlineDiscovery }

@@ -4,6 +4,7 @@ import SeemlessCore
 
 @main
 struct SeemlessApp: App {
+    @UIApplicationDelegateAdaptor(SeemlessAppDelegate.self) private var delegate
     @StateObject private var app = AppModel()
     @Environment(\.scenePhase) private var phase
     @ObservedObject private var theme = ThemeState.shared
@@ -36,6 +37,7 @@ struct SeemlessApp: App {
                         .environmentObject(app.recognition!)
                         .environmentObject(app.fetcher!)
                         .environmentObject(app.newMusic!)
+                        .environmentObject(app.downloads!)
                 }
             }
             .preferredColorScheme(theme.palette.dark ? .dark : .light)
@@ -88,6 +90,7 @@ final class AppModel: ObservableObject {
     let recognition: RecognitionService?
     let fetcher: MetadataFetcherService?
     let newMusic: NewMusicService?
+    let downloads: DownloadManager?
     let widgets: WidgetBridge?
     let startupError: String?
     private var bag: Set<AnyCancellable> = []
@@ -115,6 +118,7 @@ final class AppModel: ObservableObject {
             mixes = mx
             recognition = RecognitionService(library: lib, player: pl, fetcher: mf)
             newMusic = NewMusicService(library: lib)
+            downloads = DownloadManager(library: lib, configuration: UITestDownloads.isActive ? UITestDownloads.configuration : nil)
             widgets = WidgetBridge(library: lib, player: pl, mixes: mx)
             startupError = nil
             Diagnostics.shared.start { [weak pl] in pl?.diagnosticState ?? DiagnosticState(at: Date()) }
@@ -132,7 +136,7 @@ final class AppModel: ObservableObject {
             }.store(in: &bag)
             ls.onListen = { [weak self] _ in self?.scrobbles?.flush() }
         } catch {
-            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; widgets = nil
+            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; downloads = nil; widgets = nil
             startupError = "Seemless could not open its library storage: \(error.localizedDescription)"
         }
     }

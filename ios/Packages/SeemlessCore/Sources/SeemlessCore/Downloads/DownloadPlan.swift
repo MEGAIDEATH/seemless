@@ -5,13 +5,30 @@ public enum DownloadScope: String, Codable, Sendable { case song, album, artist,
 
 /// The catalogue side of a download: which songs an album or an artist has.
 extension ITunesDiscoveryClient {
-    /// The songs of up to 10 albums in one request, in album order. The catalogue answers at most 200 a request
-    /// per album.
+    /// Albums that can be asked for in one request: the catalogue answers at most 200 rows at a time.
+    public static func batches(_ albums: [CatalogueItem]) -> [[Int]] {
+        var out: [[Int]] = [], songs = 0
+        for a in albums {
+            guard let id = a.albumId else { continue }
+            let n = (a.trackCount ?? 20) + 1
+            if out.isEmpty || songs + n > 180 || out[out.count - 1].count >= 20 { out.append([]); songs = 0 }
+            out[out.count - 1].append(id); songs += n
+        }
+        return out
+    }
+
+    /// The songs of one batch, album by album in album order.
     public func albumSongs(_ albumIds: [Int]) async throws -> [CatalogueItem] {
         guard !albumIds.isEmpty else { return [] }
-        let list = albumIds.prefix(10).map(String.init).joined(separator: ",")
+        let list = albumIds.map(String.init).joined(separator: ",")
         let u = URL(string: "https://itunes.apple.com/lookup?id=\(list)&entity=song&limit=200&country=\(country)")!
-        return try await items(u, .track)
+        let place = Dictionary(albumIds.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+        return try await items(u, .track).enumerated().sorted { a, b in
+            func key(_ x: (offset: Int, element: CatalogueItem)) -> [Int] {
+                [x.element.albumId.flatMap { place[$0] } ?? .max, x.element.discNumber ?? 1, x.element.trackNumber ?? .max, x.offset]
+            }
+            return key(a).lexicographicallyPrecedes(key(b))
+        }.map(\.element)
     }
 
     /// Albums, EPs and singles listed under one artist, newest first (at most 200, the catalogue's limit).

@@ -23,6 +23,7 @@ struct LibraryView: View {
             }
             .navigationTitle("Library")
             .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) { DownloadsLink() }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
                         Button { editing = true } label: { Label("Edit", systemImage: "slider.horizontal.3") }

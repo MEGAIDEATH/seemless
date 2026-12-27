@@ -203,6 +203,8 @@ struct TrackMenu: View {
     var onInfo: (() -> Void)?
     /// Where the menu is inside a sheet, that sheet opens the Metadata Fetcher; elsewhere the root view does.
     var onFetch: (() -> Void)?
+    /// The same for the download choices.
+    var onDownload: (() -> Void)?
     @State private var newPlaylist = false
 
     var body: some View {
@@ -225,6 +227,7 @@ struct TrackMenu: View {
         }
         if let onEditTags { Button(action: onEditTags) { Label("Edit Song Info…", systemImage: "pencil") } }
         Button { if let onFetch { onFetch() } else { library.pendingFetch = .track(track.id) } } label: { Label("Fetch Metadata…", systemImage: "text.magnifyingglass") }
+        Button { if let onDownload { onDownload() } else { library.pendingDownload = DownloadRequest(track: track) } } label: { Label("Download Album or Artist…", systemImage: "arrow.down.circle") }
         if let onInfo { Button(action: onInfo) { Label("Song Info", systemImage: "info.circle") } }
     }
 }

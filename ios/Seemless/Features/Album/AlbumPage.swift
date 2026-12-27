@@ -81,6 +81,9 @@ struct AlbumDetailView: View {
             // the title stays the navigation bar's name (for VoiceOver and tests) but is not drawn over the artwork
             ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
             ToolbarItem(placement: .navigationBarTrailing) {
+                DownloadButton(what: album.title, onArtwork: true) { DownloadRequest(album: album, tracks: tracks) }
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Menu { AlbumMenu(album: album, onEdit: { editingAlbum = true }) } label: {
                     Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 34, height: 34).background(Circle().fill(.ultraThinMaterial))
                 }

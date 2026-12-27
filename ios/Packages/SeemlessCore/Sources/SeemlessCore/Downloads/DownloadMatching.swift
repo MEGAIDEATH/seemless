@@ -26,6 +26,8 @@ public struct SourceCandidate: Codable, Equatable, Sendable, Identifiable {
     public var licenseURL: String?
     public var pageURL: String?
     public var artworkURL: String?
+    /// Made by the source from the file the artist provided (a lossy copy of a lossy file sounds worse).
+    public var converted: Bool?
     public var id: String { source + ":" + itemId }
 
     public init(source: String, sourceName: String, itemId: String, title: String, artist: String, album: String? = nil, durationMs: Int64? = nil,
@@ -113,12 +115,13 @@ public enum DownloadMatcher {
         return .match(Evidence(isrc: x != nil && x == y, album: album, durationDifferenceMs: difference))
     }
 
-    /// The best confirmed file: ISRC first, then the right album, then quality, then the closest length.
+    /// The best confirmed file: ISRC first, then the right album, then the artist's own file before a converted one, then quality, then the closest length.
     public static func best(_ wanted: CatalogueItem, isrc: String? = nil, among list: [SourceCandidate]) -> SourceCandidate? {
         var found: [(SourceCandidate, [Int64])] = []
         for c in list {
             guard case .match(let e) = compare(wanted, isrc: isrc, with: c) else { continue }
-            let rank: [Int64] = [e.isrc ? 0 : 1, e.album == true ? 0 : (e.album == nil ? 1 : 2), Int64(10 - (c.kind?.quality ?? 0)),
+            let copy: Int64 = c.converted == true && c.kind?.lossless != true ? 1 : 0
+            let rank: [Int64] = [e.isrc ? 0 : 1, e.album == true ? 0 : (e.album == nil ? 1 : 2), copy, Int64(10 - (c.kind?.quality ?? 0)),
                                  -(c.kind?.lossless == false ? c.fileSize ?? 0 : 0), e.durationDifferenceMs ?? toleranceMs]
             found.append((c, rank))
         }

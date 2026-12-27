@@ -54,6 +54,17 @@ final class DownloadTests: XCTestCase {
         XCTAssertEqual(DownloadMatcher.best(song("Blue Sky"), among: l + [file("Blue Sky", album: "First", kind: .mp3, id: "e")])?.itemId, "e")
         XCTAssertNil(DownloadMatcher.best(song("Other"), among: l))
     }
+    func testTheArtistsOwnFileBeatsAConvertedOne() {
+        var ogg = file("Blue Sky", kind: .ogg, id: "ogg"); ogg.converted = true
+        XCTAssertEqual(DownloadMatcher.best(song("Blue Sky"), among: [ogg, file("Blue Sky", kind: .mp3, id: "mp3")])?.itemId, "mp3")
+        var flac = file("Blue Sky", kind: .flac, id: "flac"); flac.converted = true
+        XCTAssertEqual(DownloadMatcher.best(song("Blue Sky"), among: [flac, file("Blue Sky", kind: .wav, id: "wav")])?.itemId, "flac", "lossless copies of a lossless file are the same")
+    }
+    func testAlbumBatches() {
+        func album(_ id: Int, _ n: Int?) -> CatalogueItem { var a = CatalogueItem(kind: .album, name: "A"); a.albumId = id; a.trackCount = n; return a }
+        XCTAssertEqual(ITunesDiscoveryClient.batches([album(1, 100), album(2, 70), album(3, 30), album(4, 250), album(5, 1)]), [[1, 2], [3], [4], [5]])
+        XCTAssertEqual(ITunesDiscoveryClient.batches((1...45).map { album($0, 1) }).map(\.count), [20, 20, 5])
+    }
     func testOwnedSongs() {
         var t = Track(fileName: "a", title: "Blue Sky", artist: "Ada feat. Ben", durationMs: 199_000, format: "MP3", sampleRate: 1, channels: 2, fileSize: 1)
         XCTAssertEqual(OwnedSongs([t]).find(song("Blue Sky")), t.id)
@@ -162,6 +173,12 @@ final class DownloadTests: XCTestCase {
         XCTAssertEqual(r[0].artworkURL, "https://archive.org/download/rel1/cover.jpg")
         XCTAssertEqual(DownloadMatcher.best(song("Blue Sky"), among: r)?.kind, .flac)
     }
+    func testFrontCoverIsPreferred() {
+        func f(_ n: String, _ s: String = "original") -> [String: Any] { ["name": n, "source": s] }
+        XCTAssertEqual(InternetArchiveSource.coverImage([f("a_back.jpg"), f("cd-label.png"), f("x.jpg"), f("a_cover.jpg"), f("a_front.jpg")]), "a_front.jpg")
+        XCTAssertEqual(InternetArchiveSource.coverImage([f("a_back_cover.jpg"), f("a_cover.jpg")]), "a_cover.jpg")
+        XCTAssertNil(InternetArchiveSource.coverImage([f("a_back.jpg"), f("x_thumb.jpg"), f("y.jpg", "derivative")]))
+    }
     func testResolverAsksOncePerArtistAndSurvivesABrokenSource() async throws {
         let w = Web([("/users/search", 500), ("advancedsearch", ["response": ["docs": [["identifier": "rel1", "title": "First", "creator": "Ada", "licenseurl": "https://creativecommons.org/licenses/by/3.0/", "collection": ["netlabels"]]]]]), ("/metadata/rel1", archiveItem)])
         let r = DownloadResolver([AudiusSource(getter: getter(w, "Audius")), InternetArchiveSource(getter: getter(w, "Internet Archive"))])
@@ -243,6 +260,10 @@ final class DownloadTests: XCTestCase {
         XCTAssertEqual(r, q)
         r.recover(running: [ids[0]]) { $0 == ids[2] ? ("FLAC", 9) : nil }
         XCTAssertEqual(r.items.map(\.state), [.downloading, .waiting, .completed, .waiting, .paused])
+        // imported, but the app ended before the queue file said so
+        var late = DownloadQueueFile.load(u)
+        late.recover(running: [ids[1]]) { $0 == ids[1] ? ("MP3", 3) : nil }
+        XCTAssertEqual(late[ids[1]]?.state, .completed)
         try Data("broken".utf8).write(to: u)
         XCTAssertTrue(DownloadQueueFile.load(u).items.isEmpty)
     }

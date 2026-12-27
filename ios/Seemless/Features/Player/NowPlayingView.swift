@@ -20,6 +20,7 @@ struct NowPlayingView: View {
     @State private var showTags = false
     @State private var showInfo = false
     @State private var showFetcher = false
+    @State private var download: DownloadRequest?
 
     @State private var palette = ArtworkPalette.fallback
     private struct LoadedAnimation { let trackId: UUID; let animation: ArtworkStore.Animation }
@@ -66,6 +67,7 @@ struct NowPlayingView: View {
                 .sheet(isPresented: $showTags) { TagEditorView(trackId: t.id) }
                 .sheet(isPresented: $showInfo) { TrackInfoView(trackId: t.id) }
                 .sheet(isPresented: $showFetcher) { MetadataFetcherSheet(target: .track(t.id)) }
+                .sheet(item: $download) { DownloadSheet(request: $0) }
                 .accessibilityAction(.escape) { dismiss() }
             } else {
                 Text("Nothing is playing").foregroundStyle(Theme.secondaryText)
@@ -136,7 +138,7 @@ struct NowPlayingView: View {
 
     private func moreMenu(_ t: Track) -> some View {
         Menu {
-            TrackMenu(track: t, onEditTags: { showTags = true }, onInfo: { showInfo = true }, onFetch: { showFetcher = true })
+            TrackMenu(track: t, onEditTags: { showTags = true }, onInfo: { showInfo = true }, onFetch: { showFetcher = true }, onDownload: { download = DownloadRequest(track: t) })
         } label: { circleLabel("ellipsis") }
         .accessibilityLabel("More")
         .accessibilityIdentifier("nowPlaying.more")

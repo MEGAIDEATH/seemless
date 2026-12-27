@@ -44,6 +44,9 @@ targets:
         UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        # only for addresses on the local network (the download tests run against a server on this machine)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         NSSupportsLiveActivities: true
         NSMicrophoneUsageDescription: "Seemless listens through the microphone only while you use Identify Song, to recognise the music playing around you with Shazam. Nothing is recorded or stored."
         # Seemless's Documents folder appears in Files as On My iPhone › Seemless

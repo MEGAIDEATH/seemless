@@ -72,6 +72,11 @@ struct ArtistDetailView: View {
         .navigationTitle(a.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                DownloadButton(what: a.name, onArtwork: true) { DownloadRequest(artist: a.name, catalogueId: profile?.catalogueId, artworkTrackId: a.artworkTrackId) }
+            }
+        }
         .tint(accent)
         .task(id: "\(photoURL ?? "-")\(library.settings.onlineMetadata)") {
             guard let u = photoURL else { photo = nil; return }

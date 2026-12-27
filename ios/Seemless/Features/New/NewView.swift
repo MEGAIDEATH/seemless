@@ -40,6 +40,7 @@ struct NewView: View {
             }
             .navigationTitle("New")
             .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) { DownloadsLink() }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     NavigationLink { FollowedArtistsView() } label: { Image(systemName: "star.circle") }
                         .accessibilityLabel("Followed Artists")
@@ -82,7 +83,10 @@ struct NewView: View {
                     HomeSectionTitle(title: "Songs You Might Like", subtitle: "Not in your library")
                     LazyVStack(spacing: 0) {
                         ForEach(service.songs) { p in
-                            Button { shown = p.song } label: { CatalogueRow(item: p.song, reason: p.reason) }.buttonStyle(.plain)
+                            HStack(spacing: 4) {
+                                Button { shown = p.song } label: { CatalogueRow(item: p.song, reason: p.reason) }.buttonStyle(.plain)
+                                DownloadButton(what: p.song.name) { DownloadRequest(p.song) }
+                            }
                             Divider().padding(.leading, 84)
                         }
                     }
@@ -126,6 +130,7 @@ struct NewView: View {
             LazyHStack(alignment: .top, spacing: 14) {
                 ForEach(list) { r in
                     Button { shown = r.album } label: { ReleaseCell(release: r) }.buttonStyle(.plain)
+                        .overlay(alignment: .topTrailing) { DownloadButton(what: r.album.name, onArtwork: true) { DownloadRequest(r.album) } }
                 }
             }
             .padding(.horizontal, 16)
@@ -162,7 +167,6 @@ struct CatalogueRow: View {
                 if let reason { Text(reason).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1) }
             }
             Spacer(minLength: 4)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondaryText)
         }
         .padding(.vertical, 8)
         .contentShape(Rectangle())
@@ -176,6 +180,7 @@ struct CatalogueDetailSheet: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     let item: CatalogueItem
+    @State private var download: DownloadRequest?
 
     var body: some View {
         NavigationStack {
@@ -200,12 +205,15 @@ struct CatalogueDetailSheet: View {
                     if let e = item.explicit { LabeledContent("Explicit", value: e ? "Yes" : "No") }
                 }
                 Section {
+                    Button { download = DownloadRequest(item) } label: { Label("Download…", systemImage: "arrow.down.circle") }
+                        .accessibilityIdentifier("catalogue.download")
                     if let u = (item.albumURL ?? item.trackURL).flatMap(URL.init(string:)) {
                         Button { openURL(u) } label: { Label(item.albumURL != nil ? "Open Album in Apple Music" : "Open in Apple Music", systemImage: "arrow.up.forward.app") }
                     }
                     if let a = item.artist { FollowButton(name: a, catalogueId: item.artistId, compact: false) }
                 }
             }
+            .sheet(item: $download) { DownloadSheet(request: $0) }
             .navigationTitle(item.kind == .album ? "Release" : "Song")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -224,7 +232,12 @@ struct FollowedArtistsView: View {
                 Text("Follow artists from their page or from New. Followed artists count more in your recommendations.").foregroundStyle(Theme.secondaryText)
             }
             ForEach(list) { f in
-                HStack { Text(f.name); Spacer(); FollowButton(name: f.name, compact: false) }
+                HStack {
+                    Text(f.name)
+                    Spacer()
+                    DownloadButton(what: f.name) { DownloadRequest(artist: f.name, catalogueId: f.catalogueId) }
+                    FollowButton(name: f.name, compact: false)
+                }
             }
             .onDelete { for i in $0 { library.setFollowing(list[i].name, false) } }
         }

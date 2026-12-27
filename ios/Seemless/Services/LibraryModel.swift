@@ -32,6 +32,8 @@ final class LibraryModel: ObservableObject {
     @Published var pendingAlbumEdit: AlbumID?
     /// Asks the root view to open the Metadata Fetcher (menus cannot own a sheet).
     @Published var pendingFetch: FetchTarget?
+    /// Asks the root view for the download choices (menus cannot own a sheet).
+    @Published var pendingDownload: DownloadRequest?
     /// A playlist to share, and a playlist package to import (asked for by menus or by opening a file).
     @Published var pendingPlaylistShare: UUID?
     @Published var pendingPlaylistImport: URL?
@@ -224,6 +226,17 @@ final class LibraryModel: ObservableObject {
     func setAnalysis(_ record: AnalysisRecord) { store.setAnalysis(record); refresh(); scheduleSave() }
 
     // MARK: import
+
+    /// Adds a downloaded song whose file and artwork are in place. `saved` is called on the main thread once
+    /// the library with the song is on disk.
+    func addDownloaded(_ t: Track, saved: @escaping () -> Void) {
+        if store.track(t.id) == nil { store.add(t); refresh() }
+        let job = store.saveJob()
+        saveQueue.async { [weak self] in
+            self?.perform(job)
+            DispatchQueue.main.async(execute: saved)
+        }
+    }
 
     /// Imports files chosen in the document picker (or opened from Files).
     func importFiles(_ urls: [URL], completion: @escaping ([Track]) -> Void = { _ in }) {

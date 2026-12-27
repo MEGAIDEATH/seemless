@@ -49,9 +49,9 @@ final class LiveSourceTests: XCTestCase {
                 guard let id = rows.first(where: { PrimaryArtist.key($0["artistName"] as? String ?? "") == PrimaryArtist.key(name) })?["artistId"] as? Int else { say("\(name): not in the catalogue"); continue }
                 let albums = Array(try await apple.discography(id).prefix(30))
                 var songs: [CatalogueItem] = []
-                for n in stride(from: 0, to: albums.count, by: 10) {
-                    songs += try await apple.albumSongs(albums[n..<min(n + 10, albums.count)].compactMap(\.albumId))
-                }
+                for b in ITunesDiscoveryClient.batches(albums) { songs += try await apple.albumSongs(b) }
+                let listed = albums.reduce(0) { $0 + ($1.trackCount ?? 0) }
+                say("\(name): the catalogue lists \(listed) tracks on them and returned \(songs.count)")
                 let a = try await resolver.candidates(for: songs)
                 let p = DownloadPlan.make(scope: .artist, title: name, songs: songs, candidates: a.candidates, unreachable: a.unreachable, owned: OwnedSongs(), queue: DownloadQueue())
                 let by = Dictionary(grouping: a.candidates, by: \.sourceName).map { "\($0.key) \($0.value.count)" }.sorted().joined(separator: ", ")
@@ -81,5 +81,27 @@ final class LiveSourceTests: XCTestCase {
             if case .failure(let f) = check { XCTFail("\(e.item.name): \(f)") }
         }
         XCTAssertFalse(matched.isEmpty, "no source had a single song")
+    }
+
+    /// Popular songs on Audius that their artists offer for download: is the file really given out, and
+    /// does the catalogue know the same recording?
+    func testAudiusDownloads() async throws {
+        let raw = try await Web().get(URL(string: "https://api.audius.co/v1/tracks/trending?time=allTime&limit=100&app_name=Seemless")!, headers: [:])
+        let rows = ((try JSONSerialization.jsonObject(with: raw.0) as? [String: Any])?["data"] as? [[String: Any]]) ?? []
+        let open = rows.compactMap(AudiusSource.candidate)
+        say("Audius: \(rows.count) popular songs, \(rows.filter { ($0["is_downloadable"] as? Bool) == true }.count) marked downloadable, \(open.count) usable")
+        let apple = ITunesDiscoveryClient(http: Web(), cache: nil, country: "US")
+        for c in open.prefix(8) {
+            let hit = try? await apple.findSong(title: c.title, artist: c.artist, durationMs: c.durationMs)
+            say("  \(c.artist) - \(c.title) \(c.durationMs ?? 0) \(c.kind?.label ?? "?"): " + (hit.map { "catalogue \($0.durationMs ?? 0), \(DownloadMatcher.compare($0, isrc: nil, with: c))" } ?? "not in the catalogue"))
+        }
+        guard let c = open.first(where: { $0.kind == .mp3 }) ?? open.first else { throw XCTSkip("nothing offered") }
+        let (part, pr) = try await fetch(c.url, range: "bytes=100-199")
+        say("  range request: HTTP \(pr.statusCode), \(part.count) bytes, from \(pr.url?.host ?? "")")
+        let (d, r) = try await fetch(c.url)
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try d.write(to: u); defer { try? FileManager.default.removeItem(at: u) }
+        say("  \(c.title): HTTP \(r.statusCode), \(d.count) bytes, type \(AudioSniffer.examine(u))")
+        XCTAssertEqual(r.statusCode, 200)
     }
 }

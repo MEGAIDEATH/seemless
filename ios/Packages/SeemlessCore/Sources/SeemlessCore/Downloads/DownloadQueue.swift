@@ -30,6 +30,10 @@ public struct DownloadItem: Codable, Equatable, Sendable, Identifiable {
     }
     public var fraction: Double? { guard let t = total, t > 0 else { return nil }; return min(1, Double(received) / Double(t)) }
     public var isActive: Bool { state == .downloading || state == .importing }
+    mutating func complete(_ format: String, _ size: Int64, at date: Date) {
+        state = .completed; failure = nil; retryAt = nil; self.format = format; fileSize = size; received = size; total = size
+        finishedAt = Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down))
+    }
     public var isPending: Bool { state == .waiting || state == .paused || isActive }
 }
 
@@ -114,12 +118,15 @@ public struct DownloadQueue: Codable, Equatable, Sendable {
     public mutating func progress(_ id: UUID, received: Int64, total: Int64?, resumable: Bool? = nil) {
         change(id) { guard $0.state == .downloading else { return }; $0.received = received; if let total, total > 0 { $0.total = total }; if let resumable { $0.resumable = resumable } }
     }
+    /// What is left of a transfer that was paused: the bytes it can go on from, 0 when the server
+    /// does not continue transfers and the song will be fetched from the beginning.
+    public mutating func paused(_ id: UUID, kept: Int64) { change(id) { $0.received = kept; $0.resumable = kept > 0 } }
+    /// The stopped transfer could not be continued: it begins again without counting as a failure.
+    public mutating func startOver(_ id: UUID) { change(id) { if $0.isActive { $0.state = .waiting; $0.received = 0; $0.retryAt = nil } } }
+    public mutating func retryAll() { for i in items where i.state == .failed { retry(i.id) } }
     public mutating func importing(_ id: UUID) { change(id) { if $0.state != .completed { $0.state = .importing; if let t = $0.total { $0.received = t } } } }
     public mutating func completed(_ id: UUID, format: String, fileSize: Int64, at date: Date = Date()) {
-        change(id) {
-            $0.state = .completed; $0.failure = nil; $0.format = format; $0.fileSize = fileSize; $0.received = fileSize; $0.total = fileSize
-            $0.finishedAt = Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down))
-        }
+        change(id) { $0.complete(format, fileSize, at: date) }
     }
     /// A passing problem is tried again by itself after 5 s, 30 s and 2 min; anything else ends the download.
     public mutating func failed(_ id: UUID, _ f: DownloadFailure, keepsData: Bool = false, now: Date = Date()) {
@@ -137,20 +144,15 @@ public struct DownloadQueue: Codable, Equatable, Sendable {
         }
     }
 
-    /// After a launch: transfers iOS still runs go on, the others start again; imports are finished
-    /// when the song is in the library and otherwise done again.
+    /// After a launch: transfers iOS still runs go on, the others start again. Whatever is in the library
+    /// already counts as done, even when the app ended before the queue could say so.
     public mutating func recover(running: Set<UUID>, imported: (UUID) -> (format: String, fileSize: Int64)?) {
-        for i in items.indices {
-            switch items[i].state {
-            case .downloading where !running.contains(items[i].id): items[i].state = .waiting; items[i].retryAt = nil
-            case .waiting where running.contains(items[i].id): items[i].state = .downloading
-            case .importing:
-                if let t = imported(items[i].id) {
-                    items[i].state = .completed; items[i].format = t.format; items[i].fileSize = t.fileSize
-                    items[i].finishedAt = items[i].finishedAt ?? items[i].addedAt
-                } else { items[i].state = .waiting; items[i].retryAt = nil }
-            default: if items[i].state == .waiting { items[i].retryAt = nil }
-            }
+        for i in items.indices where items[i].state != .completed {
+            let id = items[i].id
+            if let t = imported(id) { items[i].complete(t.format, t.fileSize, at: items[i].addedAt); continue }
+            guard items[i].state != .failed, items[i].state != .paused else { continue }
+            items[i].state = running.contains(id) ? .downloading : .waiting
+            items[i].retryAt = nil
         }
     }
 

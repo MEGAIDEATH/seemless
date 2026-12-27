@@ -39,7 +39,7 @@ public struct PrimaryArtist: Sendable {
         return k
     }
 
-    static func withoutFeaturing(_ s: String) -> String {
+    public static func withoutFeaturing(_ s: String) -> String {
         let r = NSRange(s.startIndex..., in: s)
         let out = featuring.stringByReplacingMatches(in: s, range: r, withTemplate: "")
         let t = out.trimmingCharacters(in: .whitespaces)

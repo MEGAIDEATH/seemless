@@ -146,10 +146,7 @@ public struct InternetArchiveSource: DownloadSource {
     static func candidates(_ o: [String: Any], identifier: String) -> [SourceCandidate] {
         guard (o["is_dark"] as? Bool) != true, let m = o["metadata"] as? [String: Any], let files = o["files"] as? [[String: Any]], allowed(m) else { return [] }
         let byName = Dictionary(files.compactMap { f in (f["name"] as? String).map { ($0, f) } }, uniquingKeysWith: { a, _ in a })
-        let cover = files.first { f in
-            let n = (f["name"] as? String ?? "").lowercased()
-            return (n.hasSuffix(".jpg") || n.hasSuffix(".png")) && !n.contains("_thumb") && !n.contains("spectrogram") && (f["source"] as? String) == "original"
-        }.flatMap { $0["name"] as? String }
+        let cover = coverImage(files)
         var out: [SourceCandidate] = []
         for f in files {
             guard let name = f["name"] as? String, let kind = AudioKind(fileName: name), text(f["private"])?.lowercased() != "true" else { continue }
@@ -164,16 +161,29 @@ public struct InternetArchiveSource: DownloadSource {
             func field(_ k: String) -> String? { text(f[k]) ?? text(parent?[k]) }
             guard let artist = field("artist") ?? field("creator") ?? text(m["creator"]) else { continue }
             let path = name.split(separator: "/", omittingEmptySubsequences: true).map { enc(String($0)) }.joined(separator: "/")
-            out.append(SourceCandidate(source: "internet-archive", sourceName: "Internet Archive", itemId: identifier + "/" + name,
+            var c = SourceCandidate(source: "internet-archive", sourceName: "Internet Archive", itemId: identifier + "/" + name,
                                        title: field("title") ?? titleFromFileName(name), artist: artist, album: field("album") ?? text(m["title"]),
                                        durationMs: field("length").flatMap(milliseconds), kind: kind,
                                        url: "https://archive.org/download/\(enc(identifier))/\(path)",
                                        fileSize: text(f["size"]).flatMap { Int64($0) }, crc32: text(f["crc32"]).flatMap { UInt32($0, radix: 16) },
                                        license: licenseName(text(m["licenseurl"])), licenseURL: text(m["licenseurl"]),
                                        pageURL: "https://archive.org/details/\(enc(identifier))",
-                                       artworkURL: cover.map { "https://archive.org/download/\(enc(identifier))/" + $0.split(separator: "/").map { enc(String($0)) }.joined(separator: "/") }))
+                                       artworkURL: cover.map { "https://archive.org/download/\(enc(identifier))/" + $0.split(separator: "/").map { enc(String($0)) }.joined(separator: "/") })
+            if !original { c.converted = true }
+            out.append(c)
         }
         return out
+    }
+
+    /// The front cover among a release's own pictures: one named so, else any that is not named as another side.
+    static func coverImage(_ files: [[String: Any]]) -> String? {
+        let names = files.filter { ($0["source"] as? String) == "original" }.compactMap { $0["name"] as? String }.filter {
+            let n = $0.lowercased()
+            return (n.hasSuffix(".jpg") || n.hasSuffix(".jpeg") || n.hasSuffix(".png")) && !n.contains("_thumb") && !n.contains("spectrogram")
+        }
+        func any(_ n: String, _ words: [String]) -> Bool { let l = n.lowercased(); return words.contains { l.contains($0) } }
+        let other = ["back", "inlay", "inside", "tray", "disc", "label", "booklet"]
+        return names.first { any($0, ["front"]) } ?? names.first { any($0, ["cover", "folder"]) && !any($0, other) } ?? names.first { !any($0, other) }
     }
 
     /// "245.3", "04:05" and "1:02:03".
