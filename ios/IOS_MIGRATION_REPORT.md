@@ -344,6 +344,27 @@ description and the table of what was and was not ported: `AUTOMIX.md`.
 - Tests: `TransitionPlannerTests` (11, generated songs: phrase and voice finding, planning, tempo
   meeting and return, seam-free handover, positions in the chain). Not heard on an iPhone.
 
+## 9g. Settings and playlists (sixth stage of the overhaul)
+
+- Settings show names and controls only. The explanations that were footers are in an info view
+  (the ⓘ button of each settings page, `SettingsHelp.swift`). Warnings that matter at the moment of
+  choosing stay where they are (the "Replace this library" restore warning, the audio-size note of a
+  backup, songs without audio after a restore), and every confirmation dialog is unchanged.
+- Playlists: a grid by default with four-cover artwork, or a list; the choice is remembered
+  (`PlayerSettings.playlistLayout`). A segmented control separates the user's playlists from smart
+  playlists (`playlistKind`, remembered). Delete from the grid's menu asks first.
+- Playlist song rows: track number (from the song's tags), artwork, title and artist; no heart, no
+  length. Favourites are untouched.
+- Adding: a new Add to Playlist screen (search with clear and cancel, Library / Favourites / Recently
+  Played, suggestions, artist, album and song results with add and check marks, a count of songs added,
+  Done). Artists and albums open to their songs. A just-made add can be taken back with its check mark.
+  Song menus offer Add to Playlist, Add Album to Playlist and Add Artist to Playlist. Adding never puts a
+  song in twice and keeps album order (disc, track) and artist order (newest album first). Only local
+  songs can be added.
+- Data: two optional settings keys; older libraries and backups open with a grid of playlists.
+- Tests: `PlaylistAddingTests` (core), `ListeningAppTests.testAddingToAPlaylist…` (app). The UI test
+  now finds the last playlist by identifier, because the playlists are a grid by default.
+
 ## 10. Build status
 
 - The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone

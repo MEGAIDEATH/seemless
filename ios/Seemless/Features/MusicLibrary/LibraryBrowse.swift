@@ -154,10 +154,7 @@ struct AlbumMenu: View {
         Button { if !tracks.isEmpty { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } } label: { Label("Shuffle", systemImage: "shuffle") }
         Button { player.playNext(album.trackIds) } label: { Label("Play Next", systemImage: "text.insert") }
         Button { player.addToQueue(album.trackIds) } label: { Label("Add to Queue", systemImage: "text.append") }
-        Menu {
-            Button { library.createPlaylist(album.title, trackIds: album.trackIds) } label: { Label("New Playlist", systemImage: "plus") }
-            ForEach(library.playlistsForPicking) { p in Button { library.addToPlaylist(p.id, album.trackIds) } label: { Label(p.name, systemImage: p.favorite ? "heart.fill" : "music.note.list") } }
-        } label: { Label("Add to Playlist", systemImage: "music.note.list") }
+        AddToPlaylistMenu(title: "Add to Playlist", systemImage: "music.note.list", newName: album.title) { album.trackIds }
         let allFav = album.favoriteCount == album.trackCount
         Button { library.setFavorite(album.trackIds, !allFav) } label: {
             Label(allFav ? "Remove Songs from Favourites" : "Add All Songs to Favourites", systemImage: allFav ? "heart.slash" : "heart")

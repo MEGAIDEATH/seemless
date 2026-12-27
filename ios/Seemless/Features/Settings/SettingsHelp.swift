@@ -1,0 +1,76 @@
+import SwiftUI
+import SeemlessCore
+
+/// Settings stay short: names and controls only. What a setting does in detail, and what is sent where,
+/// is one tap away behind the info button of each settings page.
+struct SettingsTopic: Identifiable, Hashable {
+    let title: String
+    let text: String
+    var id: String { title }
+}
+
+enum SettingsHelp {
+    static let smartLoop = SettingsTopic(title: "Smart Loop", text: "With loop features off, songs play normally, no loop detection runs and loop controls are hidden. Saved loops are kept and come back when you turn them on.\n\nCrossfade at the seam: Automatic uses the crossfade measured for each loop, short when the waveforms line up at the seam and longer when they do not. 0 ms is a sample-exact cut.")
+    static let playback = SettingsTopic(title: "Playback", text: "Gapless: the next song starts at the exact last sample of the current one. A song with its seamless loop on keeps looping until you move on.")
+    static let sound = SettingsTopic(title: "Sound", text: "Normalisation measures each song once (EBU R128) and plays it at one fixed gain, never higher than its true peak allows. There is no limiter or compressor, so nothing clips and the dynamics stay as mastered. Files are never changed.")
+    static let services = SettingsTopic(title: "Services and privacy", text: "Nothing is sent anywhere unless you turn it on. Lyrics and artwork lookups send only title, artist, album and length; scrobbling sends what you listened to.\n\nOnline Information looks up artists and recognised songs on MusicBrainz, the Apple iTunes catalogue and Wikidata/Wikipedia: only artist names, song titles and ISRCs are sent, never audio or your history. The Metadata Fetcher sends only the search words you see, with your own Apify token.")
+    static let history = SettingsTopic(title: "History", text: "History powers Recap, statistics and achievements. It stays on this iPhone.")
+    static let library = SettingsTopic(title: "Library", text: "Loop exports use the same format as Seemless for Android and desktop (no audio, no file paths). Duplicates are only listed; nothing is deleted automatically.")
+    static let mixes = SettingsTopic(title: "Personalised Mixes", text: "Mixes are made on this iPhone from your library and listening history; nothing is sent.")
+    static let widgets = SettingsTopic(title: "Widgets", text: "Add Seemless widgets from the Home Screen or Lock Screen. Widgets show what Seemless last saved; iOS decides how often they update, so they can lag behind. The Live Activity shows the playing song on the Lock Screen and in the Dynamic Island.\n\nWidget data “Not available” means this installation has no shared App Group (for example when the signing service removed it), so widgets cannot show your data.")
+    static let formats = SettingsTopic(title: "Formats", text: "FLAC, WAV, AIFF, CAF, ALAC, AAC/M4A and MP3 are decoded by iOS. Ogg Vorbis is decoded by stb_vorbis (MIT / public domain). Ogg Opus, WMA, APE and DRM-protected Apple Music songs cannot be played.")
+    static let main = [smartLoop, playback, sound, services, history, library, mixes, widgets, formats]
+
+    static let autoMix = SettingsTopic(title: "AutoMix", text: "AutoMix joins different songs. Beat-matched: bars and phrases aligned, singing kept from overlapping where possible, tempos brought together without changing pitch and returned gradually, basslines exchanged. It is used when both songs have a steady beat and close tempos; otherwise a crossfade. The next track of the same album plays gaplessly. AutoMix never changes a song's own seamless loop, and everything is worked out on this iPhone.")
+    static let shuffle = SettingsTopic(title: "Smart shuffle", text: "Smart shuffle is still random: every song can come up; skips and recent plays only make a song tend to appear later.")
+    static let lastFm = SettingsTopic(title: "Last.fm", text: "Seemless has no built-in Last.fm key. Create a free API account at last.fm/api/account/create and enter its key and secret; they are stored in the iOS Keychain on this device only.")
+    static let listenBrainz = SettingsTopic(title: "ListenBrainz", text: "Your token is at listenbrainz.org/settings. It is kept in the Keychain.")
+    static let scrobbleRules = SettingsTopic(title: "What counts as a listen", text: "A song counts when it is longer than 30 s and was heard for half its length or 4 minutes. Each seamless loop pass counts once. Listens are kept and retried when offline; none is sent twice.")
+    static let equalizer = SettingsTopic(title: "Equalizer", text: "Clipping protection lowers the level by the largest boost, so boosting a band cannot distort.")
+    static let accent = SettingsTopic(title: "Accent", text: "Seemless: the theme's own accent.\nCustom: colours too dark or too light for the theme are adjusted to stay readable (at least 3:1 contrast).\nNow Playing: taken from the artwork of the song that is playing and adjusted for contrast; without artwork the theme's accent is used.\nAlbum: album pages take their colour from the album's artwork; everywhere else uses the theme's accent.")
+    static let nowPlayingLook = SettingsTopic(title: "Now Playing", text: "Animated GIF and WebP artwork plays when an animation mode is on. Moving backgrounds, the starfield and artwork pause when Now Playing is closed and stay still with Reduce Motion or Low Power Mode on.")
+    static let backup = SettingsTopic(title: "Backups", text: "A backup is a single ZIP in Files › On My iPhone › Seemless › Backups with every song's information and edits, saved loops, playlists, smart playlists, listening history, achievements, favourites, artwork and all settings. Last.fm and ListenBrainz sign-ins and the Apify token are never included, and music-folder access does not carry over.\n\nA backup is checked completely before anything changes. Merging keeps everything here and adds what the backup has; songs already here are kept once, with favourites, ratings and play counts combined. Replacing makes this library exactly the backup's.")
+    static let folders = SettingsTopic(title: "Music folders", text: "Seemless reads these folders and their subfolders. Songs are played where they are unless you choose to copy them in. Removing a folder removes its songs from Seemless only; nothing in the folder is deleted.\n\nCopying uses space on this iPhone but keeps songs playable if the folder becomes unavailable (for example an external drive or an iCloud folder that is not downloaded).")
+    static let filesExport = SettingsTopic(title: "Export to Files", text: "Files › On My iPhone › Seemless holds Backups, Exports, Playlists, SavedLoops, Artwork, Lyrics and Metadata. These exports are for other apps; use Backup & Restore to move Seemless itself.")
+}
+
+/// The secondary information view of a settings page.
+struct SettingsHelpView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    @Environment(\.dismiss) private var dismiss
+    let topics: [SettingsTopic]
+
+    var body: some View {
+        NavigationStack {
+            ThemedList(grouped: true) {
+                ForEach(topics) { t in
+                    Section(t.title) { Text(t.text).font(.subheadline).fixedSize(horizontal: false, vertical: true) }
+                }
+            }
+            .navigationTitle("About These Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+}
+
+private struct SettingsHelpButton: ViewModifier {
+    let topics: [SettingsTopic]
+    @State private var showing = false
+    func body(content: Content) -> some View {
+        content
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { showing = true } label: { Image(systemName: "info.circle") }
+                        .accessibilityLabel("About These Settings")
+                        .accessibilityIdentifier("settings.help")
+                }
+            }
+            .sheet(isPresented: $showing) { SettingsHelpView(topics: topics) }
+    }
+}
+
+extension View {
+    /// Adds the info button that opens the explanations of this settings page.
+    func settingsHelp(_ topics: [SettingsTopic]) -> some View { modifier(SettingsHelpButton(topics: topics)) }
+}

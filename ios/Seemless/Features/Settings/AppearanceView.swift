@@ -32,8 +32,6 @@ struct AppearanceView: View {
                 if library.settings.theme == .cosmic {
                     Toggle("Animated starfield", isOn: set(\.cosmicStarfield))
                         .accessibilityIdentifier("appearance.starfield")
-                    Text("The stars drift slowly. They stay still with Reduce Motion or Low Power Mode on.")
-                        .font(.footnote).foregroundStyle(Theme.secondaryText)
                 }
                 if library.settings.theme == .custom {
                     ColorPicker("Background", selection: Binding(get: { Color(hex: library.settings.customBackground) },
@@ -70,7 +68,7 @@ struct AppearanceView: View {
                         .padding(.horizontal, 16).padding(.vertical, 7).background(themeObserver.palette.accent, in: Capsule())
                     Image(systemName: "heart.fill").foregroundStyle(themeObserver.palette.accent)
                 }
-            } header: { Text("Accent") } footer: { Text(footer) }
+            } header: { Text("Accent") }
             Section {
                 Picker("Background", selection: set(\.nowPlayingBackground)) {
                     ForEach(NowPlayingBackground.allCases, id: \.self) { Text($0.label).tag($0) }
@@ -84,19 +82,9 @@ struct AppearanceView: View {
                 if library.settings.visualizer {
                     Picker("Visualizer style", selection: set(\.visualizerStyle)) { ForEach(VisualizerStyle.allCases, id: \.self) { Text($0.label) } }
                 }
-            } header: { Text("Now Playing") } footer: {
-                Text("\(library.settings.artworkAnimation.explanation) Animated GIF and WebP artwork plays when an animation mode is on. Moving backgrounds and artwork pause when Now Playing is closed and stay still with Reduce Motion or Low Power Mode.")
-            }
+            } header: { Text("Now Playing") }
         }
         .navigationTitle("Theme & Accent")
-    }
-
-    private var footer: String {
-        switch library.settings.accentMode {
-        case .seemless: return "The theme's own accent."
-        case .custom: return "Colours too dark or too light for the theme are adjusted to stay readable (at least 3:1 contrast)."
-        case .nowPlaying: return "Taken from the artwork of the song that is playing and adjusted for contrast. Without artwork, the theme's accent is used."
-        case .album: return "Album pages take their colour from the album's artwork; everywhere else uses the theme's accent."
-        }
+        .settingsHelp([SettingsHelp.accent, SettingsTopic(title: "Artwork animation", text: ArtworkAnimation.allCases.map { "\($0.label): \($0.explanation)" }.joined(separator: "\n")), SettingsHelp.nowPlayingLook])
     }
 }

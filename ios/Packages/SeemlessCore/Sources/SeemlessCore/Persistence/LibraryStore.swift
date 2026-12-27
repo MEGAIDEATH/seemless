@@ -166,6 +166,15 @@ public final class LibraryStore {
     }
     public func deletePlaylist(_ id: UUID) { snapshot.playlists.removeAll { $0.id == id } }
     public func addToPlaylist(_ id: UUID, _ trackIds: [UUID]) { updatePlaylist(id) { $0.trackIds += trackIds } }
+    /// Adds the songs the playlist does not have yet and returns them.
+    @discardableResult public func addNewToPlaylist(_ id: UUID, _ trackIds: [UUID]) -> [UUID] {
+        guard let p = snapshot.playlists.first(where: { $0.id == id }) else { return [] }
+        let new = PlaylistAdding.newTracks(trackIds, existing: p.trackIds)
+        if !new.isEmpty { updatePlaylist(id) { $0.trackIds += new } }
+        return new
+    }
+    /// Takes back songs just added (their last occurrence).
+    public func removeRecentlyAdded(_ id: UUID, _ trackIds: [UUID]) { updatePlaylist(id) { $0.trackIds = PlaylistAdding.removingLast(trackIds, from: $0.trackIds) } }
 
     public var smartPlaylists: [SmartPlaylist] { snapshot.smartPlaylists }
     public func saveSmartPlaylist(_ p: SmartPlaylist) {

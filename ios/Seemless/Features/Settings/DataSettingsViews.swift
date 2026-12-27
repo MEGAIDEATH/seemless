@@ -27,16 +27,15 @@ struct BackupView: View {
                 if let u = service.lastBackup {
                     Button { shareURL = u } label: { Label("Share Last Backup…", systemImage: "square.and.arrow.up") }
                 }
-            } header: { Text("Back Up") } footer: {
-                Text("A single ZIP in Files › On My iPhone › Seemless › Backups with every song's information and edits, saved loops, playlists, smart playlists, listening history, achievements, favourites, artwork and all settings (theme, accent, sort orders, EQ, normalisation). Last.fm and ListenBrainz sign-ins are never included, and music-folder access does not carry over.")
-            }
+            } header: { Text("Back Up") }
             Section {
                 Button { picking = true } label: { Label("Restore from a Backup…", systemImage: "arrow.counterclockwise") }
                     .disabled(service.isWorking)
-            } header: { Text("Restore") } footer: { Text("The backup is checked completely before anything changes. You choose to merge it into this library or replace this library with it.") }
+            } header: { Text("Restore") }
             status
         }
         .navigationTitle("Backup & Restore")
+        .settingsHelp([SettingsHelp.backup])
         .onAppear { if estimate == nil { let s = service; DispatchQueue.global(qos: .utility).async { let e = s.estimate(); DispatchQueue.main.async { estimate = e } } } }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.zip]) { r in
             guard case .success(let url) = r else { return }
@@ -95,9 +94,10 @@ struct RestoreView: View {
                     .pickerStyle(.inline).labelsHidden()
                     Toggle("Also restore settings and appearance", isOn: $restoreSettings)
                 } footer: {
-                    Text(mode == .merge
-                         ? "Keeps everything here and adds what the backup has. Songs already here are kept once, with favourites, ratings and play counts combined."
-                         : "This library becomes exactly the backup's. \(plan.removedTrackIds.count) song\(plan.removedTrackIds.count == 1 ? "" : "s") here that the backup does not have will be removed from Seemless, with Seemless's copies of their files.")
+                    // a warning, so it stays here; what merging does is in the info view
+                    if mode == .replace {
+                        Text("This library becomes exactly the backup's. \(plan.removedTrackIds.count) song\(plan.removedTrackIds.count == 1 ? "" : "s") here that the backup does not have will be removed from Seemless, with Seemless's copies of their files.")
+                    }
                 }
                 Section("Result") {
                     LabeledContent("Songs after restoring", value: "\(plan.snapshot.tracks.count)")
@@ -166,17 +166,16 @@ struct MusicFoldersView: View {
                     .swipeActions { Button(role: .destructive) { pendingRemove = f } label: { Label("Remove", systemImage: "trash") } }
                 }
                 if service.folders.isEmpty { Text("No music folders yet.").foregroundStyle(Theme.secondaryText) }
-            } header: { Text("Folders") } footer: {
-                Text("Seemless reads these folders and their subfolders. Songs are played where they are unless you choose to copy them in. Removing a folder removes its songs from Seemless only; nothing in the folder is deleted.")
-            }
+            } header: { Text("Folders") }
             Section {
                 Toggle("Copy songs into Seemless", isOn: $copyFiles)
                 Button { picking = true } label: { Label("Add Music Folder…", systemImage: "folder.badge.plus") }
                 if !service.folders.isEmpty { Button { service.rescanAll() } label: { Label("Rescan All", systemImage: "arrow.clockwise") } }
-            } footer: { Text("Copying uses space on this iPhone but keeps songs playable if the folder becomes unavailable (for example an external drive or an iCloud folder that is not downloaded).") }
+            }
             if let m = service.lastMessage { Section { Text(m).font(.footnote) } }
         }
         .navigationTitle("Music Folders")
+        .settingsHelp([SettingsHelp.folders])
         .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { r in
             if case .success(let url) = r { service.add(url, copyFiles: copyFiles) }
         }
@@ -205,10 +204,11 @@ struct FilesExportView: View {
                 ForEach(FilesExporter.Kind.allCases) { k in
                     Button { run(k) } label: { Label(k.title, systemImage: "square.and.arrow.down.on.square") }
                 }
-            } footer: { Text("Files › On My iPhone › Seemless holds Backups, Exports, Playlists, SavedLoops, Artwork, Lyrics and Metadata. These exports are for other apps; use Backup & Restore to move Seemless itself.") }
+            }
             if let message { Section { Text(message).font(.footnote) } }
         }
         .navigationTitle("Export to Files")
+        .settingsHelp([SettingsHelp.filesExport])
         .onAppear { FilesLocations.ensureFolders() }
     }
 

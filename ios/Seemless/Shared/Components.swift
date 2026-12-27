@@ -208,10 +208,7 @@ struct TrackMenu: View {
     var body: some View {
         Button { player.playNext([track.id]) } label: { Label("Play Next", systemImage: "text.insert") }
         Button { player.addToQueue([track.id]) } label: { Label("Add to Queue", systemImage: "text.append") }
-        Menu {
-            Button { library.createPlaylist(track.title, trackIds: [track.id]) } label: { Label("New Playlist", systemImage: "plus") }
-            ForEach(library.playlistsForPicking) { p in Button { library.addToPlaylist(p.id, [track.id]) } label: { Label(p.name, systemImage: p.favorite ? "heart.fill" : "music.note.list") } }
-        } label: { Label("Add to Playlist", systemImage: "music.note.list") }
+        AddSongAlbumArtistMenus(track: track)
         Button { library.toggleFavorite(track.id) } label: {
             Label(track.favorite ? "Remove from Favourites" : "Add to Favourites", systemImage: track.favorite ? "heart.slash" : "heart")
         }

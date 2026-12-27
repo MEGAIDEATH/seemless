@@ -41,7 +41,7 @@ struct EqualizerView: View {
                     Text(String(format: "%+.1f", profile.preampDb)).font(.caption.monospacedDigit()).frame(width: 44, alignment: .trailing)
                 }
                 Toggle("Clipping protection", isOn: Binding(get: { profile.clippingProtection }, set: { var p = profile; p.clippingProtection = $0; set(p) }))
-            } footer: { Text("Clipping protection lowers the level by the largest boost, so boosting a band cannot distort.") }
+            }
             Section {
                 Button("Save as Preset…") { name = ""; naming = true }
                 Button("Reset to Flat") { set(.flat) }
@@ -51,6 +51,7 @@ struct EqualizerView: View {
             }
         }
         .navigationTitle("Equalizer")
+        .settingsHelp([SettingsHelp.equalizer])
         .alert("Save Preset", isPresented: $naming) {
             TextField("Name", text: $name)
             Button("Save") {

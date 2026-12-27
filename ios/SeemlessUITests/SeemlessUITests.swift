@@ -335,10 +335,11 @@ final class SeemlessUITests: XCTestCase {
         goBack(from: "Albums", to: "Library")
         // Playlists (the link can be below the For You shelf: scroll to it first)
         openFromHome("home.playlists", title: "Playlists")
-        // whatever the playlists' sort order, the last one must be reachable and open
-        let lastPlaylist = assertLastItemReachable("playlist.", expectLabel: nil, shotName: "last-playlist-\(tag)", useCells: true)
+        // whatever the playlists' sort order, the last one must be reachable and open. Playlists are a grid
+        // by default since the overhaul (smart playlists are listed apart), so cells are found by identifier.
+        let lastPlaylist = assertLastItemReachable("playlist.", expectLabel: nil, shotName: "last-playlist-\(tag)")
         lastPlaylist.tap()
-        // the last row is a playlist or a smart playlist: tapping it leaves the Playlists page
+        // tapping the last playlist leaves the Playlists page
         let left = NSPredicate(format: "exists == false")
         XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: left, evaluatedWith: app.navigationBars["Playlists"])], timeout: 15), .completed, "the last playlist opened")
         let opened = app.navigationBars.firstMatch.identifier

@@ -40,16 +40,12 @@ struct SettingsView: View {
                             ForEach(crossfades, id: \.self) { v in Text(v.map { "\($0) ms" } ?? "Automatic").tag(v) }
                         }
                     }
-                } header: { Text("Smart Loop") } footer: {
-                    Text(library.settings.loopFeaturesEnabled
-                         ? "Automatic uses the crossfade measured for each loop: short when the waveforms line up at the seam, longer when they do not. 0 ms is a sample-exact cut."
-                         : "Loop features are off: songs play normally, no loop detection runs and loop controls are hidden. Your saved loops are kept and come back when you turn this on.")
-                }
+                } header: { Text("Smart Loop") }
                 Section {
                     Toggle("Gapless playback", isOn: binding(\.gapless))
                     NavigationLink { AutoMixSettings() } label: { LabeledContent("AutoMix", value: library.settings.autoMix.enabled ? library.settings.autoMix.style.label : "Off") }
                     NavigationLink { ShuffleSettingsView() } label: { LabeledContent("Shuffle", value: library.settings.shuffleSettings.mode == .smart ? "Smart" : "Standard") }
-                } header: { Text("Playback") } footer: { Text("Gapless: the next song starts at the exact last sample of the current one. A song with its seamless loop on keeps looping until you move on.") }
+                } header: { Text("Playback") }
                 Section {
                     NavigationLink { EqualizerView() } label: { LabeledContent("Equalizer", value: library.settings.eqEnabled ? library.settings.eqProfile.name : "Off") }
                     Toggle("Volume normalisation", isOn: binding(\.normalizationEnabled))
@@ -59,9 +55,7 @@ struct SettingsView: View {
                             ForEach(LoudnessNormalization.targets, id: \.self) { Text(String(format: "%.0f LUFS", $0)) }
                         }
                     }
-                } header: { Text("Sound") } footer: {
-                    Text("Normalisation measures each song once (EBU R128) and plays it at one fixed gain, never higher than its true peak allows — no limiter or compressor, so nothing clips and the dynamics stay as mastered. Files are never changed.")
-                }
+                } header: { Text("Sound") }
                 Section {
                     NavigationLink("Last.fm & ListenBrainz") { ScrobbleSettingsView() }
                     Toggle("Online lyrics (LRCLIB)", isOn: plainBinding(\.onlineLyrics))
@@ -71,17 +65,17 @@ struct SettingsView: View {
                             library.fetchMissingArtwork(library.tracks.map(\.id)) { n in message = n == 0 ? "No new artwork was found." : "Found artwork for \(n) song\(n == 1 ? "" : "s")." }
                         }
                     }
-                } header: { Text("Services") } footer: { Text("Nothing is sent anywhere unless you turn it on here. Lyrics and artwork lookups send only title, artist, album (and length); scrobbling sends what you listened to.") }
+                } header: { Text("Services") }
                 Section {
                     Toggle("Keep listening history", isOn: plainBinding(\.historyEnabled))
                     Toggle("Achievement notices", isOn: plainBinding(\.achievementNotices))
                     Button("Clear Listening History", role: .destructive) { confirmClearHistory = true }
-                } header: { Text("History") } footer: { Text("History powers Recap, statistics and achievements. It stays on this iPhone.") }
+                } header: { Text("History") }
                 Section {
                     Button { export() } label: { Label("Export Loops…", systemImage: "square.and.arrow.up") }
                     Button { importing = true } label: { Label("Import Loops…", systemImage: "square.and.arrow.down") }
                     NavigationLink { DuplicatesView() } label: { Label("Find Duplicates", systemImage: "square.on.square") }
-                } header: { Text("Library") } footer: { Text("Loop exports use the same format as Seemless for Android and desktop (no audio, no file paths). Duplicates are only listed; nothing is deleted automatically.") }
+                } header: { Text("Library") }
                 Section {
                     NavigationLink { MusicFoldersView(service: library.folders) } label: { Label("Music Folders", systemImage: "folder") }
                     NavigationLink { BackupView(service: library.backup) } label: { Label("Backup & Restore", systemImage: "externaldrive") }
@@ -96,25 +90,17 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settings.artistInfo")
                     NavigationLink { MetadataFetcherSettingsView() } label: { LabeledContent("Metadata Fetcher", value: fetcher.hasToken ? "On" : "Not Set Up") }
                         .accessibilityIdentifier("settings.fetcher")
-                } header: { Text("Discovery") } footer: {
-                    Text("Mixes are made on this iPhone from your library and listening history; nothing is sent. Online Information looks up artists and recognised songs on MusicBrainz, the Apple iTunes catalog and Wikidata/Wikipedia: only artist names, song titles and ISRCs are sent — never audio or your history.")
-                }
+                } header: { Text("Discovery") }
                 Section {
                     Toggle("Live Activity", isOn: plainBinding(\.liveActivity))
                         .accessibilityIdentifier("settings.liveActivity")
                     LabeledContent("Widget data", value: WidgetStore.container == nil ? "Not available" : "Shared")
-                } header: { Text("Widgets") } footer: {
-                    Text("Add Seemless widgets from the Home Screen or Lock Screen. Widgets show what Seemless last saved; iOS decides how often they update, so they can lag behind. The Live Activity shows the playing song on the Lock Screen and in the Dynamic Island. “Not available” means this installation has no shared App Group (for example when the signing service removed it), so widgets cannot show your data.")
-                }
+                } header: { Text("Widgets") }
                 Section("Library") {
                     LabeledContent("Songs", value: "\(library.tracks.count)")
                     LabeledContent("Saved loops", value: "\(library.loops.count)")
                     LabeledContent("Storage used", value: ByteCountFormatter.string(fromByteCount: library.tracks.reduce(0) { $0 + $1.fileSize }, countStyle: .file))
                 }
-                Section {
-                    Text("FLAC, WAV, AIFF, CAF, ALAC, AAC/M4A and MP3 are decoded by iOS. Ogg Vorbis is decoded by stb_vorbis (MIT / public domain). Ogg Opus, WMA, APE and DRM-protected Apple Music songs cannot be played.")
-                        .font(.footnote)
-                } header: { Text("Formats") }
                 Section("About") {
                     NavigationLink("Diagnostics") { DiagnosticsView() }.accessibilityIdentifier("settings.diagnostics")
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
@@ -125,6 +111,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .settingsHelp(SettingsHelp.main)
             .sheet(item: Binding(get: { exportURL.map(ShareItem.init) }, set: { if $0 == nil { exportURL = nil } })) { ShareSheet(items: [$0.url]) }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.zip]) { r in
                 guard case .success(let url) = r else { return }
@@ -225,11 +212,10 @@ struct AutoMixSettings: View {
                 if library.settings.autoMix.style == .crossfade {
                     Stepper("Crossfade \(Int(library.settings.autoMix.crossfadeSec)) s", value: b(\.crossfadeSec), in: 1...12)
                 }
-            } footer: {
-                Text("AutoMix joins different songs: beat-matched (bars aligned, the ending song's tempo matched without changing pitch, basslines exchanged) when both have a steady beat and close tempos, otherwise a crossfade. The next track of the same album plays gaplessly. It never changes a song's own seamless loop.")
             }
         }
         .navigationTitle("AutoMix")
+        .settingsHelp([SettingsHelp.autoMix])
     }
     private func b<T>(_ k: WritableKeyPath<MixPreferences, T>) -> Binding<T> {
         Binding(get: { library.settings.autoMix[keyPath: k] }, set: { library.settings.autoMix[keyPath: k] = $0; player.applySoundSettings() })
@@ -248,9 +234,9 @@ struct ShuffleSettingsView: View {
                 VStack(alignment: .leading) { Text("Avoid same artist/album back to back"); Slider(value: b(\.diversityStrength), in: 0...1) }
                 Toggle("Play recently heard songs later", isOn: b(\.deprioritizeRecent))
             }
-            Section { Text("Smart shuffle is still random: every song can come up; skips and recent plays only make a song tend to appear later.").font(.footnote) }
         }
         .navigationTitle("Shuffle")
+        .settingsHelp([SettingsHelp.shuffle])
     }
     private func b<T>(_ k: WritableKeyPath<ShuffleSettings, T>) -> Binding<T> {
         Binding(get: { library.settings.shuffleSettings[keyPath: k] }, set: { library.settings.shuffleSettings[keyPath: k] = $0 })
@@ -286,9 +272,7 @@ struct ScrobbleSettingsView: View {
                         Button("I Approved It") { scrobbles.finishLastFmAuth() }
                     }
                 }
-            } header: { Text("Last.fm") } footer: {
-                Text("Seemless has no built-in Last.fm key. Create a free API account at last.fm/api/account/create and enter its key and secret; they are stored in the iOS Keychain on this device only.")
-            }
+            } header: { Text("Last.fm") }
             Section {
                 if let u = scrobbles.listenBrainzUser {
                     LabeledContent("Connected", value: u)
@@ -298,13 +282,14 @@ struct ScrobbleSettingsView: View {
                     SecureField("User token", text: $lbToken)
                     Button("Connect ListenBrainz") { scrobbles.connectListenBrainz(token: lbToken); lbToken = "" }.disabled(lbToken.isEmpty)
                 }
-            } header: { Text("ListenBrainz") } footer: { Text("Your token is at listenbrainz.org/settings. It is kept in the Keychain.") }
+            } header: { Text("ListenBrainz") }
             Section {
                 LabeledContent("Waiting to be sent", value: "\(library.history.scrobbleQueue.pendingCount)")
                 Button("Send Now") { scrobbles.flush() }
                 if let s = scrobbles.status { Text(s).font(.footnote).foregroundStyle(Theme.secondaryText) }
-            } footer: { Text("A song counts when it is longer than 30 s and was heard for half its length or 4 minutes. Each seamless loop pass counts once. Listens are kept and retried when offline; none is sent twice.") }
+            }
         }
         .navigationTitle("Scrobbling")
+        .settingsHelp([SettingsHelp.lastFm, SettingsHelp.listenBrainz, SettingsHelp.scrobbleRules])
     }
 }

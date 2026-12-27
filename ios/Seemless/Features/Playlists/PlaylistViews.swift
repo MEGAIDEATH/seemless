@@ -1,62 +1,42 @@
 import SwiftUI
 import SeemlessCore
 
-/// Playlists (made by the user) and smart playlists (rules, kept up to date by themselves).
+/// Playlists made by the user (grid or list, remembered) and, apart from them, smart playlists that
+/// keep themselves up to date.
 struct PlaylistsView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @State private var creating = false
     @State private var newName = ""
     @State private var editingSmart: SmartPlaylist?
+    @State private var pendingDelete: Playlist?
 
     var body: some View {
-        let favOnly = library.settings.playlistFilterFavorites
-        let sorted = LibrarySorter.playlists(library.playlists.filter { !favOnly || $0.favorite }, library.settings.sort(.playlists), seed: library.shuffleSeed)
-        ThemedList(grouped: true) {
-            Section {
-                Button { newName = ""; creating = true } label: { Label("New Playlist", systemImage: "plus") }
-                if favOnly && sorted.isEmpty {
-                    Text("No favourite playlists yet. Tap the heart on a playlist to add it here.").font(.subheadline).foregroundStyle(Theme.secondaryText)
-                }
-                ForEach(sorted) { p in
-                    NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
-                        HStack(spacing: 12) {
-                            ArtworkImage(trackId: library.tracks(of: p).first { $0.hasArtwork }?.id, size: 48)
-                            VStack(alignment: .leading) {
-                                Text(p.name)
-                                Text("\(p.trackIds.count) song\(p.trackIds.count == 1 ? "" : "s")").font(.caption).foregroundStyle(Theme.secondaryText)
-                            }
-                            Spacer(minLength: 4)
-                            PlaylistHeart(playlist: p)
-                        }
-                    }
-                    .accessibilityIdentifier("playlist.\(p.name)")
-                    .contextMenu { PlaylistMenu(playlist: p) }
-                }
-                .onDelete { for i in $0 { library.deletePlaylist(sorted[i].id) } }
-            } header: { Text(favOnly ? "Favourite Playlists" : "Playlists") }
-            Section("Smart Playlists") {
-                Button { editingSmart = SmartPlaylist(id: UUID().uuidString, name: "", matchAll: true, rules: [SmartRule(.favorite, .is, "true")]) } label: {
-                    Label("New Smart Playlist", systemImage: "wand.and.stars")
-                }
-                ForEach(library.allSmartPlaylists) { p in
-                    NavigationLink { SmartPlaylistDetailView(playlist: p) } label: {
-                        Label { Text(p.name) } icon: { Image(systemName: p.builtIn ? "gearshape.2" : "wand.and.stars").foregroundStyle(Theme.accent) }
-                    }
-                    .deleteDisabled(p.builtIn)
-                }
-                .onDelete { offsets in
-                    let all = library.allSmartPlaylists
-                    for i in offsets where !all[i].builtIn { library.deleteSmartPlaylist(all[i].id) }
-                }
-            }
+        let kind = library.settings.playlistKind
+        Group {
+            if kind == .smart { smartList }
+            else if library.settings.playlistLayout == .grid { grid }
+            else { list }
         }
         .navigationTitle("Playlists")
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
-                FavoritesFilterButton(on: Binding(get: { library.settings.playlistFilterFavorites }, set: { library.settings.playlistFilterFavorites = $0 }),
-                                      what: "playlists")
-                SortMenu(section: .playlists)
+                if kind == .playlists {
+                    Button {
+                        library.settings.playlistLayout = library.settings.playlistLayout == .grid ? .list : .grid
+                    } label: { Image(systemName: library.settings.playlistLayout == .grid ? "list.bullet" : "square.grid.2x2") }
+                    .accessibilityLabel(library.settings.playlistLayout == .grid ? "Show as List" : "Show as Grid")
+                    .accessibilityIdentifier("playlists.layout")
+                    FavoritesFilterButton(on: Binding(get: { library.settings.playlistFilterFavorites }, set: { library.settings.playlistFilterFavorites = $0 }),
+                                          what: "playlists")
+                    SortMenu(section: .playlists)
+                }
+                Menu {
+                    Button { newName = ""; creating = true } label: { Label("New Playlist", systemImage: "music.note.list") }
+                    Button { newSmart() } label: { Label("New Smart Playlist", systemImage: "wand.and.stars") }
+                } label: { Image(systemName: "plus") }
+                .accessibilityLabel("New Playlist")
+                .accessibilityIdentifier("playlists.new")
             }
         }
         .alert("New Playlist", isPresented: $creating) {
@@ -64,7 +44,102 @@ struct PlaylistsView: View {
             Button("Create") { library.createPlaylist(newName) }
             Button("Cancel", role: .cancel) {}
         }
+        .confirmationDialog("Delete “\(pendingDelete?.name ?? "")”?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible) {
+            Button("Delete Playlist", role: .destructive) { if let p = pendingDelete { library.deletePlaylist(p.id) }; pendingDelete = nil }
+        } message: { Text("The songs stay in your library.") }
         .sheet(item: $editingSmart) { SmartPlaylistEditor(playlist: $0) }
+    }
+
+    private var sorted: [Playlist] {
+        let favOnly = library.settings.playlistFilterFavorites
+        return LibrarySorter.playlists(library.playlists.filter { !favOnly || $0.favorite }, library.settings.sort(.playlists), seed: library.shuffleSeed)
+    }
+
+    private var kindPicker: some View {
+        Picker("Show", selection: Binding(get: { library.settings.playlistKind }, set: { library.settings.playlistKind = $0 })) {
+            ForEach(PlaylistKind.allCases, id: \.self) { Text($0.label).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("playlists.kind")
+    }
+
+    @ViewBuilder private var emptyNote: some View {
+        if library.settings.playlistFilterFavorites {
+            EmptyFilterNote(text: "No favourite playlists yet. Make a playlist a favourite from its menu.")
+        } else {
+            VStack(spacing: 12) {
+                Image(systemName: "music.note.list").font(.largeTitle).foregroundStyle(Theme.secondaryText)
+                Text("No playlists yet.").font(.subheadline).foregroundStyle(Theme.secondaryText)
+                Button("New Playlist") { newName = ""; creating = true }.buttonStyle(.bordered)
+            }
+            .frame(maxWidth: .infinity).padding(32)
+        }
+    }
+
+    private var grid: some View {
+        let list = sorted
+        return ScrollView {
+            kindPicker.padding(.horizontal, 16).padding(.top, 8)
+            if list.isEmpty { emptyNote }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
+                ForEach(list) { p in
+                    NavigationLink { PlaylistDetailView(playlistId: p.id) } label: { PlaylistCard(playlist: p) }
+                        .buttonStyle(.plain)
+                        .contextMenu { PlaylistMenu(playlist: p, onDelete: { pendingDelete = p }) }
+                        .accessibilityIdentifier("playlist.\(p.name)")
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+        }
+        .themedBackground()
+    }
+
+    private var list: some View {
+        let list = sorted
+        return ThemedList {
+            kindPicker.listRowSeparator(.hidden)
+            if list.isEmpty { emptyNote.listRowSeparator(.hidden) }
+            ForEach(list) { p in
+                NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
+                    HStack(spacing: 12) {
+                        PlaylistArtwork(playlist: p, size: 56, corner: 6)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(p.name).lineLimit(1)
+                            Text(PlaylistCard.count(p)).font(.subheadline).foregroundStyle(Theme.secondaryText)
+                        }
+                        Spacer(minLength: 4)
+                        PlaylistHeart(playlist: p)
+                    }
+                }
+                .accessibilityIdentifier("playlist.\(p.name)")
+                .contextMenu { PlaylistMenu(playlist: p, onDelete: { pendingDelete = p }) }
+            }
+            .onDelete { for i in $0 { library.deletePlaylist(list[i].id) } }
+        }
+        .listStyle(.plain)
+    }
+
+    private var smartList: some View {
+        ThemedList {
+            kindPicker.listRowSeparator(.hidden)
+            Button { newSmart() } label: { Label("New Smart Playlist", systemImage: "wand.and.stars") }
+            ForEach(library.allSmartPlaylists) { p in
+                NavigationLink { SmartPlaylistDetailView(playlist: p) } label: {
+                    Label { Text(p.name) } icon: { Image(systemName: p.builtIn ? "gearshape.2" : "wand.and.stars").foregroundStyle(Theme.accent) }
+                }
+                .accessibilityIdentifier("smartPlaylist.\(p.name)")
+                .deleteDisabled(p.builtIn)
+            }
+            .onDelete { offsets in
+                let all = library.allSmartPlaylists
+                for i in offsets where !all[i].builtIn { library.deleteSmartPlaylist(all[i].id) }
+            }
+        }
+        .listStyle(.plain)
+    }
+
+    private func newSmart() {
+        editingSmart = SmartPlaylist(id: UUID().uuidString, name: "", matchAll: true, rules: [SmartRule(.favorite, .is, "true")])
     }
 }
 
@@ -83,7 +158,7 @@ struct PlaylistDetailView: View {
             ThemedList {
                 ShuffleHeader(tracks: tracks)
                 ForEach(Array(tracks.enumerated()), id: \.offset) { i, t in
-                    Button { player.play(tracks, startAt: i, shuffle: false) } label: { TrackRow(track: t) }
+                    Button { player.play(tracks, startAt: i, shuffle: false) } label: { PlaylistTrackRow(track: t) }
                         .buttonStyle(.plain)
                         .contextMenu { TrackMenu(track: t) }
                 }
@@ -97,7 +172,7 @@ struct PlaylistDetailView: View {
                     PlaylistHeart(playlist: p)
                     EditButton()
                     Menu {
-                        Button { adding = true } label: { Label("Add Songs", systemImage: "plus") }
+                        Button { adding = true } label: { Label("Add Music", systemImage: "plus") }
                         Button { name = p.name; renaming = true } label: { Label("Rename", systemImage: "pencil") }
                         Button { player.addToQueue(p.trackIds) } label: { Label("Add to Queue", systemImage: "text.append") }
                     } label: { Image(systemName: "ellipsis.circle") }
@@ -108,7 +183,7 @@ struct PlaylistDetailView: View {
                 Button("Save") { library.renamePlaylist(p.id, name) }
                 Button("Cancel", role: .cancel) {}
             }
-            .sheet(isPresented: $adding) { SongPicker { library.addToPlaylist(p.id, $0) } }
+            .sheet(isPresented: $adding) { AddToPlaylistSheet(playlistId: p.id) }
             .overlay { if tracks.isEmpty { Text("Add songs with the menu or from any song's “Add to Playlist”.").foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center).padding() } }
         } else {
             Text("This playlist was deleted.").foregroundStyle(Theme.secondaryText)
@@ -249,6 +324,7 @@ struct PlaylistMenu: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     let playlist: Playlist
+    var onDelete: (() -> Void)? = nil
     var body: some View {
         let tracks = library.tracks(of: playlist)
         Button { player.play(tracks, startAt: 0, shuffle: false) } label: { Label("Play", systemImage: "play") }.disabled(tracks.isEmpty)
@@ -257,5 +333,6 @@ struct PlaylistMenu: View {
         Button { library.togglePlaylistFavorite(playlist.id) } label: {
             Label(playlist.favorite ? "Remove from Favourites" : "Add to Favourites", systemImage: playlist.favorite ? "heart.slash" : "heart")
         }
+        if let onDelete { Button(role: .destructive, action: onDelete) { Label("Delete Playlist", systemImage: "trash") } }
     }
 }

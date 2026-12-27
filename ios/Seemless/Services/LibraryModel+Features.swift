@@ -44,7 +44,27 @@ extension LibraryModel {
             return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
         }
     }
-    func addToPlaylist(_ id: UUID, _ tracks: [UUID]) { store.addToPlaylist(id, tracks); refresh(); scheduleSave() }
+    /// Adds the songs the playlist does not have yet (a song, an album or an artist, each song once).
+    func addToPlaylist(_ id: UUID, _ tracks: [UUID]) { addNewToPlaylist(id, tracks) }
+    @discardableResult func addNewToPlaylist(_ id: UUID, _ tracks: [UUID]) -> [UUID] {
+        let added = store.addNewToPlaylist(id, tracks)
+        if !added.isEmpty { refresh(); scheduleSave() }
+        return added
+    }
+    /// Takes back songs added a moment ago (their last occurrence only).
+    func removeRecentlyAdded(_ id: UUID, _ tracks: [UUID]) { store.removeRecentlyAdded(id, tracks); refresh(); scheduleSave() }
+    func recentlyPlayed(limit: Int) -> [Track] { store.recentlyPlayed(limit: limit) }
+    /// Up to four different album covers of a playlist, in playlist order, for its artwork.
+    func playlistArtwork(_ p: Playlist) -> [UUID] {
+        var out: [UUID] = [], seen = Set<String>()
+        for id in p.trackIds {
+            let album = index.album(of: id)
+            guard let art = album?.artworkTrackId ?? (track(id)?.hasArtwork == true ? id : nil) else { continue }
+            if seen.insert(album?.id.raw ?? id.uuidString).inserted { out.append(art) }
+            if out.count == 4 { break }
+        }
+        return out
+    }
     func removeFromPlaylist(_ id: UUID, at offsets: IndexSet) { store.updatePlaylist(id) { p in for i in offsets.sorted(by: >) where p.trackIds.indices.contains(i) { p.trackIds.remove(at: i) } }; refresh(); scheduleSave() }
     func movePlaylistItems(_ id: UUID, from: IndexSet, to: Int) {
         store.updatePlaylist(id) { p in

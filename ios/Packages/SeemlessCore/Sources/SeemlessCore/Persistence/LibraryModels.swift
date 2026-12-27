@@ -279,6 +279,9 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var nowPlayingBackground: NowPlayingBackground = .artworkGradient
     /// Live Activity / Dynamic Island for the playing song (off by default: iOS already shows playback controls).
     public var liveActivity: Bool = false
+    /// Playlists as a grid (default) or a list, and which kind is browsed.
+    public var playlistLayout: PlaylistLayout = .grid
+    public var playlistKind: PlaylistKind = .playlists
 
     public init() {}
 
@@ -291,7 +294,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         case eqCustomPresets, autoMix, theme, themeMode, accentColor, accentFromArtwork, customBackground, visualizer, visualizerStyle, historyEnabled
         case homeItems, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
         case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites, loopFeaturesEnabled, onlineMetadata, artistInfoAutoDownload, artistInfoForNewArtists
-        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity
+        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind
     }
 
     public init(from d: Decoder) throws {
@@ -317,6 +320,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         artistInfoForNewArtists = v(.artistInfoForNewArtists, true)
         cosmicStarfield = v(.cosmicStarfield, true); artworkAnimation = v(.artworkAnimation, .subtle); nowPlayingBackground = v(.nowPlayingBackground, .artworkGradient)
         liveActivity = v(.liveActivity, false)
+        playlistLayout = v(.playlistLayout, .grid); playlistKind = v(.playlistKind, .playlists)
         if let m = (try? c.decodeIfPresent(AccentMode.self, forKey: .accentMode)) ?? nil { accentMode = m }
         // schema 2 kept only "accent from artwork" and a colour: carry them over
         else if accentFromArtwork { accentMode = .nowPlaying }

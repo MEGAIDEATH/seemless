@@ -140,6 +140,23 @@ final class ListeningAppTests: XCTestCase {
         XCTAssertEqual(again.evaluate(again.smartPlaylists[0]).count, 1)
     }
 
+    func testAddingToAPlaylistSkipsSongsAlreadyInItAndCanBeTakenBack() throws {
+        let lib = try LibraryModel(directory: dir)
+        let exp = expectation(description: "import")
+        lib.importFiles([fixture("groove.flac"), fixture("groove.mp3")]) { _ in exp.fulfill() }
+        wait(for: [exp], timeout: 30)
+        let ids = lib.tracks.map(\.id)
+        let p = lib.createPlaylist("Road", trackIds: [ids[0]])
+        XCTAssertEqual(lib.addNewToPlaylist(p.id, ids), [ids[1]], "the song already there is not added twice")
+        lib.addToPlaylist(p.id, ids)
+        XCTAssertEqual(lib.playlists.first?.trackIds, ids)
+        lib.removeRecentlyAdded(p.id, [ids[1]])
+        XCTAssertEqual(lib.playlists.first?.trackIds, [ids[0]])
+        lib.settings.playlistLayout = .list
+        lib.saveNow()
+        XCTAssertEqual(try LibraryModel(directory: dir).settings.playlistLayout, .list, "the layout is remembered")
+    }
+
     func testLoopExportImportRoundTrip() throws {
         let lib = try LibraryModel(directory: dir)
         let exp = expectation(description: "import")
