@@ -94,6 +94,7 @@ ios/
       Audio/        DSP, decoding helpers, spectrum analyser
       AutoMix/      AutoMix analysis, planning (TransitionPlanner, see AUTOMIX.md) and rendering
                     (has its own MixPreferences type!). MixPlanner.plan stays as Android parity.
+      Downloads/    matching, sources (Audius, Internet Archive), plan, queue, file checks (DOWNLOADS.md)
       Discovery/    OnlineSources (MusicBrainz, iTunes Search, Wikipedia, rate limiter, cache),
                     MetadataFetcher (Apify Actor client, limits, matching), ArtistProfile,
                     Recognition (records, reconciliation), MixEngine (For You)
@@ -116,6 +117,7 @@ ios/
     Services/       LibraryModel, PlayerController, ArtworkStore (+ArtworkLoader), RecognitionService,
                     DiscoveryServices (OnlineSources, MixService), ArtistInfoService,
                     MetadataFetcherService (the user's Apify token in the Keychain), WidgetBridge, AppShortcuts, …
+    Services/Downloads, Features/Downloads   DownloadManager, import, choices, Downloads screen
     Shared/         Components (themes, ThemedList), Visuals (CosmicSky, backdrops, animation)
   WidgetShared/                  compiled into app AND widget extension:
                     WidgetSnapshot (+WidgetStore, App Group), SeemlessIntents, NowPlayingActivity
@@ -161,6 +163,13 @@ Playback rules (stability stage of the overhaul; keep to them):
 - Record failures with `Diagnostics.shared.log.record(…)`: fixed wording, ids and codes, never names or messages.
 - Following songs are opened off the main thread (`PlaybackEngine.prepare`), then handed over with `setNext`.
 - Continuous animation asks `MotionEnvironment.policy(…)` for permission and its `frameInterval()`.
+
+Download rules (DOWNLOADS.md):
+- Only sources whose rights holders allow downloading; no YouTube, stream ripping or borrowed tokens. When a
+  recording cannot be confirmed it is "unavailable", never replaced by something similar.
+- Sources get the artist's name only. Percentages are published by `DownloadMeter`, state changes by `DownloadManager`.
+- `-uiTestDownloads` answers the catalogue and the sources from inside the app (UI tests only). Results from it are
+  never to be reported as results of the real services; those come from the CI job "Download sources (live)".
 
 Swift rules learned the hard way (Swift 5 language mode):
 - Don't put class-level `@MainActor` on services created in the nonisolated `AppModel` init; isolate

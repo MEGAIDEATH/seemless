@@ -500,6 +500,13 @@ description and the table of what was and was not ported: `AUTOMIX.md`.
   missing songs listed, foreign files and newer versions refused); UI:
   `testSharePlaylistShowsSizeAndBothMethods`.
 
+## 9m. Download Manager (first stage of the refinement cycle)
+
+- Full design, sources, licences and matching rules: DOWNLOADS.md.
+- New: `SeemlessCore/Downloads` (rules), `DownloadManager`, `DownloadImporter`, `DownloadLookup`, `DownloadSheet`,
+  `DownloadsView`; `Track.download` (optional; older versions ignore it); an app delegate only for iOS's
+  background-download call; `NSAllowsLocalNetworking` for tests against a server on the same machine.
+
 ## 10. Build status
 
 - The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone
@@ -547,6 +554,8 @@ battery, memory over hours, real audio timing or SideStore signing. To check on 
    Aurora Flow: smooth, no flashing, stops in Low Power Mode; note any warmth.
 6. Playlist sharing between the two iPhones by AirDrop, once information only and once with audio.
 7. New with Online Discovery on; Follow from an artist page.
+8. Downloads: an album of a Creative Commons artist (for example Chris Zabriskie, "Preludes"); lock the phone
+   while it runs; airplane mode on and off; pause, close the app, open it, resume; play music meanwhile.
 
 Known issues and limits:
 - Recognition (ShazamKit) needs Apple's ShazamKit App Service, which SideStore installs normally lack;

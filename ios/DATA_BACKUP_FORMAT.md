@@ -56,6 +56,7 @@ Added in 1.2.2 (schema 4), all inside `data/library.json` unless noted:
 | Appearance | `settings.theme` (`cosmic`), `cosmicStarfield`, `artworkAnimation`, `nowPlayingBackground`, `liveActivity` | |
 | Online information switches | `settings.onlineMetadata`, `settings.artistInfoAutoDownload`, `settings.artistInfoForNewArtists` | the first two off by default; the third only counts when the second is on |
 | Catalogue details of a song | `tracks[].catalogue` | optional; Apple catalogue ids, release date, explicit flag, links, source. Older versions ignore it |
+| Where a downloaded song came from | `tracks[].download` | optional; source, item, page, licence, ISRC, date. Older versions ignore it |
 | Artist profiles | `data/artist-info.json` | a cache; restoring merges it, keeping the newer profile per artist |
 
 Older backups (schema 1–3) restore unchanged: every new field has a default (no favourite
@@ -76,6 +77,7 @@ refused as "newer schema", so nothing is half-read.
   bookmark is removed: iOS only honours it on the device that made it. After restoring, open
   Settings › Music Folders and choose each folder again; its songs (and their loops and history)
   become playable again.
+- **The download queue** and unfinished downloads. Downloaded songs are ordinary songs of the library.
 - **The playback queue and position.**
 - **Audio of songs played from music folders** — they stay in their folders.
 

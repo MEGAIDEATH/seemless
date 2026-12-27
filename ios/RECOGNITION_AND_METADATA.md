@@ -208,6 +208,11 @@ dates and albums already in the library are skipped. Songs: at most three per ar
 album; versions (live, remix, edit…) of songs already owned or listed are skipped. Answers are
 cached three days, artist identifiers 90 days, with at least three seconds between requests.
 
+## Metadata of downloaded songs
+
+Downloads take their metadata from Apple's catalogue, checked against the file (DOWNLOADS.md). The file's own tags are
+kept in `originalTags`, and Song Info names the source of every field.
+
 ## Tests
 
 | Area | Kind | Where |

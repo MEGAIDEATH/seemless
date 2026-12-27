@@ -1,5 +1,10 @@
 **Seemless for iOS — overhaul release candidate (not yet released).** The build still says 1.2.2; the version number is changed only when the release is approved. Unsigned IPA for **SideStore**, from the `ci-results-ios` branch. No GitHub release has been published.
 
+### Downloads
+- **Download Manager**: a Download button on new songs and releases, albums, artists and in song menus. Choose a song, an album, an artist's whole discography or single releases, see what is available and how large it is, then confirm. Active, waiting, completed and failed downloads, with pause, resume, order and retry; goes on in the background and after a restart.
+- Only full songs from sources that allow downloading (Audius, Internet Archive netlabels and Free Music Archive). **Most chart songs are not available** and are shown as such, with a link to Apple Music.
+- Every file is checked (type, completeness, length against the catalogue) before it joins the library with metadata and artwork.
+
 ### Playing music
 - Steadier playback over long sessions: one bounded background work queue, no loop detection at all while Enable Loop Features is off or for songs set to Never Loop, obsolete analysis cancelled on every song change, less redrawing, saving off the main thread, and heat-aware limits (warm: effects slow down and background work waits; critical: optional effects stop).
 - **AutoMix version 2**: transitions start on phrase boundaries, avoid two vocals at once, refuse songs whose beat drifts, share a tempo change between both songs and return gradually to normal speed. Ideas from automix-engine reimplemented natively; nothing of it was bundled (see `ios/AUTOMIX.md`).
