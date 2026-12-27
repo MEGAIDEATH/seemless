@@ -62,6 +62,25 @@ jobs:
           xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination 'generic/platform=iOS Simulator' ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO > "$GITHUB_WORKSPACE/compile.log" 2>&1 || { grep -E "error:" "$GITHUB_WORKSPACE/compile.log" | sort -u | head -80; exit 1; }
           grep -E "warning:" "$GITHUB_WORKSPACE/compile.log" | grep /Seemless | sort -u | head -40; echo COMPILED
+      # "[tests: SeemlessTests/Class/testA SeemlessUITests/SeemlessUITests/testB]" in the message runs just those
+      - name: Only the named tests
+        if: ${{ contains(github.event.head_commit.message, '[tests') }}
+        working-directory: ios
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -o pipefail
+          WHICH=$(printf '%s' "$MESSAGE" | tr '\n' ' ' | sed -nE 's/.*\[tests: ([A-Za-z0-9_\/ ]+)\].*/\1/p')
+          ONLY=(); for t in $WHICH; do ONLY+=("-only-testing:$t"); done
+          [ ${#ONLY[@]} -gt 0 ] || { echo "no test names"; exit 1; }
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          c=[(rt,x) for rt,xs in d.items() if "iOS" in rt for x in xs if x["name"].startswith("iPhone")]
+          c.sort(key=lambda p: p[0])
+          print(c[-1][1]["udid"])')
+          xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" "${ONLY[@]}" CODE_SIGNING_ALLOWED=NO 2>&1 |
+            grep -E "error:|Test Case|Executed|Tap |TEST "
 
   # The Mac work runs side by side; one after the other it took well over an hour.
   core-macos:
@@ -234,7 +253,7 @@ jobs:
           export TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/screenshots"
           mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
           LISTS="testLastItemsReachableWhilePlaying testLastItemsReachablePausedWithLargestText testLastItemsReachableWithoutMiniPlayer"
-          SCREENS="testAccountIsTheCentreOfThePersonalLibrary testReplayAndMilestones testRotationOpensAndPlays testPlaylistEditorKeepsNameAndDescription testSharingFromSongAlbumArtistAndStatistics testFollowingAndReleasePages testSongInformation testNewPagesWithLargestText testRedesignedScreensShowTheirParts testFullScreenPlayer"
+          SCREENS="testBackWorksInTheLibraryAndFromPagesThePlayerOpened testAccountIsTheCentreOfThePersonalLibrary testReplayAndMilestones testRotationOpensAndPlays testPlaylistEditorKeepsNameAndDescription testSharingFromSongAlbumArtistAndStatistics testFollowingAndReleasePages testSongInformation testNewPagesWithLargestText testRedesignedScreensShowTheirParts testFullScreenPlayer"
           pick() { for t in $2; do printf -- "-$1-testing:SeemlessUITests/SeemlessUITests/%s " "$t"; done; }
           case "${{ matrix.part }}" in
             lists) WHICH=$(pick only "$LISTS") ;;

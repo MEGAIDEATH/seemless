@@ -2,7 +2,7 @@ import SwiftUI
 import SeemlessCore
 
 /// Where Home can lead: the Account page, and from there Recap and Settings (deep links use these).
-enum HomeRoute: Hashable { case account, recap, milestones, settings }
+enum HomeRoute: Hashable { case account, recap, milestones, settings, page(PageRoute) }
 
 /// Home: Top Picks for You, Recently Played, For You and what this time of day usually sounds like.
 /// The avatar at the top right opens Account.
@@ -12,7 +12,7 @@ struct HomeView: View {
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var mixes: MixService
     @EnvironmentObject var collections: PersonalCollections
-    @Binding var path: NavigationPath
+    @Binding var path: [HomeRoute]
     @StateObject private var picks = TopPicksModel()
     @StateObject private var habits = HabitShelfModel()
     @State private var importing = false
@@ -31,13 +31,14 @@ struct HomeView: View {
                         .accessibilityIdentifier("home.account")
                 }
             }
-            .pageDestinations()
+            .navigationDestination(for: PageRoute.self) { PageView(route: $0) }
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
                 case .account: AccountView()
                 case .recap: RecapView(embedded: true)
                 case .milestones: MilestonesView()
                 case .settings: SettingsView()
+                case .page(let p): PageView(route: p).id(p)
                 }
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: LibraryView.importTypes, allowsMultipleSelection: true) { r in

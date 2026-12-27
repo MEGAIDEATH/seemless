@@ -229,19 +229,22 @@ extension LibraryModel {
         let wanted = plan.missingWithAudio
         let dir = plan.file.deletingLastPathComponent().appendingPathComponent("audio", isDirectory: true)
         DispatchQueue.global(qos: .userInitiated).async {
-            var urls: [URL] = []
+            var urls: [URL] = [], entries: [URL: SharePackage.Entry] = [:]
             if let zip = try? StreamingZip.Reader(url: plan.file) {
                 try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
                 for m in wanted {
                     guard let name = m.entry.audio else { continue }
                     let ext = (name as NSString).pathExtension
                     let title = m.entry.title.components(separatedBy: CharacterSet(charactersIn: "/\\:")).joined(separator: "-")
-                    let out = dir.appendingPathComponent(String(format: "%03d ", m.entry.position) + String(title.prefix(80)) + (ext.isEmpty ? "" : "." + ext))
-                    if (try? zip.extract(name, to: out)) != nil { urls.append(out) }
+                    // a folder of its own: two songs may have the same title
+                    let own = dir.appendingPathComponent(String(m.entry.position), isDirectory: true)
+                    try? FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
+                    let out = own.appendingPathComponent(String(title.prefix(80)) + (ext.isEmpty ? "" : "." + ext))
+                    if (try? zip.extract(name, to: out)) != nil { urls.append(out); entries[out] = m.entry }
                 }
             }
             DispatchQueue.main.async {
-                self.importFiles(urls) { added in
+                self.importFiles(urls, describe: { url, t in if let e = entries[url] { t.describe(as: e) } }) { added in
                     var plan = plan
                     let again = SharePackage.match(wanted.map(\.entry), library: added)
                     let found = Dictionary(again.compactMap { m -> (Int, SharePackage.Match)? in m.trackId == nil ? nil : (m.entry.position, m) }, uniquingKeysWith: { a, _ in a })

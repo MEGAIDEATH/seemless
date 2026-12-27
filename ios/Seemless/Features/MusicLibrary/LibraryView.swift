@@ -10,7 +10,6 @@ struct LibraryView: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var analysis: AnalysisService
-    @Binding var path: NavigationPath
     @State private var importing = false
     @State private var editing = false
 
@@ -18,11 +17,11 @@ struct LibraryView: View {
                                         UTType(filenameExtension: "flac"), UTType(filenameExtension: "oga")].compactMap { $0 }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack {
             Group {
                 if library.tracks.isEmpty { emptyState } else { content }
             }
-            .pageDestinations()
+            .pageDestinations(tab: "library")
             .navigationTitle("Library")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) { DownloadsLink() }

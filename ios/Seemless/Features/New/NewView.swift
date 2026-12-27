@@ -10,12 +10,11 @@ struct NewView: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var service: NewMusicService
     @Environment(\.scenePhase) private var scene
-    @Binding var path: NavigationPath
     @AppStorage("new.page") private var page = Page.discover
     @State private var shown: CatalogueItem?
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Picker("Show", selection: $page) { ForEach(Page.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
@@ -30,7 +29,7 @@ struct NewView: View {
             }
             .refreshable { service.refresh(force: true) }
             .themedBackground()
-            .pageDestinations()
+            .pageDestinations(tab: "new")
             .navigationTitle("New")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) { DownloadsLink() }

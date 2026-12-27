@@ -297,5 +297,19 @@ extension Track {
         }
         return self != before
     }
+    /// A new song whose file came in the package: it is called what the sender calls it, also when the file
+    /// itself has no tags or older ones, and the rest is filled in. (Otherwise it would not be recognised as
+    /// the shared song, and the next import would add it again.)
+    public mutating func describe(as e: SharePackage.Entry) {
+        func take<T: Equatable>(_ field: TagField, _ path: WritableKeyPath<Track, T>, _ value: T) {
+            guard self[keyPath: path] != value else { return }
+            self[keyPath: path] = value; provenance[field.rawValue] = Track.sharedName
+        }
+        take(.title, \.title, e.title)
+        if e.artist != nil { take(.artist, \.artist, e.artist) }
+        if e.album != nil { take(.album, \.album, e.album) }
+        if e.albumArtist != nil { take(.albumArtist, \.albumArtist, e.albumArtist) }
+        fill(from: e)
+    }
     public static let sharedName = "Shared package"
 }

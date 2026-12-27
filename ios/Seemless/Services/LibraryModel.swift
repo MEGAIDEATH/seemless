@@ -36,6 +36,8 @@ final class LibraryModel: ObservableObject {
     @Published var pendingDownload: DownloadRequest?
     /// Asks the root view to open a page on the selected tab (Now Playing closes itself first).
     @Published var pendingPage: PageRoute?
+    /// The same once the root view has said on which tab.
+    @Published var pageToOpen: PageRequest?
     /// Something to share, a playlist to edit, and a shared file to import (asked for by menus or by opening a file).
     @Published var pendingShare: ShareSubject?
     @Published var pendingPlaylistEdit: UUID?
@@ -259,7 +261,8 @@ final class LibraryModel: ObservableObject {
         return store.track(t.id)
     }
 
-    func importFiles(_ urls: [URL], completion: @escaping ([Track]) -> Void = { _ in }) {
+    /// `describe` may complete what a file says about itself before the song joins the library.
+    func importFiles(_ urls: [URL], describe: ((URL, inout Track) -> Void)? = nil, completion: @escaping ([Track]) -> Void = { _ in }) {
         importing = true
         let musicDir = store.musicDirectory
         let artDir = store.artworkDirectory
@@ -268,7 +271,7 @@ final class LibraryModel: ObservableObject {
             var messages: [String] = []
             for url in urls {
                 switch LibraryImporter.importFile(url, musicDirectory: musicDir, artworkDirectory: artDir) {
-                case .success(let t): added.append(t)
+                case .success(var t): describe?(url, &t); added.append(t)
                 case .failure(let e): messages.append("\(url.lastPathComponent): \(e.localizedDescription)")
                 }
             }

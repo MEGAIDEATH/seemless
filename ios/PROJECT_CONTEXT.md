@@ -146,6 +146,7 @@ then `swift test --skip-build`; about a minute), and `swiftc -frontend -parse` f
     (last items reachable).
   - Job "Publish results": collects their logs, screenshots and the IPA into `ci-results-ios`, whatever failed.
     `SUMMARY.txt` names the result of each job.
+- With `[compile only]`, `[tests: Target/Class/test …]` in the message also runs just the named tests.
 - A commit message with `[compile only]` only compiles the app and its tests on a Mac (and runs the Linux jobs), in its own
   queue; use it to find compile errors, then push without it for the full run.
 - Commands:

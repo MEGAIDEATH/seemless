@@ -650,6 +650,38 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(tab("Library").waitForExistence(timeout: 10) && title.waitForNonExistence(timeout: 10), "pulling down closes the player")
     }
 
+    /// Back works everywhere in the Library while a song plays, also from pages the player opened.
+    func testBackWorksInTheLibraryAndFromPagesThePlayerOpened() {
+        launch()
+        startPlaying()
+        tab("Library").tap()
+        let songs = app.buttons["home.songs"].firstMatch
+        XCTAssertTrue(songs.waitForExistence(timeout: 15))
+        songs.tap()
+        XCTAssertTrue(app.navigationBars["Songs"].waitForExistence(timeout: 15))
+        goBack(from: "Songs", to: "Library")
+        for (item, shown) in [("Go to Artist", "artist.name"), ("Go to Album", "albumDetail.title")] {
+            songs.tap()
+            XCTAssertTrue(app.navigationBars["Songs"].waitForExistence(timeout: 15))
+            miniPlayer.tap()
+            let artist = app.descendants(matching: .any)["nowPlaying.artist"].firstMatch
+            XCTAssertTrue(artist.waitForExistence(timeout: 15))
+            artist.tap()
+            let go = app.buttons[item].firstMatch
+            XCTAssertTrue(go.waitForExistence(timeout: 10))
+            go.tap()
+            let name = app.staticTexts[shown].firstMatch
+            XCTAssertTrue(name.waitForExistence(timeout: 15), "\(item) opened its page on this tab")
+            shot("back-\(shown)")
+            // one or two steps back, depending on whether Songs is still below
+            for _ in 0..<3 where !songs.isHittable {
+                app.navigationBars.buttons.firstMatch.tap()
+                sleep(2)
+            }
+            XCTAssertTrue(songs.waitForExistence(timeout: 10) && songs.isHittable, "Back leads to the Library")
+        }
+    }
+
     // MARK: redesigned screens (compared by eye with the design references)
 
     /// Opens every redesigned screen with real checks of what each must show, and photographs it.

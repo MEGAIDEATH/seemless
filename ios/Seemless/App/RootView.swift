@@ -12,11 +12,7 @@ struct RootView: View {
     /// The selected tab is kept here (and saved), so nothing — a theme change included — can send the
     /// user back to the first tab.
     @SceneStorage("selectedTab") private var tab = "home"
-    /// Each tab's navigation, so a page can be opened on the tab the user is on.
-    @State private var paths: [String: NavigationPath] = [:]
-    private func path(_ tab: String) -> Binding<NavigationPath> {
-        Binding(get: { paths[tab] ?? NavigationPath() }, set: { paths[tab] = $0 })
-    }
+    @State private var homePath: [HomeRoute] = []
 
     var body: some View {
         tabs
@@ -37,7 +33,7 @@ struct RootView: View {
             .onChange(of: library.pendingPage) { page in
                 guard let page else { return }
                 library.pendingPage = nil
-                paths[tab, default: NavigationPath()].append(page)
+                if tab == "home" { homePath = [.page(page)] } else { library.pageToOpen = PageRequest(tab: tab, page: page) }
             }
             .overlay(alignment: .top) {
                 MilestoneNotice(collections: collections)
@@ -65,15 +61,15 @@ struct RootView: View {
 
     @ViewBuilder private var tabs: some View {
         TabView(selection: $tab) {
-            HomeView(path: path("home"))
+            HomeView(path: $homePath)
                 .tabItem { Label("Home", systemImage: "house") }.tag("home")
-            NewView(path: path("new"))
+            NewView()
                 .tabItem { Label("New", systemImage: "square.grid.2x2") }.tag("new")
-            LibraryView(path: path("library"))
+            LibraryView()
                 .tabItem { Label("Library", systemImage: "music.note.house") }.tag("library")
-            LoopsTabView(path: path("loops"))
+            LoopsTabView()
                 .tabItem { Label("Loops", systemImage: "infinity") }.tag("loops")
-            SearchView(path: path("search"))
+            SearchView()
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag("search")
         }
         // tabs saved by an older version (Recap and Settings now live in Account, on Home)
@@ -108,8 +104,8 @@ struct RootView: View {
             tab = "search"
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .seemlessOpenRecognition, object: nil) }
         case "loops": tab = "loops"
-        case "recap": tab = "home"; paths["home"] = NavigationPath([HomeRoute.account, .recap])
-        case "milestones": tab = "home"; paths["home"] = NavigationPath([HomeRoute.account, .milestones])
+        case "recap": tab = "home"; homePath = [.account, .recap]
+        case "milestones": tab = "home"; homePath = [.account, .milestones]
         case "nowplaying": if player.current != nil { showNowPlaying = true }
         case "foryou": tab = "home"
         case "library": tab = "library"
