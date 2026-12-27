@@ -19,6 +19,8 @@ struct ProfileExportView: View {
     @State private var picking = false
     @State private var shared: ShareItem?
 
+    private var reached: Int { collections.milestones.filter(\.reached).count }
+
     var body: some View {
         ThemedForm {
             Section {
@@ -32,7 +34,7 @@ struct ProfileExportView: View {
                 item("person.crop.circle", "Name, picture, settings and appearance")
                 item("music.note.list", "Playlists with pictures and order, favourites, followed artists, smart playlists, Rotation")
                 item("chart.bar", "All listens, statistics, monthly and yearly Replays")
-                item("rosette", "\(collections.milestones.filter(\.reached).count) milestones reached, and progress to the others")
+                item("rosette", "\(reached) milestone\(reached == 1 ? "" : "s") reached, and progress to the others")
                 item("infinity", "Saved loops, edited song information and artwork")
             } header: { Text("Included") } footer: { Text("Passwords and tokens for Last.fm, ListenBrainz and Apify are never included.") }
             Section {

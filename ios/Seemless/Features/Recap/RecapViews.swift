@@ -61,7 +61,7 @@ struct RecapView: View {
         } else {
             Section {
                 HStack(spacing: 16) {
-                    stat("\(r.minutes)", "minutes"); stat("\(r.plays)", "plays"); stat("\(r.uniqueArtists)", "artists"); stat("\(r.activeDays)", "days")
+                    count(Int(r.minutes), "minute"); count(Int(r.plays), "play"); count(Int(r.uniqueArtists), "artist"); count(Int(r.activeDays), "day")
                 }
                 if let c = r.change, let pct = c.minutesPercent {
                     Text(pct >= 0 ? "\(pct) % more than the previous \(period.rawValue)" : "\(-pct) % less than the previous \(period.rawValue)")
@@ -79,6 +79,8 @@ struct RecapView: View {
             if !r.newArtists.isEmpty { Section("Discovered") { Text(r.newArtists.prefix(12).joined(separator: ", ")).font(.footnote) } }
         }
     }
+
+    private func count(_ n: Int, _ unit: String) -> some View { stat("\(n)", n == 1 ? unit : unit + "s") }
 
     private var more: some View {
         Section {

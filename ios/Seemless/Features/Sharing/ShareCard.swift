@@ -74,7 +74,7 @@ struct ShareCard: View {
             Text(manifest.title).font(.system(size: 24, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(Milestones.format(f.minutes)).font(.system(size: 54, weight: .heavy, design: .rounded)).lineLimit(1).minimumScaleFactor(0.5)
-                Text("minutes").font(.system(size: 17, weight: .semibold)).opacity(0.8)
+                Text(f.minutes == 1 ? "minute" : "minutes").font(.system(size: 17, weight: .semibold)).opacity(0.8)
             }
             HStack(spacing: 0) {
                 ForEach(f.numbers.filter { ["Plays", "Songs", "Artists", "Albums"].contains($0.label) }, id: \.label) { n in
@@ -151,5 +151,6 @@ struct ShareCardPreview: View {
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
             .frame(maxWidth: .infinity)
+            .padding(.vertical, 20) // room for the shadow, which a list row would cut off
     }
 }

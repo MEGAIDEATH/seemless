@@ -10,6 +10,7 @@ struct SearchView: View {
     enum Scope: String, CaseIterable { case all = "All", songs = "Songs", albums = "Albums", artists = "Artists", playlists = "Playlists" }
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
+    @Binding var path: NavigationPath
     @State private var query = ""
     @State private var scope: Scope = .all
     @State private var favoritesOnly = false
@@ -23,7 +24,7 @@ struct SearchView: View {
     static let landingCount = 8
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: []) {
                     if trimmed.isEmpty && !anyFilter { landing } else { filters; resultsView }
@@ -35,7 +36,7 @@ struct SearchView: View {
             // the search field moved the content, so the keyboard closed again at once)
             .scrollDismissesKeyboard(.interactively)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Songs, albums, artists, playlists")
-            .pageDestinations(tab: "search")
+            .pageDestinations()
             .navigationTitle("Search")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {

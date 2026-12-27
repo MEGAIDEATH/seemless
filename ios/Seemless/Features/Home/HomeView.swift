@@ -2,7 +2,7 @@ import SwiftUI
 import SeemlessCore
 
 /// Where Home can lead: the Account page, and from there Recap and Settings (deep links use these).
-enum HomeRoute: Hashable { case account, recap, milestones, settings, page(PageRoute) }
+enum HomeRoute: Hashable { case account, recap, milestones, settings }
 
 /// Home: Top Picks for You, Recently Played, For You and what this time of day usually sounds like.
 /// The avatar at the top right opens Account.
@@ -12,7 +12,7 @@ struct HomeView: View {
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var mixes: MixService
     @EnvironmentObject var collections: PersonalCollections
-    @Binding var path: [HomeRoute]
+    @Binding var path: NavigationPath
     @StateObject private var picks = TopPicksModel()
     @StateObject private var habits = HabitShelfModel()
     @State private var importing = false
@@ -31,14 +31,13 @@ struct HomeView: View {
                         .accessibilityIdentifier("home.account")
                 }
             }
-            .navigationDestination(for: PageRoute.self) { PageView(route: $0) }
+            .pageDestinations()
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
                 case .account: AccountView()
                 case .recap: RecapView(embedded: true)
                 case .milestones: MilestonesView()
                 case .settings: SettingsView()
-                case .page(let p): PageView(route: p).id(p)
                 }
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: LibraryView.importTypes, allowsMultipleSelection: true) { r in
@@ -200,6 +199,7 @@ struct HomeSectionTitle<Destination: View>: View {
             }
             if let subtitle { Text(subtitle).font(.caption).foregroundStyle(Theme.secondaryText) }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16).padding(.top, 26).padding(.bottom, 10)
     }
 }

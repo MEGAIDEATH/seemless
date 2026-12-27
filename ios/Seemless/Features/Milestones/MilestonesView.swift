@@ -92,7 +92,7 @@ struct MilestoneProgressRow: View {
             }
         }
         .padding(12)
-        .background(themeObserver.palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(themeObserver.palette.tile, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -164,7 +164,7 @@ struct MilestoneShelf: View {
                             }
                         }
                         .padding(.vertical, 24).frame(width: 206)
-                        .background(themeObserver.palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .background(themeObserver.palette.tile, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                         .accessibilityElement(children: .combine)
                         .accessibilityLabel(s.milestone.label + (s.reachedOn.map { ", reached \($0.long)" } ?? ", \(Int(s.fraction * 100)) percent done"))
                     }
@@ -207,6 +207,8 @@ struct MilestoneNotice: View {
                 .task(id: s.id) { try? await Task.sleep(nanoseconds: 6_000_000_000); if !Task.isCancelled { collections.celebrating.removeAll() } }
             }
         }
+        // below the navigation bar: over it, the notice would take the taps meant for Back
+        .padding(.top, 52)
         .animation(.spring(), value: collections.celebrating.map(\.id))
         .sheet(item: $opened) { MilestoneDetail(state: $0, justReached: true) }
     }

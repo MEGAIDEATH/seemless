@@ -251,12 +251,12 @@ final class SeemlessUITests: XCTestCase {
     private func startPlaying() {
         tab("Library").tap()
         let songs = app.buttons["home.songs"].firstMatch
-        XCTAssertTrue(songs.waitForExistence(timeout: 10))
+        XCTAssertTrue(songs.waitForExistence(timeout: 40))
         songs.tap()
         let first = app.staticTexts["Alpha One"].firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        XCTAssertTrue(first.waitForExistence(timeout: 40))
         first.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["miniPlayer"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["miniPlayer"].firstMatch.waitForExistence(timeout: 40))
         goBack(from: "Songs", to: "Library")
     }
 

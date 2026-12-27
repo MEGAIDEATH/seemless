@@ -68,8 +68,8 @@ struct AccountView: View {
             Button("Edit") { editing = true }
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 22).padding(.vertical, 8)
-                .foregroundStyle(.primary)
-                .background(themeObserver.palette.card, in: Capsule())
+                .foregroundStyle(themeObserver.palette.onAccent)
+                .background(Theme.accent, in: Capsule())
                 .accessibilityLabel("Edit Profile")
                 .accessibilityIdentifier("account.edit")
         }
@@ -93,9 +93,9 @@ struct AccountView: View {
             HStack(spacing: 12) {
                 HStack(spacing: -10) {
                     ForEach(list.suffix(3).reversed(), id: \.key) { a in
-                        ArtistAvatar(name: a.name, catalogueId: a.catalogueId, size: 34).overlay(Circle().strokeBorder(themeObserver.palette.card, lineWidth: 2))
+                        ArtistAvatar(name: a.name, catalogueId: a.catalogueId, size: 34).overlay(Circle().strokeBorder(themeObserver.palette.tile, lineWidth: 2))
                     }
-                    if list.isEmpty { Image(systemName: "person.2").foregroundStyle(Theme.accent).frame(width: 34, height: 34) }
+                    if list.isEmpty { Image(systemName: "person.2").foregroundStyle(Theme.accent).frame(minWidth: 34, minHeight: 34).fixedSize() }
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Following").font(.headline)
@@ -105,7 +105,7 @@ struct AccountView: View {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondaryText)
             }
             .padding(.horizontal, 14).frame(minHeight: 60)
-            .background(themeObserver.palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(themeObserver.palette.tile, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -116,8 +116,8 @@ struct AccountView: View {
     @ViewBuilder private func listening(_ s: AccountStatsModel.Stats) -> some View {
         HomeSectionTitle(title: "Listening Statistics")
         HStack(spacing: 12) {
-            StatTile(title: "This Week", value: "\(s.weekMinutes)", unit: "minutes", detail: "\(s.weekPlays) plays")
-            StatTile(title: "All Time", value: "\(s.allMinutes / 60)", unit: "hours", detail: "\(s.allSongs) songs · \(s.allArtists) artists")
+            StatTile(title: "This Week", value: "\(s.weekMinutes)", unit: s.weekMinutes == 1 ? "minute" : "minutes", detail: "\(s.weekPlays) plays")
+            StatTile(title: "All Time", value: "\(s.allMinutes / 60)", unit: s.allMinutes / 60 == 1 ? "hour" : "hours", detail: "\(s.allSongs) songs · \(s.allArtists) artists")
         }
         .redacted(reason: stats.stats == nil ? .placeholder : [])
         .padding(.horizontal, 16)
@@ -203,7 +203,7 @@ private struct StatTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(themeObserver.palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(themeObserver.palette.tile, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -215,7 +215,7 @@ struct RowGroup<Content: View>: View {
     init(@ViewBuilder content: () -> Content) { self.content = content() }
     var body: some View {
         VStack(spacing: 0) { content }
-            .background(themeObserver.palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(themeObserver.palette.tile, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .padding(.horizontal, 16)
     }
 }

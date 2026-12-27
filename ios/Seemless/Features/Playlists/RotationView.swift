@@ -46,7 +46,7 @@ struct RotationCard: View {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondaryText)
             }
             .padding(12)
-            .background(themeObserver.palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(themeObserver.palette.tile, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Rotation, \(collections.rotation.count) songs")

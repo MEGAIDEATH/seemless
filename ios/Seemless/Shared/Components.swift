@@ -20,6 +20,8 @@ final class ThemeState: ObservableObject {
         var accent: Color
         /// Text on top of `accent` (buttons filled with the accent).
         var onAccent: Color
+        /// A card on a plain page. In the white theme `card` is as white as the page and would not be seen.
+        var tile: Color { card == background && !dark ? Color(hex: 0xF2F2F7) : card }
     }
     @Published private(set) var palette = Palette(dark: true, background: .black, grouped: .black, card: Color(hex: 0x1C1C1E), elevated: Color(hex: 0x2C2C2E),
                                                   accent: Color(hex: 0xFA2D48), onAccent: .white)

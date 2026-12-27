@@ -59,7 +59,7 @@ struct ReplayShelf: View {
                     Text("A month's collection appears after five real listens, a year's after 25.").font(.subheadline).foregroundStyle(Theme.secondaryText)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                .background(themeObserver.palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(themeObserver.palette.tile, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .padding(.horizontal, 16)
             }
             if !years.isEmpty {
@@ -217,22 +217,23 @@ struct ReplayView: View {
 
     private func figures(_ r: Replay) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 10)], spacing: 10) {
-            figure(Milestones.format(Int(r.minutes)), "minutes")
+            count(Int(r.minutes), "minute")
             figure(String(format: "%.1f", Double(r.listenedMs) / 3_600_000), "hours")
-            figure(Milestones.format(r.plays), "plays")
-            figure(Milestones.format(r.differentSongs), "songs")
-            figure(Milestones.format(r.differentArtists), "artists")
-            figure(Milestones.format(r.activeDays), "days")
+            count(Int(r.plays), "play")
+            count(Int(r.differentSongs), "song")
+            count(Int(r.differentArtists), "artist")
+            count(Int(r.activeDays), "day")
         }
         .padding(16)
     }
+    private func count(_ n: Int, _ unit: String) -> some View { figure(Milestones.format(n), n == 1 ? unit : unit + "s") }
     private func figure(_ v: String, _ k: String) -> some View {
         VStack(spacing: 2) {
             Text(v).font(.title2.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             Text(k).font(.caption).foregroundStyle(Theme.secondaryText)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 12)
-        .background(themeObserver.palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(themeObserver.palette.tile, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 

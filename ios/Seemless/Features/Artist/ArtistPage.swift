@@ -75,7 +75,7 @@ struct ArtistDetailView: View {
             ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 Button { library.pendingShare = .artist(OnlineArtist(name: name, catalogueId: catalogueId, musicBrainzId: profile?.musicBrainzId)) } label: {
-                    Image(systemName: "square.and.arrow.up").font(.body.weight(.semibold)).frame(width: 34, height: 34).background(Circle().fill(.ultraThinMaterial))
+                    Image(systemName: "square.and.arrow.up").font(.subheadline.weight(.semibold)).foregroundStyle(.white).frame(width: 34, height: 34).background(Circle().fill(.black.opacity(0.45)))
                 }
                 .accessibilityLabel("Share \(name)").accessibilityIdentifier("artist.share")
                 DownloadButton(what: name, onArtwork: true) { DownloadRequest(artist: name, catalogueId: catalogueId, artworkTrackId: a?.artworkTrackId) }
