@@ -1,0 +1,85 @@
+import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+@testable import SeemlessCore
+
+/// Asks the real services (Apple's catalogue, Audius, the Internet Archive) and downloads real files.
+/// Only with SEEMLESS_LIVE=1, since results depend on services nobody here controls: the "sources" job
+/// of ios.yml runs it. Lines that start with LIVE are the report.
+final class LiveSourceTests: XCTestCase {
+    private struct Web: HTTPFetching {
+        func get(_ url: URL, headers: [String: String]) async throws -> (Data, Int) {
+            var r = URLRequest(url: url, timeoutInterval: 30)
+            for (k, v) in headers { r.setValue(v, forHTTPHeaderField: k) }
+            return try await withCheckedThrowingContinuation { c in
+                URLSession.shared.dataTask(with: r) { d, a, e in
+                    if let e { c.resume(throwing: e) } else { c.resume(returning: (d ?? Data(), (a as? HTTPURLResponse)?.statusCode ?? 0)) }
+                }.resume()
+            }
+        }
+    }
+    /// The first bytes only, or the whole file; answers with the final server, the status and whether ranges work.
+    private func fetch(_ s: String, range: String? = nil) async throws -> (Data, HTTPURLResponse) {
+        var r = URLRequest(url: URL(string: s)!, timeoutInterval: 120)
+        r.setValue(SeemlessClient.userAgent(version: "test"), forHTTPHeaderField: "User-Agent")
+        if let range { r.setValue(range, forHTTPHeaderField: "Range") }
+        return try await withCheckedThrowingContinuation { c in
+            URLSession.shared.dataTask(with: r) { d, a, e in
+                if let e { c.resume(throwing: e) } else { c.resume(returning: (d ?? Data(), a as! HTTPURLResponse)) }
+            }.resume()
+        }
+    }
+    private func say(_ s: String) { print("LIVE " + s) }
+
+    override func setUpWithError() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SEEMLESS_LIVE"] == "1", "asks real services")
+    }
+
+    /// Per artist: the discography in the catalogue, what the sources offer, and what matches.
+    func testDiscographiesAndRealDownloads() async throws {
+        let apple = ITunesDiscoveryClient(http: Web(), cache: nil, country: "US")
+        let resolver = DownloadResolver([AudiusSource(http: Web(), cache: nil), InternetArchiveSource(http: Web(), cache: nil, version: "test")])
+        var matched: [DownloadPlan.Entry] = []
+        let names = (ProcessInfo.processInfo.environment["SEEMLESS_LIVE_ARTISTS"] ?? "Broke For Free,Chris Zabriskie,Jahzzar,RAC,deadmau5,Skrillex,Taylor Swift,The Weeknd").split(separator: ",").map(String.init)
+        for name in names {
+            do {
+                let raw = try await Web().get(URL(string: "https://itunes.apple.com/search?media=music&entity=musicArtist&limit=5&term=" + enc(name))!, headers: [:])
+                let rows = ((try JSONSerialization.jsonObject(with: raw.0) as? [String: Any])?["results"] as? [[String: Any]]) ?? []
+                guard let id = rows.first(where: { PrimaryArtist.key($0["artistName"] as? String ?? "") == PrimaryArtist.key(name) })?["artistId"] as? Int else { say("\(name): not in the catalogue"); continue }
+                let albums = Array(try await apple.discography(id).prefix(30))
+                var songs: [CatalogueItem] = []
+                for n in stride(from: 0, to: albums.count, by: 10) {
+                    songs += try await apple.albumSongs(albums[n..<min(n + 10, albums.count)].compactMap(\.albumId))
+                }
+                let a = try await resolver.candidates(for: songs)
+                let p = DownloadPlan.make(scope: .artist, title: name, songs: songs, candidates: a.candidates, unreachable: a.unreachable, owned: OwnedSongs(), queue: DownloadQueue())
+                let by = Dictionary(grouping: a.candidates, by: \.sourceName).map { "\($0.key) \($0.value.count)" }.sorted().joined(separator: ", ")
+                say("\(name): \(albums.count) releases, \(p.songCount) songs; offered files: \(by.isEmpty ? "none" : by); matched \(p.available.count)" + (a.unreachable.isEmpty ? "" : "; not reachable: \(a.unreachable)"))
+                for e in p.available.prefix(4) { let c = e.candidate!; say("  + \(e.item.name) [\(e.item.album ?? "")] <- \(c.sourceName) \(c.kind?.label ?? "?") \(c.title) [\(c.album ?? "")] \(c.durationMs ?? 0)/\(e.item.durationMs ?? 0) \(c.license ?? "")") }
+                // offered files that did not match, to judge the rules
+                let used = Set(p.available.compactMap { $0.candidate?.id })
+                for c in a.candidates.filter({ !used.contains($0.id) }).prefix(4) {
+                    let near = songs.first { SongTitle($0.name, artist: $0.artist).base == SongTitle(c.title, artist: c.artist).base }
+                    var why = "title not in these releases"
+                    if let near, case .rejected(let r) = DownloadMatcher.compare(near, isrc: nil, with: c) { why = "\(r) (\(c.durationMs ?? 0) vs \(near.durationMs ?? 0))" } else if near != nil { why = "another file was better" }
+                    say("  - \(c.sourceName) \(c.title) [\(c.album ?? "")]: \(why)")
+                }
+                matched += p.available.prefix(1)
+            } catch { say("\(name): FAILED \(error)") }
+        }
+        say("downloading \(min(4, matched.count)) matched files")
+        for e in matched.prefix(4) {
+            let c = e.candidate!
+            let (part, pr) = try await fetch(c.url, range: "bytes=100-199")
+            say("  range request: HTTP \(pr.statusCode), \(part.count) bytes, from \(pr.url?.host ?? "")")
+            let (d, r) = try await fetch(c.url)
+            let u = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try d.write(to: u); defer { try? FileManager.default.removeItem(at: u) }
+            let check = DownloadCheck.file(u, expected: c)
+            say("  \(e.item.name): HTTP \(r.statusCode), \(d.count) bytes, expected \(c.fileSize ?? -1), CRC \(c.crc32 == nil ? "not given" : "given"), check: \(check)")
+            if case .failure(let f) = check { XCTFail("\(e.item.name): \(f)") }
+        }
+        XCTAssertFalse(matched.isEmpty, "no source had a single song")
+    }
+}

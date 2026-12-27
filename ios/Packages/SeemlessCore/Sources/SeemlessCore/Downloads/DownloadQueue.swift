@@ -1,0 +1,206 @@
+import Foundation
+
+/// One song on its way into the library.
+public struct DownloadItem: Codable, Equatable, Sendable, Identifiable {
+    public enum State: String, Codable, Sendable { case waiting, downloading, paused, importing, completed, failed }
+    /// Also the identifier the song gets in the library, so an import that was cut off can be finished
+    /// without adding the song twice.
+    public var id: UUID
+    public var item: CatalogueItem
+    public var candidate: SourceCandidate
+    public var state: State = .waiting
+    public var addedAt: Date
+    public var finishedAt: Date?
+    public var received: Int64 = 0
+    public var total: Int64?
+    /// Whether the server continues a stopped transfer (nil: not known before the first answer).
+    public var resumable: Bool?
+    /// Automatic attempts since the user last started it.
+    public var attempts: Int = 0
+    public var retryAt: Date?
+    public var failure: DownloadFailure?
+    /// Set when complete: the real format of the file and its size.
+    public var format: String?
+    public var fileSize: Int64?
+
+    public init(id: UUID = UUID(), item: CatalogueItem, candidate: SourceCandidate, addedAt: Date = Date()) {
+        self.id = id; self.item = item; self.candidate = candidate
+        self.addedAt = Date(timeIntervalSince1970: addedAt.timeIntervalSince1970.rounded(.down))
+        total = candidate.fileSize
+    }
+    public var fraction: Double? { guard let t = total, t > 0 else { return nil }; return min(1, Double(received) / Double(t)) }
+    public var isActive: Bool { state == .downloading || state == .importing }
+    public var isPending: Bool { state == .waiting || state == .paused || isActive }
+}
+
+/// The download queue as plain data: every rule about order, retries and recovery lives here, apart
+/// from any networking.
+public struct DownloadQueue: Codable, Equatable, Sendable {
+    public private(set) var items: [DownloadItem] = []
+    /// "Pause All": nothing new starts until the user resumes.
+    public private(set) var held = false
+
+    public static let maxAttempts = 4
+    public init() {}
+
+    enum CodingKeys: String, CodingKey { case items, held }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        // one entry a newer or older version cannot read must not cost the whole queue
+        struct Lenient: Decodable { let value: DownloadItem?; init(from d: Decoder) throws { value = try? DownloadItem(from: d) } }
+        items = (try c.decodeIfPresent([Lenient].self, forKey: .items) ?? []).compactMap(\.value)
+        held = try c.decodeIfPresent(Bool.self, forKey: .held) ?? false
+    }
+
+    // MARK: reading
+    public subscript(id: UUID) -> DownloadItem? { items.first { $0.id == id } }
+    public var active: [DownloadItem] { items.filter { $0.isActive || ($0.state == .paused && $0.received > 0) } }
+    public var upcoming: [DownloadItem] { items.filter { $0.state == .waiting || ($0.state == .paused && $0.received == 0) } }
+    public var completed: [DownloadItem] { items.filter { $0.state == .completed }.sorted { ($0.finishedAt ?? $0.addedAt) > ($1.finishedAt ?? $1.addedAt) } }
+    public var failed: [DownloadItem] { items.filter { $0.state == .failed } }
+    public var pendingCount: Int { items.filter(\.isPending).count }
+    /// Songs that are being fetched (a finished or failed one may be asked for again).
+    var songs: OwnedSongs { var o = OwnedSongs(); for i in items where i.isPending { o.insert(id: i.id, i.item) }; return o }
+
+    /// Waiting downloads to start now, in order, so that at most `limit` run at once.
+    public func next(limit: Int, now: Date = Date()) -> [DownloadItem] {
+        guard !held else { return [] }
+        let free = limit - items.filter { $0.state == .downloading }.count
+        guard free > 0 else { return [] }
+        return Array(items.filter { $0.state == .waiting && ($0.retryAt ?? .distantPast) <= now }.prefix(free))
+    }
+    /// When the next automatic retry is due.
+    public var nextRetry: Date? { held ? nil : items.filter { $0.state == .waiting }.compactMap(\.retryAt).min() }
+
+    // MARK: the user's changes
+    /// Adds the available songs of a plan that are not in the queue yet; a failed entry for the same song is replaced.
+    @discardableResult public mutating func add(_ entries: [DownloadPlan.Entry], at date: Date = Date()) -> [UUID] {
+        var have = songs, ids: [UUID] = []
+        for e in entries {
+            guard let c = e.candidate, have.find(e.item) == nil else { continue }
+            items.removeAll { $0.state == .failed && $0.item.id == e.item.id }
+            let i = DownloadItem(item: e.item, candidate: c, addedAt: date)
+            items.append(i); have.insert(id: i.id, e.item); ids.append(i.id)
+        }
+        return ids
+    }
+    public mutating func pause(_ id: UUID) { change(id) { if $0.state == .waiting || $0.state == .downloading { $0.state = .paused; $0.retryAt = nil } } }
+    public mutating func resume(_ id: UUID) { change(id) { if $0.state == .paused { $0.state = .waiting; $0.attempts = 0; $0.retryAt = nil } } }
+    public mutating func retry(_ id: UUID) {
+        change(id) { if $0.state == .failed { $0.state = .waiting; $0.failure = nil; $0.attempts = 0; $0.retryAt = nil; $0.received = 0; $0.finishedAt = nil } }
+    }
+    public mutating func pauseAll() { held = true; for i in items { pause(i.id) } }
+    public mutating func resumeAll() { held = false; for i in items { resume(i.id) } }
+    /// Takes an entry out of the queue. Songs already in the library stay there.
+    public mutating func remove(_ id: UUID) { items.removeAll { $0.id == id } }
+    public mutating func clearCompleted() { items.removeAll { $0.state == .completed } }
+    public mutating func clearFailed() { items.removeAll { $0.state == .failed } }
+    /// Moves entries within the list of upcoming downloads.
+    public mutating func moveUpcoming(from source: IndexSet, to destination: Int) {
+        var list = upcoming
+        let moved = source.filter { list.indices.contains($0) }.map { list[$0] }
+        guard !moved.isEmpty, (0...list.count).contains(destination) else { return }
+        let at = destination - source.filter { $0 < destination }.count
+        for i in source.sorted(by: >) where list.indices.contains(i) { list.remove(at: i) }
+        list.insert(contentsOf: moved, at: at)
+        // the places the upcoming entries hold in the queue are kept, only who stands there changes
+        let set = Set(list.map(\.id))
+        var n = 0
+        for i in items.indices where set.contains(items[i].id) { items[i] = list[n]; n += 1 }
+    }
+
+    // MARK: what the transfers report
+    public mutating func started(_ id: UUID) { change(id) { $0.state = .downloading; $0.failure = nil; $0.retryAt = nil } }
+    public mutating func progress(_ id: UUID, received: Int64, total: Int64?, resumable: Bool? = nil) {
+        change(id) { guard $0.state == .downloading else { return }; $0.received = received; if let total, total > 0 { $0.total = total }; if let resumable { $0.resumable = resumable } }
+    }
+    public mutating func importing(_ id: UUID) { change(id) { if $0.state != .completed { $0.state = .importing; if let t = $0.total { $0.received = t } } } }
+    public mutating func completed(_ id: UUID, format: String, fileSize: Int64, at date: Date = Date()) {
+        change(id) {
+            $0.state = .completed; $0.failure = nil; $0.format = format; $0.fileSize = fileSize; $0.received = fileSize; $0.total = fileSize
+            $0.finishedAt = Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down))
+        }
+    }
+    /// A passing problem is tried again by itself after 5 s, 30 s and 2 min; anything else ends the download.
+    public mutating func failed(_ id: UUID, _ f: DownloadFailure, keepsData: Bool = false, now: Date = Date()) {
+        change(id) {
+            guard $0.isActive else { return }
+            $0.attempts += 1
+            if !keepsData { $0.received = 0 }
+            if f.passing && $0.attempts < Self.maxAttempts {
+                $0.state = .waiting; $0.failure = f
+                $0.retryAt = now.addingTimeInterval([5, 30, 120][min($0.attempts, 3) - 1])
+            } else {
+                $0.state = .failed; $0.failure = f; $0.retryAt = nil
+                $0.finishedAt = Date(timeIntervalSince1970: now.timeIntervalSince1970.rounded(.down))
+            }
+        }
+    }
+
+    /// After a launch: transfers iOS still runs go on, the others start again; imports are finished
+    /// when the song is in the library and otherwise done again.
+    public mutating func recover(running: Set<UUID>, imported: (UUID) -> (format: String, fileSize: Int64)?) {
+        for i in items.indices {
+            switch items[i].state {
+            case .downloading where !running.contains(items[i].id): items[i].state = .waiting; items[i].retryAt = nil
+            case .waiting where running.contains(items[i].id): items[i].state = .downloading
+            case .importing:
+                if let t = imported(items[i].id) {
+                    items[i].state = .completed; items[i].format = t.format; items[i].fileSize = t.fileSize
+                    items[i].finishedAt = items[i].finishedAt ?? items[i].addedAt
+                } else { items[i].state = .waiting; items[i].retryAt = nil }
+            default: if items[i].state == .waiting { items[i].retryAt = nil }
+            }
+        }
+    }
+
+    private mutating func change(_ id: UUID, _ f: (inout DownloadItem) -> Void) { if let i = items.firstIndex(where: { $0.id == id }) { f(&items[i]) } }
+}
+
+/// The queue on disk, beside the library.
+public enum DownloadQueueFile {
+    public static func load(_ url: URL) -> DownloadQueue {
+        guard let d = try? Data(contentsOf: url) else { return DownloadQueue() }
+        return (try? JSONDecoder.seemless.decode(DownloadQueue.self, from: d)) ?? DownloadQueue()
+    }
+    public static func save(_ q: DownloadQueue, to url: URL) throws { try JSONEncoder.seemless.encode(q).write(to: url, options: .atomic) }
+}
+
+/// Where a downloaded song came from, kept with the song.
+public struct DownloadOrigin: Codable, Equatable, Sendable {
+    public var source: String
+    public var itemId: String
+    public var pageURL: String?
+    public var license: String?
+    public var licenseURL: String?
+    public var isrc: String?
+    public var downloadedAt: Date
+    public init(_ c: SourceCandidate, at date: Date = Date()) {
+        source = c.sourceName; itemId = c.itemId; pageURL = c.pageURL; license = c.license; licenseURL = c.licenseURL; isrc = c.isrc
+        downloadedAt = Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down))
+    }
+}
+
+extension Track {
+    static let catalogueName = "Apple iTunes catalogue"
+
+    /// Gives a freshly downloaded song the catalogue's title, artist, album and numbers. What the file
+    /// itself said is kept in `originalTags`, and `provenance` names where each value came from.
+    public mutating func applyDownload(_ i: CatalogueItem, from c: SourceCandidate, at date: Date = Date()) {
+        let file = tagSnapshot
+        func set<T: Equatable>(_ field: String, _ path: WritableKeyPath<Track, T?>, _ value: T?) {
+            if let value { self[keyPath: path] = value; provenance[field] = Track.catalogueName } else if self[keyPath: path] != nil { provenance[field] = "File" }
+        }
+        title = i.name; provenance["title"] = Track.catalogueName
+        set("artist", \.artist, i.artist)
+        set("album", \.album, i.album)
+        set("albumArtist", \.albumArtist, i.albumArtist ?? (i.album == nil ? nil : i.artist.map { PrimaryArtist.withoutFeaturing($0) }))
+        set("trackNumber", \.trackNumber, i.trackNumber)
+        set("discNumber", \.discNumber, i.discNumber)
+        set("genre", \.genre, i.genre)
+        set("year", \.year, i.year)
+        if tagSnapshot != file { originalTags = file }
+        catalogue = CatalogueInfo(i, source: Track.catalogueName, savedAt: date)
+        download = DownloadOrigin(c, at: date)
+    }
+}

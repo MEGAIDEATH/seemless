@@ -28,6 +28,23 @@ jobs:
         if: always()
         with: { name: core-linux-log, path: ios/Packages/SeemlessCore/core-linux.log }
 
+  # Real requests to Apple's catalogue, Audius and the Internet Archive, and real downloads. A service
+  # that is down must not fail the build, so this job only reports.
+  sources-live:
+    name: Download sources (live)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    container: swift:5.10-jammy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask the real services
+        working-directory: ios/Packages/SeemlessCore
+        run: SEEMLESS_LIVE=1 swift test --filter LiveSourceTests 2>&1 | tee live.log; exit ${PIPESTATUS[0]}
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: download-sources-live, path: ios/Packages/SeemlessCore/live.log }
+
   app-macos:
     name: iOS app tests and unsigned IPA (macOS, Xcode)
     runs-on: macos-latest

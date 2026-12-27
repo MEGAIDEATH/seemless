@@ -70,6 +70,8 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
     public var provenance: [String: String] = [:]
     /// What the song is in the online catalogue (saved by the user from the Metadata Fetcher).
     public var catalogue: CatalogueInfo?
+    /// Where the file was downloaded from (nil: not downloaded in Seemless).
+    public var download: DownloadOrigin?
 
     /// Bits per second (from size and length; approximate for files with large tags).
     public var bitrate: Int? { durationMs > 0 ? Int(fileSize * 8000 / durationMs) : nil }
@@ -91,7 +93,7 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
         case bitDepth, fileSize, hasArtwork, addedAt, lastPlayedAt, playCount, selectedLoopId, lyrics
         case favorite, disliked, rating, skipCount, unloopable, userLyrics, userLyricsSource, loudness, manualGainDb, mixAnalysis, contentHash
         case originalTags, tagsWrittenToFile
-        case composer, favoritedAt, folderId, relativePath, artworkEdited, libraryOnlyFields, primaryArtist, provenance, catalogue
+        case composer, favoritedAt, folderId, relativePath, artworkEdited, libraryOnlyFields, primaryArtist, provenance, catalogue, download
     }
 
     /// Schema 1 documents lack the schema 2 fields: they get their defaults (see LibraryMigration).
@@ -124,6 +126,7 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
         primaryArtist = try c.decodeIfPresent(String.self, forKey: .primaryArtist)
         provenance = try c.decodeIfPresent([String: String].self, forKey: .provenance) ?? [:]
         catalogue = (try? c.decodeIfPresent(CatalogueInfo.self, forKey: .catalogue)) ?? nil
+        download = (try? c.decodeIfPresent(DownloadOrigin.self, forKey: .download)) ?? nil
     }
 
     public var displayArtist: String { artist?.isEmpty == false ? artist! : "Unknown Artist" }
