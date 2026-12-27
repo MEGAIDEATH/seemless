@@ -157,6 +157,7 @@ final class LibraryModel: ObservableObject {
 
     private func perform(_ job: () throws -> Void) {
         do { try job() } catch {
+            Diagnostics.shared.log.record(.background, "library could not be saved", error: error)
             let text = "Could not save the library: \(error.localizedDescription)"
             DispatchQueue.main.async { if self.importMessages.last != text { self.importMessages.append(text) } }
         }

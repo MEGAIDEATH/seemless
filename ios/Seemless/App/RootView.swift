@@ -175,7 +175,7 @@ struct MiniPlayer: View {
     var body: some View {
         if let t = player.current {
             HStack(spacing: 12) {
-                ArtworkImage(trackId: t.id, size: style == .accessory ? 32 : 40, corner: 5, accessibilityTitle: t.title)
+                CurrentArtwork(loader: player.artwork, track: t, size: style == .accessory ? 32 : 40, corner: 5)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(t.title).font(.subheadline.weight(.semibold)).lineLimit(1)
                         .accessibilityIdentifier("miniPlayer.title")

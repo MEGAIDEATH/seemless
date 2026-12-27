@@ -57,8 +57,12 @@ final class PlayerController: ObservableObject {
     private var foreground = true
     /// The current song still has to be noted as played (it is loaded but was not started yet).
     private var startPending = false
-    private var lockScreenArtwork: (key: String, item: MPMediaItemArtwork)?
-    private var loadingArtwork: String?
+    /// The current song's artwork: the one source for the mini-player, Now Playing and the lock screen. It
+    /// follows the player, not a view, so it is right whatever is on screen when the song changes.
+    let artwork = ArtworkLoader()
+    private var lockScreenArtwork: (image: UIImage, item: MPMediaItemArtwork)?
+    private var bag: Set<AnyCancellable> = []
+    private let diagnostics = Diagnostics.shared.log
     private var nextToken = 1
     private var seenDecodeFailures: Int64 = 0
     private var unreadableInARow = 0
@@ -100,19 +104,25 @@ final class PlayerController: ObservableObject {
                 guard let self else { return }
                 // iOS can report the same interruption twice
                 let playing = self.wasPlayingBeforeInterruption || self.isPlaying
+                self.diagnostics.record(.audio, "interrupted by the system", detail: "playing \(playing)")
                 self.pause()
                 self.wasPlayingBeforeInterruption = playing
             },
             resumeAfterInterruption: { [weak self] in
                 guard let self, self.wasPlayingBeforeInterruption else { return }
+                self.diagnostics.record(.audio, "interruption ended")
                 self.resume()
             },
-            outputLost: { [weak self] in self?.pause() },
+            outputLost: { [weak self] in self?.diagnostics.record(.audio, "output disconnected"); self?.pause() },
             engineNeedsRestart: { [weak self] changed in
                 guard let self, changed === self.engine.engine else { return }
+                self.diagnostics.record(.audio, "engine configuration changed")
                 self.recover { $0.recoverAfterConfigurationChange() }
             },
-            mediaServicesReset: { [weak self] in self?.recover { $0.rebuildAfterMediaServicesReset() } }
+            mediaServicesReset: { [weak self] in
+                self?.diagnostics.record(.audio, "media services reset")
+                self?.recover { $0.rebuildAfterMediaServicesReset() }
+            }
         ))
         analysis.onFinished = { [weak self] id in
             guard let self, id == self.current?.id, self.preview == nil else { return }
@@ -120,6 +130,10 @@ final class PlayerController: ObservableObject {
         }
         applySoundSettings()
         favoritesSink = library.favoritesChanged.receive(on: DispatchQueue.main).sink { [weak self] in self?.refreshNowPlayingInfo() }
+        artwork.onLoaded = { [weak self] in self?.updateNowPlaying(force: true) }
+        // edited, added or removed artwork of the song that is playing
+        library.$artworkRevision.dropFirst().map { _ in () }.merge(with: library.contentChanged).receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.refreshArtwork() }.store(in: &bag)
         restoreQueue()
         let nc = NotificationCenter.default
         observers.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.setForeground(false) })
@@ -135,6 +149,7 @@ final class PlayerController: ObservableObject {
         // iOS can stop the engine while the app is suspended without telling it
         if isPlaying && !engine.isRunning { recover { $0.recoverAfterConfigurationChange() } }
         clock.show(positionMs)
+        refreshArtwork(retry: true)
         updateNowPlaying(force: true)
     }
 
@@ -158,6 +173,7 @@ final class PlayerController: ObservableObject {
             guard let self, self.isPlaying else { return }
             self.session.activate()
             if !self.engine.recoverAfterConfigurationChange() {
+                self.diagnostics.record(.audio, "engine could not be restarted")
                 self.pause()
                 self.errorMessage = "Audio stopped because the output changed. Press Play to continue."
             }
@@ -311,6 +327,7 @@ final class PlayerController: ObservableObject {
     @discardableResult
     private func load(_ track: Track, autoplay: Bool, previousEnd: EndReason) -> Bool {
         guard library.isAvailable(track) else {
+            diagnostics.record(.audio, "file missing", track: track.id)
             errorMessage = "“\(track.title)” is missing from Seemless's storage and cannot play."
             return false
         }
@@ -323,11 +340,13 @@ final class PlayerController: ObservableObject {
         do {
             try engine.load(Decoders.factory(url), startFrame: start, region: r?.region, loopEnabled: loopOn, token: token, gain: sound.gain(for: track))
         } catch {
+            diagnostics.record(.audio, "song could not be opened", track: track.id, error: error)
             errorMessage = "“\(track.title)” could not be played: \((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"
             return false
         }
         currentToken = token
         tokenTrack = [token: track.id]
+        diagnostics.record(.transition, "song loaded", track: track.id, detail: "\(previousEnd) \(engine.decodedFormat) \(engine.sampleRate) Hz loop \(loopOn)")
         withdrawNext()
         mixing = false
         becameCurrent(track)
@@ -340,6 +359,7 @@ final class PlayerController: ObservableObject {
     /// UI state for a song that is now being heard (loaded directly or handed over by the engine).
     private func becameCurrent(_ track: Track) {
         current = track
+        refreshArtwork()
         resolved = resolve(track, rate: engine.sampleRate)
         if engine.sampleRate != track.sampleRate || current?.unloopable == true {
             engine.setLoop(resolved?.region, enabled: library.settings.loopPlayback && resolved != nil)
@@ -353,6 +373,7 @@ final class PlayerController: ObservableObject {
         sound.keepOnly([track.id])
         if isPlaying { noteStarted() }
         updateNowPlaying(force: true)
+        Diagnostics.shared.touch()
     }
 
     /// The song is really being heard (not merely restored at launch): it was played recently, and what is
@@ -459,7 +480,7 @@ final class PlayerController: ObservableObject {
         wasPlayingBeforeInterruption = false
         guard current != nil else { return }
         session.activate()
-        do { try engine.play(); isPlaying = true; noteStarted(); startClock(); listening.playingChanged(true) } catch { errorMessage = "Audio could not start: \(error.localizedDescription)" }
+        do { try engine.play(); isPlaying = true; noteStarted(); startClock(); listening.playingChanged(true); diagnostics.record(.player, "playing", track: current?.id) } catch { diagnostics.record(.audio, "engine could not start", track: current?.id, error: error); errorMessage = "Audio could not start: \(error.localizedDescription)" }
         updateNowPlaying(force: true)
     }
 
@@ -470,8 +491,10 @@ final class PlayerController: ObservableObject {
         stopClock()
         clock.show(positionMs)
         listening.playingChanged(false)
+        diagnostics.record(.player, "paused", track: current?.id, detail: "at \(positionMs) ms")
         updateNowPlaying(force: true)
         saveQueue()
+        Diagnostics.shared.touch()
     }
 
     func seek(toMs ms: Int64) {
@@ -495,6 +518,7 @@ final class PlayerController: ObservableObject {
         withdrawNext()
         isPlaying = false
         current = nil
+        refreshArtwork()
         clock.show(0)
         resolved = nil
         preview = nil
@@ -563,6 +587,7 @@ final class PlayerController: ObservableObject {
                 withdrawNext()
                 tokenTrack = [to: id]
                 listening.trackStarted(t, playing: isPlaying, previousEnd: .completed)
+                diagnostics.record(.transition, mixing ? "mixed into the next song" : "went on to the next song without a gap", track: id)
                 becameCurrent(t)
                 prepareNext()
             case .loopPass:
@@ -590,10 +615,12 @@ final class PlayerController: ObservableObject {
     /// nothing in it plays: a queue of damaged or missing files must not be tried over and over.
     private func playFollowing() -> Bool {
         let failures = engine.decodeFailures.value
+        if failures > seenDecodeFailures { diagnostics.record(.audio, "decoding stopped early", track: current?.id, detail: "at \(positionMs) ms") }
         unreadableInARow = failures > seenDecodeFailures && positionMs < 1000 ? unreadableInARow + 1 : 0
         seenDecodeFailures = failures
         guard unreadableInARow < max(queue.count, 1) else {
             unreadableInARow = 0
+            diagnostics.record(.audio, "nothing in the queue can be read")
             errorMessage = "The songs in the queue could not be read."
             return false
         }
@@ -614,36 +641,45 @@ final class PlayerController: ObservableObject {
         if !force && now.timeIntervalSince(lastNowPlaying) < 30 { return }
         lastNowPlaying = now
         let fresh = library.track(t.id) ?? t
-        session.updateNowPlaying(title: fresh.title, artist: fresh.artist, album: fresh.album, artwork: lockScreenArtwork(for: fresh),
+        session.updateNowPlaying(title: fresh.title, artist: fresh.artist, album: fresh.album, artwork: lockScreenItem(for: fresh.id),
                                  durationMs: durationMs, positionMs: positionMs, playing: isPlaying, looping: isLooping, favorite: fresh.favorite)
     }
 
-    /// The lock screen's picture, made once per song and loaded in the background. While it loads there is
-    /// none, never the previous song's.
-    private func lockScreenArtwork(for t: Track) -> MPMediaItemArtwork? {
-        guard t.hasArtwork else { lockScreenArtwork = nil; return nil }
-        let store = library.artworkStore, id = t.id
-        let key = "\(id.uuidString)#\(store.revision(id))"
-        if let a = lockScreenArtwork, a.key == key { return a.item }
-        lockScreenArtwork = nil
-        func item(_ image: UIImage) -> MPMediaItemArtwork { MPMediaItemArtwork(boundsSize: image.size) { _ in image } }
-        if let image = store.cached(id, maxPixel: Self.lockScreenPixels) {
-            let made = item(image)
-            lockScreenArtwork = (key, made)
-            return made
-        }
-        guard loadingArtwork != key else { return nil }
-        loadingArtwork = key
-        store.load(id, maxPixel: Self.lockScreenPixels) { [weak self] image in
-            guard let self, self.loadingArtwork == key else { return }
-            self.loadingArtwork = nil
-            guard let image, self.current?.id == id else { return }
-            self.lockScreenArtwork = (key, item(image))
-            self.updateNowPlaying(force: true)
-        }
-        return nil
+    /// Asks for the current song's artwork; a song that already has its own is left alone. `retry` also asks
+    /// again for one that could not be read before.
+    private func refreshArtwork(retry: Bool = false) {
+        if retry && artwork.image == nil { artwork.forget() }
+        let store = library.artworkStore, loader = artwork
+        let t = current.flatMap { library.track($0.id) ?? $0 }
+        loader.request(trackId: t?.id, hasArtwork: t?.hasArtwork ?? false, px: Self.artworkPixels, revision: t.map { store.revision($0.id) } ?? 0,
+                       cached: { store.cached($0, maxPixel: $1) },
+                       fetch: { id, px, done in
+                           let flag = store.load(id, maxPixel: px, done: done)
+                           loader.cancelFetch = { flag.cancel() }
+                       })
     }
-    static let lockScreenPixels = 768
+    static let artworkPixels = 1200
+
+    /// While the artwork loads there is none on the lock screen, never the previous song's.
+    private func lockScreenItem(for id: UUID) -> MPMediaItemArtwork? {
+        guard let image = artwork.image, artwork.shownTrackId == id else { lockScreenArtwork = nil; return nil }
+        if let a = lockScreenArtwork, a.image === image { return a.item }
+        let item = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+        lockScreenArtwork = (image, item)
+        return item
+    }
+
+    /// For diagnostics: what is going on right now.
+    var diagnosticState: DiagnosticState {
+        var s = DiagnosticState(at: Date())
+        s.foreground = foreground; s.playing = isPlaying; s.engineRunning = engine.isRunning; s.mixing = mixing; s.looping = isLooping
+        s.trackId = current?.id; s.positionMs = positionMs; s.dropouts = engine.underruns.value; s.decodeFailures = engine.decodeFailures.value
+        s.backgroundWork = ResourceGovernor.shared.work.runningKey.map { String($0.prefix { $0 != "-" }) }
+        s.thermal = "\(ResourceGovernor.shared.thermal)"
+        s.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        s.memoryMB = Diagnostics.memoryMB
+        return s
+    }
 
     /// After song information or a favourite changed: picks up the library's copy of the current song
     /// and updates the lock screen at once.

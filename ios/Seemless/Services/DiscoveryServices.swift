@@ -7,8 +7,17 @@ struct URLSessionFetcher: HTTPFetching {
     func get(_ url: URL, headers: [String: String]) async throws -> (Data, Int) {
         var req = URLRequest(url: url, timeoutInterval: 15)
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
-        let (d, r) = try await URLSession.shared.data(for: req)
-        return (d, (r as? HTTPURLResponse)?.statusCode ?? 0)
+        let log = Diagnostics.shared.log
+        do {
+            let (d, r) = try await URLSession.shared.data(for: req)
+            let status = (r as? HTTPURLResponse)?.statusCode ?? 0
+            // only the server's name: the address would contain what was searched for
+            if status >= 400 { log.record(.network, "request refused", detail: "\(url.host ?? "") \(status)") }
+            return (d, status)
+        } catch {
+            if (error as? URLError)?.code != .cancelled { log.record(.network, "request failed", detail: "\(url.host ?? "") \((error as NSError).code)") }
+            throw error
+        }
     }
 }
 

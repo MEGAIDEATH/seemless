@@ -144,6 +144,8 @@ Playback rules (stability stage of the overhaul; keep to them):
   `PlayerController` or `LibraryModel` periodically: it redraws every screen.
 - Changes made by playback use `LibraryModel.updateFromPlayback`; user edits use `update`. Files are
   written on `saveQueue`; `saveNow()` is for leaving the app, backups and imports.
+- The playing song's artwork comes from `PlayerController.artwork` only (`CurrentArtwork` view).
+- Record failures with `Diagnostics.shared.log.record(…)`: fixed wording, ids and codes, never names or messages.
 - Following songs are opened off the main thread (`PlaybackEngine.prepare`), then handed over with `setNext`.
 - Continuous animation asks `MotionEnvironment.policy(…)` for permission and its `frameInterval()`.
 

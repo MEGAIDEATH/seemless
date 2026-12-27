@@ -117,6 +117,7 @@ struct SettingsView: View {
                         .font(.footnote)
                 } header: { Text("Formats") }
                 Section("About") {
+                    NavigationLink("Diagnostics") { DiagnosticsView() }.accessibilityIdentifier("settings.diagnostics")
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
                     LabeledContent("Loop detector", value: "Seemless 1.0 algorithm (v\(loopAlgorithmVersion))")
                     if player.engine.underruns.value > 0 {

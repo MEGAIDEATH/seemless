@@ -288,6 +288,28 @@ Found by reading the code; none of it has been measured on an iPhone.
 
 Tests: `PlaybackStabilityTests` (core) and `PlaybackStabilityAppTests` (simulator).
 
+## 9d. Diagnostics and artwork (second stage of the overhaul)
+
+**Diagnostics** (Settings › About › Diagnostics). `DiagnosticLog` (core) appends technical events to a file as
+they happen, at most 400 kept, and stores the app's latest state (on every song change, pause and change of
+foreground, and every 30 s). After a relaunch the previous run is classified: ended normally, removed in the
+background, or gone without notice while on screen or playing. `Diagnostics` (app) also keeps the crash, hang,
+processor and disk reports that iOS delivers through MetricKit (the newest ten of each kind).
+- Never recorded: titles, artists, lyrics, searches, recordings, file paths, passwords, error message texts.
+  Songs appear as library ids, servers by host name.
+- Nothing is sent; "Share Report…" opens the share sheet.
+- Limits: a fatal crash cannot be caught by the app. "Without notice" also covers closing Seemless in the app
+  switcher. MetricKit reports arrive on a later launch, when iOS decides to deliver them, or never. Whether they
+  are delivered to an app installed with SideStore has not been verified.
+- Diagnostics are not part of a backup.
+
+**Artwork.** The mini-player, Now Playing and the lock screen show one picture, `PlayerController.artwork`, which
+follows the player instead of each view asking for itself. A load for a skipped song is cancelled, a picture that
+could not be read is asked for again when the app returns to the foreground. Artwork views elsewhere used an
+`onChange` closure that can see the view's previous song; the new song is now passed on explicitly.
+
+Tests: `DiagnosticLogTests` (core), `CurrentArtworkTests` and `DiagnosticsAppTests` (simulator).
+
 ## 10. Build status
 
 - The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone

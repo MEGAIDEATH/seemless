@@ -82,6 +82,7 @@ final class AnalysisService: ObservableObject {
             } catch is AnalysisCancelledError {
                 return false
             } catch {
+                Diagnostics.shared.log.record(.background, "loop detection failed", track: id, error: error)
                 let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 DispatchQueue.main.async { self?.finish(id, request, .failed(msg)) }
             }

@@ -39,14 +39,21 @@ final class ArtworkStore: @unchecked Sendable {
 
     func cached(_ id: UUID, maxPixel: Int) -> UIImage? { cache.object(forKey: key(id, maxPixel)) }
 
-    func load(_ id: UUID, maxPixel: Int, done: @escaping (UIImage?) -> Void) {
-        if let c = cached(id, maxPixel: maxPixel) { done(c); return }
+    /// Decodes in the background. Cancelling the returned flag skips the work if it has not begun (songs
+    /// skipped quickly, cells scrolled past); `done` is not called then.
+    @discardableResult
+    func load(_ id: UUID, maxPixel: Int, done: @escaping (UIImage?) -> Void) -> CancellationFlag {
+        let flag = CancellationFlag()
+        if let c = cached(id, maxPixel: maxPixel) { done(c); return flag }
         let k = key(id, maxPixel), u = url(id)
         queue.async { [weak self] in
+            if flag.isCancelled { return }
             let img = Self.decode(u, maxPixel: maxPixel)
+            if img == nil { Diagnostics.shared.log.record(.artwork, "artwork could not be read", track: id) }
             if let img, let self { self.cache.setObject(img, forKey: k, cost: Int(img.size.width * img.size.height * img.scale * img.scale * 4)) }
-            DispatchQueue.main.async { done(img) }
+            DispatchQueue.main.async { if !flag.isCancelled { done(img) } }
         }
+        return flag
     }
 
     static func decode(_ url: URL, maxPixel: Int) -> UIImage? {
@@ -121,6 +128,13 @@ final class ArtworkLoader: ObservableObject {
     @Published private(set) var shownTrackId: UUID?
     private(set) var key: String?
     private var generation = 0
+    /// Stops the load that is under way (set by `fetch`).
+    var cancelFetch: (() -> Void)?
+    /// A picture arrived from the background (not called for one found in memory).
+    var onLoaded: (() -> Void)?
+
+    /// The next request loads again even if nothing changed.
+    func forget() { key = nil }
 
     /// `cached` answers at once from memory; `fetch` loads in the background.
     func request(trackId: UUID?, hasArtwork: Bool, px: Int, revision: Int, cached: (UUID, Int) -> UIImage?, fetch: Fetch) {
@@ -128,6 +142,7 @@ final class ArtworkLoader: ObservableObject {
         if k == key { return }
         key = k
         generation += 1
+        cancelFetch?(); cancelFetch = nil
         let gen = generation
         guard let id = trackId, hasArtwork else { image = nil; shownTrackId = nil; return }
         if let c = cached(id, px) { image = c; shownTrackId = id; return }
@@ -135,7 +150,9 @@ final class ArtworkLoader: ObservableObject {
         if shownTrackId != id { image = nil; shownTrackId = nil }
         fetch(id, px) { [weak self] img in
             guard let self, gen == self.generation else { return }
+            self.cancelFetch = nil
             self.image = img; self.shownTrackId = img == nil ? nil : id
+            self.onLoaded?()
         }
     }
 }
@@ -156,36 +173,68 @@ struct ArtworkImage: View {
         GeometryReader { geo in
             let side = size ?? geo.size.width
             ZStack {
-                if let image = loader.image, loader.shownTrackId == trackId {
-                    Image(uiImage: image).resizable().scaledToFill()
-                } else {
-                    Rectangle().fill(Theme.surface.opacity(2))
-                    Image(systemName: "music.note").font(.system(size: max(12, side * 0.3))).foregroundStyle(Theme.secondaryText)
-                }
+                ArtworkPicture(image: loader.shownTrackId == trackId ? loader.image : nil, side: side)
             }
             .frame(width: side, height: side)
             .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
-            .onAppear { load(side) }
-            .onChange(of: trackId) { _ in load(side) }
-            .onChange(of: library.artworkRevision) { _ in load(side) }
-            .onChange(of: library.track(trackId ?? UUID())?.hasArtwork) { _ in load(side) }
+            // the song is passed on explicitly: an `onChange` closure may still see the view's previous values
+            .onAppear { load(trackId, side) }
+            .onChange(of: trackId) { id in load(id, side) }
+            .onChange(of: library.artworkRevision) { _ in load(trackId, side) }
+            .onChange(of: library.track(trackId ?? UUID())?.hasArtwork) { _ in load(trackId, side) }
         }
         .aspectRatio(1, contentMode: .fit)
         .frame(width: size, height: size)
         .modifier(ArtworkAccessibility(title: accessibilityTitle, shown: loader.image != nil && loader.shownTrackId == trackId))
     }
 
-    private func load(_ side: CGFloat) {
-        let store = library.artworkStore
+    private func load(_ trackId: UUID?, _ side: CGFloat) {
+        let store = library.artworkStore, loader = self.loader
         let has = trackId.flatMap { library.track($0) }?.hasArtwork == true
         loader.request(trackId: trackId, hasArtwork: has, px: Self.bucket(Int(side * scale)),
                        revision: trackId.map { store.revision($0) } ?? 0,
                        cached: { store.cached($0, maxPixel: $1) },
-                       fetch: { id, px, done in store.load(id, maxPixel: px, done: done) })
+                       fetch: { id, px, done in
+                           let flag = store.load(id, maxPixel: px, done: done)
+                           loader.cancelFetch = { flag.cancel() }
+                       })
     }
 
     /// A few fixed sizes, so the cache is shared between screens.
     static func bucket(_ px: Int) -> Int { [96, 192, 384, 768, 1200].first { $0 >= px } ?? 1200 }
+}
+
+/// A picture, or the neutral placeholder.
+struct ArtworkPicture: View {
+    let image: UIImage?
+    let side: CGFloat
+    var body: some View {
+        if let image {
+            Image(uiImage: image).resizable().scaledToFill()
+        } else {
+            ZStack {
+                Rectangle().fill(Theme.surface.opacity(2))
+                Image(systemName: "music.note").font(.system(size: max(12, side * 0.3))).foregroundStyle(Theme.secondaryText)
+            }
+        }
+    }
+}
+
+/// The playing song's artwork, from the player itself: the mini-player and Now Playing always agree.
+struct CurrentArtwork: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    @ObservedObject var loader: ArtworkLoader
+    let track: Track
+    let size: CGFloat
+    var corner: CGFloat = 6
+
+    var body: some View {
+        let image = loader.shownTrackId == track.id ? loader.image : nil
+        ArtworkPicture(image: image, side: size)
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+            .modifier(ArtworkAccessibility(title: track.title, shown: image != nil))
+    }
 }
 
 /// Picks a representative, vivid colour from artwork and makes it readable.

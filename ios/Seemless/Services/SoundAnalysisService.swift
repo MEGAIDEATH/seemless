@@ -51,7 +51,9 @@ final class SoundAnalysisService {
         work.submit(key: key, priority: priority, delay: Self.settleDelay) { [weak self] flag in
             if flag.isCancelled { return false }
             var result: R?
-            do { result = try run(url, flag) } catch is AnalysisCancelledError { return false } catch {}
+            do { result = try run(url, flag) } catch is AnalysisCancelledError { return false } catch {
+                Diagnostics.shared.log.record(.background, "\(kind) analysis failed", track: id, error: error)
+            }
             DispatchQueue.main.async {
                 guard let self, let callers = self.waiting.removeValue(forKey: key) else { return }
                 if let result { self.library.updateFromPlayback(id) { store(&$0, result) } } else { self.failed.insert(key) }

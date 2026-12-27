@@ -99,6 +99,7 @@ final class AppModel: ObservableObject {
             recognition = RecognitionService(library: lib, player: pl)
             widgets = WidgetBridge(library: lib, player: pl, mixes: mx)
             startupError = nil
+            Diagnostics.shared.start { [weak pl] in pl?.diagnosticState ?? DiagnosticState(at: Date()) }
             // For You follows the library soon after a change, and listening at most once a minute: it is
             // computed (off the main thread) from every song and every listen
             let listened = lib.$historyVersion.dropFirst().map { _ in () }.throttle(for: .seconds(60), scheduler: DispatchQueue.main, latest: true)

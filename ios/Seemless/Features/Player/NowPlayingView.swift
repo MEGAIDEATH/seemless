@@ -97,7 +97,7 @@ struct NowPlayingView: View {
                     AnimatedFrames(animation: a.animation, playing: player.isPlaying, title: t.title)
                         .frame(width: 300, height: 300).clipShape(RoundedRectangle(cornerRadius: 14))
                 } else {
-                    ArtworkImage(trackId: t.id, size: 300, corner: 14, accessibilityTitle: t.title)
+                    CurrentArtwork(loader: player.artwork, track: t, size: 300, corner: 14)
                 }
             }
             .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
