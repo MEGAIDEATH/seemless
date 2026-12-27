@@ -277,6 +277,7 @@ private struct DownloadReview: View {
                 numbers
                 if count > 0 { availableSection }
                 if !plan.unavailable.isEmpty { unavailableSection }
+                if !plan.unlisted.isEmpty { unlistedSection }
             }
             if count > 0 { footer }
         }
@@ -360,6 +361,12 @@ private struct DownloadReview: View {
                 }
             }
         } header: { Text("Unavailable for download") } footer: { Text("You can hear or buy these in Apple Music.") }
+    }
+
+    private var unlistedSection: some View {
+        Section {
+            ForEach(plan.unlisted) { r in Text([r.name, r.year.map(String.init)].compactMap { $0 }.joined(separator: " · ")).font(.subheadline) }
+        } header: { Text("Releases without a song list") } footer: { Text("Apple’s catalogue does not say which songs are on these, so they are not included.") }
     }
 
     private var footer: some View {

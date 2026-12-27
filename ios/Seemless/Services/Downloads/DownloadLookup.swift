@@ -167,10 +167,12 @@ struct DownloadServices {
             step = .working("Reading the songs of \(list.count) release\(list.count == 1 ? "" : "s")…", Double(n) / Double(batches.count))
             songs += try await services.catalogue.albumSongs(b)
         }
-        try await review(scope, artistName, songs, library, downloads)
+        let listed = Set(songs.compactMap(\.albumId))
+        try await review(scope, artistName, songs, library, downloads, unlisted: list.filter { !listed.contains($0.albumId ?? 0) })
     }
 
-    private func review(_ scope: DownloadScope, _ title: String, _ songs: [CatalogueItem], _ library: LibraryModel, _ downloads: DownloadManager) async throws {
+    private func review(_ scope: DownloadScope, _ title: String, _ songs: [CatalogueItem], _ library: LibraryModel, _ downloads: DownloadManager,
+                        unlisted: [CatalogueItem] = []) async throws {
         step = .working("Looking for authorized downloads…", nil)
         let answer = try await services.resolver.candidates(for: songs) { [weak self] done, total in
             guard total > 1 else { return }
@@ -180,10 +182,11 @@ struct DownloadServices {
             }
         }
         let tracks = library.tracks, queue = downloads.queue
-        let plan = await Task.detached(priority: .userInitiated) {
+        var plan = await Task.detached(priority: .userInitiated) {
             DownloadPlan.make(scope: scope, title: title, songs: songs, candidates: answer.candidates, unreachable: answer.unreachable, owned: OwnedSongs(tracks), queue: queue)
         }.value
         try Task.checkCancellation()
+        plan.unlisted = unlisted
         step = .review(plan)
     }
 }

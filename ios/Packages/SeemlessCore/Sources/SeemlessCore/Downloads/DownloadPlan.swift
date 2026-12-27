@@ -91,6 +91,8 @@ public struct DownloadPlan: Equatable, Sendable {
     public let entries: [Entry]
     /// Sources that could not be asked: songs may be missing only because of that.
     public let unreachable: [String]
+    /// Releases whose songs the catalogue does not list (video albums, DJ mixes, some regional editions).
+    public var unlisted: [CatalogueItem] = []
 
     public init(scope: DownloadScope, title: String, entries: [Entry], unreachable: [String] = []) {
         self.scope = scope; self.title = title; self.entries = entries; self.unreachable = unreachable

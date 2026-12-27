@@ -18,6 +18,9 @@ Seemless never substitutes a preview, a cover version or a similar recording.
    session, so transfers go on while the app is suspended.
 5. `DownloadImporter` checks each file and moves it into the library under the download's own id.
 
+Some releases (video albums, DJ mixes, a few editions) have no song list in Apple's API (6 of The Weeknd's newest 30 on
+2026-12-27). The review names them; at most the newest 200 releases of an artist are listed by the API.
+
 Rules live in the core (`SeemlessCore/Downloads`, tested on Linux), transfers and import in
 `Seemless/Services/Downloads`, screens in `Seemless/Features/Downloads`. No desktop program, server or key is
 involved, and nothing secret is in the IPA.
