@@ -41,12 +41,20 @@ become one. Everything here is judged against that.
 
 ## Roadmap
 
-### Next (1.2.x)
+### Now (overhaul release candidate)
 
-1. **Physical-device verification** on the primary target (iPhone 12 Pro Max): mini-player and
-   artwork fixes, ShazamKit with a properly provisioned build, widgets and App Group under SideStore,
-   Live Activity, battery cost of animated backgrounds. See the outstanding list in
-   `IOS_MIGRATION_REPORT.md`.
+The overhaul (playback stability, diagnostics, widgets, Metadata Fetcher, AutoMix 2, Home / New /
+Account, artist and album pages, Now Playing, playlist sharing) is implemented and tested in CI.
+Before it is released:
+
+1. **Physical-device verification** on the iPhone 12 Pro Max: an hour or more of playback (heat,
+   memory, crashes, battery), widgets and App Group under SideStore, the Metadata Fetcher with a real
+   token, Beat Pulse and Aurora Flow, playlist sharing between the two iPhones by AirDrop. See
+   `IOS_MIGRATION_REPORT.md` §12.
+2. Fixes from that testing; then the version number and the release.
+
+### Next (after the overhaul)
+
 2. **Loop sharing** — export a loop as a small file other Seemless users can apply to their own copy
    (no audio), building on the existing cross-platform loop archive.
 3. **Sleep timer and "loop for N minutes"** — the most requested companion to long loops.

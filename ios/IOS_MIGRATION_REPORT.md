@@ -530,3 +530,29 @@ mkdir -p build/ipa/Payload && cp -R build/dd/Build/Products/Release-iphoneos/See
 
 Then install it with SideStore (BUILD.md). No Apple credentials, certificates or profiles are stored in
 the repository; `DEVELOPMENT_TEAM` is empty and must be set locally only if you sign in Xcode.
+
+## 12. Overhaul: device checks still needed and known issues
+
+Nothing from the overhaul has been tried on a physical iPhone. Simulator tests do not show heat,
+battery, memory over hours, real audio timing or SideStore signing. To check on the iPhone 12 Pro Max:
+
+1. An hour or more of playback with Enable Loop Features off, then on: no slowdown at song changes,
+   temperature, memory (Account › Diagnostics shows it), no crash. Then with AutoMix on.
+2. Rapid skipping and automatic transitions: the mini-player and Now Playing artwork always match.
+3. Widgets on the Home and Lock Screen after installing with SideStore: never a blank frame; the
+   playing song appears after a song change (as often as iOS refreshes). WIDGETS.md has the App Group
+   steps.
+4. Metadata Fetcher with your own Apify token: a song, an album and an artist; saving after review.
+5. Beat Pulse: the artwork visibly kicks on the beat for songs with a clear beat; settles when paused.
+   Aurora Flow: smooth, no flashing, stops in Low Power Mode; note any warmth.
+6. Playlist sharing between the two iPhones by AirDrop, once information only and once with audio.
+7. New with Online Discovery on; Follow from an artist page.
+
+Known issues and limits:
+- Recognition (ShazamKit) needs Apple's ShazamKit App Service, which SideStore installs normally lack;
+  the app says so and keeps metadata search available.
+- Widgets refresh when iOS allows, not continuously.
+- Album descriptions and artist photos exist only where MusicBrainz links the album or artist to a
+  Wikipedia article (and, for photos, a free picture on Wikimedia Commons).
+- Playlists have no description field yet, so packages carry none.
+- The version number still reads 1.2.2 until the release is approved.

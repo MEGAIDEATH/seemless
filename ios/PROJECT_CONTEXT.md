@@ -31,6 +31,14 @@ device is an **iPhone 12 Pro Max**; they install with **SideStore** and do not u
   The infinity indicator on the progress bar was removed in 1.2.1.
 - **Home screen** (1.2.0): "Library" title with "…" for changes; icon rows Playlists / Artists /
   Albums / Songs; then "Recently Added" (new albums and playlists).
+- **Overhaul (27 Dec 2026):** the owner's 26-part brief "Final product overhaul and release
+  candidate" is the specification for the current work; its design references are visual targets to
+  reproduce, not images to embed. Tabs are Home, New, Library, Loops, Search; Settings, Recap and
+  Diagnostics live in Account (avatar on Home).
+- **Apify token (owner's choice, 27 Dec 2026):** typed in the app by the owner on each iPhone and
+  kept in the Keychain; no server, never in the IPA, backups or diagnostics.
+- **New** uses Apple's free iTunes Search/Lookup behind the opt-in Online Discovery setting (the paid
+  Apify Actor is kept for the Metadata Fetcher).
 - App icon: the owner's uploaded infinity/waveform image.
 - Prefers short answers with no unnecessary text.
 - Wants honest reports: never claim something works without real verification.
@@ -98,7 +106,7 @@ ios/
       Visuals/      ArtworkPalette, Starfield, MotionPolicy
     Tests/SeemlessCoreTests/  19 files
   Seemless/                      the app (SwiftUI)
-    App/            SeemlessApp (AppModel), RootView (tabs Home/Library/Loops/Search, mini-player,
+    App/            SeemlessApp (AppModel), RootView (tabs Home/New/Library/Loops/Search, mini-player,
                     deep links), UITestSeed
     Core/AudioEngine/
     Features/       Home (HomeView, Top Picks cards), Account (profile, statistics, Settings and
@@ -228,25 +236,15 @@ no identifier/label (use their first static text). Useful identifiers: `miniPlay
 
 App bundle id `io.github.megaideath.seemless`, minimum iOS 16.0, arm64, background audio.
 
-## 7. Current state (27 Dec 2026)
+## 7. Current state (27 Dec 2026, overhaul)
 
-- Latest `ios/main` commit: **7156c48** (only a UI-test change on top of 961fd4a).
-- Latest completed CI: commit **961fd4a**:
-
-| Kind | Result |
-|---|---|
-| Core tests, Linux and macOS | 147 / 147 passed |
-| App tests (Simulator) | 36 / 36 passed |
-| UI tests (Simulator) | 13 run, 10 passed, 3 failed — all at the Playlists step of the "last items reachable" tests: the test could not identify playlist rows. Screenshots show the last playlist row correctly above the mini-player. |
-| Size tests (small + large simulator) | songs and albums pass; same Playlists-step failure |
-| IPA | built and verified |
-
-- The fix for that test (7156c48: identify list cells by their first text) is pushed, but its macOS
-  job was **cancelled repeatedly for lack of runners and has not run yet**. Next step: re-run it and
-  read the results.
-- IPA delivered to the owner: **`Seemless-iOS-1.2.2-unsigned.ipa`**, 5,182,145 bytes, SHA-256
-  `95c376af487d474c70b5bc3210e9aa8fb222e964f04f6877870652610ab14fae` (from 961fd4a; the app is identical
-  to 7156c48). Ad-hoc signed only to carry the App Group entitlement for SideStore.
+- The overhaul is implemented in stages on `ios/main` (see `IOS_MIGRATION_REPORT.md` §9c to §9l and
+  §12). Core tests: 226 on Linux, all passing at the last local run.
+- CI: stage 1 (436f7da) built the app and IPA; one app test and the Recap step of three UI tests
+  failed, both fixed in ffa1514. The build of ffa1514 stopped on a duplicate view declaration, fixed
+  in fb8b412. Read `ci-results-ios` (SUMMARY.txt, FAILURES.txt) for the latest run before anything
+  else; do not push while a macOS run is executing.
+- Nothing from the overhaul has been tested on a physical iPhone.
 
 ## 8. Not verified / outstanding
 

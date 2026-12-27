@@ -1,3 +1,30 @@
+**Seemless for iOS — overhaul release candidate (not yet released).** The build still says 1.2.2; the version number is changed only when the release is approved. Unsigned IPA for **SideStore**, from the `ci-results-ios` branch. No GitHub release has been published.
+
+### Playing music
+- Steadier playback over long sessions: one bounded background work queue, no loop detection at all while Enable Loop Features is off or for songs set to Never Loop, obsolete analysis cancelled on every song change, less redrawing, saving off the main thread, and heat-aware limits (warm: effects slow down and background work waits; critical: optional effects stop).
+- **AutoMix version 2**: transitions start on phrase boundaries, avoid two vocals at once, refuse songs whose beat drifts, share a tempo change between both songs and return gradually to normal speed. Ideas from automix-engine reimplemented natively; nothing of it was bundled (see `ios/AUTOMIX.md`).
+- The mini-player and Now Playing always show the playing song's artwork, from one source.
+
+### New screens
+- **Home** with your avatar, Top Picks for You, Recently Played and For You. **Account** (avatar on Home): local profile, listening statistics, Recap, Achievements, Settings and Diagnostics.
+- **New**: releases from artists in your library (recent ones apart from earlier ones), songs you might like, Open in Apple Music, and **Follow** for artists. Off until you turn on Online Discovery; only artist names are sent to Apple's iTunes catalogue.
+- **Artist pages** with a large picture (the artist's Wikipedia photo when a free one exists, otherwise a blurred album backdrop), Play, Shuffle, Follow, Top Songs and Albums. **Album pages** with large artwork, a quality line, Play, Shuffle, Add to Playlist, a description from Wikipedia when one exists, and the album's details below the songs.
+- **Search** and **Library › Genres** show genre tiles pictured with your own songs' artwork. The tab bar looks the same on every tab.
+- **Now Playing** redesigned: artwork, lyrics and queue views that share the controls. **Beat Pulse** artwork kicks on the beat; new **Aurora Flow** background.
+- **Playlists**: grid or list, your playlists apart from smart playlists, cleaner song rows with track numbers, and Add to Playlist for a song, a whole album or everything by an artist, with a new picker.
+- **Share playlists** between iPhones: information only, or with the audio files (size shown first, cancellable), through AirDrop or Files; import shows what is found and what is missing.
+- **Metadata Fetcher** (Apple catalogue through the Apify Actor `brunofin/apple-itunes-media-fetcher`, with your own Apify token kept in the Keychain), with a review of differences before saving. **Artist information** downloads with your choice of automatic, per artist or all at once.
+- **Diagnostics**: playback breadcrumbs, MetricKit crash and hang reports after a relaunch, and a report you can export yourself. Nothing is sent automatically.
+- **Settings** without explanatory text; the explanations are behind the ⓘ buttons.
+- **Widgets**: the app finds a renamed App Group (as SideStore makes it) and widgets always draw something, never an empty frame.
+
+### Please read
+- **Nothing in this release candidate has been tested on a physical iPhone.** Automated tests ran in CI (core on Linux and macOS, app and UI tests on the iOS Simulator). The device checks still needed are listed in `ios/IOS_MIGRATION_REPORT.md` §12.
+- Widgets under SideStore, ShazamKit recognition, the Metadata Fetcher with a real token, beat sync and Aurora Flow's cost on the iPhone 12 Pro Max are unverified.
+- Library data: new optional fields only (followed artists, Online Discovery, profile name, playlist layout); existing libraries and backups load unchanged. The profile photo is not in backups.
+
+---
+
 **Seemless for iOS 1.2.2 — the personalised music experience.** Unsigned IPA for **SideStore**; not on the App Store. No GitHub release has been published; the IPA and its checksum are on the `ci-results-ios` branch.
 
 ### Fixed
