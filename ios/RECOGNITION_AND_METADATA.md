@@ -208,6 +208,16 @@ dates and albums already in the library are skipped. Songs: at most three per ar
 album; versions (live, remix, edit…) of songs already owned or listed are skipped. Answers are
 cached three days, artist identifiers 90 days, with at least three seconds between requests.
 
+**Following** (New › Following) shows only what followed artists released, newest first, and marks what came out since the
+last visit. Artists without news are named; nothing is made up for them.
+
+## Song information
+
+Read from the file (ID3v2, Vorbis comments, MP4, RIFF), kept with its source (`provenance`), shown in Song Info and
+editable: track and disc with totals, all genres, and four separate dates: **original**, release, recording, reissue. The
+original date comes from TDOR/TORY, ORIGINALDATE/ORIGINALYEAR or the MP4 original-date atoms. A catalogue's release date never
+replaces an original date, and nothing replaces what was entered by hand.
+
 ## Metadata of downloaded songs
 
 Downloads take their metadata from Apple's catalogue, checked against the file (DOWNLOADS.md). The file's own tags are

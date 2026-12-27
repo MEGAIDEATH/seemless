@@ -179,7 +179,8 @@ struct TrackRow: View {
                 HStack(spacing: 4) {
                     if track.unloopable { Image(systemName: "arrow.right.to.line").font(.caption2).foregroundStyle(Theme.secondaryText).accessibilityLabel("Never looped") }
                     else if hasLoop { Image(systemName: "infinity").font(.caption2).foregroundStyle(Theme.accent).accessibilityLabel("Has a loop") }
-                    if !library.isAvailable(track) { Image(systemName: "exclamationmark.triangle.fill").font(.caption2).foregroundStyle(.yellow).accessibilityLabel("File missing") }
+                    if track.isPlaceholder { Text("Not on this iPhone").font(.caption2).foregroundStyle(Theme.secondaryText) }
+                    else if !library.isAvailable(track) { Image(systemName: "exclamationmark.triangle.fill").font(.caption2).foregroundStyle(.yellow).accessibilityLabel("File missing") }
                     if !typeSize.isAccessibilitySize { Text(track.format).font(.caption2).foregroundStyle(Theme.secondaryText) }
                 }
             }

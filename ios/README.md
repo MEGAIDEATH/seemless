@@ -12,6 +12,10 @@ scrobbling, tag writing and loop export are line-by-line Swift ports of the Kotl
 - [DATA_BACKUP_FORMAT.md](DATA_BACKUP_FORMAT.md): the full-backup ZIP (manifest, checksums, restore rules).
 - [RECOGNITION_AND_METADATA.md](RECOGNITION_AND_METADATA.md): Identify Song (ShazamKit), online information sources, reconciliation, artist profiles.
 - [WIDGETS.md](WIDGETS.md): widgets, Live Activity, Control Center controls, Shortcuts — and their limits.
+- [DOWNLOADS.md](DOWNLOADS.md): the Download Manager, its sources and their rules.
+- [REPLAY.md](REPLAY.md): Replay, Rotation and shared recaps. [MILESTONES.md](MILESTONES.md): goals and how they count.
+- [SHARING.md](SHARING.md): sharing songs, albums, artists, playlists and recaps.
+- [SYNC.md](SYNC.md): the same library on two iPhones, and why not CloudKit.
 - [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md): everything a new session needs to continue (decisions, rules, CI, state, open items).
 - [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md): who Seemless is for, what 1.2.2 addresses, what comes next.
 
@@ -28,6 +32,10 @@ Song", statuses); collaborations listed under the primary artist; the Cosmic the
 backgrounds and artwork motion (all still with Reduce Motion / Low Power Mode); a simpler Now Playing;
 widgets, an optional Live Activity, Control Center controls and Shortcuts. Library schema 4; older
 libraries and backups upgrade automatically.
+
+After 1.2.2 (release candidate): the Download Manager; New with a Following page; pages for any artist and release; full
+song information; Rotation; monthly and yearly Replays; Milestones; playlist descriptions and pictures; a new Account page;
+sharing of songs, albums, artists, playlists and recaps; profile export with password; sync through iCloud Drive.
 
 The IPA is unsigned and meant for SideStore (or your own signing). Seemless is not on the App Store.
 
@@ -51,6 +59,8 @@ ios/
       Persistence/            models (schema 4 + migrations), JSON library store, history store, loop resolution
       Discovery/              MusicBrainz / iTunes / Wikipedia clients (rate limit, cache), artist profiles,
                               recognition records and reconciliation, the local For You mix engine
+      Downloads/              matching, sources, queue, file checks
+      Sync/                   merging libraries of several iPhones, the sync folder
       Visuals/                artwork palettes, the Cosmic starfield, motion policy (Reduce Motion, Low Power)
     Sources/CStbVorbis/       stb_vorbis 1.25 (MIT / public domain) for Ogg Vorbis
     Tests/                    parity with Kotlin goldens, renderer audio tests, persistence, decoding

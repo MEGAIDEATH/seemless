@@ -79,7 +79,7 @@ restriction · Requires external entitlement or service.
 | Statistics dashboard (any range) | `StatsDashboard.kt` | `StatisticsView` | — | Complete | Core parity (range builder) |
 | Year comparison | `YearComparison` | `YearCompareView` | — | Complete | UI |
 | Listening calendar | `ListeningCalendar.kt` | Port + `CalendarGrid` | — | Complete | Core parity |
-| Achievements (54: same ids, titles, conditions, unlock dates never move) | `Achievements.kt`, `MedalArt.kt` | Port + medal art + `AchievementsView` | — | Complete | Core parity (progress and unlock dates of all 54) |
+| Milestones (54: same ids, titles, conditions, unlock dates never move) | `Achievements.kt`, `MedalArt.kt` | Port + medal art + `AchievementsView` | — | Complete | Core parity (progress and unlock dates of all 54) |
 | Achievement notices | `RecapRepository.unlocks` | Toast in the app | — | Complete | UI |
 | Time-of-day / weekday listening patterns ("Your Morning Music", cold start until 20 listens) | `ListeningPatternAnalyzer` | Port + a Library home section for the current part of the day | Weekday sections on Home | Partially implemented | Core (`ListeningPatternTests`) |
 
@@ -140,4 +140,11 @@ check on a physical iPhone; **none has been done** for 1.2.2.
 | Simpler Now Playing | Artwork, title, artist, favourite, progress with More / Queue / Lyrics beside it, then shuffle / previous / play / next / repeat | Complete | UI tests open Now Playing; no layout snapshot test |
 | Widgets | Now Playing (3 sizes + 3 Lock Screen), Recently Played, Favourite Playlists, Favourite Songs, Smart Mix, Loop, Loop Statistics, Discovery, Listening Statistics, Identify Song | Partially implemented: built and embedded; **not verified on a device**; App Group under SideStore unverified | App (`WidgetTests`: snapshot, statistics, reload decisions, file round trip) |
 | Live Activity / Dynamic Island, Control Center controls, App Shortcuts | Optional Live Activity; Play/Pause and Identify controls (iOS 18); five Shortcuts | Partially implemented: **not verified on a device** | Builds in CI only |
+| Download Manager | DOWNLOADS.md | Implemented, not verified on a device | Core, App, UI (own test server); live sources in CI |
+| Following page, release and artist pages for music not in the library | `FollowingFeed`, `ReleaseView`, `ArtistDetailView` | Implemented, not verified on a device | Core; UI (Simulator) |
+| Rotation, Replay | REPLAY.md | Implemented, not verified on a device | Core (`RotationTests`, `ReplayTests`); UI (Simulator) |
+| Milestones | MILESTONES.md | Implemented, not verified on a device | Core (`MilestoneTests`); UI (Simulator) |
+| Sharing of songs, albums, artists, playlists, Replays, recaps, statistics | SHARING.md | Implemented, not verified on a device | Core (`SharePackageTests`); App, UI (Simulator) |
+| Profile export with password | DATA_BACKUP_FORMAT.md | Implemented, not verified on a device | Core (`BackupTests`); App (Simulator) |
+| Sync through iCloud Drive | SYNC.md; CloudKit **requires external entitlement or service** | Implemented; iCloud Drive between iPhones **not verified** | Core (`SyncTests`, `SyncFolderTests`); App (Simulator, a local folder) |
 | Data safety for 1.2.2 | Schema 4 with defaults for every new field; older libraries and backups restore; no credentials in backups | Complete | Core (migration and backup tests) |

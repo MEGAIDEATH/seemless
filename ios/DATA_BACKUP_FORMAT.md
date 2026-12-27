@@ -15,7 +15,10 @@ manifest.json
 data/library.json        the library document (schema 4 from 1.2.2; 3 in 1.2.1)
 data/history.json        listening history (array of listen records)
 data/artist-info.json    cached artist profiles (1.2.2+, only when there are any)
-artwork/<track-id>.img   artwork Seemless holds for a song (JPEG or PNG)
+data/statistics.json     readable summaries: all time, years, months, artists, albums, milestones with progress
+                         (for people and other programs; not read when restoring)
+profile/photo.jpg        the profile picture, if there is one
+artwork/<id>.img         artwork of a song, or the picture chosen for a playlist (JPEG or PNG)
 audio/<file name>        only when "Include audio files" was on
 ```
 
@@ -62,6 +65,25 @@ Added in 1.2.2 (schema 4), all inside `data/library.json` unless noted:
 Older backups (schema 1–3) restore unchanged: every new field has a default (no favourite
 playlists, loop features on, no recognitions, default mix choices). A 1.2.2 backup restored by 1.2.1 is
 refused as "newer schema", so nothing is half-read.
+
+Added after 1.2.2, all optional (older versions ignore them, older backups restore without them):
+
+| Data | Where |
+|---|---|
+| Playlist description and picture | `playlists[].details`, `playlists[].artworkId` + `artwork/<id>.img` |
+| Several genres, original/release/recording/reissue dates, track and disc totals | `tracks[]` |
+| Rotation, finished Replays | `rotation`, `replays` |
+| When the history was cleared | `historyClearedAt` |
+| Which iPhone recorded a listen (sync) | `device` in `data/history.json` |
+| Milestones | `achievements` (the old key is kept) |
+
+## Exported profiles
+
+Account › Export My Seemless Profile writes the same file under the name `Seemless Profile …zip`. With a password it becomes
+a `.seemlessprofile` file: the ZIP encrypted with AES-256-GCM in 1 MiB parts, key from the password by
+PBKDF2-HMAC-SHA256 (600,000 rounds, random salt). Changed, reordered or cut-off parts are detected. The password is
+not stored; without it the file is lost. Importing asks for it and then shows the usual preview (merge, or replace
+with confirmation).
 
 ## What is never included
 
@@ -111,9 +133,13 @@ Seemless loop archive, same as Android/desktop) to `SavedLoops`, playlists as M3
 information as JSON to `Metadata`, lyrics as `.lrc`/`.txt` to `Lyrics`, and album artwork to `Artwork`.
 These are not backups; use Backup & Restore to move Seemless itself.
 
-## Playlist packages (`.seemlessplaylist`, format `seemless-playlist`, version 1)
+## Shared files (`.seemless`)
 
-Made by **Share Playlist…** (a playlist's menu) to move one playlist to another iPhone with AirDrop,
+See SHARING.md. They use the matching rules at the end of this page.
+
+## Playlist packages of earlier builds (`.seemlessplaylist`, format `seemless-playlist`, version 1)
+
+Still read, no longer written. Made by **Share Playlist…** to move one playlist to another iPhone with AirDrop,
 Files or any share target; opened by tapping the file, or with Playlists › + › Import Playlist….
 A ZIP (stored entries, ZIP64 when large) with the exported type `io.github.megaideath.seemless.playlist`:
 

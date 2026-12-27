@@ -5,19 +5,30 @@
 - Only full songs from sources that allow downloading (Audius, Internet Archive netlabels and Free Music Archive). **Most chart songs are not available** and are shown as such, with a link to Apple Music.
 - Every file is checked (type, completeness, length against the catalogue) before it joins the library with metadata and artwork.
 
+### Your music life
+- **Account** is now your profile: picture and name, the artists you follow, your **Replays**, **Milestones** and listening statistics.
+- **Replay**: your top songs, artists and albums of every month and year, with their own covers.
+- **Rotation**: a playlist that follows what you listen to and keeps moving on.
+- **Milestones** (before: Achievements): long-term goals with badges, progress and the day you reached them. Everything earned stays.
+- **Playlists** can have a description and a picture from Photos or Files, cropped as you like. The original picture is not changed.
+
+### Two iPhones
+- **Sync** through a folder in your iCloud Drive: playlists, favourites, listens, milestones, edits, loops, settings. Music files stay on each iPhone; songs without music are marked "Not on this iPhone". It runs while Seemless is open.
+- **Share** songs, albums, artists, playlists, Replays, recaps and statistics, as a picture or as a file for Seemless, with or without the music.
+- **Export My Seemless Profile**: everything in one file, with a password if you like.
+
 ### Playing music
 - Steadier playback over long sessions: one bounded background work queue, no loop detection at all while Enable Loop Features is off or for songs set to Never Loop, obsolete analysis cancelled on every song change, less redrawing, saving off the main thread, and heat-aware limits (warm: effects slow down and background work waits; critical: optional effects stop).
 - **AutoMix version 2**: transitions start on phrase boundaries, avoid two vocals at once, refuse songs whose beat drifts, share a tempo change between both songs and return gradually to normal speed. Ideas from automix-engine reimplemented natively; nothing of it was bundled (see `ios/AUTOMIX.md`).
 - The mini-player and Now Playing always show the playing song's artwork, from one source.
 
 ### New screens
-- **Home** with your avatar, Top Picks for You, Recently Played and For You. **Account** (avatar on Home): local profile, listening statistics, Recap, Achievements, Settings and Diagnostics.
-- **New**: releases from artists in your library (recent ones apart from earlier ones), songs you might like, Open in Apple Music, and **Follow** for artists. Off until you turn on Online Discovery; only artist names are sent to Apple's iTunes catalogue.
+- **Home** with your avatar, Top Picks for You, Recently Played and For You. **Account** (avatar on Home): local profile, listening statistics, Settings and Diagnostics.
+- **New** has two pages, Discover and **Following** (only what the artists you follow released, marked when new), and pages for any release and artist. Releases from artists in your library (recent ones apart from earlier ones), songs you might like, Open in Apple Music, and **Follow** for artists. Off until you turn on Online Discovery; only artist names are sent to Apple's iTunes catalogue.
 - **Artist pages** with a large picture (the artist's Wikipedia photo when a free one exists, otherwise a blurred album backdrop), Play, Shuffle, Follow, Top Songs and Albums. **Album pages** with large artwork, a quality line, Play, Shuffle, Add to Playlist, a description from Wikipedia when one exists, and the album's details below the songs.
 - **Search** and **Library › Genres** show genre tiles pictured with your own songs' artwork. The tab bar looks the same on every tab.
 - **Now Playing** redesigned: artwork, lyrics and queue views that share the controls. **Beat Pulse** artwork kicks on the beat; new **Aurora Flow** background.
 - **Playlists**: grid or list, your playlists apart from smart playlists, cleaner song rows with track numbers, and Add to Playlist for a song, a whole album or everything by an artist, with a new picker.
-- **Share playlists** between iPhones: information only, or with the audio files (size shown first, cancellable), through AirDrop or Files; import shows what is found and what is missing.
 - **Metadata Fetcher** (Apple catalogue through the Apify Actor `brunofin/apple-itunes-media-fetcher`, with your own Apify token kept in the Keychain), with a review of differences before saving. **Artist information** downloads with your choice of automatic, per artist or all at once.
 - **Diagnostics**: playback breadcrumbs, MetricKit crash and hang reports after a relaunch, and a report you can export yourself. Nothing is sent automatically.
 - **Settings** without explanatory text; the explanations are behind the ⓘ buttons.
@@ -26,7 +37,8 @@
 ### Please read
 - **Nothing in this release candidate has been tested on a physical iPhone.** Automated tests ran in CI (core on Linux and macOS, app and UI tests on the iOS Simulator). The device checks still needed are listed in `ios/IOS_MIGRATION_REPORT.md` §12.
 - Widgets under SideStore, ShazamKit recognition, the Metadata Fetcher with a real token, beat sync and Aurora Flow's cost on the iPhone 12 Pro Max are unverified.
-- Library data: new optional fields only (followed artists, Online Discovery, profile name, playlist layout); existing libraries and backups load unchanged. The profile photo is not in backups.
+- **CloudKit is not used**: an app installed with SideStore cannot have its own iCloud container (`ios/SYNC.md`). Sync through iCloud Drive has not been tried between two real iPhones.
+- Library data: new optional fields only; existing libraries and backups load unchanged. The profile picture is in backups now.
 
 ---
 

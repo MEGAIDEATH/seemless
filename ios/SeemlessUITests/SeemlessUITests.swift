@@ -689,4 +689,169 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["addToPlaylist.done"].firstMatch.waitForExistence(timeout: 15), "Add to Playlist opened")
         shot("redesign-add-to-playlist")
     }
+
+    // MARK: refinement (Account, Replay, Milestones, Rotation, sharing, sync, export)
+
+    private func el(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+    private func scrollTo(_ e: XCUIElement, _ what: String) {
+        _ = e.waitForExistence(timeout: 15)
+        for _ in 0..<10 where !(e.exists && e.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(e.exists && e.isHittable, "\(what) can be reached")
+    }
+
+    /// Account holds the whole personal side, in the order of the design, and each part opens.
+    func testAccountIsTheCentreOfThePersonalLibrary() {
+        launch()
+        openAccount()
+        XCTAssertTrue(el("account.edit").waitForExistence(timeout: 15))
+        let replay = app.staticTexts["Replay"].firstMatch, listening = app.staticTexts["Listening Statistics"].firstMatch
+        XCTAssertTrue(replay.waitForExistence(timeout: 15) && listening.waitForExistence(timeout: 15))
+        XCTAssertLessThan(replay.frame.minY, listening.frame.minY, "Replay comes before the statistics")
+        XCTAssertTrue(app.staticTexts["Your Milestones"].firstMatch.exists)
+        sleep(2)
+        shot("account-top")
+        app.swipeUp(); sleep(1); shot("account-middle"); app.swipeUp(); sleep(1); shot("account-end")
+        scrollTo(el("account.sync"), "Sync")
+        el("account.sync").tap()
+        XCTAssertTrue(app.navigationBars["Sync"].waitForExistence(timeout: 15))
+        XCTAssertTrue(el("sync.choose").exists, "sync starts with choosing a folder")
+        XCTAssertFalse(el("sync.status").exists, "no status is claimed before sync was set up")
+        shot("sync-start")
+        goBack(from: "Sync", to: "Account")
+        scrollTo(el("account.export"), "Export")
+        el("account.export").tap()
+        XCTAssertTrue(app.navigationBars["Export Profile"].waitForExistence(timeout: 15))
+        shot("profile-export")
+        scrollTo(el("profile.size"), "the size")
+        let small = el("profile.size").label + ((el("profile.size").value as? String) ?? "")
+        app.switches["profile.audio"].firstMatch.switches.firstMatch.tap()
+        XCTAssertNotEqual(el("profile.size").label + ((el("profile.size").value as? String) ?? ""), small, "music files change the size")
+    }
+
+    func testReplayAndMilestones() {
+        launch()
+        openAccount()
+        let replay = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'replay.'")).firstMatch
+        scrollTo(replay, "a Replay")
+        replay.tap()
+        XCTAssertTrue(el("replay.share").waitForExistence(timeout: 15), "the Replay opened")
+        sleep(1)
+        shot("replay")
+        el("replay.share").tap()
+        XCTAssertTrue(el("share.card").waitForExistence(timeout: 15))
+        shot("share-replay")
+        app.buttons["Close"].firstMatch.tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Account"].waitForExistence(timeout: 15))
+        app.staticTexts["Your Milestones"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Milestones"].waitForExistence(timeout: 15))
+        shot("milestones")
+        let badge = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'milestone.'")).firstMatch
+        scrollTo(badge, "a milestone")
+        badge.tap()
+        sleep(1)
+        shot("milestone-detail")
+    }
+
+    func testRotationOpensAndPlays() {
+        launch()
+        tab("Library").tap()
+        openFromHome("home.playlists", title: "Playlists")
+        let card = el("playlists.rotation")
+        XCTAssertTrue(card.waitForExistence(timeout: 30), "Rotation is made from the listening history")
+        shot("playlists-rotation")
+        card.tap()
+        XCTAssertTrue(app.navigationBars["Rotation"].waitForExistence(timeout: 15))
+        sleep(1)
+        shot("rotation")
+        app.buttons["Play"].firstMatch.tap()
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 15))
+    }
+
+    func testPlaylistEditorKeepsNameAndDescription() {
+        launch()
+        tab("Library").tap()
+        openFromHome("home.playlists", title: "Playlists")
+        let first = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'playlist.'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        first.tap()
+        XCTAssertTrue(app.buttons["playlist.menu"].firstMatch.waitForExistence(timeout: 15))
+        app.buttons["playlist.menu"].firstMatch.tap()
+        app.buttons["playlist.edit"].firstMatch.tap()
+        let name = app.textFields["playlistEditor.name"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 15))
+        shot("playlist-editor")
+        name.tap(); name.typeText(" Edited")
+        el("playlistEditor.save").tap()
+        XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS 'Edited'")).firstMatch.waitForExistence(timeout: 15), "the new name is shown")
+    }
+
+    /// Every kind of thing can be shared, as a picture or a file.
+    func testSharingFromSongAlbumArtistAndStatistics() {
+        launch()
+        openAlbums()
+        albumCells.element(boundBy: 3).press(forDuration: 1.2)
+        let album = app.buttons["Share Album…"].firstMatch
+        XCTAssertTrue(album.waitForExistence(timeout: 10)); album.tap()
+        XCTAssertTrue(el("share.card").waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["share.withAudio"].firstMatch.exists, "an album can be shared with its music")
+        sleep(1); shot("share-album")
+        app.buttons["Close"].firstMatch.tap()
+        albumCells.element(boundBy: 3).tap()
+        XCTAssertTrue(albumPage("Delta Album").waitForExistence(timeout: 15))
+        app.buttons["Cy Artist"].firstMatch.tap()
+        XCTAssertTrue(el("artist.share").waitForExistence(timeout: 15)); el("artist.share").tap()
+        XCTAssertTrue(el("share.card").waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["share.withAudio"].firstMatch.exists, "an artist never shares a whole catalogue of music")
+        shot("share-artist")
+        app.buttons["Close"].firstMatch.tap()
+        openFromAccount("account.statistics", title: "Statistics")
+        el("statistics.share").tap()
+        XCTAssertTrue(el("share.card").waitForExistence(timeout: 15))
+        sleep(1); shot("share-statistics")
+        scrollTo(app.buttons["share.export"].firstMatch, "Share")
+        app.buttons["share.export"].firstMatch.tap()
+        let opened = app.otherElements["ActivityListView"].waitForExistence(timeout: 30) || app.staticTexts["AirDrop"].exists || app.cells["Save to Files"].exists
+        XCTAssertTrue(opened, "the picture reaches the share sheet")
+    }
+
+    func testFollowingAndReleasePages() {
+        launch(extra: ["-uiTestDownloads"])
+        tab("New").tap()
+        XCTAssertTrue(app.buttons["Following"].firstMatch.waitForExistence(timeout: 15))
+        sleep(2); shot("new-discover")
+        app.buttons["Following"].firstMatch.tap()
+        sleep(1); shot("new-following-empty")
+        app.buttons["Discover"].firstMatch.tap()
+        let release = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'release.'")).firstMatch
+        scrollTo(release, "a release")
+        release.tap()
+        XCTAssertTrue(el("release.title").waitForExistence(timeout: 15), "the release page opened")
+        sleep(1); shot("release-page")
+    }
+
+    func testSongInformation() {
+        launch()
+        tab("Library").tap()
+        openFromHome("home.songs", title: "Songs")
+        let song = app.buttons["song.Alpha One"].firstMatch
+        XCTAssertTrue(song.waitForExistence(timeout: 15))
+        song.press(forDuration: 1.2)
+        let info = app.buttons["Song Info"].firstMatch
+        XCTAssertTrue(info.waitForExistence(timeout: 10)); info.tap()
+        XCTAssertTrue(app.navigationBars["Song Info"].waitForExistence(timeout: 15))
+        shot("song-info")
+    }
+
+    /// The new pages at the largest text size, in light and in dark.
+    func testNewPagesWithLargestText() {
+        launch(extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        openAccount()
+        sleep(1); shot("account-xxxl")
+        scrollTo(el("account.sync"), "Sync")
+        el("account.sync").tap()
+        XCTAssertTrue(app.navigationBars["Sync"].waitForExistence(timeout: 15))
+        scrollTo(el("sync.choose"), "Choose Folder")
+        shot("sync-xxxl")
+    }
 }

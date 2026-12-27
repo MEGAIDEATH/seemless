@@ -74,13 +74,14 @@ struct PlaylistTrackRow: View {
                 Text(track.displayArtist).font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
             }
             Spacer(minLength: 8)
-            if !library.isAvailable(track) {
+            if track.isPlaceholder { Text("Not on this iPhone").font(.caption2).foregroundStyle(Theme.secondaryText) }
+            else if !library.isAvailable(track) {
                 Image(systemName: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.yellow).accessibilityLabel("File missing")
             }
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel([track.trackNumber.map { "Track \($0)" }, track.title, track.displayArtist, library.isAvailable(track) ? nil : "file missing"].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel([track.trackNumber.map { "Track \($0)" }, track.title, track.displayArtist, track.isPlaceholder ? "not on this iPhone" : library.isAvailable(track) ? nil : "file missing"].compactMap { $0 }.joined(separator: ", "))
     }
 }
 

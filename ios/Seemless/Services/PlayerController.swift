@@ -203,8 +203,13 @@ final class PlayerController: ObservableObject {
 
     // MARK: queue
 
-    func play(_ tracks: [Track], startAt i: Int, shuffle: Bool? = nil) {
-        guard tracks.indices.contains(i) else { return }
+    func play(_ all: [Track], startAt chosen: Int, shuffle: Bool? = nil) {
+        guard all.indices.contains(chosen) else { return }
+        // songs whose music is only on the other iPhone are not queued; Play starts at the first song that is here
+        var start = all[chosen]
+        if start.isPlaceholder, chosen == 0 || shuffle == true, let here = (all[chosen...] + all[..<chosen]).first(where: { !$0.isPlaceholder }) { start = here }
+        let tracks = all.filter { !$0.isPlaceholder || $0.id == start.id }
+        let i = start.id == all[chosen].id ? all[..<chosen].reduce(0) { $0 + ($1.isPlaceholder && $1.id != start.id ? 0 : 1) } : tracks.firstIndex { $0.id == start.id } ?? 0
         let ids = tracks.map(\.id)
         if shuffle ?? shuffleOn {
             shuffleOn = true
@@ -328,7 +333,8 @@ final class PlayerController: ObservableObject {
     private func load(_ track: Track, autoplay: Bool, previousEnd: EndReason) -> Bool {
         guard library.isAvailable(track) else {
             diagnostics.record(.audio, "file missing", track: track.id)
-            errorMessage = "“\(track.title)” is missing from Seemless's storage and cannot play."
+            errorMessage = track.isPlaceholder ? "The music of “\(track.title)” is not on this iPhone. Share it with its music from your other iPhone, or import its file."
+                                               : "“\(track.title)” is missing from Seemless's storage and cannot play."
             return false
         }
         preview = nil

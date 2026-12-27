@@ -507,6 +507,21 @@ description and the table of what was and was not ported: `AUTOMIX.md`.
   `DownloadsView`; `Track.download` (optional; older versions ignore it); an app delegate only for iOS's
   background-download call; `NSAllowsLocalNetworking` for tests against a server on the same machine.
 
+## 9n. Refinement cycle, stages 2 to 7
+
+- **Now Playing** covers the whole screen; the artist's name offers the artist and the album; loop controls are in More.
+- **New**: Discover and Following; `ReleaseView` and `ArtistDetailView` also for releases and artists not in the library.
+- **Song information**: track/disc totals, several genres, original date (kept apart from release, recording and reissue
+  dates) from ID3, Vorbis comments, MP4 and RIFF, with the source of each field.
+- **Rotation, Replay, Milestones**: REPLAY.md, MILESTONES.md. `PersonalCollections` works them out off the main thread after
+  the history or library changed, at most once a minute.
+- **Playlists**: description and picture (`PlaylistEditor`), stored beside the songs' artwork.
+- **Sharing**: SHARING.md. **Profile export**: DATA_BACKUP_FORMAT.md. **Sync**: SYNC.md.
+- **Account** redesigned: picture, name, Following, Replay, Your Milestones, Listening Statistics, then Sync, Export, Settings,
+  Diagnostics.
+- Songs without music here ("Not on this iPhone"): importing or rescanning their file gives it to the listed song
+  (`LibraryStore.attachAudio`) and adds no second one.
+
 ## 10. Build status
 
 - The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone
@@ -557,11 +572,16 @@ battery, memory over hours, real audio timing or SideStore signing. To check on 
 8. Downloads: an album of a Creative Commons artist (for example Chris Zabriskie, "Preludes"); lock the phone
    while it runs; airplane mode on and off; pause, close the app, open it, resume; play music meanwhile.
 
+9. Sync: the same iCloud Drive folder on both iPhones; a playlist changed on each while offline; a song only one has; a
+   deleted playlist; what the page says in airplane mode.
+10. Sharing by AirDrop: an album with music, a recap as a picture; Export My Seemless Profile with a password, imported on
+   the other iPhone.
+
 Known issues and limits:
 - Recognition (ShazamKit) needs Apple's ShazamKit App Service, which SideStore installs normally lack;
   the app says so and keeps metadata search available.
 - Widgets refresh when iOS allows, not continuously.
 - Album descriptions and artist photos exist only where MusicBrainz links the album or artist to a
   Wikipedia article (and, for photos, a free picture on Wikimedia Commons).
-- Playlists have no description field yet, so packages carry none.
+- Sync runs only while the app is open; iCloud Drive decides when files travel.
 - The version number still reads 1.2.2 until the release is approved.

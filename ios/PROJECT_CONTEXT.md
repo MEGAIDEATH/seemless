@@ -39,6 +39,9 @@ device is an **iPhone 12 Pro Max**; they install with **SideStore** and do not u
   kept in the Keychain; no server, never in the IPA, backups or diagnostics.
 - **New** uses Apple's free iTunes Search/Lookup behind the opt-in Online Discovery setting (the paid
   Apify Actor is kept for the Metadata Fetcher).
+- **Refinement cycle (27 Dec 2026):** a second long brief (Download Manager, Now Playing, New/Following, artist pages, song
+  information, Rotation, Replay, Milestones, Account, sharing, sync, profile export). "Milestones" replaces "Achievements"
+  everywhere. The owner asked to build everything and then test it together.
 - App icon: the owner's uploaded infinity/waveform image.
 - Prefers short answers with no unnecessary text.
 - Wants honest reports: never claim something works without real verification.
@@ -103,7 +106,8 @@ ios/
       LoopDetection/ 1.0 loop detector, LoopAvailability
       Lyrics/ Metadata/ Playback/ Scrobble/
       Persistence/  LibraryModels (schema 4, PlayerSettings), LibraryStore, migrations
-      Portable/     LibraryBackup (full-backup ZIP)
+      Portable/     LibraryBackup (full-backup ZIP), SharePackage (SHARING.md)
+      Sync/         SyncEngine (merging), SyncFolder (SYNC.md)
       Visuals/      ArtworkPalette, Starfield, MotionPolicy
     Tests/SeemlessCoreTests/  19 files
   Seemless/                      the app (SwiftUI)
@@ -142,6 +146,8 @@ then `swift test --skip-build`; about a minute), and `swiftc -frontend -parse` f
     (last items reachable).
   - Job "Publish results": collects their logs, screenshots and the IPA into `ci-results-ios`, whatever failed.
     `SUMMARY.txt` names the result of each job.
+- A commit message with `[compile only]` only compiles the app and its tests on a Mac (and runs the Linux jobs), in its own
+  queue; use it to find compile errors, then push without it for the full run.
 - Commands:
   - status: `gh run list -b ios/main -L 1 --json databaseId,status,conclusion,headSha`
   - steps: `gh api repos/MEGAIDEATH/seemless/actions/runs/<id>/jobs`
@@ -173,6 +179,12 @@ Download rules (DOWNLOADS.md):
 - `-uiTestDownloads` answers the catalogue and the sources from inside the app (UI tests only). Results from it are
   never to be reported as results of the real services; those come from the CI job "Download sources (live)".
 
+Sync and data rules (SYNC.md):
+- Anything new in the library that belongs to the user must get a name in `SyncValues` (or be listed there as local only),
+  or it will silently not travel. Never apply a deletion to a song whose music is on this iPhone.
+- New listens keep `device == nil`; only listens that came from elsewhere have a device.
+- Add imported songs with `LibraryModel.receive`, so a listed song without music gets its file.
+
 Swift rules learned the hard way (Swift 5 language mode):
 - Don't put class-level `@MainActor` on services created in the nonisolated `AppModel` init; isolate
   individual methods or use `Task { @MainActor in }`. Same for global helpers called from views.
@@ -191,7 +203,7 @@ lowest row stops moving; look elements up by identifier again after scrolling; l
 no identifier/label (use their first static text). Useful identifiers: `miniPlayer`,
 `miniPlayer.title`, `artwork` (label "Artwork for X" / "No artwork for X"), `song.<title>`,
 `album…`, `playlist.<name>`, `playlistHeart.<name>`, `home.songs/albums/playlists/forYou`,
-`recap.statistics`, `recap.achievements`, `search.identify`, `settings.loopFeatures`,
+`recap.statistics`, `recap.milestones`, `account.*`, `share.*`, `import.*`, `sync.*`, `profile.*`, `replay.<id>`, `milestone.<id>`, `search.identify`, `settings.loopFeatures`,
 `settings.liveActivity`, `appearance.*`, `nowPlaying.title/more/queue/lyrics`.
 
 ## 6. iOS version history
@@ -249,13 +261,9 @@ App bundle id `io.github.megaideath.seemless`, minimum iOS 16.0, arm64, backgrou
 
 ## 7. Current state (27 Dec 2026, overhaul)
 
-- The overhaul is implemented in stages on `ios/main` (see `IOS_MIGRATION_REPORT.md` §9c to §9l and
-  §12). Core tests: 226 on Linux, all passing at the last local run.
-- CI: stage 1 (436f7da) built the app and IPA; one app test and the Recap step of three UI tests
-  failed, both fixed in ffa1514. The build of ffa1514 stopped on a duplicate view declaration, fixed
-  in fb8b412. Read `ci-results-ios` (SUMMARY.txt, FAILURES.txt) for the latest run before anything
-  else; do not push while a macOS run is executing.
-- Nothing from the overhaul has been tested on a physical iPhone.
+- The overhaul (report §9c to §9l) and the refinement cycle (§9m, §9n) are on `ios/main`. Read `ci-results-ios` (SUMMARY.txt,
+  FAILURES.txt) for the latest full run before anything else; do not push while a full macOS run is executing.
+- Nothing from either has been tested on a physical iPhone.
 
 ## 8. Not verified / outstanding
 
@@ -287,6 +295,7 @@ these need the owner's approval before building.
 | `IOS_MIGRATION_REPORT.md` | architecture, decisions, verification by kind (§9b = 1.2.2) |
 | `DATA_BACKUP_FORMAT.md` | backup ZIP, manifest, schema 4 additions, what is never exported |
 | `RECOGNITION_AND_METADATA.md` | Identify Song, online sources and their rules, reconciliation |
+| `DOWNLOADS.md`, `SHARING.md`, `SYNC.md`, `REPLAY.md`, `MILESTONES.md` | the features of the refinement cycle |
 | `WIDGETS.md` | widgets, Live Activity, controls, Shortcuts, limitations |
 | `PRODUCT_ROADMAP.md` | audience, needs, principles, roadmap, non-goals |
 | `RELEASE_NOTES.md` | per-version notes (1.2.2 on top) |
