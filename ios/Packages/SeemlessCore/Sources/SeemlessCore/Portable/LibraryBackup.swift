@@ -270,6 +270,7 @@ public enum LibraryBackup {
             out.mixPreferences.excludedTrackIds.formUnion(b.mixPreferences.excludedTrackIds.map { idMap[$0] ?? $0 })
             out.mixPreferences.excludedArtistKeys.formUnion(b.mixPreferences.excludedArtistKeys)
             for (k, v) in b.mixPreferences.states where out.mixPreferences.states[k] == nil { out.mixPreferences.states[k] = v }
+            for f in b.followedArtists where !out.followedArtists.contains(where: { $0.key == f.key }) { out.followedArtists.append(f) }
             if restoreSettings { out.settings = b.settings }
         }
         // files: audio for songs taken from the backup and not already here; artwork for songs from the backup

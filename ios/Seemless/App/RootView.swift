@@ -55,6 +55,8 @@ struct RootView: View {
         TabView(selection: $tab) {
             HomeView(path: $homePath)
                 .tabItem { Label("Home", systemImage: "house") }.tag("home")
+            NewView()
+                .tabItem { Label("New", systemImage: "square.grid.2x2") }.tag("new")
             LibraryView()
                 .tabItem { Label("Library", systemImage: "music.note.house") }.tag("library")
             LoopsTabView()
@@ -63,7 +65,7 @@ struct RootView: View {
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag("search")
         }
         // tabs saved by an older version (Recap and Settings now live in Account, on Home)
-        .onAppear { if !["home", "library", "loops", "search"].contains(tab) { tab = "home" } }
+        .onAppear { if !["home", "new", "library", "loops", "search"].contains(tab) { tab = "home" } }
         .background(MiniPlayerSpace(inset: showsMini ? miniHeight : 0, tabBarTop: $tabBarTop))
         .overlay(alignment: .bottom) {
             GeometryReader { geo in

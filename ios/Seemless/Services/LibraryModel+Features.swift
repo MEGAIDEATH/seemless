@@ -29,6 +29,14 @@ extension LibraryModel {
         LoopAvailability.of(featuresEnabled: settings.loopFeaturesEnabled, excluded: t.unloopable, savedLoops: loops(for: t.id).count, analysis: analysis(for: t.id))
     }
 
+    // MARK: followed artists
+
+    func isFollowing(_ name: String) -> Bool { store.isFollowing(name) }
+    func setFollowing(_ name: String, _ on: Bool, catalogueId: Int? = nil) {
+        if on { store.follow(name, catalogueId: catalogueId) } else { store.unfollow(name) }
+        objectWillChange.send(); scheduleSave()
+    }
+
     // MARK: playlists
 
     @discardableResult func createPlaylist(_ name: String, trackIds: [UUID] = []) -> Playlist { let p = store.createPlaylist(name, trackIds: trackIds); refresh(); scheduleSave(); return p }

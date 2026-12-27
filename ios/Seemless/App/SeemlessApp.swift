@@ -26,6 +26,7 @@ struct SeemlessApp: App {
                         .environmentObject(app.mixes!)
                         .environmentObject(app.recognition!)
                         .environmentObject(app.fetcher!)
+                        .environmentObject(app.newMusic!)
                 }
             }
             .preferredColorScheme(theme.palette.dark ? .dark : .light)
@@ -76,6 +77,7 @@ final class AppModel: ObservableObject {
     let mixes: MixService?
     let recognition: RecognitionService?
     let fetcher: MetadataFetcherService?
+    let newMusic: NewMusicService?
     let widgets: WidgetBridge?
     let startupError: String?
     private var bag: Set<AnyCancellable> = []
@@ -102,6 +104,7 @@ final class AppModel: ObservableObject {
             let mx = MixService(library: lib, artistInfo: info)
             mixes = mx
             recognition = RecognitionService(library: lib, player: pl, fetcher: mf)
+            newMusic = NewMusicService(library: lib)
             widgets = WidgetBridge(library: lib, player: pl, mixes: mx)
             startupError = nil
             Diagnostics.shared.start { [weak pl] in pl?.diagnosticState ?? DiagnosticState(at: Date()) }
@@ -119,7 +122,7 @@ final class AppModel: ObservableObject {
             }.store(in: &bag)
             ls.onListen = { [weak self] _ in self?.scrobbles?.flush() }
         } catch {
-            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; widgets = nil
+            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; widgets = nil
             startupError = "Seemless could not open its library storage: \(error.localizedDescription)"
         }
     }

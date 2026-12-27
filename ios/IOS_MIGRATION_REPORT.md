@@ -390,6 +390,36 @@ description and the table of what was and was not ported: `AUTOMIX.md`.
   (app). The UI tests now reach Settings and Recap through Home › Account and open the Library tab
   first, because Home is the first tab.
 
+## 9i. New (eighth stage of the overhaul)
+
+- A **New** tab (Home, New, Library, Loops, Search) recommends music that is not in the library. It
+  stays empty until **Online Discovery** is turned on (on the New tab, or in Settings › Online), and
+  then sends only artist names, and Apple's artist identifiers, to Apple's free iTunes Search and
+  Lookup API. History, files and lyrics stay on the iPhone. The paid Metadata Fetcher (Apify) is not
+  used here, because New makes many lookups and the Actor is billed per run.
+- **New Releases** (out in the last 120 days) and **Earlier This Year** (121 to 365 days) are shown
+  apart and labelled, so an older album never looks new. Future dates and albums already in the
+  library are left out. Each shows artwork, title, artist, release date, Single/EP/Album and genre.
+- **Songs You Might Like**: catalogue songs by the strongest artists, with the reason ("Because you
+  follow…", "Because you play…"). A detail sheet shows song and album artwork, album, track number,
+  release date, genre, length, explicit, **Open in Apple Music** and Follow. Nothing plays from the
+  catalogue: Seemless still plays only local files.
+- **Follow**: a star on every artist page and a Follow button in each detail sheet; the list is in
+  New › Followed Artists. Follows are stored in the library (`followedArtists`, optional, so older
+  libraries and backups load unchanged; a backup merge unions them).
+- Ranking (`SeemlessCore/Discovery/NewMusic.swift`, documented in RECOGNITION_AND_METADATA.md):
+  listening halves every 45 days (skips count against); favourites and play counts add weight; a follow adds +2 and
+  multiplies by 1.5; a followed artist who is not in the library still counts. Songs score by the
+  artist's weight, the catalogue's own ranking, recency (×1.2 within two years) and genre match (×1.3);
+  at most three songs per artist and one per album, with live, remix and other versions of a song
+  already in the library or list left out.
+- Requests: lookups are batched (ten artists per request), spaced at least three seconds apart,
+  cached for three days (artist identifiers for 90 days), and refreshed at most once a day unless
+  pulled down. Works with little data: one followed artist or a handful of songs is enough.
+- Tests: `NewMusicTests` (core: seeds from listening and follows, new versus earlier versus future,
+  owned albums left out, song variety and version dedup, follows in snapshots and backups). The tab
+  UI test now includes New.
+
 ## 10. Build status
 
 - The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone

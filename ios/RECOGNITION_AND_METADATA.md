@@ -175,6 +175,28 @@ changed by these downloads. They run apart from playback, one at a time.
  A profile whose search result
 was ambiguous is marked "may be a different artist".
 
+## New (recommendations)
+
+Online Discovery (off until turned on) lets the New tab ask Apple's free iTunes Search and Lookup
+API for releases and songs. Only artist names and Apple artist identifiers are sent.
+
+Ranking signals, all worked out on the iPhone (`NewMusic.swift`):
+
+| Signal | Effect |
+|---|---|
+| Listening | each listen counts by how much was heard (a skip subtracts 0.5), halving every 45 days |
+| Favourites | +1 per favourite song by the artist |
+| Play counts | +0.03 per play, up to 50 plays a song |
+| Follow | +2, then ×1.5; a followed artist without songs in the library gets weight 3 |
+| Catalogue rank | Apple's order for the artist's songs: 1 / (1 + 0.12 × position) |
+| Recency | ×1.2 for songs released in the last two years |
+| Genre | ×1.3 when the song's genre is one of the most listened to |
+
+Releases out within 120 days are "New Releases"; 121 to 365 days are "Earlier This Year"; future
+dates and albums already in the library are skipped. Songs: at most three per artist and one per
+album; versions (live, remix, edit…) of songs already owned or listed are skipped. Answers are
+cached three days, artist identifiers 90 days, with at least three seconds between requests.
+
 ## Tests
 
 | Area | Kind | Where |

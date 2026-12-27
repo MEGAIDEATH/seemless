@@ -84,6 +84,8 @@ struct SettingsView: View {
                 } header: { Text("Your Data") }
                 Section {
                     Toggle("Personalised Mixes (For You)", isOn: Binding(get: { mixes.preferences.enabled }, set: { mixes.setEnabled($0) }))
+                    Toggle("Online Discovery (New)", isOn: plainBinding(\.onlineDiscovery))
+                        .accessibilityIdentifier("settings.onlineDiscovery")
                     Toggle("Online Information", isOn: plainBinding(\.onlineMetadata))
                         .accessibilityIdentifier("settings.onlineMetadata")
                     NavigationLink { ArtistInfoSettingsView() } label: { LabeledContent("Artist Information", value: "\(artistInfo.store.profiles.count) artists") }

@@ -470,6 +470,7 @@ struct ArtistDetailView: View {
                     .padding(.bottom, 24)
                 }
                 .navigationTitle(a.name)
+                .toolbar { ToolbarItem(placement: .navigationBarTrailing) { FollowButton(name: a.name) } }
             } else {
                 ContentUnavailableNote(title: "Artist not found", text: "Their songs may have been removed or retagged.")
             }

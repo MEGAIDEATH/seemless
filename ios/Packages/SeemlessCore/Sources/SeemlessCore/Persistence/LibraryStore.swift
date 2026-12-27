@@ -45,6 +45,20 @@ public final class LibraryStore {
     public func replaceSnapshot(_ s: LibrarySnapshot) { snapshot = s }
 
     public var recognitions: [RecognitionRecord] { snapshot.recognitions }
+
+    // MARK: followed artists
+    public var followedArtists: [FollowedArtist] { snapshot.followedArtists }
+    public func isFollowing(_ name: String) -> Bool { snapshot.followedArtists.contains { $0.key == FollowedArtist.key(name) } }
+    public func follow(_ name: String, catalogueId: Int? = nil, at date: Date = Date()) {
+        let k = FollowedArtist.key(name)
+        guard !k.isEmpty else { return }
+        if let i = snapshot.followedArtists.firstIndex(where: { $0.key == k }) {
+            if snapshot.followedArtists[i].catalogueId == nil { snapshot.followedArtists[i].catalogueId = catalogueId }
+            return
+        }
+        snapshot.followedArtists.append(FollowedArtist(name: name, catalogueId: catalogueId, followedAt: date))
+    }
+    public func unfollow(_ name: String) { let k = FollowedArtist.key(name); snapshot.followedArtists.removeAll { $0.key == k } }
     public func addRecognition(_ r: RecognitionRecord) { snapshot.recognitions.insert(r, at: 0) }
     public func updateRecognition(_ id: UUID, _ change: (inout RecognitionRecord) -> Void) {
         if let i = snapshot.recognitions.firstIndex(where: { $0.id == id }) { change(&snapshot.recognitions[i]) }

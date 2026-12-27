@@ -284,6 +284,8 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var playlistKind: PlaylistKind = .playlists
     /// The local profile's name on Account (no online account; the picture is a file beside the library).
     public var profileName: String? = nil
+    /// New: look up catalogue releases and songs (sends only artist names). Off until the user allows it.
+    public var onlineDiscovery: Bool = false
 
     public init() {}
 
@@ -296,7 +298,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         case eqCustomPresets, autoMix, theme, themeMode, accentColor, accentFromArtwork, customBackground, visualizer, visualizerStyle, historyEnabled
         case homeItems, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
         case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites, loopFeaturesEnabled, onlineMetadata, artistInfoAutoDownload, artistInfoForNewArtists
-        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind, profileName
+        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind, profileName, onlineDiscovery
     }
 
     public init(from d: Decoder) throws {
@@ -324,6 +326,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         liveActivity = v(.liveActivity, false)
         playlistLayout = v(.playlistLayout, .grid); playlistKind = v(.playlistKind, .playlists)
         profileName = (try? c.decodeIfPresent(String.self, forKey: .profileName)) ?? nil
+        onlineDiscovery = v(.onlineDiscovery, false)
         if let m = (try? c.decodeIfPresent(AccentMode.self, forKey: .accentMode)) ?? nil { accentMode = m }
         // schema 2 kept only "accent from artwork" and a colour: carry them over
         else if accentFromArtwork { accentMode = .nowPlaying }
@@ -510,9 +513,11 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
     public var recognitions: [RecognitionRecord] = []
     /// Personalised-mix choices: exclusions, custom names, removed and refreshed mixes.
     public var mixPreferences = ForYouPreferences()
+    /// Artists the user follows (New ranks them higher). Optional key: older libraries decode unchanged.
+    public var followedArtists: [FollowedArtist] = []
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, achievements, playback, folders, recognitions, mixPreferences }
+    enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, achievements, playback, folders, recognitions, mixPreferences, followedArtists }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
@@ -527,6 +532,7 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
         folders = try c.decodeIfPresent([MusicFolder].self, forKey: .folders) ?? []
         recognitions = (try? c.decodeIfPresent([RecognitionRecord].self, forKey: .recognitions)) ?? []
         mixPreferences = (try? c.decodeIfPresent(ForYouPreferences.self, forKey: .mixPreferences)) ?? ForYouPreferences()
+        followedArtists = (try? c.decodeIfPresent([FollowedArtist].self, forKey: .followedArtists)) ?? []
     }
 }
 
