@@ -92,7 +92,9 @@ jobs:
           print(c[-1][1]["udid"])')
           echo "Simulator: $UDID"
           xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
-            -only-testing:SeemlessTests -resultBundlePath build/Tests.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/app-tests.log"
+            -only-testing:SeemlessTests -resultBundlePath build/Tests.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/app-tests.log" ||
+          scripts/retry-audio-crash.sh "$GITHUB_WORKSPACE/app-tests.log" -project Seemless.xcodeproj -scheme Seemless \
+            -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/app-tests-again.log"
       - name: Name the failures
         if: failure()
         run: grep -E "error:" app-tests.log | sort -u | head -10 | cut -c1-600 | sed 's/^/::error::/' || true
@@ -278,13 +280,13 @@ jobs:
         run: |
           set -e
           mkdir -p /tmp/results && cd /tmp/results
-          grep -E "error:|failed \(|XCTAssert|Test Case .* failed" app-tests.log app-tests-background.log app-tests-ui.log app-tests-sizes.log core-macos.log ipa-build.log 2>/dev/null | head -200 > FAILURES.txt || true
+          grep -E "error:|failed \(|XCTAssert|Test Case .* failed" app-tests.log app-tests-again.log app-tests-background.log app-tests-ui.log app-tests-sizes.log core-macos.log ipa-build.log 2>/dev/null | head -200 > FAILURES.txt || true
           echo "commit: $GITHUB_SHA" > SUMMARY.txt
           echo "jobs: $JOBS" >> SUMMARY.txt
           for f in *.log; do
             [ -f "$f" ] || continue
             echo "== $f" >> SUMMARY.txt
-            grep -hE "Executed [0-9]+ tests|TEST SUCCEEDED|TEST FAILED|BUILD SUCCEEDED|BUILD FAILED" "$f" | tail -3 >> SUMMARY.txt || true
+            grep -hE "AUDIO SERVICE CRASH|Executed [0-9]+ tests|TEST SUCCEEDED|TEST FAILED|BUILD SUCCEEDED|BUILD FAILED" "$f" | tail -4 >> SUMMARY.txt || true
           done
           git init -q && git checkout -q -b ci-results-ios
           git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
