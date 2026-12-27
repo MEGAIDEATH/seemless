@@ -63,21 +63,27 @@ final class PaletteCache {
 /// Recent loudness of the playing audio, 0…1 (from the same analyser as the visualiser).
 enum AudioEnergy {
     private static var last = Date.distantPast, value: Double = 0
+    private static var beat = BeatPulse()
 
     /// The analyser with fresh levels. However many effects are on screen, the spectrum is computed at
     /// most 40 times a second, once for all of them.
     static func analyser(_ player: PlayerController) -> SpectrumAnalyzer? {
         guard let sp = player.engine.spectrum else { return nil }
-        if Date().timeIntervalSince(last) > 1.0 / 40 {
-            last = Date()
+        let now = Date(), dt = now.timeIntervalSince(last)
+        if dt > 1.0 / 40 {
+            last = now
             if player.isPlaying { sp.update() } else { sp.decay() }
             let low = sp.levels.prefix(8).reduce(0, +) / 8, all = sp.levels.reduce(0, +) / Float(max(sp.levels.count, 1))
             value = Double(low * 0.7 + all * 0.3)
+            beat.step(levels: sp.levels, dt: dt, playing: player.isPlaying)
         }
         return sp
     }
 
     static func current(_ player: PlayerController) -> Double { analyser(player) == nil ? 0 : value }
+
+    /// The beat pulse (0…1): jumps on each detected beat and falls away between beats.
+    static func pulse(_ player: PlayerController) -> Double { analyser(player) == nil ? 0 : beat.value }
 }
 
 // MARK: Cosmic theme
@@ -168,6 +174,13 @@ struct NowPlayingBackdrop: View {
                     let t = tl.date.timeIntervalSinceReferenceDate
                     Canvas { ctx, size in draw(shown, ctx: &ctx, size: size, t: t) }
                 }
+            case .auroraFlow:
+                // slow movement needs few frames: 20 a second (10 when the device is warm)
+                TimelineView(.animation(minimumInterval: policy.frameInterval(preferred: 20), paused: !animated)) { tl in
+                    let t = tl.date.timeIntervalSinceReferenceDate
+                    Canvas { ctx, size in drawAurora(ctx: &ctx, size: size, t: t, bass: animated && player.isPlaying ? AudioEnergy.current(player) : 0) }
+                        .blur(radius: 36, opaque: true)
+                }
             }
         }
         .overlay(Color.black.opacity(shown == .staticColor ? 0 : 0.25))
@@ -176,6 +189,27 @@ struct NowPlayingBackdrop: View {
         .accessibilityHidden(true)
         .onAppear { visible = true }
         .onDisappear { visible = false }
+    }
+
+    /// Aurora Flow: a deep wash of the artwork's darkest colour with soft ribbons of its other colours
+    /// drifting across it (positions from `AuroraFlow`), swelling slightly with the bass.
+    private func drawAurora(ctx: inout GraphicsContext, size: CGSize, t: Double, bass: Double) {
+        ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [palette.deep.color, palette.primary.color.opacity(0.35), palette.deep.color]),
+                                                                              startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+        let colors = [palette.primary, palette.secondary, palette.tertiary]
+        for r in AuroraFlow.ribbons(t: t, bass: bass) {
+            var path = Path()
+            let pts = r.points.map { CGPoint(x: $0.x * size.width, y: $0.y * size.height) }
+            guard let first = pts.first else { continue }
+            path.move(to: first)
+            for i in 1..<pts.count {
+                let mid = CGPoint(x: (pts[i - 1].x + pts[i].x) / 2, y: (pts[i - 1].y + pts[i].y) / 2)
+                path.addQuadCurve(to: mid, control: pts[i - 1])
+            }
+            path.addLine(to: pts[pts.count - 1])
+            let c = colors[r.colorIndex % colors.count].color
+            ctx.stroke(path, with: .color(c.opacity(r.opacity)), style: StrokeStyle(lineWidth: r.thickness * size.height, lineCap: .round, lineJoin: .round))
+        }
     }
 
     private func draw(_ m: NowPlayingBackground, ctx: inout GraphicsContext, size: CGSize, t: Double) {
@@ -236,9 +270,11 @@ struct AnimatedArtwork<Content: View>: View {
                         .offset(x: 4 * sin(t / 13), y: 3 * cos(t / 10))
                 }
             case .audioReactive:
-                TimelineView(.animation(minimumInterval: policy.frameInterval(), paused: !player.isPlaying)) { _ in
-                    let e = AudioEnergy.current(player)
-                    content.scaleEffect(0.97 + 0.06 * e)
+                // on the beat: a quick kick of up to 6 % that falls back between beats (see `BeatPulse`);
+                // 40 frames a second so the attack is seen, 20 when the device is warm
+                TimelineView(.animation(minimumInterval: policy.frameInterval(preferred: 40), paused: !player.isPlaying)) { _ in
+                    let p = AudioEnergy.pulse(player)
+                    content.scaleEffect(1 + 0.06 * p)
                 }
             }
         }

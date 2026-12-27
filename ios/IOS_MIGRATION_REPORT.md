@@ -449,6 +449,37 @@ description and the table of what was and was not ported: `AUTOMIX.md`.
 - Tests: `GenreTilesTests`, `AlbumFactsTests`, `AlbumInfoTests` (core); UI:
   `testAlbumPageLeadsToArtistPageWithFollow`, `testSearchGenreTilesOpenTheirSongs`.
 
+## 9k. Now Playing, Lyrics, Queue and visuals (tenth stage of the overhaul)
+
+- **Now Playing** is one screen with three views that share the background, the progress bar and the
+  controls, so they cannot drift apart: the artwork view (artwork as large as the screen allows, title,
+  artist, favourite and More in round buttons, progress, transport), the lyrics view and the queue view.
+  The bottom row switches Lyrics and Queue (tap again for the artwork) and has Close. Loop controls,
+  the AutoMix notice, the visualiser and the decoded format are below the artwork view by scrolling.
+  The Lyrics and Queue sheets are gone; their functions moved into the views.
+- **Lyrics** (`LyricsPanel`): small artwork and title at the top; synced lines with the sung line large
+  and white, the others dimmer and softly blurred with distance (no blur with Reduce Motion); tap a
+  line to seek. The lyrics menu (import .lrc/.txt, LRCLIB only after its own permission, remove) is a
+  round button at the bottom right. No lyrics: a plain "No lyrics for this song" with Import / Find
+  Online; nothing is fetched without permission and nothing is made up.
+- **Queue** (`QueuePanel`): pills for Shuffle, Repeat, loop playback (with loop features on) and
+  AutoMix; the upcoming mix with Hear It / Skip; Continue Playing with artwork and artist, drag to
+  reorder, swipe to remove, tap to play.
+- **Beat Pulse** (artwork animation, stored as `audioReactive`): `BeatPulse` finds beats in the
+  levels the visualiser's spectrum analyser already computes (bass spectral flux against its own
+  recent average, at least 0.22 s apart): no new audio pipeline and nothing added to the render
+  callback. Each beat kicks the artwork up to 6 % larger and it settles within about a third of a
+  second; paused, it comes to rest. Drawn at up to 40 frames a second (20 when warm), still with
+  Reduce Motion, Low Power Mode or off screen.
+- **Aurora Flow** (new background): a deep wash of the artwork's darkest colour with four soft ribbons
+  of its other colours drifting on slow sine paths (`AuroraFlow`), swelling slightly with the bass;
+  no flashing (opacity at most 0.75), no particles. 20 frames a second, 10 when warm, still with
+  Reduce Motion or Low Power Mode, stopped off screen and at critical heat. All earlier backgrounds
+  are kept.
+- Tests: `BeatPulseTests` (core: a beat on every kick of a 120 BPM pattern without double triggers,
+  settled between beats, a held note is not a beat, paused comes to rest, Aurora moves slowly and
+  swells without flashing).
+
 ## 10. Build status
 
 - The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone

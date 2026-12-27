@@ -390,14 +390,14 @@ public enum AppTheme: String, Codable, CaseIterable, Sendable {
 public enum ArtworkAnimation: String, Codable, CaseIterable, Sendable {
     case off, subtle, cinematic, audioReactive
     public var label: String {
-        switch self { case .off: return "Off"; case .subtle: return "Subtle"; case .cinematic: return "Cinematic"; case .audioReactive: return "Audio Reactive" }
+        switch self { case .off: return "Off"; case .subtle: return "Subtle"; case .cinematic: return "Cinematic"; case .audioReactive: return "Beat Pulse" }
     }
     public var explanation: String {
         switch self {
         case .off: return "The artwork stays still."
         case .subtle: return "The artwork grows slightly while playing and settles when paused."
         case .cinematic: return "A slow pan and zoom across the artwork, like a film still."
-        case .audioReactive: return "The artwork pulses gently with the music's energy."
+        case .audioReactive: return "The artwork kicks on each beat of the music and settles between beats."
         }
     }
     /// Modes that redraw continuously (paused when the screen is hidden, off with Reduce Motion / Low Power Mode).
@@ -406,14 +406,15 @@ public enum ArtworkAnimation: String, Codable, CaseIterable, Sendable {
 
 /// Background behind Now Playing.
 public enum NowPlayingBackground: String, Codable, CaseIterable, Sendable {
-    case staticColor, artworkGradient, animatedGradient, nebula, audioReactive, cosmic
+    case staticColor, artworkGradient, animatedGradient, nebula, audioReactive, cosmic, auroraFlow
     public var label: String {
         switch self {
         case .staticColor: return "Static"; case .artworkGradient: return "Artwork Gradient"; case .animatedGradient: return "Animated Gradient"
         case .nebula: return "Nebula"; case .audioReactive: return "Audio Reactive"; case .cosmic: return "Cosmic"
+        case .auroraFlow: return "Aurora Flow"
         }
     }
-    public var isContinuous: Bool { self == .animatedGradient || self == .nebula || self == .audioReactive || self == .cosmic }
+    public var isContinuous: Bool { self == .animatedGradient || self == .nebula || self == .audioReactive || self == .cosmic || self == .auroraFlow }
     /// What is drawn when motion has to stop (Reduce Motion, Low Power Mode): the same colours, still.
     public var stillEquivalent: NowPlayingBackground {
         switch self { case .staticColor: return .staticColor; case .cosmic: return .cosmic; default: return .artworkGradient }

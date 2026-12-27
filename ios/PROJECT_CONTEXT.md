@@ -209,10 +209,14 @@ no identifier/label (use their first static text). Useful identifiers: `miniPlay
   - **Primary artist** for collaborations (`PrimaryArtist`, "Listed Under" field); compilations under
     "Various Artists".
   - **Visuals:** Cosmic theme + starfield; Now Playing backgrounds (Static, Artwork Gradient, Animated
-    Gradient, Nebula, Audio Reactive, Cosmic); artwork animation (Off, Subtle, Cinematic, Audio
-    Reactive); animated GIF/WebP artwork. All stop with Reduce Motion, Low Power Mode, off screen.
-  - **Now Playing order:** artwork, title, artist, favourite, progress with More / Queue / Lyrics beside
-    it, then shuffle / previous / play / next / repeat.
+    Gradient, Nebula, Audio Reactive, Cosmic, Aurora Flow); artwork animation (Off, Subtle, Cinematic,
+    Beat Pulse, stored as `audioReactive`); animated GIF/WebP artwork. All stop with Reduce Motion, Low
+    Power Mode, off screen; frame rates halve when the device is warm.
+  - **Now Playing (overhaul):** one screen with three views sharing background, progress and controls:
+    artwork (artwork, title, artist, favourite, More), lyrics (small artwork at the top, sung line
+    large) and queue (Shuffle / Repeat / loop / AutoMix pills, Continue Playing, reorder). Bottom row:
+    Lyrics, Close, Queue. Shuffle and repeat also flank previous / play / next. Loop controls, AutoMix
+    notice, visualiser and format are below the artwork view.
   - **Widgets** (extension `SeemlessWidgets`, iOS 17+, App Group `group.io.github.megaideath.seemless`,
     bundle id `io.github.megaideath.seemless.widgets`): Now Playing (S/M/L + Lock Screen), Recently
     Played, Favourite Playlists, Favourite Songs, Smart Mix, Loop, Loop Statistics, Discovery,
