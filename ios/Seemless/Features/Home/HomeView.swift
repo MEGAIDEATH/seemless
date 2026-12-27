@@ -22,6 +22,7 @@ struct HomeView: View {
                 if library.tracks.isEmpty { empty } else { content }
             }
             .navigationTitle("Home")
+            .homeTitleBesideAvatar()
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     NavigationLink(value: HomeRoute.account) { ProfileAvatar(size: 34) }
@@ -334,5 +335,12 @@ struct TopPickCard: View {
             return Resolved(title: m.title, subtitle: m.subtitle.isEmpty ? "Mix" : m.subtitle, artwork: m.trackIds.first, mosaic: m.trackIds,
                             destination: AnyView(MixDetailView(mixId: m.id)))
         }
+    }
+}
+
+private extension View {
+    /// iOS 17 and later: the large "Home" title on the same line as the avatar, as in the design.
+    @ViewBuilder func homeTitleBesideAvatar() -> some View {
+        if #available(iOS 17.0, *) { self.toolbarTitleDisplayMode(.inlineLarge) } else { self }
     }
 }
