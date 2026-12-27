@@ -30,6 +30,8 @@ final class LibraryModel: ObservableObject {
     @Published var shuffleSeed: UInt64 = UInt64.random(in: 1...UInt64.max / 2)
     /// An album whose editor a context menu asked to open (menus cannot present sheets themselves).
     @Published var pendingAlbumEdit: AlbumID?
+    /// Asks the root view to open the Metadata Fetcher (menus cannot own a sheet).
+    @Published var pendingFetch: FetchTarget?
     @Published private(set) var importing = false
 
     private var saveWork: DispatchWorkItem?

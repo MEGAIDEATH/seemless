@@ -32,6 +32,10 @@ public struct ArtistProfile: Codable, Equatable, Sendable {
     public var sources: [String]
     /// MusicBrainz matched this artist only loosely (shown as "may not be this artist").
     public var uncertain: Bool
+    /// From the Metadata Fetcher, when it is set up.
+    public var catalogueId: Int?
+    public var catalogueURL: String?
+    public var catalogueGenre: String?
 
     public init(key: String, name: String, fetchedAt: Date = Date()) {
         self.key = key; self.name = name; ended = false; genres = []; members = []; formerMembers = []; links = []; discography = []
@@ -95,7 +99,29 @@ public struct ArtistProfileStore: Codable, Equatable, Sendable {
     public var profiles: [String: ArtistProfile] = [:]
     /// Artists looked up without a match, so they are not asked about again for a while.
     public var notFound: [String: Date] = [:]
+    /// Library artists already seen, so only later ones count as new (nil until the first look).
+    public var known: Set<String>?
     public init() {}
+
+    public static let retryNotFoundAfter: TimeInterval = 30 * 86_400
+    /// Whether an artist has nothing cached and was not looked up without a match recently.
+    public func isMissing(_ key: String, now: Date = Date()) -> Bool {
+        guard key != "unknown-artist", !key.isEmpty, profiles[key] == nil else { return false }
+        return notFound[key].map { now.timeIntervalSince($0) >= Self.retryNotFoundAfter } ?? true
+    }
+
+    /// Artists who appeared in the library since the last look. The first look only takes stock: an
+    /// existing library is never downloaded without being asked for.
+    /// With `wanted` false everything counts as seen, so switching the option on later starts from there.
+    public mutating func newArtists(in library: Set<String>, wanted: Bool, now: Date = Date()) -> [String] {
+        guard let seen = known, wanted else { known = library; return [] }
+        let new = library.subtracting(seen)
+        let missing = new.filter { isMissing($0, now: now) }
+        // artists who left the library count as new if they return; the missing ones are marked by `markSeen`
+        known = library.subtracting(missing)
+        return missing.sorted()
+    }
+    public mutating func markSeen(_ key: String) { known?.insert(key) }
 
     public static func load(_ url: URL) -> ArtistProfileStore {
         (try? Data(contentsOf: url)).flatMap { try? JSONDecoder.seemless.decode(ArtistProfileStore.self, from: $0) } ?? ArtistProfileStore()

@@ -68,6 +68,8 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
     public var primaryArtist: String?
     /// Where enriched fields came from: field name → source (e.g. "album": "MusicBrainz").
     public var provenance: [String: String] = [:]
+    /// What the song is in the online catalogue (saved by the user from the Metadata Fetcher).
+    public var catalogue: CatalogueInfo?
 
     /// Bits per second (from size and length; approximate for files with large tags).
     public var bitrate: Int? { durationMs > 0 ? Int(fileSize * 8000 / durationMs) : nil }
@@ -89,7 +91,7 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
         case bitDepth, fileSize, hasArtwork, addedAt, lastPlayedAt, playCount, selectedLoopId, lyrics
         case favorite, disliked, rating, skipCount, unloopable, userLyrics, userLyricsSource, loudness, manualGainDb, mixAnalysis, contentHash
         case originalTags, tagsWrittenToFile
-        case composer, favoritedAt, folderId, relativePath, artworkEdited, libraryOnlyFields, primaryArtist, provenance
+        case composer, favoritedAt, folderId, relativePath, artworkEdited, libraryOnlyFields, primaryArtist, provenance, catalogue
     }
 
     /// Schema 1 documents lack the schema 2 fields: they get their defaults (see LibraryMigration).
@@ -121,6 +123,7 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
         libraryOnlyFields = try c.decodeIfPresent([String].self, forKey: .libraryOnlyFields) ?? []
         primaryArtist = try c.decodeIfPresent(String.self, forKey: .primaryArtist)
         provenance = try c.decodeIfPresent([String: String].self, forKey: .provenance) ?? [:]
+        catalogue = (try? c.decodeIfPresent(CatalogueInfo.self, forKey: .catalogue)) ?? nil
     }
 
     public var displayArtist: String { artist?.isEmpty == false ? artist! : "Unknown Artist" }
@@ -268,6 +271,8 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var onlineMetadata: Bool = false
     /// Download artist information in the background for artists in the library (needs `onlineMetadata`).
     public var artistInfoAutoDownload: Bool = false
+    /// With automatic downloads on: also fetch an artist who newly appears in the library.
+    public var artistInfoForNewArtists: Bool = true
     /// Cosmic theme: the slowly drifting starfield (stills with Reduce Motion / Low Power Mode).
     public var cosmicStarfield: Bool = true
     public var artworkAnimation: ArtworkAnimation = .subtle
@@ -285,7 +290,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         case repeatMode, shuffle, shuffleSettings, gapless, normalizationEnabled, normalizationMode, normalizationTargetLufs, eqEnabled, eqProfile
         case eqCustomPresets, autoMix, theme, themeMode, accentColor, accentFromArtwork, customBackground, visualizer, visualizerStyle, historyEnabled
         case homeItems, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
-        case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites, loopFeaturesEnabled, onlineMetadata, artistInfoAutoDownload
+        case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites, loopFeaturesEnabled, onlineMetadata, artistInfoAutoDownload, artistInfoForNewArtists
         case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity
     }
 
@@ -309,6 +314,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         playlistFilterFavorites = v(.playlistFilterFavorites, false)
         loopFeaturesEnabled = v(.loopFeaturesEnabled, true)
         onlineMetadata = v(.onlineMetadata, false); artistInfoAutoDownload = v(.artistInfoAutoDownload, false)
+        artistInfoForNewArtists = v(.artistInfoForNewArtists, true)
         cosmicStarfield = v(.cosmicStarfield, true); artworkAnimation = v(.artworkAnimation, .subtle); nowPlayingBackground = v(.nowPlayingBackground, .artworkGradient)
         liveActivity = v(.liveActivity, false)
         if let m = (try? c.decodeIfPresent(AccentMode.self, forKey: .accentMode)) ?? nil { accentMode = m }

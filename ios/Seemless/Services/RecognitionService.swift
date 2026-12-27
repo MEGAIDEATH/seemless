@@ -133,9 +133,12 @@ final class RecognitionService: ObservableObject {
 
     init(library: LibraryModel, player: PlaybackPausing, makeMatcher: @escaping () -> SongMatcher = { ShazamMatcher() },
          permission: MicrophonePermission = SystemMicrophonePermission(),
-         enrich: ((RecognizedMedia) async -> ReconciledMetadata?)? = nil) {
+         fetcher: MetadataFetcherService? = nil, enrich: ((RecognizedMedia) async -> ReconciledMetadata?)? = nil) {
         self.library = library; self.player = player; self.makeMatcher = makeMatcher; self.permission = permission
-        self.enrich = enrich ?? { [weak library] m in await RecognitionService.onlineEnrichment(m, allowed: library?.settings.onlineMetadata ?? false) }
+        self.enrich = enrich ?? { [weak library, weak fetcher] m in
+            await RecognitionService.onlineEnrichment(m, allowed: library?.settings.onlineMetadata ?? false,
+                                                      catalogue: { await fetcher?.confidentSong(title: m.title, artist: m.artist) })
+        }
     }
 
     var records: [RecognitionRecord] { library.store.recognitions }
@@ -225,20 +228,22 @@ final class RecognitionService: ObservableObject {
     func delete(_ recordId: UUID) { library.store.deleteRecognition(recordId); library.scheduleSave(); objectWillChange.send() }
     func reset() { if case .listening = phase { return }; phase = .idle }
 
-    /// Looks the recording up on MusicBrainz (by ISRC when known) and the iTunes catalog, then reconciles.
+    /// Looks the recording up on MusicBrainz (by ISRC when known), with the Metadata Fetcher (when it is set
+    /// up) and in the iTunes catalog, then reconciles.
     @MainActor func enrichAgain(_ recordId: UUID) async {
         guard let r = record(recordId) else { return }
         if let m = await enrich(r.media) { reconciled[recordId] = m }
     }
 
-    static func onlineEnrichment(_ m: RecognizedMedia, allowed: Bool) async -> ReconciledMetadata? {
+    static func onlineEnrichment(_ m: RecognizedMedia, allowed: Bool, catalogue: () async -> CatalogueItem? = { nil }) async -> ReconciledMetadata? {
         guard allowed else { return ReconciledMetadata.reconcile(shazam: m, musicBrainz: [], matchedByISRC: false, iTunes: []) }
         let s = OnlineSources.shared
         var mb: [MBRecording] = [], byISRC = false
         if let isrc = m.isrc, let r = try? await s.musicBrainz.recordings(isrc: isrc), !r.isEmpty { mb = r; byISRC = true }
         if mb.isEmpty { mb = (try? await s.musicBrainz.searchRecordings(title: m.title, artist: m.artist)) ?? [] }
         let it = (try? await s.iTunes.searchSongs(title: m.title, artist: m.artist)) ?? []
-        return ReconciledMetadata.reconcile(shazam: m, musicBrainz: mb, matchedByISRC: byISRC, iTunes: it)
+        let entry = await catalogue()
+        return ReconciledMetadata.reconcile(shazam: m, musicBrainz: mb, matchedByISRC: byISRC, iTunes: it, catalogue: entry)
     }
 }
 

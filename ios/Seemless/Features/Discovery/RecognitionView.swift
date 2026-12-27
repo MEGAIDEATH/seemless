@@ -22,7 +22,7 @@ struct RecognitionView: View {
                 case .enriching(let m): VStack(spacing: 14) { ProgressView(); Text("Found “\(m.title)”. Looking up more information…").multilineTextAlignment(.center) }.padding()
                 case .result(let id): RecognitionResultView(recordId: id)
                 case .noMatch: message("No match", "Shazam did not recognise this music. Move closer to the sound and try again.", retry: true)
-                case .failed(let s): message("Recognition did not work", s, retry: true)
+                case .failed(let s): message("Recognition did not work", s, retry: true, search: true)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -95,11 +95,13 @@ struct RecognitionView: View {
         .accessibilityLabel("Listening, \(Int(p * 100)) percent")
     }
 
-    private func message(_ title: String, _ text: String, retry: Bool) -> some View {
+    private func message(_ title: String, _ text: String, retry: Bool, search: Bool = false) -> some View {
         VStack(spacing: 14) {
             Text(title).font(.title3.weight(.bold))
             Text(text).multilineTextAlignment(.center).foregroundStyle(Theme.secondaryText)
             if retry { Button("Try Again") { recognition.identify() }.buttonStyle(.borderedProminent) }
+            // recognition may not work in this installation: the catalogue can still be searched by name
+            if search { NavigationLink("Search by Title Instead") { MetadataFetcherView(target: .search) } }
         }
         .padding(28)
     }
@@ -179,6 +181,11 @@ struct RecognitionResultView: View {
                         }
                         Button { choosingTrack = true } label: { Label("Link to a Song in My Library…", systemImage: "link") }.buttonStyle(.bordered)
                     }
+                    if let c = rec?.catalogue {
+                        NavigationLink { CatalogueItemView(item: c, trackId: linked?.id) } label: { Label("Song, Album and Artist Details", systemImage: "list.bullet.rectangle") }.buttonStyle(.bordered)
+                    } else {
+                        NavigationLink { MetadataFetcherView(target: .query(title: m.title, artist: m.artist)) } label: { Label("Fetch Metadata", systemImage: "text.magnifyingglass") }.buttonStyle(.bordered)
+                    }
                     HStack {
                         if let u = m.appleMusicURL.flatMap(URL.init(string:)) { Button { openURL(u) } label: { Label("Apple Music", systemImage: "arrow.up.right.square") } }
                         if let id = rec?.musicBrainzRecordingId, let u = URL(string: "https://musicbrainz.org/recording/\(id)") { Button { openURL(u) } label: { Label("MusicBrainz", systemImage: "arrow.up.right.square") } }
@@ -191,7 +198,7 @@ struct RecognitionResultView: View {
                 }
                 .padding(16)
             }
-            .sheet(item: $applying) { t in if let rec { ApplyMetadataView(track: t, metadata: rec, recordId: recordId) } }
+            .sheet(item: $applying) { t in if let rec { ApplyMetadataView(track: t, metadata: rec) } }
             .sheet(item: $editing) { TagEditorView(trackId: $0.id) }
             .sheet(isPresented: $choosingTrack) { SongPicker { ids in if let id = ids.first { recognition.link(recordId, to: id) } } }
         } else {
@@ -253,7 +260,6 @@ struct ApplyMetadataView: View {
     @Environment(\.dismiss) private var dismiss
     let track: Track
     let metadata: ReconciledMetadata
-    let recordId: UUID
     @State private var proposals: [MetadataApplication.Proposal] = []
     @State private var message: String?
 
@@ -269,6 +275,11 @@ struct ApplyMetadataView: View {
                             Text(RecognitionResultView.fieldName(proposals[i].field)).font(.caption).foregroundStyle(Theme.secondaryText)
                             Text(proposals[i].proposed)
                             Text("now: \(proposals[i].current ?? "empty") · from \(proposals[i].source)").font(.caption2).foregroundStyle(Theme.secondaryText)
+                            if proposals[i].alternatives.count > 1 {
+                                Menu {
+                                    ForEach(proposals[i].alternatives, id: \.self) { a in Button("\(a.value) (\(a.source))") { proposals[i].choose(a) } }
+                                } label: { Label("Sources differ", systemImage: "arrow.triangle.branch").font(.caption) }
+                            }
                             if proposals[i].editedByUser { Text("You edited this field yourself").font(.caption2).foregroundStyle(.orange) }
                         }
                     }
@@ -278,23 +289,22 @@ struct ApplyMetadataView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(!proposals.contains(where: \.selected)) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(!proposals.contains(where: \.selected) && !savesDetails) }
             }
             .onAppear { if proposals.isEmpty { proposals = MetadataApplication.proposals(for: track, from: metadata) } }
             .alert("Song Info", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil; dismiss() } })) { Button("OK") {} } message: { Text(message ?? "") }
         }
     }
 
+    /// The song's catalogue identifiers, release date and links are new, even if no field changes.
+    private var savesDetails: Bool { metadata.catalogue.map { CatalogueInfo($0, savedAt: track.catalogue?.savedAt ?? Date()) != track.catalogue } ?? false }
+
     private func save() {
-        guard let t = library.track(track.id) else { return }
-        let (snap, prov) = MetadataApplication.apply(proposals, to: t)
         do {
-            let outcome = try library.editTags(t.id, to: snap)
-            library.update(t.id) { tr in for (k, v) in prov { tr.provenance[k] = v } }
-            switch outcome {
+            switch try library.save(proposals, catalogue: metadata.catalogue.map { CatalogueInfo($0) }, to: track.id) {
             case .writtenToFile: message = "Saved into the file. Sources are kept with the song."
             case .savedInLibraryOnly(let reason): message = "Saved in Seemless's library only. " + reason
-            case .nothingChanged: message = "Nothing changed."
+            case .nothingChanged: message = savesDetails ? "The catalogue details were saved with the song." : "Nothing changed."
             }
             player.refreshNowPlayingInfo()
         } catch { message = "Could not save: \(error.localizedDescription)" }

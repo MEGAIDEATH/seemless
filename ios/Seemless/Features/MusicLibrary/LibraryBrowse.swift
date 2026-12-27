@@ -164,6 +164,7 @@ struct AlbumMenu: View {
         }
         if let onEdit { Button(action: onEdit) { Label("Edit Album Info…", systemImage: "pencil") } }
         else { AlbumEditLink(album: album) }
+        Button { library.pendingFetch = .album(album.id) } label: { Label("Fetch Metadata…", systemImage: "text.magnifyingglass") }
     }
 }
 

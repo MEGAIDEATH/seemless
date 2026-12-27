@@ -13,6 +13,7 @@ struct NowPlayingView: View {
     @State private var showQueue = false
     @State private var showTags = false
     @State private var showInfo = false
+    @State private var showFetcher = false
 
     @State private var palette = ArtworkPalette.fallback
     private struct LoadedAnimation { let trackId: UUID; let animation: ArtworkStore.Animation }
@@ -83,6 +84,7 @@ struct NowPlayingView: View {
                 .sheet(isPresented: $showQueue) { QueueView() }
                 .sheet(isPresented: $showTags) { TagEditorView(trackId: t.id) }
                 .sheet(isPresented: $showInfo) { TrackInfoView(trackId: t.id) }
+                .sheet(isPresented: $showFetcher) { MetadataFetcherSheet(target: .track(t.id)) }
             } else {
                 Text("Nothing is playing").foregroundStyle(Theme.secondaryText)
             }
@@ -108,7 +110,7 @@ struct NowPlayingView: View {
     private func secondaryRow(_ t: Track) -> some View {
         HStack(spacing: 0) {
             Menu {
-                TrackMenu(track: t, onEditTags: { showTags = true }, onInfo: { showInfo = true })
+                TrackMenu(track: t, onEditTags: { showTags = true }, onInfo: { showInfo = true }, onFetch: { showFetcher = true })
             } label: { secondaryLabel("More", "ellipsis") }
             .accessibilityIdentifier("nowPlaying.more")
             Spacer()

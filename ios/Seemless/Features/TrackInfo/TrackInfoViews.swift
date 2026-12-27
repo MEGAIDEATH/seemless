@@ -34,6 +34,18 @@ struct TrackInfoView: View {
                         row("Size", ByteCountFormatter.string(fromByteCount: t.fileSize, countStyle: .file))
                         row("Tags", !t.libraryOnlyFields.isEmpty ? "Edited in Seemless's library only" : (t.tagsWrittenToFile ? "Edited in the file" : "From the file"))
                     }
+                    Section("Catalogue") {
+                        if let c = t.catalogue {
+                            if let d = c.releaseDay { row("Released", CatalogueItemView.day(d)) }
+                            if let e = c.explicit { row("Explicit", e ? "Yes" : "No") }
+                            if let r = c.copyright { row("Copyright", r) }
+                            if let u = (c.trackURL ?? c.albumURL).flatMap(URL.init(string:)) { Link("Open in Apple Music", destination: u) }
+                        }
+                        ForEach(TagField.allCases.filter { t.provenance[$0.rawValue] != nil }, id: \.self) { f in
+                            row("\(RecognitionResultView.fieldName(f)) from", t.provenance[f.rawValue] ?? "")
+                        }
+                        NavigationLink("Fetch Metadata") { MetadataFetcherView(target: .track(t.id)) }.accessibilityIdentifier("songInfo.fetch")
+                    }
                     Section("Listening") {
                         row("Plays", "\(t.playCount)")
                         row("Skips", "\(t.skipCount)")

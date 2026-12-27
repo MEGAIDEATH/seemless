@@ -314,6 +314,7 @@ public enum LibraryBackup {
         if here.selectedLoopId == nil { t.selectedLoopId = backup.selectedLoopId }
         if here.manualGainDb == nil { t.manualGainDb = backup.manualGainDb }
         if here.primaryArtist == nil { t.primaryArtist = backup.primaryArtist }
+        if here.catalogue == nil { t.catalogue = backup.catalogue }
         for (k, v) in backup.provenance where t.provenance[k] == nil { t.provenance[k] = v }
         if backup.unloopable && !here.unloopable { t.unloopable = true }   // a "Never Loop" choice is kept
         return t

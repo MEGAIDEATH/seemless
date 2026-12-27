@@ -60,22 +60,34 @@ public struct ReconciledMetadata: Equatable, Sendable {
     /// The automatic match is uncertain (no ISRC match and a weak search score, or several recordings).
     public var uncertain: Bool
     public var candidates: [MBRecording]
+    /// The catalogue entry these values were compared with, when the Metadata Fetcher supplied one.
+    public var catalogue: CatalogueItem?
+
+    public init(fields: [FieldCandidates], musicBrainzRecordingId: String?, musicBrainzArtistId: String?, uncertain: Bool,
+                candidates: [MBRecording], catalogue: CatalogueItem? = nil) {
+        self.fields = fields; self.musicBrainzRecordingId = musicBrainzRecordingId; self.musicBrainzArtistId = musicBrainzArtistId
+        self.uncertain = uncertain; self.candidates = candidates; self.catalogue = catalogue
+    }
 
     public func value(_ f: TagField) -> String? { fields.first { $0.field == f }?.chosen?.value }
     public func source(_ f: TagField) -> String? { fields.first { $0.field == f }?.chosen?.source }
     public var conflicts: [TagField] { fields.filter(\.conflict).map(\.field) }
 
-    public static func reconcile(shazam: RecognizedMedia?, musicBrainz: [MBRecording], matchedByISRC: Bool, iTunes: [ITunesTrack]) -> ReconciledMetadata {
-        let refTitle = shazam?.title ?? musicBrainz.first?.title ?? iTunes.first?.title ?? ""
-        let refArtist = shazam?.artist ?? musicBrainz.first?.artistCredit ?? iTunes.first?.artist ?? ""
+    public static func reconcile(shazam: RecognizedMedia?, musicBrainz: [MBRecording], matchedByISRC: Bool, iTunes: [ITunesTrack],
+                                 catalogue: CatalogueItem? = nil) -> ReconciledMetadata {
+        let refTitle = shazam?.title ?? catalogue?.name ?? musicBrainz.first?.title ?? iTunes.first?.title ?? ""
+        let refArtist = shazam?.artist ?? catalogue?.artist ?? musicBrainz.first?.artistCredit ?? iTunes.first?.artist ?? ""
         func same(_ a: String, _ b: String) -> Bool { TextKey.title(a) == TextKey.title(b) }
-        func sameArtist(_ a: String, _ b: String) -> Bool { PrimaryArtist.key(PrimaryArtist(tracks: []).resolve(a) ?? a) == PrimaryArtist.key(PrimaryArtist(tracks: []).resolve(b) ?? b) }
+        func sameArtist(_ a: String, _ b: String) -> Bool { PrimaryArtist.sameLead(a, b) }
         // keep only candidates that are the same song as the reference
         let mb = musicBrainz.filter { matchedByISRC || (same($0.title, refTitle) && sameArtist($0.artistCredit, refArtist)) }
             .sorted { $0.score != $1.score ? $0.score > $1.score : ($0.bestRelease?.date ?? "9999") < ($1.bestRelease?.date ?? "9999") }
         let it = iTunes.filter { same($0.title, refTitle) && sameArtist($0.artist, refArtist) }
         let rec = mb.first, rel = rec?.bestRelease, itBest = it.first
 
+        // an entry the user picked is used as it is, whatever it is called
+        let cat = catalogue
+        let mf = MetadataFetcherClient.sourceName
         var out: [FieldCandidates] = []
         func add(_ f: TagField, _ vals: [(String?, String)], preferring order: [String]) {
             let v = vals.compactMap { pair -> (value: String, source: String)? in
@@ -94,19 +106,20 @@ public struct ReconciledMetadata: Equatable, Sendable {
             out.append(FieldCandidates(field: f, values: v, chosen: chosen))
         }
         let year: (Date?) -> String? = { d in d.map { String(Calendar(identifier: .gregorian).component(.year, from: $0)) } }
-        add(.title, [(shazam?.title, "Shazam"), (rec?.title, "MusicBrainz"), (itBest?.title, "Apple iTunes")], preferring: ["Shazam", "MusicBrainz", "Apple iTunes"])
-        add(.artist, [(shazam?.artist, "Shazam"), (rec?.artistCredit, "MusicBrainz"), (itBest?.artist, "Apple iTunes")], preferring: ["Shazam", "MusicBrainz", "Apple iTunes"])
-        add(.album, [(rel?.title, "MusicBrainz"), (shazam?.album, "Shazam"), (itBest?.album, "Apple iTunes")], preferring: ["MusicBrainz", "Shazam", "Apple iTunes"])
-        add(.year, [(rel?.year.map(String.init), "MusicBrainz"), (year(shazam?.releaseDate), "Shazam"), (itBest?.year.map(String.init), "Apple iTunes")],
-            preferring: ["MusicBrainz", "Shazam", "Apple iTunes"])
-        add(.genre, [(shazam?.genres.first, "Shazam"), (rec?.genres.first.map { $0.capitalized }, "MusicBrainz"), (itBest?.genre, "Apple iTunes")],
-            preferring: ["Shazam", "Apple iTunes", "MusicBrainz"])
-        add(.track, [(itBest?.trackNumber.map(String.init), "Apple iTunes")], preferring: ["Apple iTunes"])
-        add(.disc, [(itBest?.discNumber.map(String.init), "Apple iTunes")], preferring: ["Apple iTunes"])
+        add(.title, [(shazam?.title, "Shazam"), (rec?.title, "MusicBrainz"), (cat?.name, mf), (itBest?.title, "Apple iTunes")], preferring: ["Shazam", mf, "MusicBrainz", "Apple iTunes"])
+        add(.artist, [(shazam?.artist, "Shazam"), (rec?.artistCredit, "MusicBrainz"), (cat?.artist, mf), (itBest?.artist, "Apple iTunes")], preferring: ["Shazam", mf, "MusicBrainz", "Apple iTunes"])
+        add(.album, [(rel?.title, "MusicBrainz"), (shazam?.album, "Shazam"), (cat?.album, mf), (itBest?.album, "Apple iTunes")], preferring: [mf, "MusicBrainz", "Shazam", "Apple iTunes"])
+        add(.albumArtist, [(cat?.albumArtist, mf)], preferring: [mf])
+        add(.year, [(rel?.year.map(String.init), "MusicBrainz"), (year(shazam?.releaseDate), "Shazam"), (cat?.year.map(String.init), mf), (itBest?.year.map(String.init), "Apple iTunes")],
+            preferring: [mf, "MusicBrainz", "Shazam", "Apple iTunes"])
+        add(.genre, [(shazam?.genres.first, "Shazam"), (rec?.genres.first.map { $0.capitalized }, "MusicBrainz"), (cat?.genre, mf), (itBest?.genre, "Apple iTunes")],
+            preferring: ["Shazam", mf, "Apple iTunes", "MusicBrainz"])
+        add(.track, [(cat?.trackNumber.map(String.init), mf), (itBest?.trackNumber.map(String.init), "Apple iTunes")], preferring: [mf, "Apple iTunes"])
+        add(.disc, [(cat?.discNumber.map(String.init), mf), (itBest?.discNumber.map(String.init), "Apple iTunes")], preferring: [mf, "Apple iTunes"])
 
         let closeSecond = mb.count > 1 && !matchedByISRC && (mb[0].score - mb[1].score) < 5 && mb[0].bestRelease?.title != mb[1].bestRelease?.title
-        let uncertain = !matchedByISRC && ((rec?.score ?? 0) < 90 || closeSecond)
-        return ReconciledMetadata(fields: out, musicBrainzRecordingId: rec?.id, musicBrainzArtistId: rec?.primaryArtistId, uncertain: uncertain, candidates: mb)
+        let uncertain = cat == nil && !matchedByISRC && ((rec?.score ?? 0) < 90 || closeSecond)
+        return ReconciledMetadata(fields: out, musicBrainzRecordingId: rec?.id, musicBrainzArtistId: rec?.primaryArtistId, uncertain: uncertain, candidates: mb, catalogue: cat)
     }
 }
 
@@ -132,6 +145,15 @@ public enum MetadataApplication {
         /// Ticked by default (the field is empty, or differs and was never edited by the user).
         public var selected: Bool
         public var editedByUser: Bool
+        /// Every different value the sources gave, the proposed one first (one entry when they agree).
+        public var alternatives: [Alternative] = []
+
+        public struct Alternative: Equatable, Hashable, Sendable {
+            public var value: String
+            public var source: String
+        }
+        /// The user picks another source's value.
+        public mutating func choose(_ a: Alternative) { proposed = a.value; source = a.source; selected = true }
     }
 
     public static func proposals(for t: Track, from m: ReconciledMetadata) -> [Proposal] {
@@ -151,9 +173,12 @@ public enum MetadataApplication {
         return m.fields.compactMap { fc in
             guard let c = fc.chosen else { return nil }
             let cur = current(fc.field)
+            var seen: Set<String> = [TextKey.fold(c.value)]
+            var alternatives = [Proposal.Alternative(value: c.value, source: c.source)]
+            for v in fc.values where seen.insert(TextKey.fold(v.value)).inserted { alternatives.append(Proposal.Alternative(value: v.value, source: v.source)) }
             if let cur, TextKey.fold(cur) == TextKey.fold(c.value) { return nil }
             let ed = edited(fc.field)
-            return Proposal(field: fc.field, current: cur, proposed: c.value, source: c.source, selected: !ed && (cur == nil || fc.field != .title), editedByUser: ed)
+            return Proposal(field: fc.field, current: cur, proposed: c.value, source: c.source, selected: !ed && (cur == nil || fc.field != .title), editedByUser: ed, alternatives: alternatives)
         }
     }
 

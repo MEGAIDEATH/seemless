@@ -74,6 +74,20 @@ public final class ResponseCache: @unchecked Sendable {
     public func stale(_ url: URL) -> Data? { lock.lock(); defer { lock.unlock() }; return try? Data(contentsOf: file(url)) }
     public func put(_ url: URL, _ data: Data) { lock.lock(); defer { lock.unlock() }; try? data.write(to: file(url), options: .atomic) }
     public func clear() { lock.lock(); defer { lock.unlock() }; try? FileManager.default.removeItem(at: directory); try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true) }
+    /// Removes the oldest answers until at most `maxBytes` are left.
+    public func trim(maxBytes: Int64) {
+        lock.lock(); defer { lock.unlock() }
+        let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
+        let items = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys))) ?? []
+        var files = items.map { u -> (URL, Int64, Date) in
+            let v = try? u.resourceValues(forKeys: keys)
+            return (u, Int64(v?.fileSize ?? 0), v?.contentModificationDate ?? .distantPast)
+        }
+        var total = files.reduce(Int64(0)) { $0 + $1.1 }
+        guard total > maxBytes else { return }
+        files.sort { $0.2 < $1.2 }
+        for f in files where total > maxBytes { if (try? FileManager.default.removeItem(at: f.0)) != nil { total -= f.1 } }
+    }
     public var byteCount: Int64 {
         let items = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey])) ?? []
         return items.reduce(0) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
@@ -250,6 +264,10 @@ public struct ITunesSearchClient: Sendable {
 
 public struct WikiSummary: Equatable, Sendable, Codable {
     public var title: String; public var extract: String; public var url: String
+    /// The article's picture, only when it is on Wikimedia Commons (free licences; the article's own
+    /// non-free pictures are left out), and the page naming its author and licence.
+    public var imageURL: String?
+    public var imagePageURL: String?
     /// "Text from Wikipedia, CC BY-SA 4.0" with the article link: the licence requires attribution.
     public var attribution: String { "From Wikipedia, the free encyclopedia (CC BY-SA 4.0)" }
 }
@@ -278,6 +296,20 @@ public struct WikipediaClient: Sendable {
         guard let o = try await get.json(u) as? [String: Any], let extract = o["extract"] as? String, !extract.isEmpty else { throw OnlineError.notFound }
         let link = ((o["content_urls"] as? [String: Any])?["desktop"] as? [String: Any])?["page"] as? String ?? "https://\(language).wikipedia.org/wiki/\(path)"
         if (o["type"] as? String) == "disambiguation" { throw OnlineError.notFound }
-        return WikiSummary(title: o["title"] as? String ?? title, extract: extract, url: link)
+        var s = WikiSummary(title: o["title"] as? String ?? title, extract: extract, url: link)
+        if let img = (o["originalimage"] as? [String: Any])?["source"] as? String, let p = Self.commonsPage(img) {
+            s.imageURL = (o["thumbnail"] as? [String: Any])?["source"] as? String ?? img
+            s.imagePageURL = p
+            // the original can be tens of megabytes: it is used only when it is a sensible size
+            if let w = (o["originalimage"] as? [String: Any])?["width"] as? Int, w <= 2000, !img.lowercased().hasSuffix(".svg") { s.imageURL = img }
+        }
+        return s
+    }
+
+    /// "https://upload.wikimedia.org/wikipedia/commons/a/ab/Name.jpg" → the file's page on Commons.
+    static func commonsPage(_ image: String) -> String? {
+        let base = "https://upload.wikimedia.org/wikipedia/commons/"
+        guard image.hasPrefix(base), let name = image.split(separator: "/").last, !name.isEmpty else { return nil }
+        return "https://commons.wikimedia.org/wiki/File:\(name)"
     }
 }

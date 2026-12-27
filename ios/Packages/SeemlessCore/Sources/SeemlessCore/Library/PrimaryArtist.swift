@@ -52,6 +52,26 @@ public struct PrimaryArtist: Sendable {
         return parts.isEmpty ? [s] : parts
     }
 
+    /// Whether two credits of the *same song* can mean the same artist: equal without featured artists, or
+    /// one names further artists after the other ("A" and "A, B & C"). Catalogues credit guests differently
+    /// from files, so this is for comparing results, never for grouping the library.
+    public static func sameLead(_ a: String, _ b: String) -> Bool {
+        let x = ordered(withoutFeaturing(a))[0], y = ordered(withoutFeaturing(b))[0]
+        if key(x) == key(y) { return true }
+        func leads(_ short: String, _ long: String) -> Bool {
+            collaboration.contains { sep in
+                guard long.count > short.count + sep.count else { return false }
+                var from = long.startIndex
+                while let r = long.range(of: sep, options: .caseInsensitive, range: from..<long.endIndex) {
+                    if key(String(long[..<r.lowerBound])) == key(short) { return true }
+                    from = r.upperBound
+                }
+                return false
+            }
+        }
+        return leads(x, y) || leads(y, x)
+    }
+
     /// The name the credit is listed under.
     public func resolve(_ credit: String?, explicit: String? = nil) -> String? {
         if let e = explicit?.trimmingCharacters(in: .whitespaces), !e.isEmpty { return e }

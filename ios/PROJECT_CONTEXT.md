@@ -86,7 +86,8 @@ ios/
       Audio/        DSP, decoding helpers, spectrum analyser
       AutoMix/      AutoMix transition planning (has its own MixPreferences type!)
       Discovery/    OnlineSources (MusicBrainz, iTunes Search, Wikipedia, rate limiter, cache),
-                    ArtistProfile, Recognition (records, reconciliation), MixEngine (For You)
+                    MetadataFetcher (Apify Actor client, limits, matching), ArtistProfile,
+                    Recognition (records, reconciliation), MixEngine (For You)
       History/      listen records, recaps, TextKey (history keys; "Various Artists" = placeholder)
       Library/      LibraryIndex, PrimaryArtist resolver
       LoopDetection/ 1.0 loop detector, LoopAvailability
@@ -102,7 +103,8 @@ ios/
                     Playlists, MusicLibrary, Recap, SavedLoops (incl. LoopAvailabilityView),
                     Search, Settings (incl. Appearance), TrackInfo, LoopEditor, LoopCandidates
     Services/       LibraryModel, PlayerController, ArtworkStore (+ArtworkLoader), RecognitionService,
-                    DiscoveryServices (ArtistInfoService, MixService), WidgetBridge, AppShortcuts, …
+                    DiscoveryServices (OnlineSources, MixService), ArtistInfoService,
+                    MetadataFetcherService (the user's Apify token in the Keychain), WidgetBridge, AppShortcuts, …
     Shared/         Components (themes, ThemedList), Visuals (CosmicSky, backdrops, animation)
   WidgetShared/                  compiled into app AND widget extension:
                     WidgetSnapshot (+WidgetStore, App Group), SeemlessIntents, NowPlayingActivity
@@ -188,6 +190,9 @@ no identifier/label (use their first static text). Useful identifiers: `miniPlay
   - **Playlist favourites** (`Playlist.favoritedAt`), hearts everywhere, All/Favourite filter.
   - **Identify Song** (ShazamKit, `RecognitionService`): explained permission, 15 s max, pauses own
     playback, history (`recognitions`), links to library songs, no duplicates within 10 min.
+  - **Metadata Fetcher** (after 1.2.2): Apify Actor run with the user's own token, typed in on each
+    iPhone (their decision, 2026-12-27; no server). Never put a token in the IPA, repo, backups or logs.
+    The Actor's artist search is broken: artists are found through album results.
   - **Online information** (opt-in, off by default): MusicBrainz (User-Agent, 1.1 s spacing, cache,
     503/429 retry), iTunes Search (artwork shown, not stored), Wikidata→Wikipedia (CC BY-SA
     attribution). Reconciliation with conflicts, provenance; manual edits never overwritten silently.

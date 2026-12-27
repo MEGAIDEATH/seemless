@@ -19,6 +19,7 @@ struct RootView: View {
             .sheet(item: Binding(get: { library.pendingAlbumEdit.map(AlbumEditItem.init) }, set: { if $0 == nil { library.pendingAlbumEdit = nil } })) {
                 AlbumEditorView(albumId: $0.id)
             }
+            .sheet(item: $library.pendingFetch) { MetadataFetcherSheet(target: $0) }
             .sheet(isPresented: $showNowPlaying) { NowPlayingView() }
             .overlay(alignment: .top) {
                 if let a = listening.newUnlocks.first {

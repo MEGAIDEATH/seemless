@@ -310,6 +310,21 @@ could not be read is asked for again when the app returns to the foreground. Art
 
 Tests: `DiagnosticLogTests` (core), `CurrentArtworkTests` and `DiagnosticsAppTests` (simulator).
 
+## 9e. Metadata Fetcher and artist information (fourth stage of the overhaul)
+
+Details in RECOGNITION_AND_METADATA.md.
+
+- Core: `Discovery/MetadataFetcher.swift` (catalogue items, client, limits, daily budget, matching, album
+  proposals), `PrimaryArtist.sameLead` for comparing credits with guests, `ReconciledMetadata` with a
+  catalogue entry, alternatives in proposals, `ArtistProfileStore.known`, `ResponseCache.trim`.
+- App: `MetadataFetcherService` (token, permission), `ArtistInfoService` (moved out of
+  `DiscoveryServices.swift`), `MetadataFetcherView`, `CatalogueItemView`, `AlbumMetadataReview`,
+  `MetadataFetcherSettingsView`, `ArtistInfoSettingsView`.
+- Data: optional `Track.catalogue`, optional artist-profile fields, `artistInfoForNewArtists`. No schema
+  change; older libraries and backups open unchanged.
+- Verified: 189 core tests on Linux, with results recorded from three real Actor runs. Not verified: any
+  request to Apify from the app, and anything on an iPhone.
+
 ## 10. Build status
 
 - The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone

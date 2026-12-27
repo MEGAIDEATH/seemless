@@ -5,6 +5,7 @@ import SeemlessCore
 struct SettingsView: View {
     @EnvironmentObject var mixes: MixService
     @EnvironmentObject var artistInfo: ArtistInfoService
+    @EnvironmentObject var fetcher: MetadataFetcherService
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
@@ -91,14 +92,12 @@ struct SettingsView: View {
                     Toggle("Personalised Mixes (For You)", isOn: Binding(get: { mixes.preferences.enabled }, set: { mixes.setEnabled($0) }))
                     Toggle("Online Information", isOn: plainBinding(\.onlineMetadata))
                         .accessibilityIdentifier("settings.onlineMetadata")
-                    if library.settings.onlineMetadata {
-                        Toggle("Download Artist Information Automatically", isOn: plainBinding(\.artistInfoAutoDownload))
-                    }
-                    Button(role: .destructive) { artistInfo.clearAll() } label: {
-                        LabeledContent("Clear Artist Information", value: "\(artistInfo.store.profiles.count) artists")
-                    }
+                    NavigationLink { ArtistInfoSettingsView() } label: { LabeledContent("Artist Information", value: "\(artistInfo.store.profiles.count) artists") }
+                        .accessibilityIdentifier("settings.artistInfo")
+                    NavigationLink { MetadataFetcherSettingsView() } label: { LabeledContent("Metadata Fetcher", value: fetcher.hasToken ? "On" : "Not Set Up") }
+                        .accessibilityIdentifier("settings.fetcher")
                 } header: { Text("Discovery") } footer: {
-                    Text("Mixes are made on this iPhone from your library and listening history; nothing is sent. Online Information looks up artists and recognised songs on MusicBrainz, the Apple iTunes catalog and Wikidata/Wikipedia: only artist names, song titles and ISRCs are sent — never audio or your history. Automatic downloads fetch up to 25 artists per session, one per second.")
+                    Text("Mixes are made on this iPhone from your library and listening history; nothing is sent. Online Information looks up artists and recognised songs on MusicBrainz, the Apple iTunes catalog and Wikidata/Wikipedia: only artist names, song titles and ISRCs are sent — never audio or your history.")
                 }
                 Section {
                     Toggle("Live Activity", isOn: plainBinding(\.liveActivity))

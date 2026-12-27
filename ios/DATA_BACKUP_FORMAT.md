@@ -54,7 +54,8 @@ Added in 1.2.2 (schema 4), all inside `data/library.json` unless noted:
 | Recognised songs | `recognitions[]` | title, artist, album, genres, ISRC, Apple Music id/URL, artwork URL, date, linked library song; no audio |
 | For You choices | `mixPreferences` | enabled, excluded songs/artists, per-mix custom name, removed mixes, refresh counts, last contents and name |
 | Appearance | `settings.theme` (`cosmic`), `cosmicStarfield`, `artworkAnimation`, `nowPlayingBackground`, `liveActivity` | |
-| Online information switches | `settings.onlineMetadata`, `settings.artistInfoAutoDownload` | both off by default |
+| Online information switches | `settings.onlineMetadata`, `settings.artistInfoAutoDownload`, `settings.artistInfoForNewArtists` | the first two off by default; the third only counts when the second is on |
+| Catalogue details of a song | `tracks[].catalogue` | optional; Apple catalogue ids, release date, explicit flag, links, source. Older versions ignore it |
 | Artist profiles | `data/artist-info.json` | a cache; restoring merges it, keeping the newer profile per artist |
 
 Older backups (schema 1–3) restore unchanged: every new field has a default (no favourite
@@ -68,6 +69,7 @@ refused as "newer schema", so nothing is half-read.
 - **Pending scrobbles** (they belong to the account and device that queued them).
 - **API credentials or tokens of any kind.** Online information sources need none; scrobbling
   credentials stay in the Keychain.
+- **The Apify token** (iPhone Keychain only) and the Metadata Fetcher's saved results and daily count.
 - **The online-response cache** (`Caches/Seemless/Metadata`) and widget data (`widgets.json` in the App
   Group): both are rebuilt automatically.
 - **Music-folder access.** Folder entries are kept (name, path, options), but the security-scoped

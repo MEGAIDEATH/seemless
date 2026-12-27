@@ -24,9 +24,11 @@ struct ArtistAboutSection: View {
                         Label(info.profile(key) == nil ? "Download Artist Information" : "Refresh Artist Information", systemImage: "arrow.down.circle")
                     }
                     if info.profile(key) != nil { Button(role: .destructive) { info.clear(key) } label: { Label("Clear Cached Information", systemImage: "trash") } }
+                    Button { library.pendingFetch = .artist(artist.id) } label: { Label("Fetch Metadata…", systemImage: "text.magnifyingglass") }
                 } label: { Image(systemName: "ellipsis.circle") }
                 .accessibilityLabel("Artist information options")
             }
+            if let problem = info.problems[key] { Text(problem).font(.caption).foregroundStyle(.orange) }
             if let p = info.profile(key) {
                 profile(p)
             } else if library.settings.onlineMetadata {
@@ -57,6 +59,7 @@ struct ArtistAboutSection: View {
             }
         }
         .padding(.horizontal, 16).padding(.top, 18)
+        .task(id: key) { await info.pageOpened(name: artist.name, key: key) }
     }
 
     @ViewBuilder private func profile(_ p: ArtistProfile) -> some View {
@@ -100,6 +103,7 @@ struct ArtistAboutSection: View {
             }
             .font(.subheadline.weight(.semibold))
         }
+        if let u = p.catalogueURL.flatMap(URL.init(string:)) { Button { openURL(u) } label: { Label("Apple Music", systemImage: "arrow.up.right.square") }.font(.footnote) }
         Text("Sources: \(p.sources.joined(separator: ", ")) · downloaded \(p.fetchedAt.formatted(date: .abbreviated, time: .omitted))")
             .font(.caption2).foregroundStyle(Theme.secondaryText)
     }

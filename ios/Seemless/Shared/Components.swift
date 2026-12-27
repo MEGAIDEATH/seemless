@@ -201,6 +201,8 @@ struct TrackMenu: View {
     let track: Track
     var onEditTags: (() -> Void)?
     var onInfo: (() -> Void)?
+    /// Where the menu is inside a sheet, that sheet opens the Metadata Fetcher; elsewhere the root view does.
+    var onFetch: (() -> Void)?
     @State private var newPlaylist = false
 
     var body: some View {
@@ -225,6 +227,7 @@ struct TrackMenu: View {
             }
         }
         if let onEditTags { Button(action: onEditTags) { Label("Edit Song Info…", systemImage: "pencil") } }
+        Button { if let onFetch { onFetch() } else { library.pendingFetch = .track(track.id) } } label: { Label("Fetch Metadata…", systemImage: "text.magnifyingglass") }
         if let onInfo { Button(action: onInfo) { Label("Song Info", systemImage: "info.circle") } }
     }
 }
