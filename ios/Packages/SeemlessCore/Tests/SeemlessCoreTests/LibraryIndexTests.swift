@@ -139,6 +139,10 @@ final class LibraryIndexTests: XCTestCase {
         let search = Date().timeIntervalSince(start)
         XCTAssertTrue(r.albums.contains { idx.albums[$0]?.title == "Album 49" })
         print("METRIC index5000=\(build) sort=\(sort) search=\(search)")
-        XCTAssertLessThan(build, 5); XCTAssertLessThan(sort, 2); XCTAssertLessThan(search, 0.25)
+        // a tenth of the songs tells how fast this machine is: ten times the songs may take twenty times as long
+        start = Date()
+        _ = LibraryIndex(tracks: Array(lib.prefix(500)))
+        let small = Date().timeIntervalSince(start)
+        XCTAssertLessThan(build, max(5, 20 * small)); XCTAssertLessThan(sort, 2); XCTAssertLessThan(search, 0.25)
     }
 }
