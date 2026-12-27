@@ -181,6 +181,7 @@ final class SeemlessUITests: XCTestCase {
         app.buttons["share.withAudio"].firstMatch.tap()
         XCTAssertNotEqual(shown(), infoSize, "the size includes the audio when chosen")
         shot("share-playlist")
+        scrollTo(app.buttons["share.export"].firstMatch, "Share")
         app.buttons["share.export"].firstMatch.tap()
         // the system share sheet opens with the package
         let sheet = app.otherElements["ActivityListView"]

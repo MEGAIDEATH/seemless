@@ -152,7 +152,7 @@ final class SharePackageTests: XCTestCase {
     func testANewSongIsCalledWhatTheSenderCallsIt() {
         let sent = Track(fileName: "a.wav", title: "One / Two", artist: "Band", album: "Album", albumArtist: "Band", durationMs: 1000, format: "WAV", sampleRate: 44_100, channels: 1, fileSize: 88_244)
         let entry = SharePackage.Entry(sent, position: 1)
-        var new = Track(fileName: "b.wav", title: "One - Two", durationMs: 1000, format: "WAV", sampleRate: 44_100, channels: 1, fileSize: 88_244)
+        var new = Track(fileName: "b.wav", title: "recording 17", durationMs: 1000, format: "WAV", sampleRate: 44_100, channels: 1, fileSize: 88_244)
         XCTAssertNil(SharePackage.match([entry], library: [new])[0].trackId)
         new.describe(as: entry)
         XCTAssertEqual([new.title, new.artist, new.album, new.albumArtist], ["One / Two", "Band", "Album", "Band"])
