@@ -60,6 +60,7 @@ final class ArtistInfoService: ObservableObject {
 
     func profile(_ key: String) -> ArtistProfile? { store.profiles[key] }
     var artistGenres: [String: [String]] { store.profiles.mapValues(\.genres) }
+    var libraryAllowsOnline: Bool { library.settings.onlineMetadata }
     private var automatic: Bool { library.settings.onlineMetadata && library.settings.artistInfoAutoDownload }
 
     // MARK: one artist

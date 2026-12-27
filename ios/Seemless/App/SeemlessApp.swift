@@ -8,6 +8,15 @@ struct SeemlessApp: App {
     @Environment(\.scenePhase) private var phase
     @ObservedObject private var theme = ThemeState.shared
 
+    init() {
+        // one tab bar look on every tab: by default the bar turns transparent wherever a screen's content
+        // ends above it (Search with a short list), so it looked different from tab to tab
+        let bar = UITabBarAppearance()
+        bar.configureWithDefaultBackground()
+        UITabBar.appearance().standardAppearance = bar
+        UITabBar.appearance().scrollEdgeAppearance = bar
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {

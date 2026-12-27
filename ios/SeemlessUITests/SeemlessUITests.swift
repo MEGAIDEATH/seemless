@@ -137,6 +137,29 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertGreaterThan(b.minX - a.maxX, 8, "there is a gap between columns")
     }
 
+    // MARK: album and artist pages
+
+    /// The album page shows its facts, Play and numbered songs; its artist link opens the artist page with
+    /// Play and Follow, and following is remembered.
+    func testAlbumPageLeadsToArtistPageWithFollow() {
+        launch()
+        openAlbums()
+        albumCells.element(boundBy: 3).tap()
+        XCTAssertTrue(albumPage("Delta Album").waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["albumDetail.play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Delta Two"].exists)
+        shot("album-page")
+        app.buttons["Cy Artist"].firstMatch.tap()
+        let follow = app.buttons["artist.follow"].firstMatch
+        XCTAssertTrue(follow.waitForExistence(timeout: 15), "the artist page opened")
+        XCTAssertTrue(app.buttons["artist.play"].exists)
+        shot("artist-page")
+        follow.tap()
+        XCTAssertEqual(follow.label, "Unfollow Cy Artist", "following is shown at once")
+        follow.tap()
+        XCTAssertEqual(follow.label, "Follow Cy Artist")
+    }
+
     // MARK: theme
 
     /// Changing the theme and accent keeps the current tab and screen (it used to jump to Library's
@@ -272,6 +295,18 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertLessThanOrEqual(albumCells.count, 8)
         XCTAssertFalse(app.staticTexts["Alpha One"].exists, "no song list on the landing page")
         shot("search-landing")
+    }
+
+    /// Search lists the library's own genres as pictured tiles that open the genre's songs.
+    func testSearchGenreTilesOpenTheirSongs() {
+        launch()
+        tab("Search").tap()
+        let tile = app.buttons["genre.test"].firstMatch
+        for _ in 0..<6 where !tile.exists { app.swipeUp() }
+        XCTAssertTrue(tile.waitForExistence(timeout: 10), "the seeded genre has a tile")
+        shot("search-genres")
+        tile.tap()
+        XCTAssertTrue(app.navigationBars["Test"].waitForExistence(timeout: 15), "the tile opens the genre's songs")
     }
 
     // MARK: last item reachable with the mini-player (1.2.2)

@@ -175,6 +175,17 @@ changed by these downloads. They run apart from playback, one at a time.
  A profile whose search result
 was ambiguous is marked "may be a different artist".
 
+## Artist photos and album descriptions
+
+- Artist page photo: the picture of the artist's own Wikipedia article, only when it is on Wikimedia
+  Commons (free licences) and the MusicBrainz match is not loose. Downloaded once with Online
+  Information on, scaled to 1400 px, kept in Caches, credited with a link to its Commons page.
+  Without one, the page uses the artist's album artwork as a blurred backdrop, never as a "photo".
+- Album description: MusicBrainz release groups of the artist (known from the artist's profile) →
+  exact title match → its Wikidata link → the Wikipedia summary. No match or no article: no
+  description. Same User-Agent, rate limits and 30-day cache as the other MusicBrainz and Wikipedia
+  requests; only the artist's MusicBrainz identifier and the release group are sent.
+
 ## New (recommendations)
 
 Online Discovery (off until turned on) lets the New tab ask Apple's free iTunes Search and Lookup

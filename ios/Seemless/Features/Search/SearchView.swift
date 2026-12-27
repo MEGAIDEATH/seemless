@@ -64,6 +64,10 @@ struct SearchView: View {
             header("Discover Your Albums")
             AlbumGrid(albums: albums).padding(.horizontal, 16)
                 .accessibilityIdentifier("search.landing")
+            if library.tracks.contains(where: { TextKey.genre($0.genre) != nil }) {
+                header("Browse Genres")
+                GenreTileGrid(limit: 12).padding(.horizontal, 16)
+            }
         }
     }
 

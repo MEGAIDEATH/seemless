@@ -420,6 +420,35 @@ description and the table of what was and was not ported: `AUTOMIX.md`.
   owned albums left out, song variety and version dedup, follows in snapshots and backups). The tab
   UI test now includes New.
 
+## 9j. Artist, Album and Search pages (ninth stage of the overhaul)
+
+- **Artist page** (`Features/Artist/ArtistPage.swift`): a 430-point picture under the navigation bar
+  with the name set large over it (serif, italic, in the artwork's colour), Shuffle, Play and Follow,
+  a card with songs, albums, plays, type, area, active years and genres, Top Songs (five, with a link
+  to all), Albums (a shelf, with a link to the grid), Favourite Songs and About.
+  The picture is the artist's photograph only when their own Wikipedia article (reached through the
+  artist's MusicBrainz entry, and not a loose name match) has a picture on Wikimedia Commons; it is
+  downloaded with Online Information on, scaled to 1400 px and kept in Caches, with a credit link to
+  its Commons page (author and licence). Otherwise the backdrop is the artwork of the artist's most
+  played album, blurred, so it is never presented as a photo of the artist.
+- **Album page** (`Features/Album/AlbumPage.swift`): the artwork across the top fading into the page,
+  title, artist link, one line of genre, year and quality (Lossless, Hi-Res Lossless, or the codec;
+  nothing when the songs differ), Shuffle, Play and Add to Playlist, a two-line description with More
+  when one is known, numbered songs (a heart only on favourites; artwork and artist on albums that mix
+  artists), then the release date, length, format line (e.g. "FLAC · 24-bit / 96 kHz") and favourites
+  below the songs. Descriptions come from Wikipedia through the artist's MusicBrainz release groups:
+  only an exact title match (edition words such as "Deluxe Edition" ignored) with a linked article,
+  only with Online Information on and the artist's information already downloaded; cached.
+- **Genres**: Search lists the library's genres as tiles under its albums, and Library › Genres is the
+  same grid. Each tile shows the artwork of a song of that genre (played and favourite songs a little
+  more often), chosen with a seed that changes per app launch, so it is stable while the app runs;
+  two genres avoid sharing an album; a genre without artwork gets a plain colour tile. Only genres in
+  the tags appear.
+- **Tab bar**: one appearance on every tab (it was transparent wherever a screen's content ended above
+  it, so Search looked different from the other tabs).
+- Tests: `GenreTilesTests`, `AlbumFactsTests`, `AlbumInfoTests` (core); UI:
+  `testAlbumPageLeadsToArtistPageWithFollow`, `testSearchGenreTilesOpenTheirSongs`.
+
 ## 10. Build status
 
 - The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone

@@ -241,34 +241,16 @@ struct PlayShuffleButtons: View {
     }
 }
 
-struct TrackGroup: Identifiable {
-    let name: String
-    let artist: String
-    let tracks: [Track]
-    var id: String { name + "\u{1}" + artist }
-}
-
 struct GenresView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
-
-    private var genres: [TrackGroup] {
-        var grouped: [String: [Track]] = [:]
-        for t in library.tracks { if let k = TextKey.genre(t.genre) { grouped[k, default: []].append(t) } }
-        return grouped.values.map { ts in TrackGroup(name: ts[0].genre ?? "", artist: "", tracks: ts.sorted { $0.title < $1.title }) }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-    }
+    @ObservedObject private var model = GenreTilesModel.shared
 
     var body: some View {
-        let list = genres
-        List(list) { g in
-            NavigationLink { TrackListView(title: g.name, tracks: g.tracks) } label: {
-                HStack { Text(g.name); Spacer(); Text("\(g.tracks.count)").foregroundStyle(Theme.secondaryText) }
-            }
-        }
-        .listStyle(.plain)
-        .navigationTitle("Genres")
-        .overlay { if list.isEmpty { Text("No genres in the tags of your songs.").foregroundStyle(Theme.secondaryText) } }
+        ScrollView { GenreTileGrid().padding(16) }
+            .themedBackground()
+            .navigationTitle("Genres")
+            .overlay { if model.tiles.isEmpty && !library.tracks.contains(where: { TextKey.genre($0.genre) != nil }) { Text("No genres in the tags of your songs.").foregroundStyle(Theme.secondaryText) } }
     }
 }
 
