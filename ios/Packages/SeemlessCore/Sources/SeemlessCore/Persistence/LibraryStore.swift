@@ -258,7 +258,7 @@ public enum LoopResolver {
 }
 
 extension JSONEncoder {
-    static var seemless: JSONEncoder {
+    public static var seemless: JSONEncoder {
         let e = JSONEncoder()
         e.dateEncodingStrategy = .iso8601
         e.outputFormatting = [.sortedKeys]
@@ -267,7 +267,7 @@ extension JSONEncoder {
 }
 
 extension JSONDecoder {
-    static var seemless: JSONDecoder {
+    public static var seemless: JSONDecoder {
         let d = JSONDecoder()
         d.dateDecodingStrategy = .iso8601
         return d
