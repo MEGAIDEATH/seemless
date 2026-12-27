@@ -45,12 +45,29 @@ jobs:
         if: always()
         with: { name: download-sources-live, path: ios/Packages/SeemlessCore/live.log }
 
-  app-macos:
-    name: iOS app tests and unsigned IPA (macOS, Xcode)
-    # GitHub's arm64 Macs (macos-latest) were not available three times in a row on 2026-12-27
+  # The Mac work runs side by side; one after the other it took well over an hour.
+  core-macos:
+    name: Core package on macOS
+    # arm64 Macs (macos-latest) were not to be had three times in a row on 2026-12-27
     runs-on: macos-26-intel
-    permissions:
-      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Core package tests on macOS
+        working-directory: ios/Packages/SeemlessCore
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee "$GITHUB_WORKSPACE/core-macos.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-core
+          if-no-files-found: ignore
+          path: |
+            core-macos.log
+
+  app-tests:
+    name: App tests and unsigned IPA (macOS, Xcode)
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -58,11 +75,6 @@ jobs:
           xcodebuild -version
           swift --version
           sw_vers
-      - name: Core package tests on macOS
-        working-directory: ios/Packages/SeemlessCore
-        run: |
-          set -o pipefail
-          swift test 2>&1 | tee "$GITHUB_WORKSPACE/core-macos.log"
       - name: Generate the Xcode project
         working-directory: ios
         run: |
@@ -79,50 +91,11 @@ jobs:
           c.sort(key=lambda p: p[0])
           print(c[-1][1]["udid"])')
           echo "Simulator: $UDID"
-          export TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/screenshots"
-          mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
           xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
-            -resultBundlePath build/Tests.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/app-tests.log"
-      # readable while the rest of the job still runs (the log is only available at its end)
+            -only-testing:SeemlessTests -resultBundlePath build/Tests.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/app-tests.log"
       - name: Name the failures
         if: failure()
         run: grep -E "error:" app-tests.log | sort -u | head -10 | cut -c1-600 | sed 's/^/::error::/' || true
-      - name: Last items reachable on a small and a large iPhone
-        if: always()
-        working-directory: ios
-        run: |
-          set -o pipefail
-          for want in small large; do
-            export WANT=$want
-            UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json,os,sys
-          d=json.load(sys.stdin)["devices"]
-          rts=sorted(rt for rt in d if "iOS" in rt)
-          xs=[x for x in d[rts[-1]] if x["name"].startswith("iPhone")] if rts else []
-          prefs={"small":["iPhone SE","e","mini"],"large":["Pro Max","Plus","Air"]}[os.environ["WANT"]]
-          for p in prefs:
-              m=[x for x in xs if (x["name"].endswith(p) if p in ("e",) else p in x["name"])]
-              if m: print(m[0]["udid"] + " " + m[0]["name"]); break')
-            if [ -z "$UDID" ]; then echo "No $want iPhone simulator available"; continue; fi
-            echo "Simulator ($want): $UDID"
-            export TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/screenshots/$want"
-            mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
-            xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=${UDID%% *}" \
-              -only-testing:SeemlessUITests/SeemlessUITests/testLastItemsReachableWhilePlaying \
-              -only-testing:SeemlessUITests/SeemlessUITests/testMiniPlayerLeavesEveryTabReachable \
-              CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a "$GITHUB_WORKSPACE/app-tests-sizes.log"
-          done
-      # iOS's background download service only serves signed apps, so this one test runs again with an ad-hoc signature
-      - name: Background downloads with a signed app
-        if: always()
-        working-directory: ios
-        run: |
-          set -o pipefail
-          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; xs=[x for k in sorted(d) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")]; print(([x for x in xs if x["state"]=="Booted"] or xs[-1:])[0]["udid"])')
-          export TEST_RUNNER_REQUIRE_BACKGROUND=1
-          xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
-            -only-testing:SeemlessTests/DownloadAppTests/testIOSBackgroundSessionDeliversASong \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- 2>&1 | tee "$GITHUB_WORKSPACE/app-tests-background.log"
       - name: Test summary
         if: always()
         working-directory: ios
@@ -186,16 +159,133 @@ jobs:
             Seemless-iOS-*-unsigned.ipa
             SHA256SUMS.txt
             ipa-verify.txt
-      - name: Publish results to the ci-results-ios branch
+      # iOS's background download service only serves signed apps, so this one test runs again with an ad-hoc signature
+      - name: Background downloads with a signed app
         if: always()
+        working-directory: ios
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; xs=[x for k in sorted(d) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")]; print(([x for x in xs if x["state"]=="Booted"] or xs[-1:])[0]["udid"])')
+          export TEST_RUNNER_REQUIRE_BACKGROUND=1
+          xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
+            -only-testing:SeemlessTests/DownloadAppTests/testIOSBackgroundSessionDeliversASong \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- 2>&1 | tee "$GITHUB_WORKSPACE/app-tests-background.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-app
+          if-no-files-found: ignore
+          path: |
+            *.log
+            *.json
+            Seemless-iOS-*-unsigned.ipa
+            SHA256SUMS.txt
+            ipa-verify.txt
+
+  ui-tests:
+    name: UI tests (macOS, Xcode)
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: UI tests (iOS Simulator)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          c=[(rt,x) for rt,xs in d.items() if "iOS" in rt for x in xs if x["name"].startswith("iPhone")]
+          c.sort(key=lambda p: p[0])
+          print(c[-1][1]["udid"])')
+          echo "Simulator: $UDID"
+          export TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/screenshots"
+          mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
+          xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
+            -only-testing:SeemlessUITests CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/app-tests-ui.log"
+      - name: Name the failures
+        if: failure()
+        run: grep -E "error:" app-tests-ui.log | sort -u | head -10 | cut -c1-600 | sed 's/^/::error::/' || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-ui
+          if-no-files-found: ignore
+          path: |
+            app-tests-ui.log
+            screenshots
+
+  sizes:
+    name: Small and large iPhone (macOS, Xcode)
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Last items reachable on a small and a large iPhone
+        working-directory: ios
+        run: |
+          set -o pipefail
+          for want in small large; do
+            export WANT=$want
+            UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,os,sys
+          d=json.load(sys.stdin)["devices"]
+          rts=sorted(rt for rt in d if "iOS" in rt)
+          xs=[x for x in d[rts[-1]] if x["name"].startswith("iPhone")] if rts else []
+          prefs={"small":["iPhone SE","e","mini"],"large":["Pro Max","Plus","Air"]}[os.environ["WANT"]]
+          for p in prefs:
+              m=[x for x in xs if (x["name"].endswith(p) if p in ("e",) else p in x["name"])]
+              if m: print(m[0]["udid"] + " " + m[0]["name"]); break')
+            if [ -z "$UDID" ]; then echo "No $want iPhone simulator available"; continue; fi
+            echo "Simulator ($want): $UDID"
+            export TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/screenshots/$want"
+            mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
+            xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=${UDID%% *}" \
+              -only-testing:SeemlessUITests/SeemlessUITests/testLastItemsReachableWhilePlaying \
+              -only-testing:SeemlessUITests/SeemlessUITests/testMiniPlayerLeavesEveryTabReachable \
+              CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a "$GITHUB_WORKSPACE/app-tests-sizes.log"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-sizes
+          if-no-files-found: ignore
+          path: |
+            app-tests-sizes.log
+            screenshots
+
+  results:
+    name: Publish results to the ci-results-ios branch
+    needs: [core-macos, app-tests, ui-tests, sizes]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: results-*, merge-multiple: true, path: /tmp/results }
+      - name: Publish
+        env:
+          JOBS: "core on macOS: ${{ needs.core-macos.result }}, app tests and IPA: ${{ needs.app-tests.result }}, UI tests: ${{ needs.ui-tests.result }}, small and large iPhone: ${{ needs.sizes.result }}"
         run: |
           set -e
-          mkdir -p /tmp/results && cp -f *.log *.json ipa-verify.txt SHA256SUMS.txt Seemless-*.ipa /tmp/results/ 2>/dev/null || true
-          if [ -d screenshots ]; then cp -R screenshots /tmp/results/; fi
-          grep -E "error:|failed \(|XCTAssert|Test Case .* failed" app-tests.log app-tests-background.log app-tests-sizes.log ipa-build.log 2>/dev/null | head -200 > /tmp/results/FAILURES.txt || true
-          echo "commit: $GITHUB_SHA" > /tmp/results/SUMMARY.txt
-          grep -hE "Executed [0-9]+ tests|TEST SUCCEEDED|TEST FAILED|BUILD SUCCEEDED|BUILD FAILED" /tmp/results/*.log >> /tmp/results/SUMMARY.txt || true
-          cd /tmp/results
+          mkdir -p /tmp/results && cd /tmp/results
+          grep -E "error:|failed \(|XCTAssert|Test Case .* failed" app-tests.log app-tests-background.log app-tests-ui.log app-tests-sizes.log core-macos.log ipa-build.log 2>/dev/null | head -200 > FAILURES.txt || true
+          echo "commit: $GITHUB_SHA" > SUMMARY.txt
+          echo "jobs: $JOBS" >> SUMMARY.txt
+          for f in *.log; do
+            [ -f "$f" ] || continue
+            echo "== $f" >> SUMMARY.txt
+            grep -hE "Executed [0-9]+ tests|TEST SUCCEEDED|TEST FAILED|BUILD SUCCEEDED|BUILD FAILED" "$f" | tail -3 >> SUMMARY.txt || true
+          done
           git init -q && git checkout -q -b ci-results-ios
           git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "iOS results for $GITHUB_SHA"
