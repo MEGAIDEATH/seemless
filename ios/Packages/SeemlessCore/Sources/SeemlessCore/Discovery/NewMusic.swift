@@ -43,12 +43,15 @@ public struct ITunesDiscoveryClient: Sendable {
     /// Albums (and singles) of up to 10 artists in one request.
     public func albums(artistIds: [Int], perArtist: Int = 25) async throws -> [CatalogueItem] { try await lookup(artistIds, entity: "album", kind: .album, limit: perArtist) }
     /// Songs of up to 10 artists in one request.
-    public func songs(artistIds: [Int], perArtist: Int = 20) async throws -> [CatalogueItem] { try await lookup(artistIds, entity: "song", kind: .track, limit: perArtist) }
+    /// The newest first, or in the catalogue's own order, which puts an artist's most popular songs first.
+    public func songs(artistIds: [Int], perArtist: Int = 20, newest: Bool = true) async throws -> [CatalogueItem] {
+        try await lookup(artistIds, entity: "song", kind: .track, limit: perArtist, newest: newest)
+    }
 
-    private func lookup(_ ids: [Int], entity: String, kind: CatalogueItem.Kind, limit: Int) async throws -> [CatalogueItem] {
+    private func lookup(_ ids: [Int], entity: String, kind: CatalogueItem.Kind, limit: Int, newest: Bool = true) async throws -> [CatalogueItem] {
         guard !ids.isEmpty else { return [] }
         let list = ids.prefix(10).map(String.init).joined(separator: ",")
-        let u = URL(string: "https://itunes.apple.com/lookup?id=\(list)&entity=\(entity)&limit=\(limit)&sort=recent&country=\(country)")!
+        let u = URL(string: "https://itunes.apple.com/lookup?id=\(list)&entity=\(entity)&limit=\(limit)\(newest ? "&sort=recent" : "")&country=\(country)")!
         guard let o = try await get.json(u) as? [String: Any] else { throw OnlineError.badResponse("Apple iTunes Search") }
         return ((o["results"] as? [[String: Any]]) ?? []).filter { ($0["wrapperType"] as? String) != "artist" }.compactMap { CatalogueItem.parse($0, requested: kind) }
     }
@@ -60,7 +63,7 @@ public struct ITunesDiscoveryClient: Sendable {
 /// Ranking signals (documented in RECOGNITION_AND_METADATA.md):
 /// - **Seeds** are artists. Weight = listening (each finished listen 1, the heard share otherwise,
 ///   skips −0.5, halved every 45 days) + favourite songs (1 each) + stored play counts (0.03 each, up to
-///   50 a song). Followed artists get +2 and ×1.5, and are seeds even without songs in the library.
+///   50 a song) + albums heard to the end (2 each, up to three). Followed artists get +2 and ×1.5, and are seeds even without songs in the library.
 /// - **Genres** heard most (same listening weights) raise songs of those genres (×1.3).
 /// - **Songs**: from seed artists, not in the library (same title and lead artist), each scored by the
 ///   seed's weight (relative to the strongest seed), the catalogue's own order for that artist
@@ -105,6 +108,15 @@ public enum NewMusic {
             let heard = r.completed ? 1 : min(1, Double(r.listenedMs) / Double(max(r.durationMs, 1)))
             weight[k, default: 0] += (heard - (r.skipped ? 0.5 : 0)) * pow(0.5, age / 45)
         }
+        // albums heard to the end: at least four songs, four in five of them finished, count 2 each (up to 6)
+        var finished: [UUID: Bool] = [:], albumSongs: [String: [UUID]] = [:]
+        for r in history where r.completed { if let id = r.localTrackId { finished[id] = true } }
+        for t in tracks { if let k = keyOfTrack[t.id], let a = t.album, !a.isEmpty { albumSongs[k + "|" + TextKey.fold(a), default: []].append(t.id) } }
+        var completedAlbums: [String: Int] = [:]
+        for (k, ids) in albumSongs where ids.count >= 4 && Double(ids.filter { finished[$0] == true }.count) >= 0.8 * Double(ids.count) {
+            completedAlbums[String(k.split(separator: "|", omittingEmptySubsequences: false)[0]), default: 0] += 1
+        }
+        for (k, n) in completedAlbums { weight[k, default: 0] += Double(min(n, 3)) * 2 }
         let follows = Dictionary(followed.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
         var out: [Seed] = []
         for (k, n) in nameOf {

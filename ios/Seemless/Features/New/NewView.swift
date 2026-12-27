@@ -1,44 +1,35 @@
 import SwiftUI
 import SeemlessCore
 
-/// Follow / Following for an artist (stored in the library; New gives followed artists more weight).
-struct FollowButton: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    @EnvironmentObject var library: LibraryModel
-    let name: String
-    var catalogueId: Int? = nil
-    var compact = true
-
-    var body: some View {
-        let on = library.isFollowing(name)
-        Button { library.setFollowing(name, !on, catalogueId: catalogueId) } label: {
-            if compact { Image(systemName: on ? "star.fill" : "star") }
-            else { Label(on ? "Following" : "Follow", systemImage: on ? "checkmark" : "plus").font(.subheadline.weight(.semibold)) }
-        }
-        .buttonStyle(.borderless)
-        .tint(Theme.accent)
-        .accessibilityLabel(on ? "Unfollow \(name)" : "Follow \(name)")
-        .accessibilityIdentifier("follow.\(name)")
-    }
-}
-
-/// New: music you do not have yet. Releases from artists in your library and songs ranked from your
-/// listening, looked up in Apple's catalogue (artist names only). Nothing here plays: each item opens
-/// in Apple Music, where it can be found or bought.
+/// New: music the user does not have yet (Discover), and what the artists they follow have released
+/// (Following). Looked up in Apple's catalogue, with artist names only. Songs of the library play here;
+/// everything else opens its page, where it can be downloaded or found in Apple Music.
 struct NewView: View {
+    enum Page: String, CaseIterable { case discover = "Discover", following = "Following" }
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var service: NewMusicService
+    @Environment(\.scenePhase) private var scene
     @Binding var path: NavigationPath
+    @AppStorage("new.page") private var page = Page.discover
     @State private var shown: CatalogueItem?
 
     var body: some View {
         NavigationStack(path: $path) {
-            Group {
-                if !library.settings.onlineDiscovery { permission }
-                else if library.tracks.isEmpty && library.store.followedArtists.isEmpty { note("Import music or follow artists to get recommendations.") }
-                else { content }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Picker("Show", selection: $page) { ForEach(Page.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                        .pickerStyle(.segmented).padding(.horizontal, 16).padding(.vertical, 8)
+                        .accessibilityIdentifier("new.page")
+                    switch page {
+                    case .discover: discover
+                    case .following: FollowingView(shown: $shown)
+                    }
+                }
+                .padding(.bottom, 24)
             }
+            .refreshable { service.refresh(force: true) }
+            .themedBackground()
             .pageDestinations()
             .navigationTitle("New")
             .toolbar {
@@ -51,10 +42,53 @@ struct NewView: View {
             .sheet(item: $shown) { CatalogueDetailSheet(item: $0) }
         }
         .onAppear { service.refresh() }
+        .onDisappear { if page == .following { service.followingVisited() } }
+        .onChange(of: page) { p in if p == .discover { service.followingVisited() } }
+        .onChange(of: scene) { s in if s == .background, page == .following { service.followingVisited() } }
         .onChange(of: library.settings.onlineDiscovery) { on in if on { service.refresh(force: true) } else { service.cancel() } }
+        .onChange(of: library.store.followedArtists.map(\.key)) { _ in service.followsChanged() }
     }
 
-    private var permission: some View {
+    @ViewBuilder private var discover: some View {
+        if !library.settings.onlineDiscovery { DiscoveryPermission() }
+        else if library.tracks.isEmpty && library.store.followedArtists.isEmpty { NewNote(text: "Import music or follow artists to get recommendations.") }
+        else {
+            NewStatus()
+            if !service.featured.isEmpty { FeaturedShelf(items: service.featured) { shown = $0 } }
+            if !service.latestSongs.isEmpty {
+                let all = service.latestSongs
+                HomeSectionTitle(title: "Latest Songs") { SongPickList(title: "Latest Songs", songs: all) }
+                RowColumns(items: all.prefix(16).map(SongPickList.entry)) { e in SongEntryRow(entry: e, play: { _ in }, open: { shown = $0 }) }
+            }
+            if !service.newReleases.isEmpty {
+                HomeSectionTitle(title: "New Releases", subtitle: "Out in the last four months")
+                ReleaseShelf(items: service.newReleases.map { ($0.album, false) })
+            }
+            if !service.songs.isEmpty {
+                let all = service.songs
+                HomeSectionTitle(title: "Songs You Might Like", subtitle: "By your artists, not in your library") { SongPickList(title: "Songs You Might Like", songs: all) }
+                RowColumns(items: all.prefix(16).map(SongPickList.entry)) { e in SongEntryRow(entry: e, play: { _ in }, open: { shown = $0 }) }
+            }
+            if !service.earlierReleases.isEmpty {
+                HomeSectionTitle(title: "Earlier This Year", subtitle: "Released four to twelve months ago")
+                ReleaseShelf(items: service.earlierReleases.map { ($0.album, false) })
+            }
+            if case .ready = service.phase, service.newReleases.isEmpty, service.songs.isEmpty, service.latestSongs.isEmpty, service.earlierReleases.isEmpty {
+                NewNote(text: "Nothing new was found for your artists. Listen more, or follow artists, and check again later.")
+            }
+            if let u = service.updatedAt {
+                Text("Updated \(u.formatted(.relative(presentation: .named))) · from Apple’s iTunes catalogue")
+                    .font(.caption).foregroundStyle(Theme.secondaryText).padding(16)
+            }
+        }
+    }
+}
+
+/// Asks to turn on Online Discovery, saying what is sent.
+struct DiscoveryPermission: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    @EnvironmentObject var library: LibraryModel
+    var body: some View {
         VStack(spacing: 14) {
             Image(systemName: "sparkles").font(.system(size: 48)).foregroundStyle(Theme.accent)
             Text("Discover New Music").font(.title3.weight(.semibold))
@@ -64,59 +98,28 @@ struct NewView: View {
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("new.enable")
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .themedBackground()
+        .frame(maxWidth: .infinity).padding(.vertical, 60)
     }
+}
 
-    private func note(_ text: String) -> some View {
-        Text(text).font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center).padding(32)
-            .frame(maxWidth: .infinity, maxHeight: .infinity).themedBackground()
+struct NewNote: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    let text: String
+    var body: some View {
+        Text(text).font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity).padding(32)
     }
+}
 
-    private var content: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                status
-                if !service.newReleases.isEmpty {
-                    HomeSectionTitle(title: "New Releases", subtitle: "From artists in your library, out in the last four months")
-                    releaseShelf(service.newReleases)
-                }
-                if !service.songs.isEmpty {
-                    HomeSectionTitle(title: "Songs You Might Like", subtitle: "Not in your library")
-                    LazyVStack(spacing: 0) {
-                        ForEach(service.songs) { p in
-                            HStack(spacing: 4) {
-                                Button { shown = p.song } label: { CatalogueRow(item: p.song, reason: p.reason) }.buttonStyle(.plain)
-                                DownloadButton(what: p.song.name) { DownloadRequest(p.song) }
-                            }
-                            Divider().padding(.leading, 84)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                }
-                if !service.earlierReleases.isEmpty {
-                    HomeSectionTitle(title: "Earlier This Year", subtitle: "Released four to twelve months ago")
-                    releaseShelf(service.earlierReleases)
-                }
-                if case .ready = service.phase, service.newReleases.isEmpty, service.songs.isEmpty, service.earlierReleases.isEmpty {
-                    note("Nothing new was found for your artists. Listen more, or follow artists, and check again later.")
-                }
-                if let u = service.updatedAt {
-                    Text("Updated \(u.formatted(.relative(presentation: .named))) · from Apple’s iTunes catalogue")
-                        .font(.caption).foregroundStyle(Theme.secondaryText).padding(16)
-                }
-            }
-            .padding(.bottom, 24)
-        }
-        .refreshable { service.refresh(force: true) }
-        .themedBackground()
-    }
-
-    @ViewBuilder private var status: some View {
+/// The lookup's progress, or why it did not work.
+struct NewStatus: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    @EnvironmentObject var service: NewMusicService
+    var body: some View {
         switch service.phase {
         case .working(let d, let t):
             VStack(alignment: .leading, spacing: 6) {
-                ProgressView(value: Double(d), total: Double(max(t, 1)))
+                ProgressView(value: Double(min(d, max(t, 1))), total: Double(max(t, 1)))
                 Text("Looking up \(t) artists…").font(.caption).foregroundStyle(Theme.secondaryText)
             }
             .padding(16)
@@ -126,100 +129,82 @@ struct NewView: View {
         default: EmptyView()
         }
     }
+}
 
-    private func releaseShelf(_ list: [NewMusic.Release]) -> some View {
+/// The large cards at the top: a line about why, the name, the artist, and big artwork.
+private struct FeaturedShelf: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    let items: [NewMusic.Feature]
+    let open: (CatalogueItem) -> Void
+    @State private var width: CGFloat = 0
+
+    var body: some View {
+        let w = min(max(260, width - 48), 420)
         ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(alignment: .top, spacing: 14) {
-                ForEach(list) { r in
-                    Button { shown = r.album } label: { ReleaseCell(release: r) }.buttonStyle(.plain)
-                        .overlay(alignment: .topTrailing) { DownloadButton(what: r.album.name, onArtwork: true) { DownloadRequest(r.album) } }
+            HStack(alignment: .top, spacing: 14) {
+                ForEach(items) { f in
+                    Group {
+                        if f.item.kind == .album { NavigationLink { ReleaseView(release: f.item) } label: { card(f, w) } }
+                        else { Button { open(f.item) } label: { card(f, w) } }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("featured.\(f.item.name)")
+                    .contextMenu { CatalogueMenu(item: f.item) }
+                    .overlay(alignment: .bottomTrailing) { DownloadButton(what: f.item.name, onArtwork: true) { DownloadRequest(f.item) }.padding(8) }
                 }
             }
             .padding(.horizontal, 16)
         }
+        .padding(.top, 8)
+        .background(GeometryReader { g in Color.clear.onAppear { width = g.size.width }.onChange(of: g.size.width) { width = $0 } })
     }
-}
 
-private struct ReleaseCell: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    let release: NewMusic.Release
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            RemoteArtwork(url: release.album.artwork(pixels: 400), size: 160)
-            Text(release.album.name).font(.subheadline.weight(.medium)).lineLimit(1)
-            Text(release.album.artist ?? "").font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
-            Text([release.format, release.date?.formatted(date: .abbreviated, time: .omitted)].compactMap { $0 }.joined(separator: " · "))
-                .font(.caption).foregroundStyle(Theme.secondaryText)
-        }
-        .frame(width: 160, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct CatalogueRow: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    let item: CatalogueItem
-    var reason: String? = nil
-    var body: some View {
-        HStack(spacing: 12) {
-            RemoteArtwork(url: item.artwork(pixels: 200), size: 56, corner: 6)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.name).lineLimit(1)
-                Text([item.artist, item.album].compactMap { $0 }.joined(separator: " · ")).font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
-                if let reason { Text(reason).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1) }
+    private func card(_ f: NewMusic.Feature, _ w: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(f.label.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(Theme.accent)
+            Text(f.item.name).font(.title3).lineLimit(1)
+            Text(f.item.artist ?? "").font(.title3).foregroundStyle(Theme.secondaryText).lineLimit(1)
+            ZStack(alignment: .bottomLeading) {
+                Color.clear.overlay { RemoteArtwork(url: f.item.artwork(pixels: 1000), size: w, corner: 0) }.clipped()
+                LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .center, endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(f.reason).font(.subheadline.weight(.semibold))
+                    if let r = f.item.released { Text(r).font(.caption) }
+                }
+                .foregroundStyle(.white).lineLimit(2).padding(14).padding(.trailing, 44)
             }
-            Spacer(minLength: 4)
+            .frame(width: w, height: w * 0.78)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.top, 6)
         }
-        .padding(.vertical, 8)
+        .frame(width: w, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }
 
-/// Everything the catalogue says about a song or album, with Open in Apple Music and Follow.
-struct CatalogueDetailSheet: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    @Environment(\.openURL) private var openURL
-    @Environment(\.dismiss) private var dismiss
-    let item: CatalogueItem
-    @State private var download: DownloadRequest?
-
+/// The whole list of a song section.
+struct SongPickList: View {
+    let title: String
+    let songs: [NewMusic.SongPick]
+    @State private var shown: CatalogueItem?
     var body: some View {
-        NavigationStack {
-            ThemedList(grouped: true) {
-                Section {
-                    HStack(spacing: 14) {
-                        RemoteArtwork(url: item.artwork(pixels: 600), size: 110, corner: 10)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(item.name).font(.headline)
-                            if let a = item.artist { Text(a).foregroundStyle(Theme.secondaryText) }
-                            if item.kind == .track, let al = item.album { Text(al).font(.subheadline).foregroundStyle(Theme.secondaryText) }
-                        }
-                    }
-                    Label("Not in your library", systemImage: "icloud").font(.subheadline).foregroundStyle(Theme.secondaryText)
-                }
-                Section("Details") {
-                    if let d = NewMusic.date(item.releaseDate) { LabeledContent("Released", value: d.formatted(date: .long, time: .omitted)) }
-                    if let g = item.genre { LabeledContent("Genre", value: g) }
-                    if let n = item.trackNumber { LabeledContent("Track", value: item.trackCount.map { "\(n) of \($0)" } ?? "\(n)") }
-                    if item.kind == .album, let n = item.trackCount { LabeledContent("Songs", value: "\(n)") }
-                    if let ms = item.durationMs { LabeledContent("Length", value: formatTime(ms)) }
-                    if let e = item.explicit { LabeledContent("Explicit", value: e ? "Yes" : "No") }
-                }
-                Section {
-                    Button { download = DownloadRequest(item) } label: { Label("Download…", systemImage: "arrow.down.circle") }
-                        .accessibilityIdentifier("catalogue.download")
-                    if let u = (item.albumURL ?? item.trackURL).flatMap(URL.init(string:)) {
-                        Button { openURL(u) } label: { Label(item.albumURL != nil ? "Open Album in Apple Music" : "Open in Apple Music", systemImage: "arrow.up.forward.app") }
-                    }
-                    if let a = item.artist { FollowButton(name: a, catalogueId: item.artistId, compact: false) }
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(songs.map(Self.entry)) { e in
+                    SongEntryRow(entry: e, play: { _ in }, open: { shown = $0 })
+                    Divider().padding(.leading, 62)
                 }
             }
-            .sheet(item: $download) { DownloadSheet(request: $0) }
-            .navigationTitle(item.kind == .album ? "Release" : "Song")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .padding(.horizontal, 16)
         }
+        .themedBackground()
+        .navigationTitle(title)
+        .sheet(item: $shown) { CatalogueDetailSheet(item: $0) }
+    }
+    static func entry(_ p: NewMusic.SongPick) -> SongEntry {
+        let s = p.song
+        return SongEntry(id: s.id, title: s.name, subtitle: [s.artist, s.album.map { $0.replacingOccurrences(of: " - Single", with: "") }, s.released].compactMap { $0 }.joined(separator: " · "), item: s)
     }
 }
 
@@ -231,14 +216,18 @@ struct FollowedArtistsView: View {
         let list = library.store.followedArtists.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         ThemedList(grouped: true) {
             if list.isEmpty {
-                Text("Follow artists from their page or from New. Followed artists count more in your recommendations.").foregroundStyle(Theme.secondaryText)
+                Text("Follow artists from their page or from New. Their releases appear in Following, and they count more in your recommendations.").foregroundStyle(Theme.secondaryText)
             }
             ForEach(list) { f in
-                HStack {
-                    Text(f.name)
-                    Spacer()
+                HStack(spacing: 12) {
+                    NavigationLink { PageView(route: library.page(for: OnlineArtist(name: f.name, catalogueId: f.catalogueId))) } label: {
+                        HStack(spacing: 12) {
+                            ArtistAvatar(name: f.name, catalogueId: f.catalogueId, size: 44)
+                            Text(f.name).lineLimit(1)
+                        }
+                    }
                     DownloadButton(what: f.name) { DownloadRequest(artist: f.name, catalogueId: f.catalogueId) }
-                    FollowButton(name: f.name, compact: false)
+                    FollowButton(name: f.name)
                 }
             }
             .onDelete { for i in $0 { library.setFollowing(list[i].name, false) } }

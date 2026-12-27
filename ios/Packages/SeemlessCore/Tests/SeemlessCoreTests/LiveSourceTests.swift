@@ -36,6 +36,26 @@ final class LiveSourceTests: XCTestCase {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["SEEMLESS_LIVE"] == "1", "asks real services")
     }
 
+    /// The artist page's sources: picture on Apple Music, popular songs, similar artists.
+    func testArtistPageSources() async throws {
+        let apple = ITunesDiscoveryClient(http: Web(), cache: nil, country: "US")
+        let pictures = AppleArtistPictures(http: Web(), cache: nil, country: "US")
+        for name in ["The Weeknd", "Taylor Swift", "Broke For Free"] {
+            guard let id = try? await apple.artistId(name) else { say("\(name): no identifier"); continue }
+            do {
+                let p = try await pictures.picture(artistId: id)
+                say("\(name) (\(id)): picture \(p ?? "none")")
+                if let u = p.flatMap({ AppleArtistPictures.url($0, width: 1200, height: 1200) }) { let (d, r) = try await fetch(u.absoluteString); say("  \(r.statusCode) \(r.mimeType ?? "?") \(d.count) bytes") }
+            } catch { say("\(name): picture failed: \(error)") }
+            if let s = try? await apple.songs(artistIds: [id], perArtist: 8, newest: false) { say("  popular: " + s.map(\.name).joined(separator: " | ")) }
+            if let s = try? await apple.songs(artistIds: [id], perArtist: 8) { say("  newest: " + s.map { "\($0.name) \($0.releaseDate?.prefix(10) ?? "")" }.joined(separator: " | ")) }
+        }
+        let similar = ListenBrainzSimilar(http: Web(), cache: nil, version: "test")
+        for (n, id) in [("The Weeknd", "c8b03190-306c-4120-bb0b-6f2ebfc06ea9"), ("Taylor Swift", "20244d07-534f-4eff-b4d4-930878889970")] {
+            do { say("similar to \(n): " + (try await similar.similar(to: id)).map(\.name).joined(separator: ", ")) } catch { say("similar to \(n) failed: \(error)") }
+        }
+    }
+
     /// Per artist: the discography in the catalogue, what the sources offer, and what matches.
     func testDiscographiesAndRealDownloads() async throws {
         let apple = ITunesDiscoveryClient(http: Web(), cache: nil, country: "US")

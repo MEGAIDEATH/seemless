@@ -38,6 +38,7 @@ struct SeemlessApp: App {
                         .environmentObject(app.fetcher!)
                         .environmentObject(app.newMusic!)
                         .environmentObject(app.downloads!)
+                        .environmentObject(app.artistPages!)
                 }
             }
             .preferredColorScheme(theme.palette.dark ? .dark : .light)
@@ -93,6 +94,7 @@ final class AppModel: ObservableObject {
     let fetcher: MetadataFetcherService?
     let newMusic: NewMusicService?
     let downloads: DownloadManager?
+    let artistPages: ArtistPageService?
     let widgets: WidgetBridge?
     let startupError: String?
     private var bag: Set<AnyCancellable> = []
@@ -120,6 +122,7 @@ final class AppModel: ObservableObject {
             mixes = mx
             recognition = RecognitionService(library: lib, player: pl, fetcher: mf)
             newMusic = NewMusicService(library: lib)
+            artistPages = ArtistPageService(library: lib)
             downloads = DownloadManager(library: lib, configuration: UITestDownloads.isActive ? UITestDownloads.configuration : nil)
             widgets = WidgetBridge(library: lib, player: pl, mixes: mx)
             startupError = nil
@@ -129,7 +132,7 @@ final class AppModel: ObservableObject {
             let listened = lib.$historyVersion.dropFirst().map { _ in () }.throttle(for: .seconds(60), scheduler: DispatchQueue.main, latest: true)
             lib.contentChanged.merge(with: listened, Just(())).debounce(for: .seconds(2), scheduler: DispatchQueue.main)
                 .sink { _ in mx.refreshWhenCool() }.store(in: &bag)
-            ResourceGovernor.shared.memoryWarning.sink { [weak lib] in lib?.artworkStore.releaseMemory(); PaletteCache.shared.clear() }.store(in: &bag)
+            ResourceGovernor.shared.memoryWarning.sink { [weak lib] in lib?.artworkStore.releaseMemory(); PaletteCache.shared.clear(); RemoteImages.shared.releaseMemory() }.store(in: &bag)
             DispatchQueue.main.async { info.startAutomaticDownloads() }
             lib.$settings.removeDuplicates().sink { [weak self] s in self?.applyTheme(s) }.store(in: &bag)
             player?.$current.removeDuplicates { $0?.id == $1?.id }.sink { [weak self] t in
@@ -138,7 +141,7 @@ final class AppModel: ObservableObject {
             }.store(in: &bag)
             ls.onListen = { [weak self] _ in self?.scrobbles?.flush() }
         } catch {
-            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; downloads = nil; widgets = nil
+            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; downloads = nil; artistPages = nil; widgets = nil
             startupError = "Seemless could not open its library storage: \(error.localizedDescription)"
         }
     }

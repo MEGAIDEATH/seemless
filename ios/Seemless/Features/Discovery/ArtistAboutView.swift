@@ -2,7 +2,7 @@ import SwiftUI
 import SeemlessCore
 
 /// The expandable "About" part of an artist page: information downloaded from MusicBrainz and
-/// Wikipedia (kept on the device), with sources, and artists of the same genres in the library.
+/// Wikipedia (kept on the device), with sources.
 struct ArtistAboutSection: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
@@ -39,23 +39,6 @@ struct ArtistAboutSection: View {
             } else {
                 Text("Turn on Online Information in Settings › Discovery to download a biography, members, genres and discography for this artist.")
                     .font(.caption).foregroundStyle(Theme.secondaryText)
-            }
-            let similar = info.store.similarInLibrary(to: key, libraryKeys: Set(library.index.artists.keys.map(\.raw)))
-            if !similar.isEmpty {
-                Text("Similar Artists in Your Library").font(.subheadline.weight(.semibold)).padding(.top, 6)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(similar.compactMap { library.index.artists[ArtistID($0)] }) { a in
-                            NavigationLink { ArtistDetailView(artistId: a.id) } label: {
-                                VStack(spacing: 4) {
-                                    ArtworkImage(trackId: a.artworkTrackId, size: 72, corner: 36)
-                                    Text(a.name).font(.caption).lineLimit(1).frame(width: 80)
-                                }
-                            }.buttonStyle(.plain)
-                        }
-                    }
-                }
-                Text("Shares genres listed on MusicBrainz.").font(.caption2).foregroundStyle(Theme.secondaryText)
             }
         }
         .padding(.horizontal, 16).padding(.top, 18)

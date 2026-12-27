@@ -235,24 +235,6 @@ struct RecognitionResultView: View {
     }
 }
 
-/// Image from a URL (Shazam or catalog artwork), shown only — never saved into the library.
-struct RemoteArtwork: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    let url: String?
-    let size: CGFloat
-    var corner: CGFloat = 10
-    var body: some View {
-        AsyncImage(url: url.flatMap { URL(string: $0.replacingOccurrences(of: "{w}", with: "400").replacingOccurrences(of: "{h}", with: "400")) }) { img in
-            img.resizable().scaledToFill()
-        } placeholder: {
-            ZStack { Rectangle().fill(Theme.surface.opacity(2)); Image(systemName: "music.note").foregroundStyle(Theme.secondaryText) }
-        }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
-        .accessibilityHidden(true)
-    }
-}
-
 /// Choose which fields to take. Fields you edited yourself are listed but not ticked.
 struct ApplyMetadataView: View {
     @ObservedObject var themeObserver = ThemeState.shared

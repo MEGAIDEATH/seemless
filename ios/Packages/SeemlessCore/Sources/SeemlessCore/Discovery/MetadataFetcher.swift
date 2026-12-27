@@ -10,7 +10,7 @@ import Foundation
 // MARK: - What the Actor returns
 
 /// One entry of the catalogue. Everything the Actor did not return stays nil: nothing is filled in.
-public struct CatalogueItem: Codable, Equatable, Sendable, Identifiable {
+public struct CatalogueItem: Codable, Hashable, Sendable, Identifiable {
     public enum Kind: String, Codable, Sendable { case track, album, artist }
     public var kind: Kind
     /// The title of the song or album, or the artist's name.
