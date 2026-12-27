@@ -1,5 +1,6 @@
 import XCTest
 import AVFoundation
+import UIKit
 @testable import Seemless
 import SeemlessCore
 
@@ -155,6 +156,20 @@ final class ListeningAppTests: XCTestCase {
         lib.settings.playlistLayout = .list
         lib.saveNow()
         XCTAssertEqual(try LibraryModel(directory: dir).settings.playlistLayout, .list, "the layout is remembered")
+    }
+
+    func testProfilePictureIsScaledSavedAndRemoved() throws {
+        let profile = ProfileStore()
+        profile.configure(directory: dir)
+        let wide = UIGraphicsImageRenderer(size: CGSize(width: 1000, height: 600)).image { c in UIColor.red.setFill(); c.fill(CGRect(x: 0, y: 0, width: 1000, height: 600)) }
+        XCTAssertTrue(profile.setPhoto(try XCTUnwrap(wide.pngData())))
+        XCTAssertEqual(profile.image?.size.width, 512); XCTAssertEqual(profile.image?.size.height, 512)
+        let file = dir.appendingPathComponent("Profile/photo.jpg")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertFalse(profile.setPhoto(Data("not a picture".utf8)), "an unreadable file is refused")
+        profile.removePhoto()
+        XCTAssertNil(profile.image); XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertEqual(ProfileAvatar.initials("Ada Lovelace King"), "AL"); XCTAssertNil(ProfileAvatar.initials("  "))
     }
 
     func testLoopExportImportRoundTrip() throws {

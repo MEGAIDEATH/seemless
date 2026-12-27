@@ -365,6 +365,31 @@ description and the table of what was and was not ported: `AUTOMIX.md`.
 - Tests: `PlaylistAddingTests` (core), `ListeningAppTests.testAddingToAPlaylist…` (app). The UI test
   now finds the last playlist by identifier, because the playlists are a grid by default.
 
+## 9h. Home, Library and Account (seventh stage of the overhaul)
+
+- Tabs: **Home, Library, Loops, Search** (Home first). Recap and Settings are no longer tabs; they live
+  in **Account**, opened by the avatar at the top right of Home. A tab saved by an older version opens
+  Home. Deep links: `recap` opens Home › Account › Recap, `foryou` opens Home.
+- **Home**: Top Picks for You (large cards coloured from their artwork), Recently Played (albums, with a
+  link to every recently played song), For You (the existing mixes, with all their functions:
+  detail, saving, refreshing, exclusions and preferences are unchanged in `ForYouView`), and the
+  time-of-day section. **Library** keeps its rows and Recently Added; Recently Played and For You were
+  removed from it.
+- **Top Picks** (`SeemlessCore/Discovery/TopPicks.swift`): scored from local listening (decaying over
+  30 days, skips count against), favourites and play counts; just-heard items are weakened, loved but
+  long-unheard ones raised ("Rediscover"), new albums raised; varied by day through a stable hash
+  (FNV-1a with a SplitMix64 finaliser), so the same day shows the same picks and close candidates
+  trade places from day to day; at most three of a kind and one per artist. Computed off the main
+  thread; recomputed only when the library, history, playlists, mixes or day change.
+- **Account**: local profile (name in settings, so it is in backups; the picture is a 512 px JPEG in
+  `Profile/photo.jpg` beside the library, not in backups and never uploaded), this week and all-time
+  listening, most played artists this month, Listening Recap, All-time Statistics, Achievements,
+  Settings and Diagnostics. No online account.
+- Tests: `TopPicksTests` (core: ranking, variety, same-day stability and day-to-day change,
+  rediscover vs. just heard, a library without history), `testProfilePictureIsScaledSavedAndRemoved`
+  (app). The UI tests now reach Settings and Recap through Home › Account and open the Library tab
+  first, because Home is the first tab.
+
 ## 10. Build status
 
 - The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone

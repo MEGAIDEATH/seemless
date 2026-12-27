@@ -282,6 +282,8 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     /// Playlists as a grid (default) or a list, and which kind is browsed.
     public var playlistLayout: PlaylistLayout = .grid
     public var playlistKind: PlaylistKind = .playlists
+    /// The local profile's name on Account (no online account; the picture is a file beside the library).
+    public var profileName: String? = nil
 
     public init() {}
 
@@ -294,7 +296,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         case eqCustomPresets, autoMix, theme, themeMode, accentColor, accentFromArtwork, customBackground, visualizer, visualizerStyle, historyEnabled
         case homeItems, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
         case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites, loopFeaturesEnabled, onlineMetadata, artistInfoAutoDownload, artistInfoForNewArtists
-        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind
+        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind, profileName
     }
 
     public init(from d: Decoder) throws {
@@ -321,6 +323,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         cosmicStarfield = v(.cosmicStarfield, true); artworkAnimation = v(.artworkAnimation, .subtle); nowPlayingBackground = v(.nowPlayingBackground, .artworkGradient)
         liveActivity = v(.liveActivity, false)
         playlistLayout = v(.playlistLayout, .grid); playlistKind = v(.playlistKind, .playlists)
+        profileName = (try? c.decodeIfPresent(String.self, forKey: .profileName)) ?? nil
         if let m = (try? c.decodeIfPresent(AccentMode.self, forKey: .accentMode)) ?? nil { accentMode = m }
         // schema 2 kept only "accent from artwork" and a colour: carry them over
         else if accentFromArtwork { accentMode = .nowPlaying }

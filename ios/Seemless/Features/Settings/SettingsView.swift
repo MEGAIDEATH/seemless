@@ -19,8 +19,8 @@ struct SettingsView: View {
 
     private let crossfades: [Int?] = [nil, 0, 10, 25, 50, 100, 200]
 
+    /// Opened from Account (inside Home's navigation), so it has no navigation stack of its own.
     var body: some View {
-        NavigationStack {
             ThemedForm {
                 Section("Appearance") {
                     NavigationLink { AppearanceView() } label: {
@@ -102,7 +102,6 @@ struct SettingsView: View {
                     LabeledContent("Storage used", value: ByteCountFormatter.string(fromByteCount: library.tracks.reduce(0) { $0 + $1.fileSize }, countStyle: .file))
                 }
                 Section("About") {
-                    NavigationLink("Diagnostics") { DiagnosticsView() }.accessibilityIdentifier("settings.diagnostics")
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
                     LabeledContent("Loop detector", value: "Seemless 1.0 algorithm (v\(loopAlgorithmVersion))")
                     if player.engine.underruns.value > 0 {
@@ -124,7 +123,6 @@ struct SettingsView: View {
             .confirmationDialog("Clear all listening history?", isPresented: $confirmClearHistory, titleVisibility: .visible) {
                 Button("Clear History", role: .destructive) { library.history.clear(); library.historyChanged() }
             } message: { Text("Recaps and statistics start again. Unlocked achievements are kept.") }
-        }
     }
 
     private func export() {

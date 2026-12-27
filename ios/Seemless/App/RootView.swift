@@ -11,7 +11,8 @@ struct RootView: View {
 
     /// The selected tab is kept here (and saved), so nothing — a theme change included — can send the
     /// user back to the first tab.
-    @SceneStorage("selectedTab") private var tab = "library"
+    @SceneStorage("selectedTab") private var tab = "home"
+    @State private var homePath: [HomeRoute] = []
 
     var body: some View {
         tabs
@@ -52,17 +53,17 @@ struct RootView: View {
 
     @ViewBuilder private var tabs: some View {
         TabView(selection: $tab) {
+            HomeView(path: $homePath)
+                .tabItem { Label("Home", systemImage: "house") }.tag("home")
             LibraryView()
                 .tabItem { Label("Library", systemImage: "music.note.house") }.tag("library")
-            SearchView()
-                .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag("search")
-            RecapView()
-                .tabItem { Label("Recap", systemImage: "chart.bar") }.tag("recap")
             LoopsTabView()
                 .tabItem { Label("Loops", systemImage: "infinity") }.tag("loops")
-            SettingsView()
-                .tabItem { Label("Settings", systemImage: "gearshape") }.tag("settings")
+            SearchView()
+                .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag("search")
         }
+        // tabs saved by an older version (Recap and Settings now live in Account, on Home)
+        .onAppear { if !["home", "library", "loops", "search"].contains(tab) { tab = "home" } }
         .background(MiniPlayerSpace(inset: showsMini ? miniHeight : 0, tabBarTop: $tabBarTop))
         .overlay(alignment: .bottom) {
             GeometryReader { geo in
@@ -93,9 +94,10 @@ struct RootView: View {
             tab = "search"
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .seemlessOpenRecognition, object: nil) }
         case "loops": tab = "loops"
-        case "recap": tab = "recap"
+        case "recap": tab = "home"; homePath = [.account, .recap]
         case "nowplaying": if player.current != nil { showNowPlaying = true }
-        case "foryou", "library": tab = "library"
+        case "foryou": tab = "home"
+        case "library": tab = "library"
         case "track":
             if let id = parts.dropFirst().first.flatMap(UUID.init(uuidString:)), let t = library.track(id) { player.play([t], startAt: 0, shuffle: false); showNowPlaying = true }
         case "playlist":

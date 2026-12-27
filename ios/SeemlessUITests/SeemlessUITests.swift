@@ -29,7 +29,28 @@ final class SeemlessUITests: XCTestCase {
     // Waits are generous (15 s): CI simulators are sometimes slow to settle after a tap.
     private func tab(_ label: String) -> XCUIElement { app.tabBars.buttons[label].firstMatch }
 
+    /// Home › avatar › Account (Recap and Settings live there since the overhaul).
+    private func openAccount() {
+        tab("Home").tap()
+        let avatar = app.buttons["home.account"].firstMatch
+        XCTAssertTrue(avatar.waitForExistence(timeout: 15), "the avatar on Home exists")
+        avatar.tap()
+        XCTAssertTrue(app.navigationBars["Account"].waitForExistence(timeout: 15), "Account opened")
+    }
+
+    private func openFromAccount(_ id: String, title: String) {
+        openAccount()
+        let row = app.buttons[id].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "\(id) exists")
+        for _ in 0..<6 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        row.tap()
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 15), "\(title) opened")
+    }
+
+    private func openSettings() { openFromAccount("account.settings", title: "Settings") }
+
     private func openAlbums() {
+        tab("Library").tap()
         let link = app.buttons["home.albums"].firstMatch
         XCTAssertTrue(link.waitForExistence(timeout: 10))
         let hittable = NSPredicate(format: "isHittable == true")
@@ -126,7 +147,7 @@ final class SeemlessUITests: XCTestCase {
         albumCells.element(boundBy: 3).tap()
         XCTAssertTrue(albumPage("Delta Album").waitForExistence(timeout: 15))
 
-        tab("Settings").tap()
+        openSettings()
         let appearance = app.descendants(matching: .any)["settings.appearance"].firstMatch
         XCTAssertTrue(appearance.waitForExistence(timeout: 15))
         appearance.tap()
@@ -138,7 +159,7 @@ final class SeemlessUITests: XCTestCase {
             XCTAssertTrue(option.waitForExistence(timeout: 15))
             option.tap()
             XCTAssertTrue(app.navigationBars["Theme & Accent"].waitForExistence(timeout: 3), "still on Theme & Accent after choosing \(theme)")
-            XCTAssertTrue(tab("Settings").isSelected, "still on the Settings tab after choosing \(theme)")
+            XCTAssertTrue(tab("Home").isSelected, "still on the Home tab (where Settings is) after choosing \(theme)")
             shot("theme-\(theme.replacingOccurrences(of: " ", with: "-"))")
         }
         for accent in ["Custom colour", "Artwork of the playing song", "Seemless (default)"] {
@@ -155,7 +176,7 @@ final class SeemlessUITests: XCTestCase {
     /// The theme survives a restart.
     func testThemePersistsAcrossLaunches() {
         launch()
-        tab("Settings").tap()
+        openSettings()
         let appearance = app.descendants(matching: .any)["settings.appearance"].firstMatch
         XCTAssertTrue(appearance.waitForExistence(timeout: 15))
         appearance.tap()
@@ -166,7 +187,7 @@ final class SeemlessUITests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-AppleLanguages", "(en)"] // relaunch without reseeding
         app.launch()
-        tab("Settings").tap()
+        openSettings()
         let summary = app.descendants(matching: .any)["settings.appearance"].firstMatch
         XCTAssertTrue(summary.waitForExistence(timeout: 15))
         XCTAssertTrue(summary.label.contains("Ocean"), summary.label)
@@ -176,6 +197,7 @@ final class SeemlessUITests: XCTestCase {
     // MARK: mini-player
 
     private func startPlaying() {
+        tab("Library").tap()
         let songs = app.buttons["home.songs"].firstMatch
         XCTAssertTrue(songs.waitForExistence(timeout: 10))
         songs.tap()
@@ -202,7 +224,7 @@ final class SeemlessUITests: XCTestCase {
         launch()
         startPlaying()
         assertMiniPlayerClearOfTabBar("default")
-        for (name, nav) in [("Settings", "Settings"), ("Loops", nil), ("Recap", nil), ("Search", "Search"), ("Library", nil)] as [(String, String?)] {
+        for (name, nav) in [("Home", "Home"), ("Loops", nil), ("Search", "Search"), ("Library", nil)] as [(String, String?)] {
             let t = tab(name)
             XCTAssertTrue(t.isHittable, "\(name) tab can be tapped")
             t.tap()
@@ -215,8 +237,8 @@ final class SeemlessUITests: XCTestCase {
         launch(extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         startPlaying()
         assertMiniPlayerClearOfTabBar("accessibility-xxxl")
-        tab("Settings").tap()
-        XCTAssertTrue(tab("Settings").isSelected)
+        tab("Home").tap()
+        XCTAssertTrue(tab("Home").isSelected)
     }
 
     func testMiniPlayerWithKeyboard() {
@@ -345,8 +367,8 @@ final class SeemlessUITests: XCTestCase {
         let opened = app.navigationBars.firstMatch.identifier
         goBack(from: opened, to: "Playlists")
         goBack(from: "Playlists", to: "Library")
-        // Recap
-        tab("Recap").tap()
+        // Recap (Home › Account › Listening Recap)
+        openFromAccount("account.recap", title: "Recap")
         assertLastItemReachable("recap.", expectLabel: "Achievements", shotName: "last-recap-\(tag)").tap()
         XCTAssertTrue(app.navigationBars["Achievements"].waitForExistence(timeout: 15))
     }
@@ -377,7 +399,10 @@ final class SeemlessUITests: XCTestCase {
     /// without artwork. The mini-player's artwork must always be the playing song's.
     func testArtworkFollowsAutomaticTrackChanges() {
         launch()
-        app.buttons["home.songs"].firstMatch.tap()
+        tab("Library").tap()
+        let songs = app.buttons["home.songs"].firstMatch
+        XCTAssertTrue(songs.waitForExistence(timeout: 15))
+        songs.tap()
         let start = app.buttons["song.Delta One"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 15))
         start.tap()

@@ -2,10 +2,10 @@ import SwiftUI
 import UniformTypeIdentifiers
 import SeemlessCore
 
-/// The Library home, as on Android: the title, a "…" menu (Edit, Import, Find Loops), icon rows for
-/// Playlists, Artists, Albums and Songs (editable), and what was added recently.
+/// The Library: browsing and managing music. The title, a "…" menu (Edit, Import, Find Loops), icon rows
+/// for Playlists, Artists, Albums and Songs (editable), and what was added recently. Recently Played and
+/// For You are on Home.
 struct LibraryView: View {
-    @EnvironmentObject var mixes: MixService
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
@@ -89,45 +89,6 @@ struct LibraryView: View {
                     Divider().padding(.leading, 44)
                 }
                 .padding(.horizontal, 16)
-                if mixes.preferences.enabled && !mixes.feed.mixes.isEmpty {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("For You").font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader)
-                        Spacer()
-                        NavigationLink("See All") { ForYouView() }.font(.subheadline).accessibilityIdentifier("home.forYou")
-                    }
-                    .padding(.horizontal, 16).padding(.top, 26).padding(.bottom, 10)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(alignment: .top, spacing: 14) {
-                            ForEach(mixes.feed.mixes.prefix(8)) { m in
-                                NavigationLink { MixDetailView(mixId: m.id) } label: {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        MixArtwork(trackIds: m.trackIds, size: 150)
-                                        Text(m.title).font(.subheadline.weight(.medium)).lineLimit(2).frame(width: 150, alignment: .leading)
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .contextMenu { MixMenu(mix: m) }
-                            }
-                        }
-                        .padding(.horizontal, 16)
-                    }
-                }
-                if let habit = habitSection {
-                    sectionTitle(habit.title, subtitle: habit.subtitle)
-                    trackShelf(habit.tracks)
-                }
-                let played = recentlyPlayedAlbums
-                if !played.isEmpty {
-                    sectionTitle("Recently Played", subtitle: nil)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(alignment: .top, spacing: 14) {
-                            ForEach(played) { a in
-                                NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a).frame(width: 150) }.buttonStyle(.plain).contextMenu { AlbumMenu(album: a) }
-                            }
-                        }
-                        .padding(.horizontal, 16)
-                    }
-                }
                 if !recent.isEmpty {
                     sectionTitle("Recently Added", subtitle: nil)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
@@ -147,23 +108,6 @@ struct LibraryView: View {
             if let subtitle { Text(subtitle).font(.caption).foregroundStyle(Theme.secondaryText) }
         }
         .padding(.horizontal, 16).padding(.top, 26).padding(.bottom, 10)
-    }
-
-    private func trackShelf(_ tracks: [Track]) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 12) {
-                ForEach(tracks) { t in
-                    Button { player.play(tracks, startAt: tracks.firstIndex(of: t) ?? 0, shuffle: false) } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            ArtworkImage(trackId: t.id, size: 120, corner: 8)
-                            Text(t.title).font(.caption).lineLimit(1).frame(width: 120, alignment: .leading)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 16)
-        }
     }
 
     @ViewBuilder private func recentCell(_ r: RecentItem) -> some View {
@@ -206,18 +150,6 @@ struct LibraryView: View {
         }
     }
 
-    /// "Your Morning Music" etc.: what this time of day usually sounds like (once there is enough history).
-    private var habitSection: (title: String, subtitle: String, tracks: [Track])? {
-        let _ = library.historyVersion
-        let entries = library.history.records.compactMap { r in r.localTrackId.map { HistoryEntry(trackId: $0, timestamp: r.startedAt, offsetSeconds: r.utcOffsetSeconds, listenedMs: r.listenedMs, completed: r.completed, skipped: r.skipped) } }
-        let now = Int64(Date().timeIntervalSince1970 * 1000)
-        guard case .ready(let sections) = ListeningPatternAnalyzer().analyze(entries, now: now) else { return nil }
-        let part = "part:" + DayPart.of(hour: Calendar.current.component(.hour, from: Date())).rawValue
-        guard let s = sections.first(where: { $0.key == part }) else { return nil }
-        let tracks = s.trackIds.compactMap { library.track($0) }
-        return tracks.count >= 3 ? (s.title, s.subtitle, tracks) : nil
-    }
-
     struct RecentItem: Identifiable {
         enum Kind { case album(AlbumSummary), playlist(Playlist) }
         let id: String, date: Date, kind: Kind
@@ -229,12 +161,6 @@ struct LibraryView: View {
         items += library.playlists.map { RecentItem(id: "p" + $0.id.uuidString, date: $0.createdAt, kind: .playlist($0)) }
         items.sort { $0.date != $1.date ? $0.date > $1.date : $0.id < $1.id }
         return Array(items.prefix(12))
-    }
-
-    /// Albums by when one of their songs was last played (real play dates only).
-    private var recentlyPlayedAlbums: [AlbumSummary] {
-        let played = library.index.albums.values.filter { $0.lastPlayedAt != nil }
-        return Array(played.sorted { $0.lastPlayedAt! > $1.lastPlayedAt! }.prefix(10))
     }
 }
 

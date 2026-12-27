@@ -98,9 +98,11 @@ ios/
       Visuals/      ArtworkPalette, Starfield, MotionPolicy
     Tests/SeemlessCoreTests/  19 files
   Seemless/                      the app (SwiftUI)
-    App/            SeemlessApp (AppModel), RootView (tabs, mini-player, deep links), UITestSeed
+    App/            SeemlessApp (AppModel), RootView (tabs Home/Library/Loops/Search, mini-player,
+                    deep links), UITestSeed
     Core/AudioEngine/
-    Features/       Discovery (ForYou, Recognition, ArtistAbout), Player (NowPlaying, Visualizer),
+    Features/       Home (HomeView, Top Picks cards), Account (profile, statistics, Settings and
+                    Diagnostics entry), Discovery (ForYou, Recognition, ArtistAbout), Player (NowPlaying, Visualizer),
                     Playlists, MusicLibrary, Recap, SavedLoops (incl. LoopAvailabilityView),
                     Search, Settings (incl. Appearance), TrackInfo, LoopEditor, LoopCandidates
     Services/       LibraryModel, PlayerController, ArtworkStore (+ArtworkLoader), RecognitionService,
