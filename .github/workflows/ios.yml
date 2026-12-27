@@ -47,7 +47,8 @@ jobs:
 
   app-macos:
     name: iOS app tests and unsigned IPA (macOS, Xcode)
-    runs-on: macos-latest
+    # GitHub's arm64 Macs (macos-latest) were not available three times in a row on 2026-12-27
+    runs-on: macos-26-intel
     permissions:
       contents: write
     steps:
