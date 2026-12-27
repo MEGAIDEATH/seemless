@@ -3,7 +3,7 @@ import SeemlessCore
 
 /// The queue inside Now Playing: Shuffle, Repeat, loop playback and AutoMix as a row of pills, the
 /// upcoming AutoMix (hear it, skip it), then Continue Playing: every upcoming song with its artwork and
-/// artist, which can be dragged into another order, swiped away, or tapped to play.
+/// artist, which can be dragged into another order, removed from its menu, or tapped to play.
 struct QueuePanel: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
@@ -30,13 +30,21 @@ struct QueuePanel: View {
                     }
                 }
                 Section {
-                    ForEach(Array(player.upcoming.enumerated()), id: \.offset) { i, t in
-                        Button { player.jumpToUpcoming(i) } label: { row(t) }
+                    // rows are identified by song and occurrence (not position), so moves and removals
+                    // animate the right row; in edit mode only the drag handles show (no red delete
+                    // buttons, as in the design), and a song is removed from its menu
+                    ForEach(Self.rows(player.upcoming), id: \.key) { r in
+                        Button { player.jumpToUpcoming(r.index) } label: { row(r.track) }
                             .buttonStyle(.plain)
                             .listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 4))
+                            .contextMenu {
+                                Button(role: .destructive) { player.removeUpcoming(at: IndexSet(integer: r.index)) } label: {
+                                    Label("Remove from Queue", systemImage: "minus.circle")
+                                }
+                            }
+                            .accessibilityAction(named: "Remove from Queue") { player.removeUpcoming(at: IndexSet(integer: r.index)) }
                     }
-                    .onDelete { player.removeUpcoming(at: $0) }
                     .onMove { player.moveUpcoming(from: $0, to: $1) }
                 } header: {
                     Text("Continue Playing").font(.headline).foregroundStyle(.white).textCase(nil)
@@ -48,6 +56,16 @@ struct QueuePanel: View {
             .environment(\.editMode, .constant(.active))
             .overlay { if player.upcoming.isEmpty { Text("Nothing more in the queue").font(.subheadline).foregroundStyle(secondary) } }
             .accessibilityIdentifier("queue.list")
+        }
+    }
+
+    struct Row { let key: String, index: Int, track: Track }
+
+    static func rows(_ tracks: [Track]) -> [Row] {
+        var seen: [UUID: Int] = [:]
+        return tracks.enumerated().map { i, t in
+            let n = seen[t.id, default: 0]; seen[t.id] = n + 1
+            return Row(key: "\(t.id.uuidString)#\(n)", index: i, track: t)
         }
     }
 

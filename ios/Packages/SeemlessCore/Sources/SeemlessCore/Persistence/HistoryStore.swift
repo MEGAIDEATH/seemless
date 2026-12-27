@@ -107,22 +107,33 @@ public final class HistoryStore {
 
     public var firstHeard: FirstHeard { FirstHeard.of(records) }
 
-    public func daySummaries() -> [DaySummary] {
-        let fh = firstHeard
+    public func daySummaries() -> [DaySummary] { Self.daySummaries(records) }
+
+    public func recap(_ period: RecapPeriod, anyDay: LocalDate, today: LocalDate, unlocked: [(String, LocalDate)] = []) -> PeriodRecap {
+        Self.recap(period, anyDay: anyDay, today: today, days: daySummaries(), unlocked: unlocked)
+    }
+
+    public func range(from start: LocalDate?, to end: LocalDate, today: LocalDate) -> PeriodRecap {
+        Self.range(from: start, to: end, today: today, days: daySummaries())
+    }
+
+    // Pure versions: a screen can work the day summaries out once, off the main thread, from a copy of
+    // `records`, and derive several recaps from them.
+
+    public static func daySummaries(_ records: [ListenRecord]) -> [DaySummary] {
+        let fh = FirstHeard.of(records)
         return Dictionary(grouping: records, by: \.localDate).map { DayRecapBuilder.build($0.key, records: $0.value, firstHeardArtist: fh.artists, firstHeardTrack: fh.tracks) }
             .sorted { $0.date < $1.date }
     }
 
-    public func recap(_ period: RecapPeriod, anyDay: LocalDate, today: LocalDate, unlocked: [(String, LocalDate)] = []) -> PeriodRecap {
-        let days = daySummaries()
+    public static func recap(_ period: RecapPeriod, anyDay: LocalDate, today: LocalDate, days: [DaySummary], unlocked: [(String, LocalDate)] = []) -> PeriodRecap {
         let (s, _) = PeriodRecaps.range(period, anyDay)
         let prevStart = PeriodRecaps.previous(period, s)
         return PeriodRecaps.build(period, anyDay: anyDay, days: days.filter { $0.date >= s }, today: today,
                                   previousDays: days.filter { $0.date >= prevStart && $0.date < s }, unlocked: unlocked)
     }
 
-    public func range(from start: LocalDate?, to end: LocalDate, today: LocalDate) -> PeriodRecap {
-        let days = daySummaries()
+    public static func range(from start: LocalDate?, to end: LocalDate, today: LocalDate, days: [DaySummary]) -> PeriodRecap {
         let s = start ?? days.first?.date ?? end
         return PeriodRecaps.buildRange(s, end, days: days.filter { $0.date >= s && $0.date <= end }, today: today)
     }

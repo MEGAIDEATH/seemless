@@ -272,10 +272,13 @@ struct AnimatedArtwork<Content: View>: View {
             case .audioReactive:
                 // on the beat: a quick kick of up to 6 % that falls back between beats (see `BeatPulse`);
                 // 40 frames a second so the attack is seen, 20 when the device is warm
+                // paused, the timeline stops: the artwork eases back to its resting size instead of
+                // staying wherever the last frame left it
                 TimelineView(.animation(minimumInterval: policy.frameInterval(preferred: 40), paused: !player.isPlaying)) { _ in
-                    let p = AudioEnergy.pulse(player)
+                    let p = player.isPlaying ? AudioEnergy.pulse(player) : 0
                     content.scaleEffect(1 + 0.06 * p)
                 }
+                .animation(.easeOut(duration: 0.25), value: player.isPlaying)
             }
         }
         .onAppear { visible = true }

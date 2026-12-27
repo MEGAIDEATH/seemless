@@ -13,6 +13,7 @@ struct HomeView: View {
     @EnvironmentObject var mixes: MixService
     @Binding var path: [HomeRoute]
     @StateObject private var picks = TopPicksModel()
+    @StateObject private var habits = HabitShelfModel()
     @State private var importing = false
 
     var body: some View {
@@ -47,6 +48,7 @@ struct HomeView: View {
     }
 
     private func refreshPicks() {
+        habits.refresh(library)
         picks.refresh(TopPicks.Input(albums: Array(library.index.albums.values), artists: Array(library.index.artists.values), playlists: library.playlists,
                                      mixes: mixes.preferences.enabled ? mixes.feed.mixes : [], tracks: library.index.tracks, history: library.history.records))
     }
@@ -144,22 +146,16 @@ struct HomeView: View {
     }
 
     /// "Your Morning Music" etc.: what this time of day usually sounds like (once there is enough history).
+    /// The sections are worked out off the main thread when the history changes; only the pick by hour happens here.
     private var habitSection: (title: String, subtitle: String, tracks: [Track])? {
-        let _ = library.historyVersion
-        let entries = library.history.records.compactMap { r in r.localTrackId.map { HistoryEntry(trackId: $0, timestamp: r.startedAt, offsetSeconds: r.utcOffsetSeconds, listenedMs: r.listenedMs, completed: r.completed, skipped: r.skipped) } }
-        let now = Int64(Date().timeIntervalSince1970 * 1000)
-        guard case .ready(let sections) = ListeningPatternAnalyzer().analyze(entries, now: now) else { return nil }
         let part = "part:" + DayPart.of(hour: Calendar.current.component(.hour, from: Date())).rawValue
-        guard let s = sections.first(where: { $0.key == part }) else { return nil }
+        guard let s = habits.sections.first(where: { $0.key == part }) else { return nil }
         let tracks = s.trackIds.compactMap { library.track($0) }
         return tracks.count >= 3 ? (s.title, s.subtitle, tracks) : nil
     }
 
     /// Albums by when one of their songs was last played (real play dates only).
-    private var recentlyPlayedAlbums: [AlbumSummary] {
-        let played = library.index.albums.values.filter { $0.lastPlayedAt != nil }
-        return Array(played.sorted { $0.lastPlayedAt! > $1.lastPlayedAt! }.prefix(10))
-    }
+    private var recentlyPlayedAlbums: [AlbumSummary] { habits.recentAlbums(library.index) }
 }
 
 /// A Home section title; with a destination it becomes a link with a chevron.
@@ -195,6 +191,44 @@ struct HomeSectionTitle<Destination: View>: View {
 
 extension HomeSectionTitle where Destination == EmptyView {
     init(title: String, subtitle: String? = nil) { self.title = title; self.subtitle = subtitle; self.destination = nil }
+}
+
+/// Home's listening-habit sections, worked out on a background queue once per change of the history
+/// (and once a day), and its Recently Played albums, sorted once per library index. Home used to run
+/// the pattern analysis over the whole history inside its body, several times at every song change.
+final class HabitShelfModel: ObservableObject {
+    @Published private(set) var sections: [ContextualSection] = []
+    private var key = "", generation = 0
+    private var albumsGeneration = -1, albums: [AlbumSummary] = []
+
+    func refresh(_ library: LibraryModel) {
+        let day = Int(Date().timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT())) / 86_400
+        let records = library.history.records
+        let k = "\(day)|\(library.historyVersion)|\(records.count)"
+        guard k != key else { return }
+        key = k
+        generation += 1
+        let gen = generation
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let entries = records.compactMap { r in
+                r.localTrackId.map { HistoryEntry(trackId: $0, timestamp: r.startedAt, offsetSeconds: r.utcOffsetSeconds, listenedMs: r.listenedMs, completed: r.completed, skipped: r.skipped) }
+            }
+            let result = ListeningPatternAnalyzer().analyze(entries, now: Int64(Date().timeIntervalSince1970 * 1000))
+            let found: [ContextualSection]
+            if case .ready(let s) = result { found = s } else { found = [] }
+            DispatchQueue.main.async { if let self, self.generation == gen, self.sections != found { self.sections = found } }
+        }
+    }
+
+    /// Albums by when one of their songs was last played (real play dates only), newest first.
+    func recentAlbums(_ index: LibraryIndex) -> [AlbumSummary] {
+        if index.generation != albumsGeneration {
+            albumsGeneration = index.generation
+            let played = index.albums.values.filter { $0.lastPlayedAt != nil }
+            albums = Array(played.sorted { $0.lastPlayedAt! > $1.lastPlayedAt! }.prefix(10))
+        }
+        return albums
+    }
 }
 
 /// Computes the picks away from the main thread; the last request wins.

@@ -202,10 +202,13 @@ public enum PeriodRecaps {
             let order: (Tally, Tally) -> Bool = { a, b in
                 if byPlays {
                     if a.plays != b.plays { return a.plays > b.plays }
-                    return a.ms > b.ms
+                    if a.ms != b.ms { return a.ms > b.ms }
+                    return a.key < b.key
                 }
                 if a.ms != b.ms { return a.ms > b.ms }
-                return a.plays > b.plays
+                if a.plays != b.plays { return a.plays > b.plays }
+                // ties in a fixed order (dictionary order changed between redraws, so lists could swap places)
+                return a.key < b.key
             }
             return Array(Array(m.values).stableSorted(by: order).prefix(n))
         }

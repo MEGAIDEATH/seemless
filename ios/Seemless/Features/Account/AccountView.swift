@@ -84,19 +84,18 @@ struct AccountView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @State private var editing = false
+    @StateObject private var stats = AccountStatsModel()
 
     var body: some View {
-        let _ = library.historyVersion
-        let today = LocalDate.today()
-        let week = library.history.recap(.week, anyDay: today, today: today, unlocked: [])
-        let all = library.history.range(from: nil, to: today, today: today)
+        let s = stats.stats ?? .init()
         ScrollView {
             VStack(spacing: 0) {
                 header
                 HStack(spacing: 12) {
-                    StatTile(title: "This Week", value: "\(week.minutes)", unit: "minutes", detail: "\(week.plays) plays")
-                    StatTile(title: "All Time", value: "\(all.minutes / 60)", unit: "hours", detail: "\(all.uniqueTracks) songs · \(all.uniqueArtists) artists")
+                    StatTile(title: "This Week", value: "\(s.weekMinutes)", unit: "minutes", detail: "\(s.weekPlays) plays")
+                    StatTile(title: "All Time", value: "\(s.allMinutes / 60)", unit: "hours", detail: "\(s.allSongs) songs · \(s.allArtists) artists")
                 }
+                .redacted(reason: stats.stats == nil ? .placeholder : [])
                 .padding(.horizontal, 16).padding(.top, 24)
                 let top = topArtists
                 if !top.isEmpty {
@@ -144,6 +143,8 @@ struct AccountView: View {
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $editing) { ProfileEditor() }
+        .onAppear { stats.refresh(library) }
+        .onChange(of: library.historyVersion) { _ in stats.refresh(library) }
     }
 
     private var header: some View {
@@ -164,10 +165,40 @@ struct AccountView: View {
 
     /// The artists heard most in the last 30 days, as library artists (with their artwork).
     private var topArtists: [ArtistSummary] {
-        let today = LocalDate.today()
-        let r = library.history.recap(.month, anyDay: today, today: today, unlocked: [])
+        let labels = stats.stats?.topArtistLabels ?? []
+        guard !labels.isEmpty else { return [] }
         let byName = Dictionary(library.index.artists.values.map { (TextKey.fold($0.name), $0) }, uniquingKeysWith: { a, _ in a })
-        return Array(r.topArtists.compactMap { byName[TextKey.fold($0.label)] }.prefix(8))
+        return Array(labels.compactMap { byName[TextKey.fold($0)] }.prefix(8))
+    }
+}
+
+/// Account's listening figures, worked out on a background queue from one pass over the history, again
+/// only when the history changes (the page used to rebuild every day's summary three times per redraw).
+final class AccountStatsModel: ObservableObject {
+    struct Stats: Equatable {
+        var weekMinutes: Int64 = 0, weekPlays = 0, allMinutes: Int64 = 0, allSongs = 0, allArtists = 0
+        var topArtistLabels: [String] = []
+    }
+    @Published private(set) var stats: Stats?
+    private var key = "", generation = 0
+
+    func refresh(_ library: LibraryModel) {
+        let today = LocalDate.today()
+        let records = library.history.records
+        let k = "\(today.epochDay)|\(library.historyVersion)|\(records.count)"
+        guard k != key else { return }
+        key = k
+        generation += 1
+        let gen = generation
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let days = HistoryStore.daySummaries(records)
+            let week = HistoryStore.recap(.week, anyDay: today, today: today, days: days)
+            let month = HistoryStore.recap(.month, anyDay: today, today: today, days: days)
+            let all = HistoryStore.range(from: nil, to: today, today: today, days: days)
+            let s = Stats(weekMinutes: week.minutes, weekPlays: week.plays, allMinutes: all.minutes, allSongs: all.uniqueTracks,
+                          allArtists: all.uniqueArtists, topArtistLabels: month.topArtists.map(\.label))
+            DispatchQueue.main.async { if let self, self.generation == gen { self.stats = s } }
+        }
     }
 }
 
