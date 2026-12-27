@@ -2,8 +2,7 @@ import Foundation
 import UIKit
 import SeemlessCore
 
-/// Favourites, ratings, playlists, smart playlists, lyrics, tag editing, loop export/import and
-/// achievements on top of the library store. Main thread only.
+/// Favourites, ratings, playlists, smart playlists, lyrics, tag editing and loop export/import on top of the library store. Main thread only.
 extension LibraryModel {
     func update(_ id: UUID, _ change: (inout Track) -> Void) { store.update(id, change); refresh(); scheduleSave() }
 
@@ -41,7 +40,29 @@ extension LibraryModel {
 
     @discardableResult func createPlaylist(_ name: String, trackIds: [UUID] = []) -> Playlist { let p = store.createPlaylist(name, trackIds: trackIds); refresh(); scheduleSave(); return p }
     func renamePlaylist(_ id: UUID, _ name: String) { store.updatePlaylist(id) { $0.name = name }; refresh(); scheduleSave() }
-    func deletePlaylist(_ id: UUID) { store.deletePlaylist(id); refresh(); scheduleSave() }
+    /// Name and description together.
+    func editPlaylist(_ id: UUID, name: String, details: String) {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines), d = details.trimmingCharacters(in: .whitespacesAndNewlines)
+        store.updatePlaylist(id) { if !n.isEmpty { $0.name = n }; $0.details = d.isEmpty ? nil : d }
+        refresh(); scheduleSave()
+    }
+    /// The user's own picture for a playlist (already a small copy), or nil for the automatic one.
+    func setPlaylistArtwork(_ id: UUID, _ jpeg: Data?) throws {
+        guard let p = playlists.first(where: { $0.id == id }) else { return }
+        // a new file for every picture: nothing that still shows the old one can mix them up
+        let new = jpeg.map { _ in UUID() }
+        if let jpeg, let new { try jpeg.write(to: store.artworkURL(for: new), options: .atomic) }
+        store.updatePlaylist(id) { $0.artworkId = new }
+        if let old = p.artworkId { try? FileManager.default.removeItem(at: store.artworkURL(for: old)) }
+        refresh(); scheduleSave()
+    }
+    /// Whether there is an artwork file under this id: a song's, or a picture chosen for a playlist.
+    func hasPicture(_ id: UUID) -> Bool { track(id)?.hasArtwork ?? playlists.contains { $0.artworkId == id } }
+
+    func deletePlaylist(_ id: UUID) {
+        if let a = playlists.first(where: { $0.id == id })?.artworkId { try? FileManager.default.removeItem(at: store.artworkURL(for: a)) }
+        store.deletePlaylist(id); refresh(); scheduleSave()
+    }
     func setPlaylistFavorite(_ id: UUID, _ on: Bool) { store.setPlaylistFavorite(id, on); refresh(); scheduleSave(); favoritesChanged.send() }
     func togglePlaylistFavorite(_ id: UUID) { if let p = playlists.first(where: { $0.id == id }) { setPlaylistFavorite(id, !p.favorite) } }
     /// Favourite playlists first (most recently favourited first), then the rest by name — for "Add to Playlist" menus.
@@ -62,8 +83,9 @@ extension LibraryModel {
     /// Takes back songs added a moment ago (their last occurrence only).
     func removeRecentlyAdded(_ id: UUID, _ tracks: [UUID]) { store.removeRecentlyAdded(id, tracks); refresh(); scheduleSave() }
     func recentlyPlayed(limit: Int) -> [Track] { store.recentlyPlayed(limit: limit) }
-    /// Up to four different album covers of a playlist, in playlist order, for its artwork.
+    /// The picture chosen for a playlist, or up to four different album covers in playlist order.
     func playlistArtwork(_ p: Playlist) -> [UUID] {
+        if let own = p.artworkId { return [own] }
         var out: [UUID] = [], seen = Set<String>()
         for id in p.trackIds {
             let album = index.album(of: id)
@@ -118,36 +140,6 @@ extension LibraryModel {
         }
         if let e = t.lyrics { return LrcParser.document(e, synced: .embeddedSynced, plain: .embeddedPlain) }
         return nil
-    }
-
-    // MARK: achievements
-
-    func achievementStates() -> [AchievementState] { achievementWork()() }
-
-    /// Everything the achievements are computed from, as it is now; the computation itself reads the whole
-    /// history and may run on any thread.
-    private func achievementWork() -> () -> [AchievementState] {
-        let loops = self.loops, records = history.records, size = tracks.count, stored = store.achievements
-        return {
-            let seamless = Dictionary(grouping: loops, by: \.trackId).values.compactMap { $0.map(\.createdAt).min() }
-                .map { LocalDate.today(now: $0) }
-            let today = LocalDate.today()
-            return Achievements.evaluate(AchievementInputs.from(records: records, seamlessSavedDates: seamless, today: today, librarySize: size), stored: stored)
-        }
-    }
-
-    /// Finds achievements unlocked since the last check, off the main thread; `done` gets the new ones.
-    func checkAchievements(done: @escaping ([AchievementState]) -> Void) {
-        let compute = achievementWork()
-        DispatchQueue.global(qos: .utility).async { [weak self] in
-            let states = compute()
-            DispatchQueue.main.async {
-                guard let self else { return }
-                let new = self.store.storeUnlocks(states)
-                if !new.isEmpty { self.scheduleSave() }
-                done(new)
-            }
-        }
     }
 
     // MARK: loop export / import

@@ -11,6 +11,7 @@ struct HomeView: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var mixes: MixService
+    @EnvironmentObject var collections: PersonalCollections
     @Binding var path: NavigationPath
     @StateObject private var picks = TopPicksModel()
     @StateObject private var habits = HabitShelfModel()
@@ -101,6 +102,16 @@ struct HomeView: View {
                         .accessibilityIdentifier("home.forYou")
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(alignment: .top, spacing: 14) {
+                            if !collections.rotation.isEmpty {
+                                NavigationLink { RotationView() } label: {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        RotationArtwork(tracks: collections.rotation, size: 150, corner: 10)
+                                        Text(Rotation.name).font(.subheadline.weight(.medium)).frame(width: 150, alignment: .leading)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("home.rotation")
+                            }
                             ForEach(mixes.feed.mixes.prefix(8)) { m in
                                 NavigationLink { MixDetailView(mixId: m.id) } label: {
                                     VStack(alignment: .leading, spacing: 6) {
@@ -304,7 +315,7 @@ struct TopPickCard: View {
     }
 
     private func loadPalette(_ id: UUID?) {
-        guard let id, library.track(id)?.hasArtwork == true else { palette = .fallback; return }
+        guard let id, library.hasPicture(id) else { palette = .fallback; return }
         let key = "\(id.uuidString)#\(library.artworkStore.revision(id))"
         if let p = PaletteCache.shared.cached(key) { palette = p; return }
         library.artworkStore.load(id, maxPixel: 96) { img in palette = PaletteCache.shared.palette(for: img, key: key) }

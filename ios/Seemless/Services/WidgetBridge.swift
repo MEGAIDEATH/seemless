@@ -55,7 +55,7 @@ enum WidgetSnapshotBuilder {
         s.favoritePlaylists = favPlaylists.prefix(8).map { (p: Playlist) -> WidgetItem in
                 let first = p.trackIds.lazy.compactMap { byId[$0] }.first
                 return WidgetItem(id: p.id.uuidString, title: p.name, subtitle: nil, detail: p.trackIds.count == 1 ? "1 song" : "\(p.trackIds.count) songs",
-                                  url: "seemless://playlist/\(p.id.uuidString)", artwork: first.flatMap(i.artworkName))
+                                  url: "seemless://playlist/\(p.id.uuidString)", artwork: p.artworkId.map { "\($0.uuidString)-0.jpg" } ?? first.flatMap(i.artworkName))
             }
         if let m = i.feed.mixes.first(where: { $0.kind == .daily }) ?? i.feed.mixes.first {
             s.smartMix = WidgetItem(id: m.id, title: m.title, subtitle: m.subtitle, detail: "\(m.trackIds.count) songs",
@@ -224,7 +224,7 @@ final class WidgetBridge {
         if let n = s.nowPlaying { add(n.artwork, n.trackId) }
         for i in s.recentlyPlayed + s.favoriteSongs { add(i.artwork, i.id) }
         for i in [s.loopStats.topLoop, s.listening.topSongThisWeek, s.discovery.lastRecognized].compactMap({ $0 }) where UUID(uuidString: i.id) != nil { add(i.artwork, i.id) }
-        // playlists and mixes reference their first song's artwork: the file name carries that song's id
+        // playlists reference their own picture or, like mixes, their first song's artwork: the file name carries its id
         for i in s.favoritePlaylists + [s.smartMix].compactMap({ $0 }) { if let a = i.artwork { add(a, String(a.prefix(36))) } }
         let fm = FileManager.default
         for (name, idString) in names {

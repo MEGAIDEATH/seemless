@@ -199,15 +199,17 @@ public final class LibraryStore {
 
     public func setPlayback(_ p: PlaybackSnapshot?) { snapshot.playback = p }
 
-    // MARK: achievements
+    // MARK: milestones, Rotation, Replay
 
-    public var achievements: [String: LocalDate] { snapshot.achievements }
-    /// Insert-only: an unlock is never moved or removed.
-    public func storeUnlocks(_ states: [AchievementState]) -> [AchievementState] {
-        let new = Achievements.newUnlocks(states, stored: snapshot.achievements)
-        for a in new { snapshot.achievements[a.def.id] = a.unlockedAt }
+    public var milestones: [String: LocalDate] { snapshot.milestones }
+    /// Insert-only: a milestone is never moved or removed.
+    public func storeMilestones(_ states: [MilestoneState]) -> [MilestoneState] {
+        let new = Milestones.newlyReached(states, stored: snapshot.milestones)
+        for m in new { snapshot.milestones[m.id] = m.reachedOn }
         return new
     }
+    public var rotation: RotationState { get { snapshot.rotation } set { snapshot.rotation = newValue } }
+    public var replays: [String: Replay] { get { snapshot.replays } set { snapshot.replays = newValue } }
 
     // MARK: settings
 

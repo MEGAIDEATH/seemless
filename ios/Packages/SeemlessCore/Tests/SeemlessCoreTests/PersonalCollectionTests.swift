@@ -1,0 +1,211 @@
+import XCTest
+@testable import SeemlessCore
+
+private let dayMs: Int64 = 86_400_000
+
+private func song(_ i: Int, artist: String, album: String, plays: Int = 0, favorite: Bool = false, added: Date = Date(timeIntervalSince1970: 1_700_000_000)) -> Track {
+    var t = Track(fileName: "\(i).mp3", title: "Song \(i)", artist: artist, album: album, albumArtist: artist, durationMs: 200_000, format: "MP3",
+                  sampleRate: 44_100, channels: 2, fileSize: 1_000, addedAt: added)
+    t.playCount = plays; t.favorite = favorite
+    return t
+}
+
+private func listen(_ t: Track, at ms: Int64, heard: Int64 = 200_000, skipped: Bool = false, pass: Int = 0, id: String = UUID().uuidString) -> ListenRecord {
+    ListenRecord(id: id, trackKey: TextKey.track(t.artist, t.title), title: t.title, artist: t.artist, album: t.album, albumArtist: t.albumArtist, genre: t.genre,
+                 startedAt: ms, utcOffsetSeconds: 0, listenedMs: heard, durationMs: t.durationMs, completed: heard >= 180_000, skipped: skipped,
+                 localTrackId: t.id, loopPass: pass)
+}
+
+final class RotationTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private var nowMs: Int64 { Int64(now.timeIntervalSince1970 * 1000) }
+    private var today: LocalDate { .of(epochMs: nowMs, offsetSeconds: 0) }
+
+    /// 30 artists with 2 albums of 6 songs.
+    private lazy var library: [Track] = (0..<360).map { i in song(i, artist: "Artist \(i / 12)", album: "Album \(i / 6)") }
+    private func input(_ tracks: [Track], _ h: [ListenRecord], plusDays d: Int = 0, prefs: ForYouPreferences = .init(), available: Set<UUID>? = nil) -> Rotation.Input {
+        .init(tracks: tracks, history: h, preferences: prefs, available: available ?? Set(tracks.map(\.id)), now: now.addingTimeInterval(Double(d) * 86_400), today: today.plusDays(d))
+    }
+    /// Artist 0 to 14: every song played in the last days, artist 0 far more often.
+    private func history() -> [ListenRecord] {
+        var h: [ListenRecord] = []
+        for i in 0..<180 { for k in 0..<(i < 12 ? 8 : 2) { h.append(listen(library[i], at: nowMs - Int64(k + 1) * dayMs - Int64(i) * 300_000)) } }
+        return h
+    }
+
+    func testFollowsListeningWithDiversity() {
+        let s = Rotation.update(.init(), input(library, history()))
+        XCTAssertEqual(s.trackIds.count, Rotation.size)
+        XCTAssertEqual(Set(s.trackIds).count, Rotation.size, "no song twice")
+        let byId = Dictionary(uniqueKeysWithValues: library.map { ($0.id, $0) })
+        let ts = s.trackIds.map { byId[$0]! }
+        XCTAssertLessThanOrEqual(Dictionary(grouping: ts, by: { $0.artist! }).values.map(\.count).max()!, 3)
+        XCTAssertLessThanOrEqual(Dictionary(grouping: ts, by: { $0.album! }).values.map(\.count).max()!, 2)
+        XCTAssertEqual(ts.filter { $0.artist == "Artist 0" }.count, 3, "the artist played most is there")
+        XCTAssertFalse(zip(ts, ts.dropFirst()).contains { $0.artist == $1.artist }, "no artist twice in a row")
+        XCTAssertEqual(s, Rotation.update(.init(), input(library, history().reversed())), "the same listening gives the same Rotation")
+    }
+
+    func testChangesGraduallyAndNoSongStaysForEver() {
+        var h = history()
+        var s = Rotation.update(.init(), input(library, h))
+        let start = Set(s.trackIds)
+        // two days later the user is into artists 20 to 24
+        for i in 240..<300 { for k in 0..<4 { h.append(listen(library[i], at: nowMs + 2 * dayMs - Int64(i + 60 * k) * 200_000)) } }
+        s = Rotation.update(s, input(library, h, plusDays: 2))
+        let kept = start.intersection(s.trackIds).count
+        XCTAssertGreaterThanOrEqual(kept, Rotation.size * 2 / 3 - 1); XCTAssertLessThan(kept, Rotation.size)
+        XCTAssertTrue(s.trackIds.contains { id in library[240..<300].contains { $0.id == id } }, "what is new comes in")
+        for d in 3...30 where d % 3 == 0 { s = Rotation.update(s, input(library, h, plusDays: d)) }
+        XCTAssertTrue(s.enteredOn.values.allSatisfy { today.epochDay + 30 - $0 < Rotation.longestStay + 3 })
+    }
+
+    func testRespectsChoicesAndMissingFiles() {
+        var tracks = library
+        tracks[0].disliked = true
+        var state = RotationState(); state.excludedTrackIds = [tracks[1].id]
+        var prefs = ForYouPreferences(); prefs.excludedTrackIds = [tracks[2].id]; prefs.excludedArtistKeys = [PrimaryArtist.key("Artist 1")]
+        let missing = Set(tracks[24..<36].map(\.id))
+        let s = Rotation.update(state, input(tracks, history(), prefs: prefs, available: Set(tracks.map(\.id)).subtracting(missing)))
+        let banned = missing.union(tracks[0...2].map(\.id)).union(tracks[12..<24].map(\.id))
+        XCTAssertTrue(banned.isDisjoint(with: s.trackIds)); XCTAssertFalse(s.trackIds.isEmpty)
+        // a dislike after the update takes effect at once, without a new Rotation
+        let id = s.trackIds[0]
+        let shown = Rotation.current(s, tracks: { x in tracks.first { $0.id == x }.map { var t = $0; if x == id { t.disliked = true }; return t } }, preferences: prefs, artistKey: { PrimaryArtist.key($0.artist ?? "") })
+        XCTAssertEqual(shown.map(\.id), Array(s.trackIds.dropFirst()))
+    }
+
+    func testRecentSkipsAndRediscoveryCount() {
+        var h = history()
+        for k in 0..<6 { h.append(listen(library[60], at: nowMs - Int64(k) * 3_600_000, heard: 4_000, skipped: true)) }
+        h.append(listen(library[355], at: nowMs - 200 * dayMs)); h.append(listen(library[355], at: nowMs - 2 * dayMs))
+        let s = Rotation.update(.init(), input(library, h))
+        XCTAssertFalse(s.trackIds.contains(library[60].id)); XCTAssertTrue(s.trackIds.contains(library[355].id))
+    }
+
+    func testUpdatedOnlyWhenThereIsSomethingNew() {
+        var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!
+        var s = RotationState()
+        XCTAssertTrue(Rotation.isDue(s, listens: 0, now: now, calendar: utc))
+        s.trackIds = [UUID()]; s.updatedAt = now; s.listensSeen = 100
+        XCTAssertFalse(Rotation.isDue(s, listens: 110, now: now.addingTimeInterval(60), calendar: utc), "not at every look")
+        XCTAssertTrue(Rotation.isDue(s, listens: 125, now: now.addingTimeInterval(60), calendar: utc))
+        XCTAssertFalse(Rotation.isDue(s, listens: 101, now: now.addingTimeInterval(86_400), calendar: utc))
+        XCTAssertTrue(Rotation.isDue(s, listens: 105, now: now.addingTimeInterval(86_400), calendar: utc))
+        XCTAssertTrue(Rotation.isDue(s, listens: 100, now: now.addingTimeInterval(8 * 86_400), calendar: utc))
+    }
+
+    func testTooLittleListeningGivesNoRotationAndStateSurvivesSaving() throws {
+        XCTAssertTrue(Rotation.update(.init(), input(library, [])).trackIds.isEmpty)
+        let s = Rotation.update(.init(), input(library, history()))
+        XCTAssertEqual(try JSONDecoder.seemless.decode(RotationState.self, from: JSONEncoder.seemless.encode(s)), s)
+    }
+}
+
+final class ReplayTests: XCTestCase {
+    private let songs = (0..<40).map { song($0, artist: "Artist \($0 / 4)", album: "Album \($0 / 4)") }
+    private func ms(_ y: Int, _ m: Int, _ d: Int, hour: Int = 12) -> Int64 { Int64(LocalDate(y, m, d).epochDay) * dayMs + Int64(hour) * 3_600_000 }
+
+    func testMonthsAndYearFromGenuineListens() {
+        var h: [ListenRecord] = []
+        for d in 1...10 { h.append(listen(songs[0], at: ms(2026, 3, d))) }                                   // ten different days
+        for k in 0..<12 { h.append(listen(songs[1], at: ms(2026, 3, 20) + Int64(k) * 200_000)) }              // on repeat one evening
+        for k in 0..<50 { h.append(listen(songs[2], at: ms(2026, 3, 21) + Int64(k) * 10_000, heard: 5_000, skipped: true)) }
+        for k in 0..<50 { h.append(listen(songs[3], at: ms(2026, 3, 22) + Int64(k) * 200_000, pass: k)) }     // a loop left running
+        h += h                                                                                               // the same listens twice
+        for i in 4..<14 { h.append(listen(songs[i], at: ms(2026, 4, i))) }
+        let all = Replays.all(h, today: LocalDate(2026, 5, 2))
+        XCTAssertEqual(all.map(\.id), ["2026", "2026-04", "2026-03"]); XCTAssertEqual(all.map(\.title), ["Replay 2026", "April 2026", "March 2026"])
+        XCTAssertEqual(all.map(\.finished), [false, true, true])
+        let march = all[2]
+        XCTAssertEqual(march.songs.map(\.title), ["Song 0", "Song 1", "Song 3"], "returning to a song counts more than repeating it, skips do not count")
+        XCTAssertEqual(march.songs.map(\.plays), [10, 12, 1]); XCTAssertEqual(march.songs.map(\.sessions), [10, 1, 1])
+        XCTAssertEqual(march.plays, 23); XCTAssertEqual(march.differentSongs, 3); XCTAssertEqual(march.activeDays, 13)
+        XCTAssertEqual(march.topArtists.first?.label, "Artist 0"); XCTAssertEqual(march.topArtists.first?.plays, 23)
+        XCTAssertEqual(march.topAlbums.first?.label, "Album 0"); XCTAssertEqual(march.topAlbums.first?.sub, "Artist 0")
+    }
+
+    func testFinishedReplayStaysAsItWas() {
+        let h = (0..<12).map { listen(songs[$0], at: ms(2026, 1, $0 + 1), id: "\($0)") }
+        let first = Replays.all(h, today: LocalDate(2026, 2, 1))
+        let kept = Replays.finished(first)
+        XCTAssertEqual(Set(kept.keys), ["2026-01"])
+        var renamed = h; for i in renamed.indices { renamed[i].title = "Renamed"; renamed[i].localTrackId = nil }
+        XCTAssertEqual(Replays.all(renamed, today: LocalDate(2026, 3, 1), stored: kept).first { $0.id == "2026-01" }, kept["2026-01"])
+        XCTAssertEqual(Replays.all([], today: LocalDate(2027, 3, 1), stored: kept).map(\.id), ["2026-01"], "older ones are not lost")
+        // listens from the other iPhone for that month are taken in
+        let more = h + (0..<5).map { listen(songs[20], at: ms(2026, 1, 20 + $0), id: "other\($0)") }
+        XCTAssertEqual(Replays.all(more, today: LocalDate(2026, 3, 1), stored: kept).first { $0.id == "2026-01" }?.songs.first?.title, "Song 20")
+    }
+
+    func testTooLittleListeningAndLibraryLookup() {
+        XCTAssertTrue(Replays.all((0..<2).map { listen(songs[$0], at: ms(2026, 1, 1)) }, today: LocalDate(2026, 2, 1)).isEmpty)
+        let h = (0..<5).map { listen(songs[$0], at: ms(2026, 1, $0 + 1)) }
+        let r = Replays.all(h, today: LocalDate(2026, 1, 9))[0]
+        // song 1 was deleted and imported again, song 2 is gone
+        var again = songs[1]; again.id = UUID()
+        let here = [songs[0], again, songs[3], songs[4]]
+        let found = Replays.tracks(r, byId: { id in here.first { $0.id == id } }, byKey: Dictionary(uniqueKeysWithValues: here.map { (TextKey.track($0.artist, $0.title), $0.id) }))
+        XCTAssertEqual(Set(found.compactMap { $0.track?.id }), Set(here.map(\.id))); XCTAssertEqual(found.filter { $0.track == nil }.map(\.song.title), ["Song 2"])
+    }
+}
+
+final class MilestoneTests: XCTestCase {
+    private let base = Int64(LocalDate(2025, 1, 1).epochDay) * dayMs
+    private func state(_ id: String, _ s: [MilestoneState]) -> MilestoneState { s.first { $0.id == id }! }
+
+    func testIdsAreUniqueAndGoalsGetHarder() {
+        XCTAssertEqual(Set(Milestones.all.map(\.id)).count, Milestones.all.count)
+        XCTAssertTrue(Set(Milestones.earlier.keys).isDisjoint(with: Milestones.all.map(\.id)))
+        for s in MilestoneSeries.allCases { XCTAssertEqual(s.targets, s.targets.sorted(), s.rawValue) }
+        XCTAssertEqual(Milestones.all.first { $0.id == "trk-10000" }?.label, "10,000 Songs"); XCTAssertEqual(Milestones.all.first { $0.id == "full-1" }?.label, "1 Full Album")
+        // every achievement of the earlier version is still known by name
+        for id in ["min-2500", "min-5000", "art-100", "alb-25", "lib-1000", "loop-1", "rec-year", "streak-7", "pass-1000"] { XCTAssertNotNil(Milestones.title(id), id) }
+    }
+
+    func testALargeLibraryAloneEarnsNothing() {
+        let albums = MilestoneInputs.albums((0..<12_000).map { song($0, artist: "A\($0 / 12)", album: "B\($0 / 12)") })
+        XCTAssertTrue(Milestones.evaluate(.init(records: [], libraryAlbums: albums), stored: [:]).allSatisfy { !$0.reached && $0.progress == 0 })
+    }
+
+    func testCountsGenuineListensOnce() {
+        let ts = (0..<300).map { song($0, artist: "Artist \($0 / 3)", album: "Album \($0 / 3)") }
+        var h = ts.enumerated().map { listen($1, at: base + Int64($0) * dayMs / 10) }
+        h += h                                                                                // duplicates
+        h += ts.map { listen($0, at: base, heard: 3_000, skipped: true) }                       // skips
+        h += (1...500).map { listen(ts[0], at: base + Int64($0) * 1000, pass: $0) }             // a loop
+        let s = Milestones.evaluate(.init(records: h), stored: [:])
+        XCTAssertEqual(state("trk-250", s).progress, 300); XCTAssertEqual(state("trk-250", s).reachedOn, LocalDate(2025, 1, 25)); XCTAssertFalse(state("trk-500", s).reached)
+        XCTAssertEqual(state("play-1000", s).progress, 300); XCTAssertEqual(state("min-2500", s).progress, 1_015, "loops add no minutes")
+        XCTAssertEqual(state("art-100", s).reachedOn, LocalDate(2025, 1, 30)); XCTAssertEqual(state("albx-100", s).progress, 100)
+        XCTAssertEqual(state("pass-1000", s).progress, 500); XCTAssertEqual(state("streak-30", s).reachedOn, LocalDate(2025, 1, 30))
+    }
+
+    func testAlbumsAndLoyalArtists() {
+        let album = (0..<5).map { song($0, artist: "One", album: "Whole") }, other = (5..<11).map { song($0, artist: "Two", album: "Part") }
+        var h = album.enumerated().map { listen($1, at: base + Int64($0) * dayMs) } + other.prefix(5).map { listen($0, at: base) }
+        let albums = MilestoneInputs.albums(album + other)
+        var s = Milestones.evaluate(.init(records: h, libraryAlbums: albums), stored: [:])
+        XCTAssertEqual(state("full-1", s).reachedOn, LocalDate(2025, 1, 5), "the day the last song was heard"); XCTAssertEqual(state("full-10", s).progress, 1)
+        XCTAssertEqual(state("loyal-5", s).progress, 0)
+        h.append(listen(album[0], at: base + 40 * dayMs)); h.append(listen(album[0], at: base + 70 * dayMs))
+        s = Milestones.evaluate(.init(records: h, libraryAlbums: albums), stored: [:])
+        XCTAssertEqual(state("loyal-5", s).progress, 1)
+    }
+
+    func testEarnedMilestonesStay() {
+        let stored = ["art-100": LocalDate(2024, 5, 5), "lib-5000": LocalDate(2024, 1, 1), "day-7": LocalDate(2024, 2, 2)]
+        let s = Milestones.evaluate(.init(records: []), stored: stored)
+        XCTAssertEqual(state("art-100", s).reachedOn, LocalDate(2024, 5, 5)); XCTAssertTrue(Milestones.newlyReached(s, stored: stored).isEmpty)
+        XCTAssertEqual(Milestones.earlier(stored).map(\.title), ["A Week of Music", "Archive"])
+        XCTAssertEqual(Milestones.featured(s).first?.id, "art-100")
+        XCTAssertEqual(Set(Milestones.next(s).map(\.milestone.series)).count, MilestoneSeries.allCases.count)
+    }
+
+    func testOldLibraryDocumentKeepsItsAchievements() throws {
+        let old = Data(#"{"schemaVersion":4,"achievements":{"min-2500":"2025-03-01"},"settings":{},"playlists":[{"id":"6F1C1F0E-0000-4000-8000-000000000001","name":"P","trackIds":[],"createdAt":"2025-01-01T00:00:00Z","updatedAt":"2025-01-01T00:00:00Z"}]}"#.utf8)
+        let s = try JSONDecoder.seemless.decode(LibrarySnapshot.self, from: old)
+        XCTAssertEqual(s.milestones, ["min-2500": LocalDate(2025, 3, 1)]); XCTAssertNil(s.playlists[0].artworkId); XCTAssertEqual(s.rotation, RotationState())
+        XCTAssertEqual(try JSONDecoder.seemless.decode(LibrarySnapshot.self, from: JSONEncoder.seemless.encode(s)), s)
+    }
+}

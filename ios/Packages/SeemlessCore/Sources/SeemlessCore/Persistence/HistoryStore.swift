@@ -146,9 +146,5 @@ public final class HistoryStore {
 
     public func listens(on date: LocalDate) -> [ListenRecord] { records.filter { $0.localDate == date }.sorted { $0.startedAt > $1.startedAt } }
 
-    public func achievements(seamlessSavedDates: [LocalDate], librarySize: Int, today: LocalDate, stored: [String: LocalDate]) -> [AchievementState] {
-        Achievements.evaluate(AchievementInputs.from(records: records, seamlessSavedDates: seamlessSavedDates, today: today, librarySize: librarySize), stored: stored)
-    }
-
     public var years: [Int] { Array(Set(records.map { $0.localDate.year })).sorted(by: >) }
 }

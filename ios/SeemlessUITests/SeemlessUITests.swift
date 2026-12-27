@@ -436,8 +436,8 @@ final class SeemlessUITests: XCTestCase {
         goBack(from: "Playlists", to: "Library")
         // Recap (Home › Account › Listening Recap)
         openFromAccount("account.recap", title: "Recap")
-        assertLastItemReachable("recap.", expectLabel: "Achievements", shotName: "last-recap-\(tag)").tap()
-        XCTAssertTrue(app.navigationBars["Achievements"].waitForExistence(timeout: 15))
+        assertLastItemReachable("recap.", expectLabel: "Milestones", shotName: "last-recap-\(tag)").tap()
+        XCTAssertTrue(app.navigationBars["Milestones"].waitForExistence(timeout: 15))
     }
 
     func testLastItemsReachableWhilePlaying() {

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Full Seemless backups: one versioned ZIP with a manifest, the library document (songs and their
-/// edited information, saved loops, playlists, smart playlists, analyses, achievements, every
+/// edited information, saved loops, playlists, smart playlists, analyses, milestones, every
 /// setting — theme, accent, sort orders, EQ, normalisation…), listening history, artwork, and
 /// optionally the audio files. Format: ios/DATA_BACKUP_FORMAT.md.
 ///
@@ -65,11 +65,14 @@ public enum LibraryBackup {
         var audio: UInt64 = 0, n = 0, art: UInt64 = 0
         for t in snap.tracks {
             if !t.isFromFolder { let s = size(musicDirectory.appendingPathComponent(t.fileName)); if s > 0 { audio += s; n += 1 } }
-            if t.hasArtwork { art += size(artworkDirectory.appendingPathComponent("\(t.id.uuidString).img")) }
         }
+        for id in artworkIds(snap) { art += size(artworkDirectory.appendingPathComponent("\(id.uuidString).img")) }
         let doc = UInt64((try? JSONEncoder.seemless.encode(snap).count) ?? 0)
         return Estimate(withoutAudio: doc + art + historyBytes + 4096, audio: audio, audioFiles: n)
     }
+
+    /// Every picture the library refers to: songs' artwork and pictures chosen for playlists.
+    static func artworkIds(_ s: LibrarySnapshot) -> [UUID] { s.tracks.filter(\.hasArtwork).map(\.id) + s.playlists.compactMap(\.artworkId) }
 
     // MARK: export
 
@@ -103,10 +106,10 @@ public enum LibraryBackup {
         if let info = artistInfo, !info.profiles.isEmpty { try add("data/artist-info.json", data: try JSONEncoder.seemless.encode(info), kind: "artistInfo") }
 
         var artworkCount = 0, audioCount = 0, audioBytes: UInt64 = 0
-        for t in snap.tracks where t.hasArtwork {
-            let src = artworkDirectory.appendingPathComponent("\(t.id.uuidString).img")
+        for id in artworkIds(snap) {
+            let src = artworkDirectory.appendingPathComponent("\(id.uuidString).img")
             guard fm.fileExists(atPath: src.path) else { continue }
-            let path = "artwork/\(t.id.uuidString).img"
+            let path = "artwork/\(id.uuidString).img"
             let base = done
             let h = try zip.add(path, file: src, isCancelled: isCancelled) { progress(Progress(done: base + $0, total: total, step: "artwork")) }
             let s = zip.written[path]?.size ?? 0
@@ -123,10 +126,10 @@ public enum LibraryBackup {
                 files.append(.init(path: path, size: s, sha256: h, kind: "audio")); done += s; audioCount += 1; audioBytes += s
             }
         }
-        var sections = ["library", "songs", "metadata", "loops", "playlists", "smartPlaylists", "analyses", "achievements", "settings", "history", "artwork"]
+        var sections = ["library", "songs", "metadata", "loops", "playlists", "smartPlaylists", "analyses", "milestones", "settings", "history", "artwork"]
         if includeAudio { sections.append("audio") }
         if let info = artistInfo, !info.profiles.isEmpty { sections.append("artistInfo") }
-        sections += ["playlistFavorites", "recognitions", "mixPreferences"]
+        sections += ["playlistFavorites", "playlistArtwork", "recognitions", "mixPreferences", "followedArtists", "rotation", "replays"]
         let manifest = Manifest(format: format, formatVersion: formatVersion, appVersion: appVersion, platform: platform, createdAt: now,
                                 schemaVersion: snap.schemaVersion, sections: sections, files: files,
                                 media: .init(tracks: snap.tracks.count, audioIncluded: includeAudio, audioFiles: audioCount, audioBytes: audioBytes,
@@ -261,7 +264,9 @@ public enum LibraryBackup {
                 let id = idMap[a.trackId] ?? a.trackId
                 if !out.analyses.contains(where: { $0.trackId == id }) { var x = a; x.trackId = id; out.analyses.append(x) }
             }
-            for (k, v) in b.achievements { if let have = out.achievements[k] { out.achievements[k] = min(have, v) } else { out.achievements[k] = v } }
+            for (k, v) in b.milestones { out.milestones[k] = min(out.milestones[k] ?? v, v) }
+            for (k, v) in b.replays where (out.replays[k]?.listens ?? -1) < v.listens { out.replays[k] = v.mapped(idMap) }
+            out.rotation.excludedTrackIds.formUnion(b.rotation.excludedTrackIds.map { idMap[$0] ?? $0 })
             for f in b.folders where !out.folders.contains(where: { $0.id == f.id }) { out.folders.append(f) }
             for r in b.recognitions where !out.recognitions.contains(where: { $0.id == r.id }) {
                 var x = r; x.linkedTrackId = r.linkedTrackId.map { idMap[$0] ?? $0 }; out.recognitions.append(x)
@@ -284,6 +289,8 @@ public enum LibraryBackup {
             }
             if t.hasArtwork && (mode == .replace || id == t.id) { art.append(t.id) }
         }
+        let here = Set(current.playlists.compactMap(\.artworkId))
+        art += Set(out.playlists.compactMap(\.artworkId)).subtracting(here).intersection(b.playlists.compactMap(\.artworkId))
         // history: union by listen id
         var history = mode == .replace ? [] : currentHistory
         var seen = Set(history.map(\.id))

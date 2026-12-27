@@ -17,7 +17,7 @@ struct RecapView: View {
 
     private var content: some View {
         let today = LocalDate.today()
-        let unlocked = library.store.achievements.compactMap { id, d in Achievements.all.first { $0.id == id }.map { ($0.title, d) } }
+        let unlocked = library.store.milestones.compactMap { id, d in Milestones.title(id).map { ($0, d) } }.sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0 < $1.0 }
         let r = library.history.recap(period, anyDay: anchor, today: today, unlocked: unlocked)
         let _ = library.historyVersion
         return ThemedList(grouped: true) {
@@ -60,8 +60,8 @@ struct RecapView: View {
             Section {
                 NavigationLink { StatisticsView() } label: { Label("All-time Statistics", systemImage: "chart.xyaxis.line") }
                     .accessibilityIdentifier("recap.statistics")
-                NavigationLink { AchievementsView() } label: { Label("Achievements", systemImage: "rosette") }
-                    .accessibilityIdentifier("recap.achievements")
+                NavigationLink { MilestonesView() } label: { Label("Milestones", systemImage: "seal") }
+                    .accessibilityIdentifier("recap.milestones")
                 if library.history.years.count >= 2 { NavigationLink { YearCompareView() } label: { Label("Compare Years", systemImage: "arrow.left.arrow.right") } }
             }
         }
@@ -205,68 +205,5 @@ struct YearCompareView: View {
             }
         }
         .navigationTitle("Compare Years")
-    }
-}
-
-/// The 54 achievements with progress and unlock dates.
-struct AchievementsView: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    @EnvironmentObject var library: LibraryModel
-    var body: some View {
-        let _ = library.historyVersion
-        let states = library.achievementStates()
-        ThemedList(grouped: true) {
-            Section { Text("\(states.filter(\.unlocked).count) of \(states.count) unlocked").font(.headline) }
-            ForEach(AchievementCategory.allCases, id: \.self) { c in
-                let items = states.filter { $0.def.category == c }
-                if !items.isEmpty {
-                    Section(c.title) {
-                        ForEach(items) { a in
-                            HStack(spacing: 14) {
-                                MedalView(state: a).frame(width: 46, height: 46)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(a.def.title).font(.subheadline.weight(.semibold))
-                                    Text(a.def.description).font(.caption).foregroundStyle(Theme.secondaryText)
-                                    if let d = a.unlockedAt { Text("Unlocked \(d.description)").font(.caption2).foregroundStyle(Theme.accent) }
-                                    else { ProgressView(value: Double(a.fraction)).tint(Color(hex: MedalArt.hue(c))); Text("\(a.progress) / \(a.def.target)").font(.caption2.monospacedDigit()).foregroundStyle(Theme.secondaryText) }
-                                }
-                            }
-                            .accessibilityElement(children: .combine)
-                        }
-                    }
-                }
-            }
-        }
-        .navigationTitle("Achievements")
-    }
-}
-
-struct MedalView: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    let state: AchievementState
-    var body: some View {
-        Canvas { ctx, size in
-            var p = Path()
-            for op in MedalArt.outline(state.def.category, size: Double(size.width)) {
-                switch op {
-                case .moveTo(let x, let y): p.move(to: CGPoint(x: x, y: y))
-                case .lineTo(let x, let y): p.addLine(to: CGPoint(x: x, y: y))
-                case .quadTo(let cx, let cy, let x, let y): p.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: cx, y: cy))
-                case .close: p.closeSubpath()
-                case .circle(let cx, let cy, let r): p.addEllipse(in: CGRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r))
-                case .roundRect(let l, let t, let r, let b, let rad): p.addRoundedRect(in: CGRect(x: l, y: t, width: r - l, height: b - t), cornerSize: CGSize(width: rad, height: rad))
-                }
-            }
-            let hue = MedalArt.hue(state.def.category)
-            if state.unlocked {
-                ctx.fill(p, with: .linearGradient(Gradient(colors: [Color(hex: MedalArt.lighten(hue)), Color(hex: hue)]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)))
-            } else {
-                ctx.fill(p, with: .color(Theme.surface.opacity(2)))
-                ctx.stroke(p, with: .color(Color(hex: hue).opacity(0.5)), lineWidth: 1.5)
-            }
-            let label = Text(MedalArt.short(state.def.target)).font(.system(size: size.width * 0.26, weight: .heavy)).foregroundColor(state.unlocked ? .white : Theme.secondaryText)
-            ctx.draw(label, at: CGPoint(x: size.width / 2, y: size.height / 2))
-        }
-        .accessibilityHidden(true)
     }
 }

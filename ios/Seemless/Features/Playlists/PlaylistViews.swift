@@ -12,6 +12,8 @@ struct PlaylistsView: View {
     @State private var editingSmart: SmartPlaylist?
     @State private var importingPackage = false
     @State private var pendingDelete: Playlist?
+    @EnvironmentObject var collections: PersonalCollections
+    @State private var showRotation = false
 
     var body: some View {
         let kind = library.settings.playlistKind
@@ -21,6 +23,7 @@ struct PlaylistsView: View {
             else { list }
         }
         .navigationTitle("Playlists")
+        .navigationDestination(isPresented: $showRotation) { RotationView() }
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 if kind == .playlists {
@@ -86,6 +89,7 @@ struct PlaylistsView: View {
         let list = sorted
         return ScrollView {
             kindPicker.padding(.horizontal, 16).padding(.top, 8)
+            rotation.padding(.horizontal, 16).padding(.top, 8)
             if list.isEmpty { emptyNote }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
                 ForEach(list) { p in
@@ -104,6 +108,7 @@ struct PlaylistsView: View {
         let list = sorted
         return ThemedList {
             kindPicker.listRowSeparator(.hidden)
+            rotation.listRowSeparator(.hidden)
             if list.isEmpty { emptyNote.listRowSeparator(.hidden) }
             ForEach(list) { p in
                 NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
@@ -125,9 +130,19 @@ struct PlaylistsView: View {
         .listStyle(.plain)
     }
 
+    /// Rotation is Seemless's own: above the user's playlists, never among them.
+    @ViewBuilder private var rotation: some View {
+        if !library.settings.playlistFilterFavorites, !collections.rotation.isEmpty {
+            // a link of its own: in a list row the whole row would get a second chevron
+            Button { showRotation = true } label: { RotationCard() }
+                .buttonStyle(.plain).accessibilityIdentifier("playlists.rotation")
+        }
+    }
+
     private var smartList: some View {
         ThemedList {
             kindPicker.listRowSeparator(.hidden)
+            rotation.listRowSeparator(.hidden)
             Button { newSmart() } label: { Label("New Smart Playlist", systemImage: "wand.and.stars") }
             ForEach(library.allSmartPlaylists) { p in
                 NavigationLink { SmartPlaylistDetailView(playlist: p) } label: {
@@ -162,6 +177,12 @@ struct PlaylistDetailView: View {
         if let p = library.playlists.first(where: { $0.id == playlistId }) {
             let tracks = library.tracks(of: p)
             ThemedList {
+                VStack(spacing: 10) {
+                    Button { library.pendingPlaylistEdit = p.id } label: { PlaylistArtwork(playlist: p, size: 200, corner: 14).shadow(color: .black.opacity(0.2), radius: 12, y: 6) }
+                        .buttonStyle(.plain).accessibilityLabel("Edit artwork of \(p.name)").accessibilityIdentifier("playlist.artwork")
+                    if let d = p.details { Text(d).font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center) }
+                }
+                .frame(maxWidth: .infinity).listRowSeparator(.hidden)
                 ShuffleHeader(tracks: tracks)
                 ForEach(Array(tracks.enumerated()), id: \.offset) { i, t in
                     Button { player.play(tracks, startAt: i, shuffle: false) } label: { PlaylistTrackRow(track: t) }
@@ -180,9 +201,11 @@ struct PlaylistDetailView: View {
                     Menu {
                         Button { adding = true } label: { Label("Add Music", systemImage: "plus") }
                             .accessibilityIdentifier("playlist.addMusic")
+                        Button { library.pendingPlaylistEdit = p.id } label: { Label("Edit Artwork and Details", systemImage: "photo") }
+                            .accessibilityIdentifier("playlist.edit")
                         Button { name = p.name; renaming = true } label: { Label("Rename", systemImage: "pencil") }
                         Button { player.addToQueue(p.trackIds) } label: { Label("Add to Queue", systemImage: "text.append") }
-                        Button { library.pendingPlaylistShare = p.id } label: { Label("Share Playlist…", systemImage: "square.and.arrow.up") }
+                        Button { library.pendingShare = .playlist(p.id) } label: { Label("Share Playlist…", systemImage: "square.and.arrow.up") }
                             .accessibilityIdentifier("playlist.share")
                     } label: { Image(systemName: "ellipsis.circle") }
                     .accessibilityLabel("Playlist actions")
@@ -344,7 +367,8 @@ struct PlaylistMenu: View {
         Button { library.togglePlaylistFavorite(playlist.id) } label: {
             Label(playlist.favorite ? "Remove from Favourites" : "Add to Favourites", systemImage: playlist.favorite ? "heart.slash" : "heart")
         }
-        Button { library.pendingPlaylistShare = playlist.id } label: { Label("Share Playlist…", systemImage: "square.and.arrow.up") }
+        Button { library.pendingPlaylistEdit = playlist.id } label: { Label("Edit Playlist…", systemImage: "pencil") }
+        Button { library.pendingShare = .playlist(playlist.id) } label: { Label("Share Playlist…", systemImage: "square.and.arrow.up") }
         if let onDelete { Button(role: .destructive, action: onDelete) { Label("Delete Playlist", systemImage: "trash") } }
     }
 }

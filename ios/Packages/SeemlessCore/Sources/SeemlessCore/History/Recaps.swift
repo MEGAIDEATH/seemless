@@ -2,7 +2,7 @@ import Foundation
 
 // Port of core/recap/Recaps.kt, ListeningCalendar.kt, ListenTracker.kt and stats/ListeningStats.kt
 // (EndReason, skip rule). Listen records are the single source of truth for statistics, recaps,
-// achievements and scrobbling.
+// milestones and scrobbling.
 
 /// How a track stopped being the current track.
 public enum EndReason: String, Codable, Sendable { case userNext, userPrevious, userSelected, completed, stopped }
@@ -39,6 +39,8 @@ public struct ListenRecord: Codable, Equatable, Identifiable, Sendable {
     public var loopId: UUID?
     /// "manual" or "detected": which kind of loop was playing (recorded from schema 3 on; nil before).
     public var loopSource: String?
+    /// The iPhone it was recorded on, when it came from another one (nil: this one).
+    public var device: String?
 
     public init(id: String = UUID().uuidString, trackKey: String, title: String, artist: String?, album: String?, albumArtist: String?, genre: String?,
                 startedAt: Int64, utcOffsetSeconds: Int, listenedMs: Int64, durationMs: Int64, completed: Bool, skipped: Bool,
@@ -197,7 +199,7 @@ public enum PeriodRecaps {
         var seenNew = Set<String>()
         let newArtists = inside.flatMap(\.newArtists).filter { seenNew.insert($0).inserted }
         if newArtists.count >= 5 { milestones.append("\(newArtists.count) new artists discovered") }
-        for u in unlocked where u.1 >= start && u.1 <= end { milestones.append("Achievement: \(u.0)") }
+        for u in unlocked where u.1 >= start && u.1 <= end { milestones.append("Milestone: \(u.0)") }
         func top(_ m: [String: Tally], _ n: Int, byPlays: Bool) -> [Tally] {
             let order: (Tally, Tally) -> Bool = { a, b in
                 if byPlays {

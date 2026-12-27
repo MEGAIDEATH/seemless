@@ -149,7 +149,7 @@ struct LibraryView: View {
         case .favorites: TrackListView(title: "Favourites", tracks: LibrarySorter.songs(library.tracks.filter(\.favorite), SortPreference(key: .dateFavorited, ascending: false)))
         case .savedLoops: SavedLoopsView(embedded: true)
         case .recap: RecapView(embedded: true)
-        case .achievements: AchievementsView()
+        case .milestones: MilestonesView()
         }
     }
 
@@ -172,14 +172,14 @@ extension HomeItem {
         switch self {
         case .playlists: return "Playlists"; case .artists: return "Artists"; case .albums: return "Albums"; case .songs: return "Songs"
         case .genres: return "Genres"; case .favorites: return "Favourites"; case .savedLoops: return "Saved Loops"
-        case .recap: return "Listening Recap"; case .achievements: return "Achievements"
+        case .recap: return "Listening Recap"; case .milestones: return "Milestones"
         }
     }
     var icon: String {
         switch self {
         case .playlists: return "music.note.list"; case .artists: return "music.mic"; case .albums: return "square.stack"; case .songs: return "music.note"
         case .genres: return "guitars"; case .favorites: return "heart"; case .savedLoops: return "infinity"
-        case .recap: return "chart.bar"; case .achievements: return "rosette"
+        case .recap: return "chart.bar"; case .milestones: return "seal"
         }
     }
 }

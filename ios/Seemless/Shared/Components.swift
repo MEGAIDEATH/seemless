@@ -243,7 +243,7 @@ struct Pill: View {
     }
 }
 
-/// A brief notice at the top of the screen (achievements, saved changes).
+/// A brief notice at the top of the screen (saved changes).
 struct Toast: View {
     @ObservedObject var themeObserver = ThemeState.shared
     let icon: String

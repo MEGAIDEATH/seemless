@@ -36,8 +36,9 @@ final class LibraryModel: ObservableObject {
     @Published var pendingDownload: DownloadRequest?
     /// Asks the root view to open a page on the selected tab (Now Playing closes itself first).
     @Published var pendingPage: PageRoute?
-    /// A playlist to share, and a playlist package to import (asked for by menus or by opening a file).
-    @Published var pendingPlaylistShare: UUID?
+    /// Something to share, a playlist to edit, and a playlist package to import (asked for by menus or by opening a file).
+    @Published var pendingShare: ShareSubject?
+    @Published var pendingPlaylistEdit: UUID?
     @Published var pendingPlaylistImport: URL?
     @Published private(set) var importing = false
 

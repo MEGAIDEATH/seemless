@@ -2,14 +2,11 @@ import Foundation
 import SeemlessCore
 
 /// Turns playback into listen records exactly once (ListenTracker), stores them, updates play and skip
-/// counts, queues scrobbles, and reports newly unlocked achievements. Main thread only.
+/// counts and queues scrobbles. Main thread only.
 final class ListeningService: ObservableObject {
-    /// Achievements unlocked by the latest listens (for a brief notice).
-    @Published var newUnlocks: [AchievementState] = []
     private let library: LibraryModel
     private let tracker = ListenTracker()
     private var checkpointTimer: Timer?
-    private var checkingAchievements = false, checkAgain = false
     var onListen: ((ListenRecord) -> Void)?
     struct LoopInfo { let id: UUID?; let source: String }
     /// The loop currently playing (set by the player); stored with each repetition from 1.2.1+ on.
@@ -68,23 +65,6 @@ final class ListeningService: ObservableObject {
             if s.listenBrainzEnabled { library.history.scrobbleQueue.enqueue(sc, service: .listenbrainz) }
         }
         library.historyChanged()
-        checkAchievements()
         onListen?(r)
-    }
-
-    /// Reads the whole history, so checks never overlap: listens that end meanwhile share one more check,
-    /// a little later (a short loop can finish a pass every few seconds).
-    private func checkAchievements() {
-        if checkingAchievements { checkAgain = true; return }
-        checkingAchievements = true
-        library.checkAchievements { [weak self] unlocked in
-            guard let self else { return }
-            if !unlocked.isEmpty && self.library.settings.achievementNotices { self.newUnlocks = unlocked }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
-                guard let self else { return }
-                self.checkingAchievements = false
-                if self.checkAgain { self.checkAgain = false; self.checkAchievements() }
-            }
-        }
     }
 }

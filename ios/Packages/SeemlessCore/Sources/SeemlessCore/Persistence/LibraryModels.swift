@@ -385,6 +385,11 @@ public struct Playlist: Codable, Identifiable, Equatable, Sendable {
     /// backups from before 1.2.2 decode unchanged.
     public var favoritedAt: Date?
     public var favorite: Bool { favoritedAt != nil }
+    /// A picture the user chose: the id of its file in the Artwork folder (a new id for every picture).
+    /// Nil = made from the songs' covers.
+    public var artworkId: UUID?
+    /// A few words about the playlist, written by the user.
+    public var details: String?
     public init(id: UUID = UUID(), name: String, trackIds: [UUID] = [], createdAt: Date = Date()) {
         // whole seconds: the library is stored with ISO-8601 dates, which keep no fractions
         let whole = Date(timeIntervalSince1970: createdAt.timeIntervalSince1970.rounded(.down))
@@ -499,7 +504,8 @@ public enum VisualizerStyle: String, Codable, CaseIterable, Sendable {
     }
 }
 public enum HomeItem: String, Codable, CaseIterable, Sendable {
-    case playlists, artists, albums, songs, genres, favorites, savedLoops, recap, achievements
+    case playlists, artists, albums, songs, genres, favorites, savedLoops, recap
+    case milestones = "achievements"
     public static let defaults: [HomeItem] = [.playlists, .artists, .albums, .songs]
 }
 
@@ -519,8 +525,8 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
     // schema 2
     public var playlists: [Playlist] = []
     public var smartPlaylists: [SmartPlaylist] = []
-    /// Achievement id → day it was unlocked (insert-only).
-    public var achievements: [String: LocalDate] = [:]
+    /// Milestone id → day it was reached (insert-only). Stored as "achievements", its name before 1.3.
+    public var milestones: [String: LocalDate] = [:]
     /// The queue and position at the last save, restored (paused) at the next launch.
     public var playback: PlaybackSnapshot?
     // schema 3
@@ -532,9 +538,17 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
     public var mixPreferences = ForYouPreferences()
     /// Artists the user follows (New ranks them higher). Optional key: older libraries decode unchanged.
     public var followedArtists: [FollowedArtist] = []
+    /// The songs in Rotation and what the user took out of it.
+    public var rotation = RotationState()
+    /// Finished monthly and yearly Replays, by id ("2026", "2026-03"): kept as they were when the period ended.
+    public var replays: [String: Replay] = [:]
+    /// When the user last cleared the listening history (ms): older listens do not come back from another iPhone.
+    public var historyClearedAt: Int64?
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, achievements, playback, folders, recognitions, mixPreferences, followedArtists }
+    enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, playback, folders, recognitions, mixPreferences, followedArtists, rotation, replays, historyClearedAt
+        case milestones = "achievements"
+    }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
@@ -544,12 +558,15 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
         settings = try c.decodeIfPresent(PlayerSettings.self, forKey: .settings) ?? PlayerSettings()
         playlists = try c.decodeIfPresent([Playlist].self, forKey: .playlists) ?? []
         smartPlaylists = try c.decodeIfPresent([SmartPlaylist].self, forKey: .smartPlaylists) ?? []
-        achievements = try c.decodeIfPresent([String: LocalDate].self, forKey: .achievements) ?? [:]
+        milestones = try c.decodeIfPresent([String: LocalDate].self, forKey: .milestones) ?? [:]
         playback = try? c.decodeIfPresent(PlaybackSnapshot.self, forKey: .playback)
         folders = try c.decodeIfPresent([MusicFolder].self, forKey: .folders) ?? []
         recognitions = (try? c.decodeIfPresent([RecognitionRecord].self, forKey: .recognitions)) ?? []
         mixPreferences = (try? c.decodeIfPresent(ForYouPreferences.self, forKey: .mixPreferences)) ?? ForYouPreferences()
         followedArtists = (try? c.decodeIfPresent([FollowedArtist].self, forKey: .followedArtists)) ?? []
+        rotation = (try? c.decodeIfPresent(RotationState.self, forKey: .rotation)) ?? RotationState()
+        replays = (try? c.decodeIfPresent([String: Replay].self, forKey: .replays)) ?? [:]
+        historyClearedAt = (try? c.decodeIfPresent(Int64.self, forKey: .historyClearedAt)) ?? nil
     }
 }
 

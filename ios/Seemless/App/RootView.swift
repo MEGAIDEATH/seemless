@@ -5,7 +5,7 @@ struct RootView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
-    @EnvironmentObject var listening: ListeningService
+    @EnvironmentObject var collections: PersonalCollections
     @EnvironmentObject var mixes: MixService
     @State private var showNowPlaying = false
 
@@ -26,8 +26,9 @@ struct RootView: View {
             }
             .sheet(item: $library.pendingFetch) { MetadataFetcherSheet(target: $0) }
             .sheet(item: $library.pendingDownload) { DownloadSheet(request: $0) }
-            .sheet(item: Binding(get: { library.pendingPlaylistShare.map(PlaylistShareItem.init) }, set: { if $0 == nil { library.pendingPlaylistShare = nil } })) {
-                PlaylistShareSheet(playlistId: $0.id)
+            .sheet(item: $library.pendingShare) { ShareSheetView(subject: $0) }
+            .sheet(item: Binding(get: { library.pendingPlaylistEdit.map(PlaylistEditItem.init) }, set: { if $0 == nil { library.pendingPlaylistEdit = nil } })) {
+                PlaylistEditor(playlistId: $0.id)
             }
             .sheet(item: Binding(get: { library.pendingPlaylistImport.map(ShareItem.init) }, set: { if $0 == nil { library.pendingPlaylistImport = nil } })) {
                 PlaylistImportSheet(url: $0.url)
@@ -39,13 +40,8 @@ struct RootView: View {
                 paths[tab, default: NavigationPath()].append(page)
             }
             .overlay(alignment: .top) {
-                if let a = listening.newUnlocks.first {
-                    Toast(icon: "rosette", title: "Achievement unlocked: \(a.def.title)", subtitle: a.def.description)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                        .task { try? await Task.sleep(nanoseconds: 3_500_000_000); withAnimation { listening.newUnlocks.removeAll() } }
-                }
+                MilestoneNotice(collections: collections)
             }
-            .animation(.spring(), value: listening.newUnlocks.map(\.def.id))
             .onReceive(NotificationCenter.default.publisher(for: .seemlessDeepLink)) { n in if let u = n.object as? URL { handle(u) } }
             .alert("Seemless", isPresented: Binding(get: { player.errorMessage != nil }, set: { if !$0 { player.errorMessage = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -113,6 +109,7 @@ struct RootView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .seemlessOpenRecognition, object: nil) }
         case "loops": tab = "loops"
         case "recap": tab = "home"; paths["home"] = NavigationPath([HomeRoute.account, .recap])
+        case "milestones": tab = "home"; paths["home"] = NavigationPath([HomeRoute.account, .milestones])
         case "nowplaying": if player.current != nil { showNowPlaying = true }
         case "foryou": tab = "home"
         case "library": tab = "library"
@@ -232,4 +229,4 @@ struct MiniPlayer: View {
     }
 }
 
-struct PlaylistShareItem: Identifiable { let id: UUID }
+struct PlaylistEditItem: Identifiable { let id: UUID }

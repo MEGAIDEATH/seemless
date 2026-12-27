@@ -1,7 +1,7 @@
 import XCTest
 @testable import SeemlessCore
 
-/// Recaps, calendar, achievements and text keys against goldens produced by the Kotlin core
+/// Recaps, calendar and text keys against goldens produced by the Kotlin core
 /// (ios/scripts/kotlin_goldens/HistoryGoldens.kt) for the same 2,700-listen history.
 final class HistoryParityTests: XCTestCase {
     private static func fixture(_ name: String) throws -> Data {
@@ -108,37 +108,6 @@ final class HistoryParityTests: XCTestCase {
         XCTAssertEqual(c.activeDays, g["active"] as! Int)
         XCTAssertEqual(c.totalMs, Int64(g["total"] as! Int))
         XCTAssertEqual(c.weeks.flatMap { $0 }.map { $0?.level ?? -1 }, g["levels"] as! [Int])
-    }
-
-    func testAchievementsMatchKotlin() {
-        let seamless = [LocalDate(2025, 2, 1), LocalDate(2025, 5, 9), LocalDate(2025, 5, 9)]
-        var inputs = AchievementInputs.from(records: records, seamlessSavedDates: seamless, today: today, librarySize: 120)
-        // the Kotlin fixture marks every 7th record as a loop pass; from() counts loopPass > 0 the same way
-        XCTAssertEqual(inputs.dailyLoopPasses.values.reduce(0, +), (records.count + 6) / 7)
-        inputs.firstHeard = FirstHeard.of(records)
-        let states = Achievements.evaluate(inputs, stored: ["day-7": LocalDate(2024, 12, 1)])
-        let gold = golden["achievements"] as! [[String: Any]]
-        XCTAssertEqual(states.count, 54); XCTAssertEqual(states.count, gold.count)
-        for (s, g) in zip(states, gold) {
-            XCTAssertEqual(s.def.id, g["id"] as! String)
-            XCTAssertEqual(s.progress, g["progress"] as! Int, s.def.id)
-            XCTAssertEqual(s.unlockedAt?.description, g["unlocked"] as? String, s.def.id)
-        }
-        XCTAssertEqual(Set(Achievements.all.map(\.id)).count, 54, "ids are unique")
-    }
-
-    func testStoredUnlockNeverMovesAndNewUnlocksAreInsertOnly() {
-        let r = ListenRecord(trackKey: "a\u{1}b", title: "b", artist: "a", album: nil, albumArtist: nil, genre: nil,
-                             startedAt: 1_735_689_600_000, utcOffsetSeconds: 0, listenedMs: 120_000, durationMs: 180_000, completed: false, skipped: false, loopPass: 0)
-        let inputs = AchievementInputs.from(records: [r], seamlessSavedDates: [LocalDate(2025, 1, 1)], today: LocalDate(2025, 1, 3), librarySize: 1)
-        let first = Achievements.evaluate(inputs, stored: [:])
-        let new = Achievements.newUnlocks(first, stored: [:])
-        XCTAssertEqual(Set(new.map(\.def.id)), ["loop-1", "rec-day"])
-        let stored = Dictionary(uniqueKeysWithValues: new.map { ($0.def.id, $0.unlockedAt!) })
-        XCTAssertTrue(Achievements.newUnlocks(Achievements.evaluate(inputs, stored: stored), stored: stored).isEmpty)
-        // even if the loop is later removed, the stored unlock stays
-        let after = Achievements.evaluate(AchievementInputs.from(records: [r], seamlessSavedDates: [], today: LocalDate(2025, 1, 3), librarySize: 1), stored: stored)
-        XCTAssertEqual(after.first { $0.def.id == "loop-1" }?.unlockedAt, LocalDate(2025, 1, 1))
     }
 }
 

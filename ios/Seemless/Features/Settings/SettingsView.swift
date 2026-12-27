@@ -8,6 +8,7 @@ struct SettingsView: View {
     @EnvironmentObject var fetcher: MetadataFetcherService
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
+    @EnvironmentObject var collections: PersonalCollections
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var scrobbles: ScrobbleController
     @State private var exportURL: URL?
@@ -68,7 +69,7 @@ struct SettingsView: View {
                 } header: { Text("Services") }
                 Section {
                     Toggle("Keep listening history", isOn: plainBinding(\.historyEnabled))
-                    Toggle("Achievement notices", isOn: plainBinding(\.achievementNotices))
+                    Toggle("Milestone notices", isOn: plainBinding(\.achievementNotices))
                     Button("Clear Listening History", role: .destructive) { confirmClearHistory = true }
                 } header: { Text("History") }
                 Section {
@@ -123,8 +124,8 @@ struct SettingsView: View {
             }
             .alert("Seemless", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("OK") {} } message: { Text(message ?? "") }
             .confirmationDialog("Clear all listening history?", isPresented: $confirmClearHistory, titleVisibility: .visible) {
-                Button("Clear History", role: .destructive) { library.history.clear(); library.historyChanged() }
-            } message: { Text("Recaps and statistics start again. Unlocked achievements are kept.") }
+                Button("Clear History", role: .destructive) { library.history.clear(); library.historyChanged(); collections.forgetReplays() }
+            } message: { Text("Recaps, Replays and statistics start again. Milestones you reached are kept.") }
     }
 
     private func export() {

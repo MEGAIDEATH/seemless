@@ -161,6 +161,7 @@ final class ArtworkLoader: ObservableObject {
 struct ArtworkImage: View {
     @EnvironmentObject var library: LibraryModel
     @ObservedObject var themeObserver = ThemeState.shared
+    /// A song, or the id of a picture chosen for a playlist.
     let trackId: UUID?
     var size: CGFloat? = nil
     var corner: CGFloat = 6
@@ -181,7 +182,7 @@ struct ArtworkImage: View {
             .onAppear { load(trackId, side) }
             .onChange(of: trackId) { id in load(id, side) }
             .onChange(of: library.artworkRevision) { _ in load(trackId, side) }
-            .onChange(of: library.track(trackId ?? UUID())?.hasArtwork) { _ in load(trackId, side) }
+            .onChange(of: trackId.map { library.hasPicture($0) }) { _ in load(trackId, side) }
         }
         .aspectRatio(1, contentMode: .fit)
         .frame(width: size, height: size)
@@ -190,7 +191,7 @@ struct ArtworkImage: View {
 
     private func load(_ trackId: UUID?, _ side: CGFloat) {
         let store = library.artworkStore, loader = self.loader
-        let has = trackId.flatMap { library.track($0) }?.hasArtwork == true
+        let has = trackId.map { library.hasPicture($0) } ?? false
         loader.request(trackId: trackId, hasArtwork: has, px: Self.bucket(Int(side * scale)),
                        revision: trackId.map { store.revision($0) } ?? 0,
                        cached: { store.cached($0, maxPixel: $1) },
