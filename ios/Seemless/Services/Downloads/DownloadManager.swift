@@ -31,6 +31,8 @@ final class DownloadManager: NSObject, ObservableObject {
     private let importQueue = DispatchQueue(label: "Seemless download import", qos: .utility)
     private let fileQueue = DispatchQueue(label: "Seemless download queue file", qos: .utility)
     private var session: URLSession!
+    /// Off when iOS's background service refused to work and transfers run inside the app instead.
+    private(set) var usesBackgroundSession = false
     private var tasks: [UUID: URLSessionDownloadTask] = [:]
     /// Paused a moment ago; iOS is still handing over what can be continued.
     private var stopping: Set<UUID> = []
@@ -59,10 +61,7 @@ final class DownloadManager: NSObject, ObservableObject {
             c.sessionSendsLaunchEvents = true
             c.timeoutIntervalForResource = 2 * 86_400
         }
-        c.httpMaximumConnectionsPerHost = 2
-        c.httpAdditionalHeaders = ["User-Agent": SeemlessClient.userAgent(version: OnlineSources.version)]
-        c.urlCache = nil
-        session = URLSession(configuration: c, delegate: self, delegateQueue: delegateQueue)
+        open(c)
         // everything iOS finished while the app was away is reported on `delegateQueue` first
         session.getAllTasks { [weak self] list in DispatchQueue.main.async { self?.recover(list) } }
         let nc = NotificationCenter.default
@@ -70,6 +69,21 @@ final class DownloadManager: NSObject, ObservableObject {
             nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.enteredBackground() },
             nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.inBackground = false; self?.pump() },
         ]
+    }
+
+    private func open(_ c: URLSessionConfiguration) {
+        c.httpMaximumConnectionsPerHost = 2
+        c.httpAdditionalHeaders = ["User-Agent": SeemlessClient.userAgent(version: OnlineSources.version)]
+        c.urlCache = nil
+        usesBackgroundSession = c.identifier != nil
+        session = URLSession(configuration: c, delegate: self, delegateQueue: delegateQueue)
+    }
+
+    /// The background service answers every transfer with an error of its own when it cannot serve an app (seen
+    /// with builds without a signature). Downloads then run inside the app until the next start.
+    private static func serviceFailed(_ e: Error) -> Bool {
+        let n = e as NSError
+        return n.domain == NSURLErrorDomain && [NSURLErrorUnknown, NSURLErrorBackgroundSessionRequiresSharedContainer, NSURLErrorBackgroundSessionInUseByAnotherProcess].contains(n.code)
     }
 
     deinit { observers.forEach { NotificationCenter.default.removeObserver($0) } }
@@ -292,7 +306,7 @@ final class DownloadManager: NSObject, ObservableObject {
              .internationalRoamingOff, .callIsActive, .backgroundSessionWasDisconnected, .cancelled: return .offline
         case .cannotWriteToFile, .cannotCreateFile: return .storage(neededBytes: reserve)
         case .badServerResponse, .cannotParseResponse, .zeroByteResource: return .server(502)
-        default: return .other(e.localizedDescription)
+        default: return .other("\(e.localizedDescription) (\(n.code))")
         }
     }
 
@@ -407,10 +421,19 @@ extension DownloadManager: URLSessionDownloadDelegate {
         let data = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data
         let resumed = task.taskDescription?.hasSuffix(":r") == true, number = task.taskIdentifier
         let f = Self.failure(error)
+        let noService = session.configuration.identifier != nil && data == nil && Self.serviceFailed(error)
         DispatchQueue.main.async { [self] in
             guard ready else {
                 // the app was closed by the user: iOS stopped the transfer and says where it can go on
                 if let data, queue[id]?.isPending == true { try? data.write(to: resumeURL(id), options: .atomic) }
+                return
+            }
+            if noService, tasks[id] === task {
+                Diagnostics.shared.log.record(.network, "background downloads unavailable", error: error)
+                if self.session === session { session.finishTasksAndInvalidate(); open(.default) }
+                tasks[id] = nil; meter.end(id)
+                change { $0.startOver(id) }
+                pump()
                 return
             }
             guard tasks[id]?.taskIdentifier == number else { return }   // paused or removed by the user

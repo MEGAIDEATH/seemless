@@ -106,6 +106,10 @@ download source. Apple's artwork is shown while downloading but not stored.
 - `DownloadAppTests` (Simulator, real HTTP from a server inside the test): import with metadata and artwork,
   playing right after it, six formats, refusals, storage, broken connection, pause and resume, server without
   ranges, expired address, restart, iOS's background session, playback while songs arrive.
+- iOS refuses its background download service to an app without a signature (the first Mac run showed this). The
+  manager then goes on inside the app until the next start and notes it in Diagnostics, so downloads pause when the
+  app is suspended. CI runs the background test a second time with an ad-hoc signature, where the service is required.
+  Whether a SideStore-signed app gets the service has to be checked on an iPhone.
 - UI tests `testDownloadingAnAlbumFromNew`, `testDownloadChoicesOnTheArtistPage` (answers built into the app
   behind `-uiTestDownloads`).
 - Not possible in the Simulator: how iOS treats transfers with the screen off, on mobile data and after hours.

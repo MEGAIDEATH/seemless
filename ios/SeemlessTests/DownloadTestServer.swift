@@ -21,12 +21,8 @@ final class DownloadTestServer {
     private(set) var port: UInt16 = 0
     private let lock = NSLock()
     private var log: [Request] = []
-    private var open = 0
-    private var most = 0
 
     var requests: [Request] { lock.lock(); defer { lock.unlock() }; return log }
-    /// The largest number of answers being sent at one time.
-    var peak: Int { lock.lock(); defer { lock.unlock() }; return most }
     func url(_ path: String) -> String { "http://localhost:\(port)\(path)" }
 
     init(_ handler: @escaping (Request) -> Answer) throws {
@@ -67,7 +63,7 @@ final class DownloadTestServer {
             for l in lines.dropFirst() { if let i = l.firstIndex(of: ":") { h[l[..<i].lowercased()] = l[l.index(after: i)...].trimmingCharacters(in: .whitespaces) } }
             let first = lines[0].split(separator: " ")
             let r = Request(path: first.count > 1 ? String(first[1]) : "/", headers: h)
-            self.lock.lock(); self.log.append(r); self.open += 1; self.most = max(self.most, self.open); self.lock.unlock()
+            self.lock.lock(); self.log.append(r); self.lock.unlock()
             self.send(c, self.handler(r))
         }
     }
@@ -76,7 +72,7 @@ final class DownloadTestServer {
         var head = "HTTP/1.1 \(a.status) X\r\nContent-Length: \(a.body.count)\r\nConnection: close\r\n"
         for (k, v) in a.headers { head += "\(k): \(v)\r\n" }
         let body = a.cutAfter.map { a.body.prefix($0) } ?? a.body
-        func finish() { lock.lock(); open -= 1; lock.unlock(); c.cancel() }
+        func finish() { c.cancel() }
         func part(_ from: Int) {
             if from >= body.count {
                 if a.cutAfter != nil { finish() } else { c.send(content: nil, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { _ in finish() }) }

@@ -111,6 +111,17 @@ jobs:
               -only-testing:SeemlessUITests/SeemlessUITests/testMiniPlayerLeavesEveryTabReachable \
               CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a "$GITHUB_WORKSPACE/app-tests-sizes.log"
           done
+      # iOS's background download service only serves signed apps, so this one test runs again with an ad-hoc signature
+      - name: Background downloads with a signed app
+        if: always()
+        working-directory: ios
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; xs=[x for k in sorted(d) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")]; print(([x for x in xs if x["state"]=="Booted"] or xs[-1:])[0]["udid"])')
+          export TEST_RUNNER_REQUIRE_BACKGROUND=1
+          xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
+            -only-testing:SeemlessTests/DownloadAppTests/testIOSBackgroundSessionDeliversASong \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- 2>&1 | tee "$GITHUB_WORKSPACE/app-tests-background.log"
       - name: Test summary
         if: always()
         working-directory: ios
@@ -180,7 +191,7 @@ jobs:
           set -e
           mkdir -p /tmp/results && cp -f *.log *.json ipa-verify.txt SHA256SUMS.txt Seemless-*.ipa /tmp/results/ 2>/dev/null || true
           if [ -d screenshots ]; then cp -R screenshots /tmp/results/; fi
-          grep -E "error:|failed \(|XCTAssert|Test Case .* failed" app-tests.log app-tests-sizes.log ipa-build.log 2>/dev/null | head -200 > /tmp/results/FAILURES.txt || true
+          grep -E "error:|failed \(|XCTAssert|Test Case .* failed" app-tests.log app-tests-background.log app-tests-sizes.log ipa-build.log 2>/dev/null | head -200 > /tmp/results/FAILURES.txt || true
           echo "commit: $GITHUB_SHA" > /tmp/results/SUMMARY.txt
           grep -hE "Executed [0-9]+ tests|TEST SUCCEEDED|TEST FAILED|BUILD SUCCEEDED|BUILD FAILED" /tmp/results/*.log >> /tmp/results/SUMMARY.txt || true
           cd /tmp/results

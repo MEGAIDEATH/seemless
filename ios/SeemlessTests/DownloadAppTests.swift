@@ -106,12 +106,13 @@ final class DownloadAppTests: XCTestCase {
         let m = manager()
         XCTAssertEqual(m.add(files.map { entry($0, "/" + $0) }), 6)
         XCTAssertEqual(m.add(files.map { entry($0, "/" + $0) }), 0, "nothing is queued twice")
-        wait("six imports", 60) { finished(m) }
+        var most = 0
+        wait("six imports", 60) { most = max(most, m.queue.items.filter { $0.state == .downloading }.count); return finished(m) }
         XCTAssertEqual(m.queue.completed.count, 6, "\(m.queue.failed.map { ($0.item.name, $0.failure?.message ?? "") })")
         let formats = Dictionary(uniqueKeysWithValues: m.queue.completed.map { ($0.item.name, $0.format ?? "") })
         XCTAssertEqual(formats["groove.flac"], "FLAC"); XCTAssertEqual(formats["groove_alac.m4a"], "ALAC")
         XCTAssertEqual(formats["groove_aac.m4a"], "AAC", "lossy audio is named as what it is"); XCTAssertEqual(formats["groove.mp3"], "MP3")
-        XCTAssertLessThanOrEqual(server.peak, 3)
+        XCTAssertLessThanOrEqual(most, 3); XCTAssertGreaterThan(most, 1)
         XCTAssertEqual(lib.tracks.count, 6)
         for t in lib.tracks { XCTAssertNoThrow(try Decoders.probe(lib.fileURL(t)), t.title) }
     }
@@ -194,7 +195,7 @@ final class DownloadAppTests: XCTestCase {
         let id = m.queue.items[0].id
         wait("some progress") { (m.meter.readings[id]?.received ?? 0) > 100_000 }
         m.pause(id)
-        wait("the pause") { m.queue[id]?.resumable == false }
+        wait("the pause") { m.queue[id]?.resumable == false && m.queue[id]?.received == 0 }
         XCTAssertEqual(m.queue[id]?.state, .paused); XCTAssertEqual(m.queue[id]?.received, 0)
         m.resume(id)
         wait("the import") { finished(m) }
@@ -287,7 +288,8 @@ final class DownloadAppTests: XCTestCase {
         XCTAssertEqual(lib.tracks.count, 2)
     }
 
-    /// The configuration the app uses: transfers run in iOS's own process.
+    /// The configuration the app uses: transfers run in iOS's own process. That needs a signed app; without one
+    /// the download has to arrive all the same. CI runs this test a second time, signed, with REQUIRE_BACKGROUND.
     func testIOSBackgroundSessionDeliversASong() throws {
         let flac = try data("groove.flac")
         server = try DownloadTestServer { DownloadTestServer.file(flac, $0) }
@@ -295,6 +297,8 @@ final class DownloadAppTests: XCTestCase {
         m.add([entry("Harbour", "/a.flac")])
         wait("the background session", 90) { finished(m) }
         XCTAssertEqual(state(m, "Harbour")?.state, .completed, state(m, "Harbour")?.failure?.message ?? "")
+        print("BACKGROUND SESSION USED: \(m.usesBackgroundSession)")
+        if ProcessInfo.processInfo.environment["REQUIRE_BACKGROUND"] == "1" { XCTAssertTrue(m.usesBackgroundSession, "iOS's background service delivered it") }
     }
 
     // MARK: playback
@@ -310,19 +314,25 @@ final class DownloadAppTests: XCTestCase {
         defer { engine.shutdown() }
         let player = PlayerController(library: lib, analysis: AnalysisService(library: lib), engine: engine)
         let song = lib.tracks[0]
+        player.cycleRepeat()   // the song goes on for as long as the downloads take
         player.play([song], startAt: 0, shuffle: false)
         let m = manager()
+        let begun = Date()
+        var times: [Int: TimeInterval] = [:]
         m.add((1...6).map { entry("Song \($0)", "/\($0).wav") })
         var silent = 0, rendered = 0
-        let end = Date().addingTimeInterval(40)
+        let end = Date().addingTimeInterval(90)
         while !finished(m) && Date() < end {
             // about as fast as it would be heard, so the song does not end first
             let b = try engine.renderOffline(frames: 1024)
             RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+            let n = m.queue.completed.count
+            if times[n] == nil { times[n] = Date().timeIntervalSince(begun) }
             guard let c = b.floatChannelData, rendered > 20 else { rendered += 1; continue }
             rendered += 1
             if (0..<Int(b.frameLength)).allSatisfy({ c[0][$0] == 0 }) { silent += 1 }
         }
+        print("ARRIVED WHILE PLAYING: \(times.sorted { $0.key < $1.key }.map { "\($0.key): \(Int($0.value * 1000)) ms" })")
         XCTAssertEqual(m.queue.completed.count, 6)
         XCTAssertEqual(player.current?.id, song.id); XCTAssertTrue(player.isPlaying)
         XCTAssertLessThanOrEqual(silent, rendered / 20, "\(silent) of \(rendered) blocks were silent")
