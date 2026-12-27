@@ -163,6 +163,7 @@ struct AlbumMenu: View {
         else { AlbumEditLink(album: album) }
         Button { library.pendingFetch = .album(album.id) } label: { Label("Fetch Metadata…", systemImage: "text.magnifyingglass") }
         Button { library.pendingDownload = DownloadRequest(album: album, tracks: tracks) } label: { Label("Download…", systemImage: "arrow.down.circle") }
+        Button { library.pendingShare = .album(album.id) } label: { Label("Share Album…", systemImage: "square.and.arrow.up") }
     }
 }
 

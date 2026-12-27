@@ -123,7 +123,7 @@ final class MusicFolderService: ObservableObject {
         lock.lock(); cancelled.remove(id); lock.unlock()
         status[id] = .scanning(done: 0, total: 0)
         let known = Set(library.tracks.compactMap { $0.folderId == id ? $0.relativePath : nil })
-        var hashes = Set(library.tracks.compactMap(\.contentHash))
+        var hashes = Set(library.tracks.compactMap { $0.isPlaceholder ? nil : $0.contentHash })
         let musicDir = library.store.musicDirectory, artDir = library.store.artworkDirectory
         queue.async { [weak self] in
             guard let self else { return }
@@ -148,7 +148,7 @@ final class MusicFolderService: ObservableObject {
             }
             let wasCancelled = self.isCancelled(id)
             DispatchQueue.main.async {
-                for t in added { self.library.store.add(t) }
+                for t in added { _ = self.library.receive(t) }
                 let count = self.library.store.tracks.filter { $0.folderId == id }.count
                 self.library.store.updateFolders { list in
                     if let i = list.firstIndex(where: { $0.id == id }) { list[i].lastScanAt = Date(); list[i].trackCount = f.copyFiles ? (list[i].trackCount + added.count) : count }

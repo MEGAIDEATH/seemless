@@ -44,6 +44,7 @@ public final class LibraryStore {
     /// Replaces the whole library document (restoring a backup). Call `save()` to write it.
     public func replaceSnapshot(_ s: LibrarySnapshot) { snapshot = s }
 
+    public func noteHistoryCleared(at d: Date = Date()) { snapshot.historyClearedAt = Int64(d.timeIntervalSince1970 * 1000) }
     public var recognitions: [RecognitionRecord] { snapshot.recognitions }
 
     // MARK: followed artists

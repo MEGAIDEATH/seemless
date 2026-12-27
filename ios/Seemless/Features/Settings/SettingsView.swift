@@ -124,7 +124,7 @@ struct SettingsView: View {
             }
             .alert("Seemless", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("OK") {} } message: { Text(message ?? "") }
             .confirmationDialog("Clear all listening history?", isPresented: $confirmClearHistory, titleVisibility: .visible) {
-                Button("Clear History", role: .destructive) { library.history.clear(); library.historyChanged(); collections.forgetReplays() }
+                Button("Clear History", role: .destructive) { library.clearHistory(); collections.forgetReplays() }
             } message: { Text("Recaps, Replays and statistics start again. Milestones you reached are kept.") }
     }
 

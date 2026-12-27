@@ -29,7 +29,7 @@ struct RecapView: View {
                 HStack {
                     Button { anchor = PeriodRecaps.previous(period, r.start) } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Previous \(period.rawValue)")
                     Spacer()
-                    Text(title(r)).font(.headline)
+                    Text(Self.title(r)).font(.headline)
                     Spacer()
                     Button { anchor = r.end.plusDays(1) } label: { Image(systemName: "chevron.right") }.disabled(r.end >= today).accessibilityLabel("Next \(period.rawValue)")
                 }
@@ -66,11 +66,19 @@ struct RecapView: View {
             }
         }
         .navigationTitle("Recap")
+        .toolbar {
+            if r.hasListening {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button { library.pendingShare = .recap(period, r.start) } label: { Image(systemName: "square.and.arrow.up") }
+                        .accessibilityLabel("Share this recap").accessibilityIdentifier("recap.share")
+                }
+            }
+        }
     }
 
-    private func title(_ r: PeriodRecap) -> String {
+    static func title(_ r: PeriodRecap) -> String {
         let months = DateFormatter().monthSymbols ?? []
-        switch period {
+        switch r.period {
         case .day: return "\(r.start.day) \(months[r.start.month - 1]) \(r.start.year)"
         case .week: return "\(r.start.day) \(months[r.start.month - 1].prefix(3)) – \(r.end.day) \(months[r.end.month - 1].prefix(3))"
         case .month: return "\(months[r.start.month - 1]) \(r.start.year)"
@@ -181,6 +189,13 @@ struct StatisticsView: View {
             Section("Hours") { HourChart(hours: r.hourlyMs).frame(height: 90) }
         }
         .navigationTitle("Statistics")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button { library.pendingShare = .statistics } label: { Image(systemName: "square.and.arrow.up") }
+                    .disabled(library.history.records.isEmpty)
+                    .accessibilityLabel("Share all-time statistics").accessibilityIdentifier("statistics.share")
+            }
+        }
     }
 }
 

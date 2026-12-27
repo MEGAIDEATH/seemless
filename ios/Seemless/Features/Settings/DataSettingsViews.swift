@@ -37,7 +37,7 @@ struct BackupView: View {
         .navigationTitle("Backup & Restore")
         .settingsHelp([SettingsHelp.backup])
         .onAppear { if estimate == nil { let s = service; DispatchQueue.global(qos: .utility).async { let e = s.estimate(); DispatchQueue.main.async { estimate = e } } } }
-        .fileImporter(isPresented: $picking, allowedContentTypes: [.zip]) { r in
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.zip, ProfileExportView.protectedType]) { r in
             guard case .success(let url) = r else { return }
             service.inspect(url) { if case .success(let i) = $0 { inspection = i } }
         }
@@ -98,6 +98,13 @@ struct RestoreView: View {
                     if mode == .replace {
                         Text("This library becomes exactly the backup's. \(plan.removedTrackIds.count) song\(plan.removedTrackIds.count == 1 ? "" : "s") here that the backup does not have will be removed from Seemless, with Seemless's copies of their files.")
                     }
+                }
+                Section {
+                    // more of what is inside, for an exported profile
+                    if let n = inspection.summary.snapshot.settings.profileName, !n.isEmpty { LabeledContent("Profile", value: n) }
+                    if inspection.summary.hasPhoto { LabeledContent("Profile picture", value: plan.photo ? "Will be used" : "Yours is kept") }
+                    LabeledContent("Milestones", value: "\(inspection.summary.snapshot.milestones.count)")
+                    LabeledContent("Followed artists", value: "\(inspection.summary.snapshot.followedArtists.count)")
                 }
                 Section("Result") {
                     LabeledContent("Songs after restoring", value: "\(plan.snapshot.tracks.count)")
@@ -223,8 +230,14 @@ struct FilesExportView: View {
 /// Presents the restore screen when a backup is opened from Files or another app.
 struct RestoreHost: View {
     @ObservedObject var service: BackupService
+    @State private var password = ""
     var body: some View {
         Color.clear
+            .alert(service.wrongPassword ? "Wrong Password" : "Protected Profile", isPresented: Binding(get: { service.lockedFile != nil }, set: { if !$0 { password = "" } })) {
+                SecureField("Password", text: $password).accessibilityIdentifier("restore.password")
+                Button("Open") { let p = password; password = ""; service.unlock(p) }
+                Button("Cancel", role: .cancel) { service.cancelUnlock() }
+            } message: { Text(service.wrongPassword ? "The password is not right, or the file is damaged. Try again." : "Enter the password this profile was exported with.") }
             .sheet(item: Binding(get: { service.pendingInspection }, set: { service.pendingInspection = $0 })) { i in RestoreView(service: service, inspection: i) }
     }
 }

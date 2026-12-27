@@ -89,7 +89,7 @@ final class PersonalCollections: ObservableObject {
 
     // MARK: Milestones
 
-    private static func inputs(_ tracks: [Track], _ records: [ListenRecord], _ loops: [SavedLoop]) -> MilestoneInputs {
+    static func inputs(_ tracks: [Track], _ records: [ListenRecord], _ loops: [SavedLoop]) -> MilestoneInputs {
         let saved = Dictionary(grouping: loops, by: \.trackId).values.compactMap { $0.map(\.createdAt).min() }.map { LocalDate.today(now: $0) }
         return MilestoneInputs(records: records, libraryAlbums: MilestoneInputs.albums(tracks), loopDates: saved)
     }

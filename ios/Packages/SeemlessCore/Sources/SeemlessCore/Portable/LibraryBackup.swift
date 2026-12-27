@@ -2,8 +2,9 @@ import Foundation
 
 /// Full Seemless backups: one versioned ZIP with a manifest, the library document (songs and their
 /// edited information, saved loops, playlists, smart playlists, analyses, milestones, every
-/// setting — theme, accent, sort orders, EQ, normalisation…), listening history, artwork, and
-/// optionally the audio files. Format: ios/DATA_BACKUP_FORMAT.md.
+/// setting — theme, accent, sort orders, EQ, normalisation…), listening history, the profile picture,
+/// readable statistics, artwork, and optionally the audio files. "Export My Seemless Profile" and
+/// Backup & Restore write the same file. Format: ios/DATA_BACKUP_FORMAT.md.
 ///
 /// Never included: Last.fm / ListenBrainz sign-ins (they live in the Keychain) and the pending
 /// scrobble queue; music-folder access (security-scoped bookmarks only work on the device that made
@@ -54,6 +55,8 @@ public enum LibraryBackup {
         public var errorDescription: String? { message }
     }
 
+    static let photoPath = "profile/photo.jpg"
+
     // MARK: size estimate
 
     public struct Estimate: Equatable, Sendable { public var withoutAudio: UInt64; public var audio: UInt64; public var audioFiles: Int }
@@ -80,7 +83,7 @@ public enum LibraryBackup {
     @discardableResult
     public static func export(snapshot: LibrarySnapshot, history: [ListenRecord], musicDirectory: URL, artworkDirectory: URL,
                               includeAudio: Bool, appVersion: String, platform: String = "iOS", to url: URL, now: Date = Date(),
-                              artistInfo: ArtistProfileStore? = nil,
+                              artistInfo: ArtistProfileStore? = nil, profilePhoto: URL? = nil, summary: ProfileSummary? = nil,
                               isCancelled: () -> Bool = { false }, progress: (Progress) -> Void = { _ in }) throws -> Manifest {
         var snap = snapshot
         for i in snap.folders.indices { snap.folders[i].bookmark = Data() }
@@ -104,6 +107,9 @@ public enum LibraryBackup {
         try add("data/library.json", data: try JSONEncoder.seemless.encode(snap), kind: "library")
         try add("data/history.json", data: try JSONEncoder.seemless.encode(history), kind: "history")
         if let info = artistInfo, !info.profiles.isEmpty { try add("data/artist-info.json", data: try JSONEncoder.seemless.encode(info), kind: "artistInfo") }
+        if let summary { try add("data/statistics.json", data: try JSONEncoder.seemless.encode(summary), kind: "statistics") }
+        var hasPhoto = false
+        if let u = profilePhoto, let d = try? Data(contentsOf: u) { try add(photoPath, data: d, kind: "profilePhoto"); hasPhoto = true }
 
         var artworkCount = 0, audioCount = 0, audioBytes: UInt64 = 0
         for id in artworkIds(snap) {
@@ -130,6 +136,8 @@ public enum LibraryBackup {
         if includeAudio { sections.append("audio") }
         if let info = artistInfo, !info.profiles.isEmpty { sections.append("artistInfo") }
         sections += ["playlistFavorites", "playlistArtwork", "recognitions", "mixPreferences", "followedArtists", "rotation", "replays"]
+        if summary != nil { sections.append("statistics") }
+        if hasPhoto { sections.append("profilePhoto") }
         let manifest = Manifest(format: format, formatVersion: formatVersion, appVersion: appVersion, platform: platform, createdAt: now,
                                 schemaVersion: snap.schemaVersion, sections: sections, files: files,
                                 media: .init(tracks: snap.tracks.count, audioIncluded: includeAudio, audioFiles: audioCount, audioBytes: audioBytes,
@@ -157,6 +165,7 @@ public enum LibraryBackup {
         public var artistInfo: ArtistProfileStore?
         /// Songs whose audio is in the backup.
         public var audioTrackIds: Set<UUID>
+        public var hasPhoto = false
     }
 
     /// Opens a backup, checks format, version and every file's checksum, and decodes its contents.
@@ -190,7 +199,7 @@ public enum LibraryBackup {
         let audio = Set(m.files.filter { $0.kind == "audio" }.map { String($0.path.dropFirst("audio/".count)) })
         let ids = Set(snap.tracks.filter { audio.contains($0.fileName) }.map(\.id))
         let info = zip.entries["data/artist-info.json"] == nil ? nil : (try? JSONDecoder.seemless.decode(ArtistProfileStore.self, from: try zip.data("data/artist-info.json")))
-        return Summary(manifest: m, snapshot: snap, history: history, artistInfo: info, audioTrackIds: ids)
+        return Summary(manifest: m, snapshot: snap, history: history, artistInfo: info, audioTrackIds: ids, hasPhoto: zip.entries[photoPath] != nil)
     }
 
     // MARK: restore
@@ -202,6 +211,8 @@ public enum LibraryBackup {
         public var history: [ListenRecord]
         /// Backup file names to extract into Music (audio) — only for songs taken from the backup.
         public var audioToRestore: [String]
+        /// The profile picture comes from the backup.
+        public var photo = false
         /// Track ids whose artwork comes from the backup.
         public var artworkToRestore: [UUID]
         /// Seemless's own copies that a replace removes (listed for the confirmation; never in a merge).
@@ -213,7 +224,7 @@ public enum LibraryBackup {
     /// (a song already present — same id, or the same audio — is kept once, with favourites, ratings,
     /// play counts and edits combined). Replace makes the library exactly the backup's.
     public static func plan(current: LibrarySnapshot, currentHistory: [ListenRecord], backup s: Summary, mode: Mode,
-                            restoreSettings: Bool, musicFileExists: (String) -> Bool) -> Plan {
+                            restoreSettings: Bool, hasPhoto: Bool = false, musicFileExists: (String) -> Bool) -> Plan {
         let b = s.snapshot
         var out: LibrarySnapshot
         var added = 0, updated = 0, dups = 0
@@ -233,8 +244,15 @@ public enum LibraryBackup {
             out = current
             var byId: [UUID: Int] = [:], byHash: [String: Int] = [:]
             for (i, t) in out.tracks.enumerated() { byId[t.id] = i; if let h = t.contentHash { byHash[h] = i } }
+            // songs known by neither id nor fingerprint: the same recording on the same album is the same song
+            let unknown = b.tracks.filter { byId[$0.id] == nil && ($0.contentHash.map { byHash[$0] == nil } ?? true) }
+            var byTags: [UUID: Int] = [:], taken = Set(b.tracks.compactMap { byId[$0.id] ?? $0.contentHash.flatMap { byHash[$0] } })
+            for m in SharePackage.match(unknown.enumerated().map { SharePackage.Entry($1, position: $0) }, library: current.tracks) {
+                guard let id = m.trackId, let i = byId[id], m.isSameVersion(out.tracks[i]), taken.insert(i).inserted else { continue }
+                byTags[unknown[m.entry.position].id] = i
+            }
             for t in b.tracks {
-                if let i = byId[t.id] ?? t.contentHash.flatMap({ byHash[$0] }) {
+                if let i = byId[t.id] ?? t.contentHash.flatMap({ byHash[$0] }) ?? byTags[t.id] {
                     if out.tracks[i].id != t.id { dups += 1 }
                     idMap[t.id] = out.tracks[i].id
                     let before = out.tracks[i]
@@ -277,6 +295,9 @@ public enum LibraryBackup {
             for (k, v) in b.mixPreferences.states where out.mixPreferences.states[k] == nil { out.mixPreferences.states[k] = v }
             for f in b.followedArtists where !out.followedArtists.contains(where: { $0.key == f.key }) { out.followedArtists.append(f) }
             if restoreSettings { out.settings = b.settings }
+            // a profile without a name gets the backup's
+            else if out.settings.profileName == nil { out.settings.profileName = b.settings.profileName }
+            out.historyClearedAt = current.historyClearedAt
         }
         // files: audio for songs taken from the backup and not already here; artwork for songs from the backup
         var withoutAudio = 0
@@ -301,7 +322,7 @@ public enum LibraryBackup {
         }
         history.sort { $0.startedAt < $1.startedAt }
         out.schemaVersion = LibrarySnapshot.currentSchema
-        return Plan(snapshot: out, history: history, audioToRestore: audio, artworkToRestore: art, removedTrackIds: removed,
+        return Plan(snapshot: out, history: history, audioToRestore: audio, photo: s.hasPhoto && (mode == .replace || restoreSettings || !hasPhoto), artworkToRestore: art, removedTrackIds: removed,
                     added: added, updated: updated, duplicatesSkipped: dups, withoutAudio: withoutAudio)
     }
 
@@ -342,6 +363,7 @@ public enum LibraryBackup {
         let sums = Dictionary(manifest.files.map { ($0.path, $0.sha256) }, uniquingKeysWith: { a, _ in a })
         let jobs = plan.audioToRestore.map { ("audio/\($0)", staging.appendingPathComponent("Music").appendingPathComponent($0)) }
             + plan.artworkToRestore.map { ("artwork/\($0.uuidString).img", staging.appendingPathComponent("Artwork").appendingPathComponent("\($0.uuidString).img")) }
+            + (plan.photo ? [(photoPath, staging.appendingPathComponent("photo.jpg"))] : [])
         let total = jobs.reduce(UInt64(0)) { $0 + (zip.entries[$1.0]?.size ?? 0) }
         var done: UInt64 = 0
         for (path, dest) in jobs {

@@ -40,6 +40,7 @@ struct SeemlessApp: App {
                         .environmentObject(app.downloads!)
                         .environmentObject(app.artistPages!)
                         .environmentObject(app.collections!)
+                        .environmentObject(app.sync!)
                 }
             }
             .preferredColorScheme(theme.palette.dark ? .dark : .light)
@@ -48,8 +49,8 @@ struct SeemlessApp: App {
             .onOpenURL { url in
                 guard let lib = app.library else { return }
                 if url.scheme == "seemless" { NotificationCenter.default.post(name: .seemlessDeepLink, object: url); return }
-                if url.pathExtension.lowercased() == PlaylistPackage.fileExtension { lib.pendingPlaylistImport = url; return }
-                if url.pathExtension.lowercased() == "zip" {
+                if SharePackageType.isShare(url) { lib.pendingShareImport = url; return }
+                if ["zip", ProtectedFile.fileExtension].contains(url.pathExtension.lowercased()) {
                     lib.backup.inspect(url) { r in
                         switch r {
                         case .success(let i): lib.backup.pendingInspection = i
@@ -69,7 +70,12 @@ struct SeemlessApp: App {
                 let task = UIApplication.shared.beginBackgroundTask(withName: "Widgets")
                 if let w = app.widgets { w.update { UIApplication.shared.endBackgroundTask(task) } } else { UIApplication.shared.endBackgroundTask(task) }
             }
+            if p == .background, let s = app.sync, s.isOn {
+                let task = UIApplication.shared.beginBackgroundTask(withName: "Sync")
+                s.sync { UIApplication.shared.endBackgroundTask(task) }
+            }
             if p == .active {
+                app.sync?.sync()
                 app.scrobbles?.flush()
                 app.applyTheme(systemDark: Self.systemDark)
             }
@@ -97,6 +103,7 @@ final class AppModel: ObservableObject {
     let downloads: DownloadManager?
     let artistPages: ArtistPageService?
     let collections: PersonalCollections?
+    let sync: SyncService?
     private let tagRefresh: TagRefreshService?
     let widgets: WidgetBridge?
     let startupError: String?
@@ -128,6 +135,9 @@ final class AppModel: ObservableObject {
             artistPages = ArtistPageService(library: lib)
             let mine = PersonalCollections(library: lib)
             collections = mine
+            let sy = SyncService(library: lib)
+            sy.settingsArrived = { [weak pl] in pl?.applyLoop(); pl?.applySoundSettings() }
+            sync = sy
             tagRefresh = TagRefreshService(library: lib)
             downloads = DownloadManager(library: lib, configuration: UITestDownloads.isActive ? UITestDownloads.configuration : nil)
             widgets = WidgetBridge(library: lib, player: pl, mixes: mx)
@@ -147,7 +157,7 @@ final class AppModel: ObservableObject {
             }.store(in: &bag)
             ls.onListen = { [weak self] _ in self?.scrobbles?.flush(); mine.checkMilestones() }
         } catch {
-            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; downloads = nil; artistPages = nil; collections = nil; tagRefresh = nil; widgets = nil
+            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; downloads = nil; artistPages = nil; collections = nil; sync = nil; tagRefresh = nil; widgets = nil
             startupError = "Seemless could not open its library storage: \(error.localizedDescription)"
         }
     }

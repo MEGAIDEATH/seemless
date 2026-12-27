@@ -36,10 +36,10 @@ final class LibraryModel: ObservableObject {
     @Published var pendingDownload: DownloadRequest?
     /// Asks the root view to open a page on the selected tab (Now Playing closes itself first).
     @Published var pendingPage: PageRoute?
-    /// Something to share, a playlist to edit, and a playlist package to import (asked for by menus or by opening a file).
+    /// Something to share, a playlist to edit, and a shared file to import (asked for by menus or by opening a file).
     @Published var pendingShare: ShareSubject?
     @Published var pendingPlaylistEdit: UUID?
-    @Published var pendingPlaylistImport: URL?
+    @Published var pendingShareImport: URL?
     @Published private(set) var importing = false
 
     private var saveWork: DispatchWorkItem?
@@ -79,6 +79,12 @@ final class LibraryModel: ObservableObject {
         if store.playlists != playlists { playlists = store.playlists }
         if store.smartPlaylists != smartPlaylists { smartPlaylists = store.smartPlaylists }
         contentChanged.send()
+    }
+
+    /// Also remembered with its time, so the other iPhone's older listens do not come back with the next sync.
+    func clearHistory() {
+        store.noteHistoryCleared()
+        history.clear(); historyChanged(); scheduleSave()
     }
 
     func historyChanged() { historyVersion += 1; schedulePlaybackSave() }
@@ -242,6 +248,17 @@ final class LibraryModel: ObservableObject {
     }
 
     /// Imports files chosen in the document picker (or opened from Files).
+    /// Adds an imported song. When the library knows the song but had no music for it (synced from the other
+    /// iPhone, or restored from a backup without audio), that song gets the file and is returned.
+    func receive(_ new: Track) -> Track? {
+        guard let t = store.attachAudio(new, isMissing: { !self.isAvailable($0) }) else { store.add(new); return nil }
+        if !t.hasArtwork, new.hasArtwork, (try? FileManager.default.moveItem(at: store.artworkURL(for: new.id), to: store.artworkURL(for: t.id))) != nil {
+            store.update(t.id) { $0.hasArtwork = true }
+        } else { try? FileManager.default.removeItem(at: store.artworkURL(for: new.id)) }
+        artworkChanged(t.id)
+        return store.track(t.id)
+    }
+
     func importFiles(_ urls: [URL], completion: @escaping ([Track]) -> Void = { _ in }) {
         importing = true
         let musicDir = store.musicDirectory
@@ -256,10 +273,12 @@ final class LibraryModel: ObservableObject {
                 }
             }
             DispatchQueue.main.async {
-                for t in added { self.store.add(t) }
+                // music for songs that are here without it goes to those songs
+                var arrived = 0
+                for i in added.indices { if let t = self.receive(added[i]) { added[i] = t; arrived += 1 } }
                 self.refresh()
                 self.importMessages.append(contentsOf: messages)
-                if !added.isEmpty { self.importMessages.append("Imported \(added.count) song\(added.count == 1 ? "" : "s").") }
+                if !added.isEmpty { self.importMessages.append("Imported \(added.count) song\(added.count == 1 ? "" : "s")." + (arrived > 0 ? " \(arrived) of them \(arrived == 1 ? "was" : "were") waiting for \(arrived == 1 ? "its" : "their") music." : "")) }
                 self.importing = false
                 self.saveNow()
                 completion(added)

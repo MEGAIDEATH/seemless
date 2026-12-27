@@ -205,6 +205,8 @@ struct TrackMenu: View {
     var onFetch: (() -> Void)?
     /// The same for the download choices.
     var onDownload: (() -> Void)?
+    /// The same for sharing.
+    var onShare: (() -> Void)?
     @State private var newPlaylist = false
 
     var body: some View {
@@ -228,6 +230,7 @@ struct TrackMenu: View {
         if let onEditTags { Button(action: onEditTags) { Label("Edit Song Info…", systemImage: "pencil") } }
         Button { if let onFetch { onFetch() } else { library.pendingFetch = .track(track.id) } } label: { Label("Fetch Metadata…", systemImage: "text.magnifyingglass") }
         Button { if let onDownload { onDownload() } else { library.pendingDownload = DownloadRequest(track: track) } } label: { Label("Download Album or Artist…", systemImage: "arrow.down.circle") }
+        Button { if let onShare { onShare() } else { library.pendingShare = .track(track.id) } } label: { Label("Share Song…", systemImage: "square.and.arrow.up") }
         if let onInfo { Button(action: onInfo) { Label("Song Info", systemImage: "info.circle") } }
     }
 }
@@ -240,28 +243,6 @@ struct Pill: View {
     var body: some View {
         Text(text).font(.caption.weight(.semibold)).padding(.horizontal, 8).padding(.vertical, 3)
             .background(color.opacity(0.18), in: Capsule()).foregroundStyle(color)
-    }
-}
-
-/// A brief notice at the top of the screen (saved changes).
-struct Toast: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    let icon: String
-    let title: String
-    let subtitle: String?
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon).font(.title2).foregroundStyle(Theme.accent)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold))
-                if let subtitle { Text(subtitle).font(.caption).foregroundStyle(Theme.secondaryText) }
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .padding(.horizontal)
-        .accessibilityElement(children: .combine)
     }
 }
 

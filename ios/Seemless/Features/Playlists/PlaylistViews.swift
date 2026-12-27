@@ -54,8 +54,8 @@ struct PlaylistsView: View {
             Button("Delete Playlist", role: .destructive) { if let p = pendingDelete { library.deletePlaylist(p.id) }; pendingDelete = nil }
         } message: { Text("The songs stay in your library.") }
         .sheet(item: $editingSmart) { SmartPlaylistEditor(playlist: $0) }
-        .fileImporter(isPresented: $importingPackage, allowedContentTypes: [PlaylistPackageType.type, .zip]) { r in
-            if case .success(let url) = r { library.pendingPlaylistImport = url }
+        .fileImporter(isPresented: $importingPackage, allowedContentTypes: SharePackageType.all) { r in
+            if case .success(let url) = r { library.pendingShareImport = url }
         }
     }
 

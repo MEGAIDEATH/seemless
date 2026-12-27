@@ -129,12 +129,12 @@ public enum SharePackage {
         }
     }
 
-    /// One song to export: the track, its audio file and its artwork file (if it has one).
+    /// One song to export: the track, its audio file (nil when its music is not on this iPhone) and its artwork file.
     public struct Source {
         public var track: Track
-        public var audio: URL
+        public var audio: URL?
         public var artwork: URL?
-        public init(track: Track, audio: URL, artwork: URL?) { self.track = track; self.audio = audio; self.artwork = artwork }
+        public init(track: Track, audio: URL?, artwork: URL?) { self.track = track; self.audio = audio; self.artwork = artwork }
     }
 
     public struct Cancelled: Error {}
@@ -145,7 +145,7 @@ public enum SharePackage {
     public static func estimatedSize(_ sources: [Source], includeAudio: Bool) -> Int64 {
         var seen = Set<String>(), total: Int64 = 16_384
         for s in sources {
-            if includeAudio { total += s.track.fileSize }
+            if includeAudio, s.audio != nil { total += s.track.fileSize }
             if let a = s.artwork, seen.insert(albumKey(s.track)).inserted { total += fileSize(a) }
         }
         return total
@@ -185,24 +185,21 @@ public enum SharePackage {
                 }
             }
             var audio: String?
-            if includeAudio {
-                let ext = s.audio.pathExtension.isEmpty ? "audio" : s.audio.pathExtension.lowercased()
+            if includeAudio, let file = s.audio {
+                let ext = file.pathExtension.isEmpty ? "audio" : file.pathExtension.lowercased()
                 let n = String(format: "audio/%03d.", i + 1) + ext
                 let base = done
-                _ = try zip.add(n, file: s.audio, isCancelled: isCancelled) { written in progress(Double(base + Int64(written)) / total) }
+                _ = try zip.add(n, file: file, isCancelled: isCancelled) { written in progress(Double(base + Int64(written)) / total) }
                 done += t.fileSize
                 audio = n
             }
-            entries.append(Entry(position: i + 1, title: t.title, artist: t.artist, album: t.album, albumArtist: t.albumArtist, trackNumber: t.trackNumber,
-                                 discNumber: t.discNumber, year: t.year, genre: t.genre, durationMs: t.durationMs, format: t.format, fileSize: t.fileSize,
-                                 contentHash: hash(s), catalogueTrackId: t.catalogue?.trackId, catalogueAlbumId: t.catalogue?.albumId,
-                                 appleMusicURL: t.catalogue?.trackURL ?? t.catalogue?.albumURL, artwork: art, audio: audio,
-                                 composer: t.composer, genres: t.moreGenres.isEmpty ? nil : t.allGenres, dates: t.dates.isEmpty ? nil : t.dates,
-                                 trackTotal: t.trackTotal, discTotal: t.discTotal, provenance: t.provenance.isEmpty ? nil : t.provenance))
+            var e = Entry(t, position: i + 1)
+            e.contentHash = hash(s); e.artwork = art; e.audio = audio
+            entries.append(e)
         }
         if isCancelled() { throw Cancelled() }
         var m = manifest
-        m.format = format; m.version = version; m.appVersion = appVersion; m.includesAudio = includeAudio && !entries.isEmpty; m.tracks = entries
+        m.format = format; m.version = version; m.appVersion = appVersion; m.includesAudio = entries.contains { $0.audio != nil }; m.tracks = entries
         m.cover = entries.first(where: { $0.artwork != nil })?.artwork
         if let cover, FileManager.default.fileExists(atPath: cover.path) { _ = try zip.add("artwork/cover.img", file: cover, isCancelled: isCancelled); m.cover = "artwork/cover.img" }
         else { m.customCover = nil }

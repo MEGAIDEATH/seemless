@@ -73,7 +73,11 @@ struct ArtistDetailView: View {
         .toolbar {
             // the name stays the navigation bar's title (for VoiceOver and tests) but is not drawn over the picture
             ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                Button { library.pendingShare = .artist(OnlineArtist(name: name, catalogueId: catalogueId, musicBrainzId: profile?.musicBrainzId)) } label: {
+                    Image(systemName: "square.and.arrow.up").font(.body.weight(.semibold)).frame(width: 34, height: 34).background(Circle().fill(.ultraThinMaterial))
+                }
+                .accessibilityLabel("Share \(name)").accessibilityIdentifier("artist.share")
                 DownloadButton(what: name, onArtwork: true) { DownloadRequest(artist: name, catalogueId: catalogueId, artworkTrackId: a?.artworkTrackId) }
             }
         }

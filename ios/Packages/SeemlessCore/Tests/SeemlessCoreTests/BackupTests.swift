@@ -212,4 +212,40 @@ final class BackupTests: XCTestCase {
         let old = #"{"id":"6F1E2B3C-0000-4000-8000-000000000009","name":"Old","trackIds":[],"createdAt":"2025-01-01T00:00:00Z","updatedAt":"2025-01-01T00:00:00Z"}"#
         XCTAssertFalse(try JSONDecoder.seemless.decode(Playlist.self, from: Data(old.utf8)).favorite)
     }
+
+    func testProfileExportHoldsPictureStatisticsAndMilestoneProgress() throws {
+        let (store, history) = try makeLibrary(40, in: dir())
+        let photo = dir().appendingPathComponent("photo.jpg"); try Data([1, 2, 3]).write(to: photo)
+        let states = Milestones.evaluate(MilestoneInputs(records: history.records), stored: [:])
+        let summary = ProfileSummary(history: history.records, milestones: states, today: LocalDate(2026, 1, 5))
+        XCTAssertEqual(summary.allTime.minutes, 40); XCTAssertEqual(summary.artists.count, 13); XCTAssertEqual(summary.months.map(\.period), ["2025-12"]); XCTAssertEqual(summary.years.map(\.period), ["2025"])
+        XCTAssertEqual(summary.milestones.first { $0.id == "trk-250" }?.progress, 40); XCTAssertEqual(summary.allTime.numbers.first?.value, "40 min")
+        let zip = dir().appendingPathComponent("p.zip")
+        let m = try LibraryBackup.export(snapshot: store.snapshot, history: history.records, musicDirectory: store.musicDirectory, artworkDirectory: store.artworkDirectory,
+                                         includeAudio: false, appVersion: "1.3", to: zip, profilePhoto: photo, summary: summary)
+        XCTAssertTrue(m.sections.contains("profilePhoto")); XCTAssertTrue(m.files.contains { $0.path == "data/statistics.json" })
+        let read = try LibraryBackup.inspect(zip)
+        XCTAssertTrue(read.hasPhoto)
+        func plan(_ mode: LibraryBackup.Mode, _ has: Bool) -> LibraryBackup.Plan {
+            LibraryBackup.plan(current: LibrarySnapshot(), currentHistory: [], backup: read, mode: mode, restoreSettings: false, hasPhoto: has, musicFileExists: { _ in false })
+        }
+        XCTAssertFalse(plan(.merge, true).photo, "a picture here is not replaced by merging"); XCTAssertTrue(plan(.merge, false).photo); XCTAssertTrue(plan(.replace, true).photo)
+        let staging = dir().appendingPathComponent("s")
+        try LibraryBackup.stage(zip, plan: plan(.merge, false), manifest: read.manifest, staging: staging)
+        XCTAssertEqual(try Data(contentsOf: staging.appendingPathComponent("photo.jpg")), Data([1, 2, 3]))
+    }
+
+    func testMergeRecognisesASongByItsTagsWhenTheFilesDiffer() throws {
+        func track(_ album: String, _ hash: String?) -> Track {
+            var t = Track(fileName: "\(album).x", title: "Song", artist: "Band", album: album, durationMs: 200_000, format: "MP3", sampleRate: 44_100, channels: 2, fileSize: Int64(album.count)); t.contentHash = hash; return t
+        }
+        var here = LibrarySnapshot(); here.tracks = [track("LP", "a")]
+        var there = LibrarySnapshot(); there.tracks = [track("LP", nil), track("Live", nil)]; there.tracks[0].favorite = true
+        there.playlists = [Playlist(name: "P", trackIds: there.tracks.map(\.id))]
+        let zip = dir().appendingPathComponent("t.zip")
+        try LibraryBackup.export(snapshot: there, history: [], musicDirectory: dir(), artworkDirectory: dir(), includeAudio: false, appVersion: "1", to: zip)
+        let p = LibraryBackup.plan(current: here, currentHistory: [], backup: try LibraryBackup.inspect(zip), mode: .merge, restoreSettings: false, musicFileExists: { $0 == here.tracks[0].fileName })
+        XCTAssertEqual(p.snapshot.tracks.map(\.album), ["LP", "Live"]); XCTAssertTrue(p.snapshot.tracks[0].favorite); XCTAssertEqual(p.withoutAudio, 1)
+        XCTAssertEqual(p.snapshot.playlists.first?.trackIds, p.snapshot.tracks.map(\.id))
+    }
 }

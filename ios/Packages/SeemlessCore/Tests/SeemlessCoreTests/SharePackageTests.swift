@@ -53,7 +53,7 @@ final class SharePackageTests: XCTestCase {
         XCTAssertEqual(m.tracks.map(\.audio), ["audio/001.flac", "audio/002.flac"])
         let out = dir.appendingPathComponent("out.flac")
         _ = try zip.extract("audio/001.flac", to: out)
-        XCTAssertEqual(try Data(contentsOf: out), try Data(contentsOf: s[0].audio), "the audio is the same file")
+        XCTAssertEqual(try Data(contentsOf: out), try Data(contentsOf: s[0].audio!), "the audio is the same file")
         XCTAssertNil(m.tracks[1].artwork)
     }
 

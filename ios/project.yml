@@ -68,12 +68,30 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Owner
             LSItemContentTypes: [io.github.megaideath.seemless.playlist]
+          - CFBundleTypeName: Seemless File
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [io.github.megaideath.seemless.package]
+          - CFBundleTypeName: Protected Seemless Profile
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [io.github.megaideath.seemless.profile]
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: io.github.megaideath.seemless.playlist
             UTTypeDescription: Seemless Playlist
             UTTypeConformsTo: [public.zip-archive, public.data]
             UTTypeTagSpecification:
               public.filename-extension: [seemlessplaylist]
+          - UTTypeIdentifier: io.github.megaideath.seemless.package
+            UTTypeDescription: Seemless File
+            UTTypeConformsTo: [public.zip-archive, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [seemless]
+          - UTTypeIdentifier: io.github.megaideath.seemless.profile
+            UTTypeDescription: Protected Seemless Profile
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [seemlessprofile]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.megaideath.seemless

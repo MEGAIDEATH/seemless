@@ -2,7 +2,7 @@ import SwiftUI
 import SeemlessCore
 
 /// Where Home can lead: the Account page, and from there Recap and Settings (deep links use these).
-enum HomeRoute: Hashable { case account, recap, settings }
+enum HomeRoute: Hashable { case account, recap, milestones, settings }
 
 /// Home: Top Picks for You, Recently Played, For You and what this time of day usually sounds like.
 /// The avatar at the top right opens Account.
@@ -36,6 +36,7 @@ struct HomeView: View {
                 switch route {
                 case .account: AccountView()
                 case .recap: RecapView(embedded: true)
+                case .milestones: MilestonesView()
                 case .settings: SettingsView()
                 }
             }

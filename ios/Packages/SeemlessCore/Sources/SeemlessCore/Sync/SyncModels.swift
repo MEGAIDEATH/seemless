@@ -129,7 +129,7 @@ extension LibraryStore {
     /// Music was imported for a song that is in the library without it: the song gets the file and keeps
     /// everything known about it. Returns the song, or nil when no such song waits for music.
     public func attachAudio(_ new: Track, isMissing: (Track) -> Bool) -> Track? {
-        let waiting = tracks.filter { $0.isPlaceholder || ($0.contentHash != nil && $0.contentHash == new.contentHash && !$0.isFromFolder) }.filter(isMissing)
+        let waiting = tracks.filter { !$0.isFromFolder && isMissing($0) }
         guard !waiting.isEmpty else { return nil }
         let entry = SharePackage.Entry(new)
         guard let m = SharePackage.match([entry], library: waiting).first, let id = m.trackId, let old = track(id), m.isSameVersion(old) else { return nil }
