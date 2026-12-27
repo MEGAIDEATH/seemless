@@ -546,7 +546,10 @@ final class SeemlessUITests: XCTestCase {
         for _ in 0..<4 where !play.isHittable { app.swipeUp(velocity: .slow) }
         let title = play.identifier.replacingOccurrences(of: "downloads.play.", with: "")
         play.tap()
-        app.buttons["Close"].firstMatch.exists ? app.buttons["Close"].firstMatch.tap() : app.swipeDown(velocity: .fast)
+        app.navigationBars["Downloads"].buttons.element(boundBy: 0).tap()
+        let done = app.buttons["download.done"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 15))
+        done.tap()
         XCTAssertTrue(miniPlayer.waitForExistence(timeout: 15), "the downloaded song \(title) plays")
         XCTAssertEqual(miniPlayer.descendants(matching: .any)["miniPlayer.title"].firstMatch.label, title)
     }

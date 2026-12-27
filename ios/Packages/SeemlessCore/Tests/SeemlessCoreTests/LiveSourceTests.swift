@@ -83,6 +83,26 @@ final class LiveSourceTests: XCTestCase {
         XCTAssertFalse(matched.isEmpty, "no source had a single song")
     }
 
+    /// Releases for which the catalogue returns fewer songs than it says they have: asked together and alone.
+    func testShortAlbums() async throws {
+        let apple = ITunesDiscoveryClient(http: Web(), cache: nil, country: "US")
+        for name in ["The Weeknd", "Skrillex"] {
+            guard let id = try await apple.artistId(name) else { say("\(name): not found"); continue }
+            let all = try await apple.discography(id), albums = Array(all.prefix(30))
+            var got: [Int: Int] = [:]
+            for b in ITunesDiscoveryClient.batches(albums) { for s in try await apple.albumSongs(b) { got[s.albumId ?? 0, default: 0] += 1 } }
+            let short = albums.filter { (got[$0.albumId ?? 0] ?? 0) < ($0.trackCount ?? 0) }
+            say("SHORT \(name): \(all.count) releases in all, \(short.count) of 30 short")
+            for a in short.prefix(5) {
+                let raw = try await Web().get(URL(string: "https://itunes.apple.com/lookup?id=\(a.albumId!)&entity=song&limit=200&country=US")!, headers: [:])
+                let rows = ((try JSONSerialization.jsonObject(with: raw.0) as? [String: Any])?["results"] as? [[String: Any]]) ?? []
+                let kinds = Dictionary(grouping: rows) { "\($0["wrapperType"] ?? "?")/\($0["kind"] ?? "-")" }.map { "\($0.key) \($0.value.count)" }.sorted()
+                say("SHORT   \(a.name): says \(a.trackCount ?? 0), together \(got[a.albumId!] ?? 0), alone \(kinds)")
+                try await Task.sleep(nanoseconds: 3_000_000_000)
+            }
+        }
+    }
+
     /// Popular songs on Audius that their artists offer for download: is the file really given out, and
     /// does the catalogue know the same recording?
     func testAudiusDownloads() async throws {
