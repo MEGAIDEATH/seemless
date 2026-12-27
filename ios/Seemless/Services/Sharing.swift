@@ -185,9 +185,10 @@ extension LibraryModel {
                 try FileManager.default.copyItem(at: url, to: copy)
                 let (m, zip) = try SharePackage.read(copy)
                 var plan = ShareImportPlan(file: copy, manifest: m, matches: SharePackage.match(m.tracks, library: library))
-                let f = m.figures
-                let names = [m.cover] + ((f?.topSongs.prefix(5) ?? []) + (f?.topArtists.prefix(5) ?? []) + (f?.topAlbums.prefix(5) ?? [])).map(\.artwork)
-                for (i, n) in Set(names.compactMap { $0 }).enumerated() {
+                var names = Set<String>()
+                if let c = m.cover { names.insert(c) }
+                if let f = m.figures { for list in [f.topSongs, f.topArtists, f.topAlbums] { for r in list.prefix(5) { if let a = r.artwork { names.insert(a) } } } }
+                for (i, n) in names.enumerated() {
                     let out = dir.appendingPathComponent("picture-\(i)")
                     if (zip.entries[n]?.size ?? .max) < 30_000_000, (try? zip.extract(n, to: out)) != nil { plan.pictures[n] = out }
                 }
