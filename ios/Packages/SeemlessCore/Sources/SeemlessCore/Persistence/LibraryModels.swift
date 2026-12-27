@@ -406,12 +406,17 @@ public enum NowPlayingBackground: String, Codable, CaseIterable, Sendable {
 
 /// What a moving effect may do right now.
 public struct MotionPolicy: Equatable, Sendable {
-    public var reduceMotion: Bool, lowPower: Bool, visible: Bool
-    public init(reduceMotion: Bool, lowPower: Bool, visible: Bool) { self.reduceMotion = reduceMotion; self.lowPower = lowPower; self.visible = visible }
-    /// Continuous animation runs only when visible and neither Reduce Motion nor Low Power Mode is on.
-    public var allowsContinuous: Bool { visible && !reduceMotion && !lowPower }
-    /// Frames per second for a continuous effect (0 = draw once, still).
-    public func frameRate(preferred: Double = 30) -> Double { allowsContinuous ? preferred : 0 }
+    public var reduceMotion: Bool, lowPower: Bool, visible: Bool, thermal: ThermalLevel
+    public init(reduceMotion: Bool, lowPower: Bool, visible: Bool, thermal: ThermalLevel = .nominal) {
+        self.reduceMotion = reduceMotion; self.lowPower = lowPower; self.visible = visible; self.thermal = thermal
+    }
+    /// Continuous animation runs only when visible, with neither Reduce Motion nor Low Power Mode on,
+    /// and never while the device is critically hot.
+    public var allowsContinuous: Bool { visible && !reduceMotion && !lowPower && thermal < .critical }
+    /// Frames per second for a continuous effect (0 = draw once, still); halved while the device is hot.
+    public func frameRate(preferred: Double = 30) -> Double { allowsContinuous ? (thermal >= .serious ? preferred / 2 : preferred) : 0 }
+    /// Seconds between frames for a `TimelineView` (a long interval when nothing moves).
+    public func frameInterval(preferred: Double = 30) -> Double { let r = frameRate(preferred: preferred); return r > 0 ? 1 / r : 1 }
     public func artwork(_ m: ArtworkAnimation) -> ArtworkAnimation {
         if reduceMotion { return .off }
         if m.isContinuous && !allowsContinuous { return .subtle }

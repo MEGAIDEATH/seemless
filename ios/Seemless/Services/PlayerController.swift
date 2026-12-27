@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import Combine
+import MediaPlayer
 import SeemlessCore
 
 /// Playback state and commands for the UI, the lock screen and headphone controls. Main thread only.
@@ -14,7 +15,10 @@ final class PlayerController: ObservableObject {
     @Published private(set) var queue: [UUID] = []
     @Published private(set) var index = -1
     @Published private(set) var isPlaying = false
-    @Published private(set) var positionMs: Int64 = 0
+    /// The position for progress bars and synced lyrics (see `PlaybackClock` for why it is separate).
+    let clock = PlaybackClock()
+    /// The position right now.
+    var positionMs: Int64 { current == nil ? 0 : engine.currentMs }
     @Published private(set) var durationMs: Int64 = 0
     /// The loop that plays for the current song (nil: no loop available).
     @Published private(set) var resolved: ResolvedLoop? {
@@ -49,10 +53,26 @@ final class PlayerController: ObservableObject {
     private var wasPlayingBeforeInterruption = false
     private var lastNowPlaying = Date.distantPast
     private var favoritesSink: AnyCancellable?
+    private var observers: [NSObjectProtocol] = []
+    private var foreground = true
+    /// The current song still has to be noted as played (it is loaded but was not started yet).
+    private var startPending = false
+    private var lockScreenArtwork: (key: String, item: MPMediaItemArtwork)?
+    private var loadingArtwork: String?
     private var nextToken = 1
+    private var seenDecodeFailures: Int64 = 0
+    private var unreadableInARow = 0
     private var tokenTrack: [Int: UUID] = [:]
     private var currentToken = 0
     private var offeredNext: (token: Int, index: Int)?
+    /// What the engine was last asked to play next; asking for the same again changes nothing.
+    private struct NextRequest: Equatable {
+        let trackId: UUID, index: Int, region: LoopRegion?, loopOn: Bool, start: Int64, mix: MixPreferences?
+    }
+    private var requestedNext: NextRequest?
+    private var openingNext = CancellationFlag()
+    /// Opens following songs one after the other, never on the main thread.
+    private let opener = DispatchQueue(label: "Seemless next song", qos: .userInitiated)
     /// Queue order before shuffling, restored when shuffle is turned off.
     private var unshuffled: [UUID]?
     private var shuffler = ShuffleEngine(random: SystemShuffleRandom())
@@ -64,7 +84,7 @@ final class PlayerController: ObservableObject {
         self.listening = listening ?? ListeningService(library: library)
         self.sound = SoundAnalysisService(library: library)
         repeatMode = library.settings.repeatMode
-        session = AudioSessionController(engine: engine.engine, handlers: .init(
+        session = AudioSessionController(handlers: .init(
             play: { [weak self] in self?.resume() },
             pause: { [weak self] in self?.pause() },
             togglePlayPause: { [weak self] in self?.togglePlayPause() },
@@ -78,15 +98,21 @@ final class PlayerController: ObservableObject {
             },
             interrupted: { [weak self] in
                 guard let self else { return }
-                self.wasPlayingBeforeInterruption = self.isPlaying
+                // iOS can report the same interruption twice
+                let playing = self.wasPlayingBeforeInterruption || self.isPlaying
                 self.pause()
+                self.wasPlayingBeforeInterruption = playing
             },
             resumeAfterInterruption: { [weak self] in
                 guard let self, self.wasPlayingBeforeInterruption else { return }
                 self.resume()
             },
             outputLost: { [weak self] in self?.pause() },
-            engineNeedsRestart: { [weak self] in self?.engine.recoverAfterConfigurationChange() }
+            engineNeedsRestart: { [weak self] changed in
+                guard let self, changed === self.engine.engine else { return }
+                self.recover { $0.recoverAfterConfigurationChange() }
+            },
+            mediaServicesReset: { [weak self] in self?.recover { $0.rebuildAfterMediaServicesReset() } }
         ))
         analysis.onFinished = { [weak self] id in
             guard let self, id == self.current?.id, self.preview == nil else { return }
@@ -95,7 +121,47 @@ final class PlayerController: ObservableObject {
         applySoundSettings()
         favoritesSink = library.favoritesChanged.receive(on: DispatchQueue.main).sink { [weak self] in self?.refreshNowPlayingInfo() }
         restoreQueue()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
+        let nc = NotificationCenter.default
+        observers.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.setForeground(false) })
+        observers.append(nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.setForeground(true) })
+    }
+
+    deinit { timer?.invalidate(); observers.forEach { NotificationCenter.default.removeObserver($0) } }
+
+    private func setForeground(_ on: Bool) {
+        foreground = on
+        if isPlaying { startClock() }
+        guard on else { return }
+        // iOS can stop the engine while the app is suspended without telling it
+        if isPlaying && !engine.isRunning { recover { $0.recoverAfterConfigurationChange() } }
+        clock.show(positionMs)
+        updateNowPlaying(force: true)
+    }
+
+    /// Runs only while music plays, slower while nobody can see it. The engine changes songs by itself;
+    /// the timer only lets the app notice.
+    private func startClock() {
+        timer?.invalidate()
+        let t = Timer(timeInterval: foreground ? 0.1 : 0.25, repeats: true) { [weak self] _ in self?.tick() }
+        t.tolerance = foreground ? 0.02 : 0.05
+        RunLoop.main.add(t, forMode: .common)   // also while a list is being scrolled
+        timer = t
+    }
+
+    private func stopClock() { timer?.invalidate(); timer = nil }
+
+    /// Restarts audio after iOS changed or reset it. If that fails twice, the app shows that it is paused.
+    private func recover(_ restart: @escaping (PlaybackEngine) -> Bool) {
+        if isPlaying { session.activate() }
+        guard !restart(engine) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, self.isPlaying else { return }
+            self.session.activate()
+            if !self.engine.recoverAfterConfigurationChange() {
+                self.pause()
+                self.errorMessage = "Audio stopped because the output changed. Press Play to continue."
+            }
+        }
     }
 
     /// The last queue comes back (paused) at launch, as on Android.
@@ -136,14 +202,15 @@ final class PlayerController: ObservableObject {
             queue = ids
             index = i
         }
-        load(library.track(queue[index])!, autoplay: true, previousEnd: .userSelected)
+        guard let t = library.track(queue[index]) else { return }
+        load(t, autoplay: true, previousEnd: .userSelected)
     }
 
     func playLoop(_ loop: SavedLoop) {
         guard let t = library.track(loop.trackId) else { errorMessage = "The song for this loop is no longer in the library."; return }
         library.selectLoop(loop.id, for: t.id)
         if current?.id == t.id { applyLoop(); if !isPlaying { resume() } }
-        else { play([library.track(t.id)!], startAt: 0) }
+        else { play([library.track(t.id) ?? t], startAt: 0) }
     }
 
     func playNext(_ ids: [UUID]) {
@@ -240,10 +307,12 @@ final class PlayerController: ObservableObject {
                                     settings: library.settings, decodeRate: rate)
     }
 
-    private func load(_ track: Track, autoplay: Bool, previousEnd: EndReason) {
+    /// False when the song could not be opened (the previous one then stays loaded).
+    @discardableResult
+    private func load(_ track: Track, autoplay: Bool, previousEnd: EndReason) -> Bool {
         guard library.isAvailable(track) else {
             errorMessage = "“\(track.title)” is missing from Seemless's storage and cannot play."
-            return
+            return false
         }
         preview = nil
         let url = library.fileURL(track)
@@ -251,24 +320,25 @@ final class PlayerController: ObservableObject {
         let loopOn = library.settings.loopPlayback && r != nil
         let start: Int64 = (loopOn && !library.settings.playIntroOnce) ? r!.region.startFrame : 0
         let token = nextToken; nextToken += 1
-        tokenTrack[token] = track.id
         do {
             try engine.load(Decoders.factory(url), startFrame: start, region: r?.region, loopEnabled: loopOn, token: token, gain: sound.gain(for: track))
         } catch {
             errorMessage = "“\(track.title)” could not be played: \((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"
-            return
+            return false
         }
         currentToken = token
-        offeredNext = nil
-        upcomingMix = nil
-        becameCurrent(track, startFrame: start)
+        tokenTrack = [token: track.id]
+        withdrawNext()
+        mixing = false
+        becameCurrent(track)
         listening.trackStarted(track, playing: autoplay, previousEnd: previousEnd)
         if autoplay { resume() }
         prepareNext()
+        return true
     }
 
     /// UI state for a song that is now being heard (loaded directly or handed over by the engine).
-    private func becameCurrent(_ track: Track, startFrame: Int64) {
+    private func becameCurrent(_ track: Track) {
         current = track
         resolved = resolve(track, rate: engine.sampleRate)
         if engine.sampleRate != track.sampleRate || current?.unloopable == true {
@@ -276,51 +346,98 @@ final class PlayerController: ObservableObject {
         }
         durationMs = engine.totalFrames > 0 ? engine.totalFrames * 1000 / Int64(engine.sampleRate) : track.durationMs
         decodedFormat = engine.decodedFormat
-        positionMs = startFrame * 1000 / Int64(max(engine.sampleRate, 1))
-        library.markPlayed(track.id)
-        if library.settings.loopFeaturesEnabled && library.settings.analyzeOnPlay && resolved == nil && !track.unloopable { analysis.analyze(track) }
-        if library.settings.normalizationEnabled && track.loudness == nil {
+        clock.show(positionMs)
+        startPending = true
+        // work for the previous song stops here
+        analysis.songChanged(to: track.id)
+        sound.keepOnly([track.id])
+        if isPlaying { noteStarted() }
+        updateNowPlaying(force: true)
+    }
+
+    /// The song is really being heard (not merely restored at launch): it was played recently, and what is
+    /// still unknown about it may be found out, once it has played for a moment.
+    private func noteStarted() {
+        guard startPending, let id = current?.id else { return }
+        startPending = false
+        library.markStarted(id)
+        guard let track = library.track(id) else { return }
+        let s = library.settings
+        if s.loopFeaturesEnabled && s.analyzeOnPlay && resolved == nil && !track.unloopable { analysis.analyzeAutomatically(track) }
+        if s.normalizationEnabled && track.loudness == nil {
             let token = currentToken
             sound.loudness(for: track) { [weak self] _ in
-                guard let self, let t = self.library.track(track.id) else { return }
+                guard let self, let t = self.library.track(id) else { return }
                 self.engine.setGain(token: token, self.sound.gain(for: t))
             }
         }
-        updateNowPlaying(force: true)
+        if offeredNext != nil, let r = requestedNext, r.mix != nil, let next = library.track(r.trackId) { planMix(from: track, to: next, r) }
+    }
+
+    private func withdrawNext() {
+        openingNext.cancel()
+        requestedNext = nil
+        offeredNext = nil
+        if upcomingMix != nil { upcomingMix = nil }
     }
 
     /// Opens the following song in the engine: gapless, or with an AutoMix transition when enabled.
     private func prepareNext() {
-        upcomingMix = nil
         guard library.settings.gapless, preview == nil, let cur = current, let ni = followingIndex(userInitiated: false),
               let nt = library.track(queue[ni]), library.isAvailable(nt) else {
-            engine.clearNext(); offeredNext = nil; return
+            engine.clearNext(); withdrawNext(); return
         }
-        let token = nextToken; nextToken += 1
-        tokenTrack[token] = nt.id
         let r = resolve(nt, rate: nt.sampleRate)
         let loopOn = library.settings.loopPlayback && r != nil
         let start: Int64 = (loopOn && !library.settings.playIntroOnce) ? r!.region.startFrame : 0
-        let ok = engine.setNext(token: token, factory: Decoders.factory(library.fileURL(nt)), gain: sound.gain(for: nt), plan: nil, beatSec: 0.5,
-                                region: r?.region, loopEnabled: loopOn, startFrame: start)
-        offeredNext = ok ? (token, ni) : nil
-        guard ok, library.settings.autoMix.enabled, ni != index else { return }
-        // AutoMix: analyse both songs (once per file), then offer the transition
-        let curToken = currentToken
+        let prefs = library.settings.autoMix
+        let request = NextRequest(trackId: nt.id, index: ni, region: r?.region, loopOn: loopOn, start: start, mix: prefs.enabled && ni != index ? prefs : nil)
+        if request == requestedNext {
+            if let o = offeredNext { engine.setGain(token: o.token, sound.gain(for: nt)) }
+            return
+        }
+        withdrawNext()
+        engine.clearNext()
+        requestedNext = request
+        offerNext(nt, request, plan: nil, beatSec: 0.5) { [weak self] in
+            if let self, request.mix != nil, !self.startPending { self.planMix(from: cur, to: nt, request) }
+        }
+    }
+
+    /// Opens a song on a background queue and hands it to the engine, unless another one is wanted by then.
+    private func offerNext(_ t: Track, _ request: NextRequest, plan: MixPlan?, beatSec: Double, done: @escaping () -> Void) {
+        let flag = CancellationFlag()
+        openingNext = flag
+        let token = nextToken; nextToken += 1
+        let factory = Decoders.factory(library.fileURL(t))
+        opener.async { [weak self] in
+            if flag.isCancelled { return }
+            let opened = try? PlaybackEngine.prepare(factory, region: request.region, loopEnabled: request.loopOn, startFrame: request.start)
+            DispatchQueue.main.async {
+                guard let self, let opened, !flag.isCancelled, self.requestedNext == request else { return }
+                // the plan arrived too late: the engine has already gone on to the next song
+                if plan != nil && !self.engine.hasNext { return }
+                self.tokenTrack[token] = t.id
+                guard self.engine.setNext(token: token, prepared: opened, gain: self.sound.gain(for: self.library.track(t.id) ?? t), plan: plan, beatSec: beatSec) else { return }
+                self.offeredNext = (token, request.index)
+                if let plan { self.upcomingMix = (t.id, plan) }
+                done()
+            }
+        }
+    }
+
+    /// AutoMix: analyses both songs (once per file, after the current one has settled), then offers the transition.
+    private func planMix(from cur: Track, to nt: Track, _ request: NextRequest) {
+        guard let prefs = request.mix else { return }
+        sound.keepOnly([cur.id, nt.id])
         sound.mixAnalysis(for: cur) { [weak self] ma in
-            self?.sound.mixAnalysis(for: nt) { mb in
-                guard let self, let ma, let mb, self.currentToken == curToken, self.offeredNext?.token == token else { return }
+            guard let self, self.requestedNext == request else { return }
+            self.sound.mixAnalysis(for: nt, isNext: true) { [weak self] mb in
+                guard let self, let ma, let mb, self.requestedNext == request, self.current?.id == cur.id else { return }
                 let sameAlbum = cur.album != nil && cur.album == nt.album && (nt.trackNumber ?? 0) == (cur.trackNumber ?? -1) + 1
-                let plan = MixPlanner.plan(ma, mb, sameAlbumInOrder: sameAlbum, prefs: self.library.settings.autoMix)
+                let plan = MixPlanner.plan(ma, mb, sameAlbumInOrder: sameAlbum, prefs: prefs)
                 guard plan.style != MixStyle.none else { return }
-                let t2 = self.nextToken; self.nextToken += 1
-                self.tokenTrack[t2] = nt.id
-                let r2 = self.resolve(nt, rate: nt.sampleRate)
-                if self.engine.setNext(token: t2, factory: Decoders.factory(self.library.fileURL(nt)), gain: self.sound.gain(for: nt), plan: plan,
-                                       beatSec: mb.beatSec, region: r2?.region, loopEnabled: self.library.settings.loopPlayback && r2 != nil) {
-                    self.offeredNext = (t2, ni)
-                    self.upcomingMix = (nt.id, plan)
-                }
+                self.offerNext(nt, request, plan: plan, beatSec: mb.beatSec) {}
             }
         }
     }
@@ -339,15 +456,19 @@ final class PlayerController: ObservableObject {
     func togglePlayPause() { isPlaying ? pause() : resume() }
 
     func resume() {
+        wasPlayingBeforeInterruption = false
         guard current != nil else { return }
         session.activate()
-        do { try engine.play(); isPlaying = true; listening.playingChanged(true) } catch { errorMessage = "Audio could not start: \(error.localizedDescription)" }
+        do { try engine.play(); isPlaying = true; noteStarted(); startClock(); listening.playingChanged(true) } catch { errorMessage = "Audio could not start: \(error.localizedDescription)" }
         updateNowPlaying(force: true)
     }
 
     func pause() {
+        wasPlayingBeforeInterruption = false
         engine.pause()
         isPlaying = false
+        stopClock()
+        clock.show(positionMs)
         listening.playingChanged(false)
         updateNowPlaying(force: true)
         saveQueue()
@@ -357,15 +478,24 @@ final class PlayerController: ObservableObject {
         guard current != nil else { return }
         let frame = Int64(Double(ms) * Double(engine.sampleRate) / 1000)
         engine.seek(toFrame: frame)
-        positionMs = ms
+        clock.show(ms)
+        if mixing {
+            // a transition that was running is over; the next song is offered again
+            mixing = false
+            withdrawNext()
+            prepareNext()
+        }
         updateNowPlaying(force: true)
     }
 
     func stop() {
         listening.stopped(.stopped)
         engine.unload()
+        stopClock()
+        withdrawNext()
         isPlaying = false
         current = nil
+        clock.show(0)
         resolved = nil
         preview = nil
         session.clearNowPlaying()
@@ -407,6 +537,7 @@ final class PlayerController: ObservableObject {
         }
         preview = (label, region)
         engine.clearNext()
+        withdrawNext()
         engine.setLoop(region, enabled: true)
         let lead = Int64(engine.sampleRate) * 4
         engine.seek(toFrame: max(region.startFrame, region.endFrame - lead))
@@ -429,13 +560,14 @@ final class PlayerController: ObservableObject {
                 guard let id = tokenTrack[to], let t = library.track(id) else { continue }
                 currentToken = to
                 if let o = offeredNext, o.token == to { index = o.index } else if let i = queue.firstIndex(of: id) { index = i }
-                offeredNext = nil
-                upcomingMix = nil
+                withdrawNext()
+                tokenTrack = [to: id]
                 listening.trackStarted(t, playing: isPlaying, previousEnd: .completed)
-                becameCurrent(t, startFrame: engine.currentFrame)
+                becameCurrent(t)
                 prepareNext()
             case .loopPass:
                 listening.loopPass()
+                updateNowPlaying(force: true)   // the time jumped back
             case .mixStarted:
                 mixing = true
             case .mixEnded:
@@ -444,12 +576,9 @@ final class PlayerController: ObservableObject {
                 break
             }
         }
-        positionMs = engine.currentMs
+        if foreground { clock.show(positionMs) }
         if engine.reachedEnd {
-            if let i = followingIndex(userInitiated: false), let t = library.track(queue[i]) {
-                index = i
-                load(t, autoplay: true, previousEnd: .completed)
-            } else {
+            if !playFollowing() {
                 listening.stopped(.completed)
                 pause(); seek(toMs: 0)
             }
@@ -457,15 +586,64 @@ final class PlayerController: ObservableObject {
         updateNowPlaying(force: false)
     }
 
+    /// Goes on to the first following song that can be opened. False at the end of the queue, and when
+    /// nothing in it plays: a queue of damaged or missing files must not be tried over and over.
+    private func playFollowing() -> Bool {
+        let failures = engine.decodeFailures.value
+        unreadableInARow = failures > seenDecodeFailures && positionMs < 1000 ? unreadableInARow + 1 : 0
+        seenDecodeFailures = failures
+        guard unreadableInARow < max(queue.count, 1) else {
+            unreadableInARow = 0
+            errorMessage = "The songs in the queue could not be read."
+            return false
+        }
+        let before = index
+        for _ in queue.indices {
+            guard let i = followingIndex(userInitiated: false) else { break }
+            index = i
+            if let t = library.track(queue[i]), load(t, autoplay: true, previousEnd: .completed) { return true }
+            if i == before { break }   // back where it started, or repeating a song that is gone
+        }
+        index = before
+        return false
+    }
+
     private func updateNowPlaying(force: Bool) {
         guard let t = current else { return }
         let now = Date()
-        if !force && now.timeIntervalSince(lastNowPlaying) < 1 { return }
+        if !force && now.timeIntervalSince(lastNowPlaying) < 30 { return }
         lastNowPlaying = now
         let fresh = library.track(t.id) ?? t
-        session.updateNowPlaying(title: fresh.title, artist: fresh.artist, album: fresh.album, artwork: library.artwork(for: fresh),
+        session.updateNowPlaying(title: fresh.title, artist: fresh.artist, album: fresh.album, artwork: lockScreenArtwork(for: fresh),
                                  durationMs: durationMs, positionMs: positionMs, playing: isPlaying, looping: isLooping, favorite: fresh.favorite)
     }
+
+    /// The lock screen's picture, made once per song and loaded in the background. While it loads there is
+    /// none, never the previous song's.
+    private func lockScreenArtwork(for t: Track) -> MPMediaItemArtwork? {
+        guard t.hasArtwork else { lockScreenArtwork = nil; return nil }
+        let store = library.artworkStore, id = t.id
+        let key = "\(id.uuidString)#\(store.revision(id))"
+        if let a = lockScreenArtwork, a.key == key { return a.item }
+        lockScreenArtwork = nil
+        func item(_ image: UIImage) -> MPMediaItemArtwork { MPMediaItemArtwork(boundsSize: image.size) { _ in image } }
+        if let image = store.cached(id, maxPixel: Self.lockScreenPixels) {
+            let made = item(image)
+            lockScreenArtwork = (key, made)
+            return made
+        }
+        guard loadingArtwork != key else { return nil }
+        loadingArtwork = key
+        store.load(id, maxPixel: Self.lockScreenPixels) { [weak self] image in
+            guard let self, self.loadingArtwork == key else { return }
+            self.loadingArtwork = nil
+            guard let image, self.current?.id == id else { return }
+            self.lockScreenArtwork = (key, item(image))
+            self.updateNowPlaying(force: true)
+        }
+        return nil
+    }
+    static let lockScreenPixels = 768
 
     /// After song information or a favourite changed: picks up the library's copy of the current song
     /// and updates the lock screen at once.

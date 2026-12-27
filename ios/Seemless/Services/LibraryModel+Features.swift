@@ -24,7 +24,7 @@ extension LibraryModel {
         favoritesChanged.send()
     }
     func setRating(_ id: UUID, _ stars: Int) { update(id) { $0.rating = min(max(stars, 0), 5) } }
-    func setUnloopable(_ id: UUID, _ on: Bool) { update(id) { $0.unloopable = on } }
+    func setUnloopable(_ id: UUID, _ on: Bool) { update(id) { $0.unloopable = on }; loopExclusionChanged.send(id) }
     func loopAvailability(_ t: Track) -> LoopAvailability {
         LoopAvailability.of(featuresEnabled: settings.loopFeaturesEnabled, excluded: t.unloopable, savedLoops: loops(for: t.id).count, analysis: analysis(for: t.id))
     }
@@ -94,17 +94,32 @@ extension LibraryModel {
 
     // MARK: achievements
 
-    func achievementStates() -> [AchievementState] {
-        let seamless = Dictionary(grouping: loops, by: \.trackId).values.compactMap { $0.map(\.createdAt).min() }
-            .map { LocalDate.today(now: $0) }
-        return history.achievements(seamlessSavedDates: seamless, librarySize: tracks.count, today: LocalDate.today(), stored: store.achievements)
+    func achievementStates() -> [AchievementState] { achievementWork()() }
+
+    /// Everything the achievements are computed from, as it is now; the computation itself reads the whole
+    /// history and may run on any thread.
+    private func achievementWork() -> () -> [AchievementState] {
+        let loops = self.loops, records = history.records, size = tracks.count, stored = store.achievements
+        return {
+            let seamless = Dictionary(grouping: loops, by: \.trackId).values.compactMap { $0.map(\.createdAt).min() }
+                .map { LocalDate.today(now: $0) }
+            let today = LocalDate.today()
+            return Achievements.evaluate(AchievementInputs.from(records: records, seamlessSavedDates: seamless, today: today, librarySize: size), stored: stored)
+        }
     }
 
-    /// Stores and returns achievements unlocked since the last check.
-    func checkAchievements() -> [AchievementState] {
-        let new = store.storeUnlocks(achievementStates())
-        if !new.isEmpty { scheduleSave() }
-        return new
+    /// Finds achievements unlocked since the last check, off the main thread; `done` gets the new ones.
+    func checkAchievements(done: @escaping ([AchievementState]) -> Void) {
+        let compute = achievementWork()
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let states = compute()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                let new = self.store.storeUnlocks(states)
+                if !new.isEmpty { self.scheduleSave() }
+                done(new)
+            }
+        }
     }
 
     // MARK: loop export / import

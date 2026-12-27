@@ -34,15 +34,10 @@ final class ArtworkStore: @unchecked Sendable {
         cache.removeAllObjects()
     }
 
-    func cached(_ id: UUID, maxPixel: Int) -> UIImage? { cache.object(forKey: key(id, maxPixel)) }
+    /// iOS is short of memory: decoded pictures go (they are decoded again when shown).
+    func releaseMemory() { cache.removeAllObjects() }
 
-    /// Synchronous (cached) decode, for the lock screen and Now Playing.
-    func imageNow(_ id: UUID, maxPixel: Int) -> UIImage? {
-        if let c = cached(id, maxPixel: maxPixel) { return c }
-        guard let img = Self.decode(url(id), maxPixel: maxPixel) else { return nil }
-        cache.setObject(img, forKey: key(id, maxPixel), cost: Int(img.size.width * img.size.height * img.scale * img.scale * 4))
-        return img
-    }
+    func cached(_ id: UUID, maxPixel: Int) -> UIImage? { cache.object(forKey: key(id, maxPixel)) }
 
     func load(_ id: UUID, maxPixel: Int, done: @escaping (UIImage?) -> Void) {
         if let c = cached(id, maxPixel: maxPixel) { done(c); return }
@@ -63,19 +58,22 @@ final class ArtworkStore: @unchecked Sendable {
     }
 
     /// Frames of an animated artwork file (GIF, animated WebP/PNG/HEICS, as far as ImageIO decodes them),
-    /// or nil for a still image. Decoded at display size and capped, so a long animation cannot use
-    /// unbounded memory. Verified by tests with real GIF and animated WebP files.
+    /// or nil for a still image. Decoded so that all frames together fit `AnimationBudget`: a long
+    /// animation gets smaller frames instead of using unbounded memory. Verified by tests with real GIF and animated WebP files.
     struct Animation { let frames: [UIImage]; let duration: Double }
 
-    static func animation(_ src: CGImageSource, maxPixel: Int, maxFrames: Int = 120) -> Animation? {
+    static func animation(_ src: CGImageSource, maxPixel: Int) -> Animation? {
         let count = CGImageSourceGetCount(src)
         guard count > 1 else { return nil }
+        let plan = AnimationBudget.plan(frames: count, maxPixel: maxPixel)
         let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
-                                     kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: maxPixel]
+                                     kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: plan.pixel]
         var frames: [UIImage] = [], total = 0.0
-        for i in 0..<min(count, maxFrames) {
-            guard let cg = CGImageSourceCreateThumbnailAtIndex(src, i, opts as CFDictionary) else { continue }
-            frames.append(UIImage(cgImage: cg)); total += frameDelay(src, i)
+        for i in 0..<plan.frames {
+            autoreleasepool {
+                guard let cg = CGImageSourceCreateThumbnailAtIndex(src, i, opts as CFDictionary) else { return }
+                frames.append(UIImage(cgImage: cg)); total += frameDelay(src, i)
+            }
         }
         return frames.count > 1 ? Animation(frames: frames, duration: max(total, 0.1)) : nil
     }

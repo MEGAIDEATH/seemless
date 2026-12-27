@@ -33,7 +33,7 @@ behaviour and thresholds unchanged (loops ≥ 8 s, score ≥ 55 %, at most 3 div
 |---|---|
 | `SeemlessCore` (Swift package, Foundation only, also builds and is tested on Linux) | Ports of `loopengine` (`Features`, `BeatTracker`, `LoopAnalyzer`, `Crossfade`, `LoopRenderer`, `AutoMix`, `AutoMixRender`, `Wsola`, `Loudness`, `Equalizer`, `Spectrum`) and `core` (`ListenTracker`, `Recaps`, `ListeningCalendar`, `Achievements`, `MedalArt`, `ListeningStats` patterns, `TextKey`, `Lyrics`, `ShuffleEngine`, `RepeatPolicy`, `SmartPlaylists`, `Duplicates`, `TagWriter`, `Scrobbling`, `LoopArchive`, `FileIdentity`); `PlaybackChain` (the render logic of the Android engine: gapless hand-over, AutoMix, gain glide, EQ); lock-free SPSC ring buffer; WAV and Ogg Vorbis sources; FLAC/Vorbis-comment tags; ZIP/DEFLATE, SHA-256, MD5, CRC-32 in pure Swift; JSON library store (schema 2) with migration; history store |
 | App (SwiftUI, iOS 16+) | `PlaybackEngine` (AVAudioEngine; producer thread runs `PlaybackChain`, render callback copies from the ring and feeds the visualizer), `AudioSessionController`, `PlayerController` (queue, shuffle, repeat, gapless/AutoMix offers, normalisation, EQ, queue restore), `ListeningService`, `SoundAnalysisService`, `ScrobbleController` (Keychain), `AnalysisService`, `LibraryImporter`, `OnlineLyrics` (LRCLIB) and `OnlineArtwork` (MusicBrainz), both opt-in; screens: Library home, Songs/Albums/Artists/Genres, Playlists/Smart Playlists, Search, Now Playing (queue, lyrics, visualizer, AutoMix notice), Loop Candidates, Loop Editor, Saved Loops, Recap/Statistics/Achievements, Tag Editor, Song Info, Settings, Equalizer, Duplicates, Scrobbling, Loop import review |
-| Persistence | `library.json` (tracks, loops, analyses, settings, playlists, smart playlists, achievements, queue), `history.json` (listens), `open-listen.json` (crash recovery), `scrobble-queue.json`, all written atomically in Application Support. Credentials only in the Keychain. |
+| Persistence | `library.json` (tracks, loops, analyses, settings, playlists, smart playlists, achievements, queue), `history.json` (listens), `history-recent.json` (listens since `history.json` was last written; merged at launch and when the app is left), `open-listen.json` (crash recovery), `scrobble-queue.json`, all written atomically in Application Support. Credentials only in the Keychain. |
 | Build | XcodeGen spec (`project.yml`), deployment target iOS 16.0, Swift 5 language mode, no third-party Swift dependencies |
 
 ## 3. Reused algorithms (ported, not redesigned)
@@ -267,6 +267,26 @@ and `data/artist-info.json`; older backups restore; no credentials in backups.
    starfield; Low Power Mode and Reduce Motion fallbacks.
 7. Animated GIF/WebP artwork from real files.
 8. Upgrade from an installed 1.2.1 library and restore of a 1.2.1 backup on the device.
+
+## 9c. Playback stability (first stage of the overhaul, after 1.2.2)
+
+Found by reading the code; none of it has been measured on an iPhone.
+
+| Cause | Change |
+|---|---|
+| Analysis of skipped songs went on, several files were decoded at once, loudness and AutoMix analysis could repeat | One queue, one job at a time, cancelled on song changes, once per file, 2 s after a song starts |
+| The position redrew every screen ten times a second | Only the progress bar, synced lyrics and the loop editor's playhead follow it |
+| The audio producer thread woke 200 times a second, also when paused | About 11 times a second while playing, asleep when paused |
+| The whole library and history were encoded and written on the main thread after every song | Background queue; new listens in a small file, the library at most every 20 s |
+| The next song was opened on the main thread, again after every small change | Background queue; not repeated when nothing changed |
+| For You, widgets, achievements and the album index were computed for every listen | Off the main thread, limited in frequency, postponed while the device is hot |
+| Long animated artwork could use hundreds of MB | At most 40 MB per animation; caches are emptied on memory warnings |
+| Effects ran at full rate on a hot device | Half the rate at "serious", stopped at "critical", with background analysis; music is never interrupted |
+| Audio stayed silent after iOS reset its media services | The engine is rebuilt at the same position |
+| A damaged file could be retried endlessly | It is skipped; playback stops when nothing in the queue can be read |
+| One full listen counted as two plays, and opening the app counted one | Counted once, when heard. Existing counts are not changed |
+
+Tests: `PlaybackStabilityTests` (core) and `PlaybackStabilityAppTests` (simulator).
 
 ## 10. Build status
 

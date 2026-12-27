@@ -1,18 +1,23 @@
 import SwiftUI
 import UIKit
+import Combine
 import SeemlessCore
 
 extension RGB { var color: Color { Color(red: r, green: g, blue: b) } }
 
-/// Is continuous animation allowed right now? Combines Reduce Motion, Low Power Mode and whether the
-/// app is in the foreground; views add their own visibility (they stop when they disappear).
+/// Is continuous animation allowed right now? Combines Reduce Motion, Low Power Mode, the device's
+/// temperature and whether the app is in the foreground; views add their own visibility (they stop when
+/// they disappear).
 final class MotionEnvironment: ObservableObject {
     static let shared = MotionEnvironment()
     @Published private(set) var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @Published private(set) var active = true
+    @Published private(set) var thermal = ResourceGovernor.shared.thermal
+    private var heat: AnyCancellable?
     private var observers: [NSObjectProtocol] = []
 
     private init() {
+        heat = ResourceGovernor.shared.$thermal.receive(on: DispatchQueue.main).sink { [weak self] t in if self?.thermal != t { self?.thermal = t } }
         let nc = NotificationCenter.default
         observers.append(nc.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
             self?.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
@@ -22,7 +27,7 @@ final class MotionEnvironment: ObservableObject {
     }
 
     func policy(reduceMotion: Bool, visible: Bool) -> MotionPolicy {
-        MotionPolicy(reduceMotion: reduceMotion, lowPower: lowPower, visible: visible && active)
+        MotionPolicy(reduceMotion: reduceMotion, lowPower: lowPower, visible: visible && active, thermal: thermal)
     }
 }
 
@@ -32,6 +37,8 @@ final class PaletteCache {
     private let cache = NSCache<NSString, Box>()
     private final class Box { let p: ArtworkPalette; init(_ p: ArtworkPalette) { self.p = p } }
 
+    init() { cache.countLimit = 300 }
+    func clear() { cache.removeAllObjects() }
     func cached(_ key: String) -> ArtworkPalette? { cache.object(forKey: key as NSString)?.p }
 
     func palette(for image: UIImage?, key: String) -> ArtworkPalette {
@@ -56,16 +63,21 @@ final class PaletteCache {
 /// Recent loudness of the playing audio, 0…1 (from the same analyser as the visualiser).
 enum AudioEnergy {
     private static var last = Date.distantPast, value: Double = 0
-    static func current(_ player: PlayerController) -> Double {
-        guard let sp = player.engine.spectrum else { return 0 }
+
+    /// The analyser with fresh levels. However many effects are on screen, the spectrum is computed at
+    /// most 40 times a second, once for all of them.
+    static func analyser(_ player: PlayerController) -> SpectrumAnalyzer? {
+        guard let sp = player.engine.spectrum else { return nil }
         if Date().timeIntervalSince(last) > 1.0 / 40 {
             last = Date()
             if player.isPlaying { sp.update() } else { sp.decay() }
             let low = sp.levels.prefix(8).reduce(0, +) / 8, all = sp.levels.reduce(0, +) / Float(max(sp.levels.count, 1))
             value = Double(low * 0.7 + all * 0.3)
         }
-        return value
+        return sp
     }
+
+    static func current(_ player: PlayerController) -> Double { analyser(player) == nil ? 0 : value }
 }
 
 // MARK: Cosmic theme
@@ -84,7 +96,7 @@ struct CosmicSky: View {
     var body: some View {
         let policy = motion.policy(reduceMotion: reduceMotion, visible: visible)
         let animate = animatedAllowed && policy.allowsContinuous
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animate)) { tl in
+        TimelineView(.animation(minimumInterval: policy.frameInterval(), paused: !animate)) { tl in
             let t = animate ? tl.date.timeIntervalSinceReferenceDate : 0
             Canvas { ctx, size in
                 ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
@@ -152,7 +164,7 @@ struct NowPlayingBackdrop: View {
                 LinearGradient(colors: [palette.primary.color.opacity(0.9), palette.secondary.color.opacity(0.55), palette.deep.color],
                                startPoint: .top, endPoint: .bottom)
             case .animatedGradient, .nebula, .audioReactive:
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animated)) { tl in
+                TimelineView(.animation(minimumInterval: policy.frameInterval(), paused: !animated)) { tl in
                     let t = tl.date.timeIntervalSinceReferenceDate
                     Canvas { ctx, size in draw(shown, ctx: &ctx, size: size, t: t) }
                 }
@@ -205,7 +217,8 @@ struct AnimatedArtwork<Content: View>: View {
     init(mode: ArtworkAnimation, @ViewBuilder content: () -> Content) { self.mode = mode; self.content = content() }
 
     var body: some View {
-        let effective = motion.policy(reduceMotion: reduceMotion, visible: visible).artwork(mode)
+        let policy = motion.policy(reduceMotion: reduceMotion, visible: visible)
+        let effective = policy.artwork(mode)
         Group {
             switch effective {
             case .off:
@@ -215,7 +228,7 @@ struct AnimatedArtwork<Content: View>: View {
                     .scaleEffect(player.isPlaying ? 1 : 0.9)
                     .animation(.spring(response: 0.4, dampingFraction: 0.8), value: player.isPlaying)
             case .cinematic:
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !player.isPlaying)) { tl in
+                TimelineView(.animation(minimumInterval: policy.frameInterval(), paused: !player.isPlaying)) { tl in
                     let t = tl.date.timeIntervalSinceReferenceDate
                     content
                         .scaleEffect(1.0 + 0.04 * (0.5 + 0.5 * sin(t / 9)))
@@ -223,7 +236,7 @@ struct AnimatedArtwork<Content: View>: View {
                         .offset(x: 4 * sin(t / 13), y: 3 * cos(t / 10))
                 }
             case .audioReactive:
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !player.isPlaying)) { _ in
+                TimelineView(.animation(minimumInterval: policy.frameInterval(), paused: !player.isPlaying)) { _ in
                     let e = AudioEnergy.current(player)
                     content.scaleEffect(0.97 + 0.06 * e)
                 }

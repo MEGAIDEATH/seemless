@@ -114,7 +114,9 @@ ios/
 
 ## 5. How to build and test (important — no local toolchain)
 
-There is **no Swift compiler or Simulator in the Claude workspace**. All compile checks run in CI:
+There is **no Simulator in the Claude workspace**; the app, widgets and UI tests only compile in CI. The
+core package can be tested locally in the `swift:5.10-jammy` Docker image (`swift build --build-tests`,
+then `swift test --skip-build`; about a minute), and `swiftc -frontend -parse` finds syntax errors in app code.
 
 - Workflow `.github/workflows/ios.yml`, triggered by pushes to `ios/main` (pushes that change only
   `**/*.md` do **not** trigger it; a new push cancels the running one).
@@ -132,6 +134,18 @@ There is **no Swift compiler or Simulator in the Claude workspace**. All compile
 - One full run takes **45–70 minutes**. macOS runners are often unavailable and jobs get
   **cancelled before starting** — re-run them.
 - **Lesson:** read new code carefully before pushing; each compile mistake costs an hour.
+
+Playback rules (stability stage of the overhaul; keep to them):
+- Whatever decodes whole files (loop detection, loudness, AutoMix analysis) goes through
+  `ResourceGovernor.shared.work` (`BackgroundWorkQueue`): one job at a time, by priority, cancelled when the
+  song it is for is no longer current or next, paused when the device is hot. Automatic work waits 2 s.
+- With loop features off, or for a song marked Never Loop, nothing is analysed automatically.
+- The position is published by `PlayerController.clock` only. Never publish anything on
+  `PlayerController` or `LibraryModel` periodically: it redraws every screen.
+- Changes made by playback use `LibraryModel.updateFromPlayback`; user edits use `update`. Files are
+  written on `saveQueue`; `saveNow()` is for leaving the app, backups and imports.
+- Following songs are opened off the main thread (`PlaybackEngine.prepare`), then handed over with `setNext`.
+- Continuous animation asks `MotionEnvironment.policy(…)` for permission and its `frameInterval()`.
 
 Swift rules learned the hard way (Swift 5 language mode):
 - Don't put class-level `@MainActor` on services created in the nonisolated `AppModel` init; isolate

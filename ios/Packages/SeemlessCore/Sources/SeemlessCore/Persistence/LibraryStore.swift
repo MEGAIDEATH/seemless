@@ -58,9 +58,13 @@ public final class LibraryStore {
     public func updateFolders(_ change: (inout [MusicFolder]) -> Void) { change(&snapshot.folders) }
     public var folders: [MusicFolder] { snapshot.folders }
 
-    public func save() throws {
-        let data = try JSONEncoder.seemless.encode(snapshot)
-        try data.write(to: fileURL, options: .atomic)
+    public func save() throws { try saveJob()() }
+
+    /// The library as it is now, ready to be encoded and written on another thread. Jobs must run in the
+    /// order they were made (one serial queue), so that an older library never replaces a newer one.
+    public func saveJob() -> () throws -> Void {
+        let copy = snapshot, url = fileURL
+        return { try JSONEncoder.seemless.encode(copy).write(to: url, options: .atomic) }
     }
 
     // MARK: tracks
@@ -94,6 +98,9 @@ public final class LibraryStore {
     public func markPlayed(_ id: UUID, at date: Date = Date()) {
         update(id) { $0.lastPlayedAt = date; $0.playCount += 1 }
     }
+
+    /// Playback of a song began. It counts as a play only once enough of it was heard (see `ListenTracker`).
+    public func markStarted(_ id: UUID, at date: Date = Date()) { update(id) { $0.lastPlayedAt = date } }
 
     public func recentlyPlayed(limit: Int = 25) -> [Track] {
         Array(snapshot.tracks.filter { $0.lastPlayedAt != nil }.sorted { $0.lastPlayedAt! > $1.lastPlayedAt! }.prefix(limit))

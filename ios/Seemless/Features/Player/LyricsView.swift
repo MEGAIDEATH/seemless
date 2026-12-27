@@ -15,6 +15,8 @@ struct LyricsView: View {
     @State private var searching = false
     @State private var message: String?
     @State private var askPermission = false
+    /// The synced line being sung (-1: none).
+    @State private var active = -1
 
     var body: some View {
         NavigationStack {
@@ -73,7 +75,6 @@ struct LyricsView: View {
     @ViewBuilder private func lyrics(_ doc: LyricsDocument, _ t: Track) -> some View {
         let rtl = doc.isRtl
         if doc.synced {
-            let active = player.current?.id == t.id ? doc.indexAt(player.positionMs) : -1
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: rtl ? .trailing : .leading, spacing: 18) {
@@ -90,6 +91,11 @@ struct LyricsView: View {
                     }
                     .padding()
                     Text(doc.source.label).font(.caption).foregroundStyle(Theme.secondaryText).padding(.bottom)
+                }
+                // the lines are redrawn only when the song reaches another one
+                .onReceive(player.clock.$positionMs) { ms in
+                    let i = player.current?.id == t.id ? doc.indexAt(ms) : -1
+                    if i != active { active = i }
                 }
                 .onChange(of: active) { i in if i >= 0 { withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(i, anchor: .center) } } }
             }

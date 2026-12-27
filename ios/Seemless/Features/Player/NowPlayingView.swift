@@ -13,10 +13,10 @@ struct NowPlayingView: View {
     @State private var showQueue = false
     @State private var showTags = false
     @State private var showInfo = false
-    @State private var scrubMs: Double?
 
     @State private var palette = ArtworkPalette.fallback
-    @State private var animation: ArtworkStore.Animation?
+    private struct LoadedAnimation { let trackId: UUID; let animation: ArtworkStore.Animation }
+    @State private var animation: LoadedAnimation?
 
     /// Coloured backgrounds are dark (an overlay keeps them dark), so text there is light whatever the theme.
     private var tinted: Bool { library.settings.nowPlayingBackground != .staticColor }
@@ -43,7 +43,7 @@ struct NowPlayingView: View {
                             .accessibilityLabel(library.track(t.id)?.favorite == true ? "Remove from favourites" : "Add to favourites")
                         }
                         VStack(spacing: 10) {
-                            progress
+                            PlaybackProgress(clock: player.clock, secondary: secondary)
                             secondaryRow(t)
                         }
                         transport
@@ -75,7 +75,8 @@ struct NowPlayingView: View {
                     }
                 }
                 .toolbarBackground(.hidden, for: .navigationBar)
-                .task(id: "\(t.id)#\(library.artworkRevision)") { loadVisuals(t) }
+                .task(id: "\(t.id)#\(library.artworkRevision)#\(library.settings.artworkAnimation.rawValue)") { loadVisuals(t) }
+                .onReceive(ResourceGovernor.shared.memoryWarning) { animation = nil }
                 .sheet(isPresented: $showCandidates) { CandidatesView(track: t) }
                 .sheet(isPresented: $showEditor) { LoopEditorView(track: t, editing: editingLoop(t)) }
                 .sheet(isPresented: $showLyrics) { LyricsView(trackId: t.id) }
@@ -92,8 +93,8 @@ struct NowPlayingView: View {
         let mode = library.settings.artworkAnimation
         AnimatedArtwork(mode: mode) {
             Group {
-                if mode != .off, let a = animation {
-                    AnimatedFrames(animation: a, playing: player.isPlaying, title: t.title)
+                if mode != .off, let a = animation, a.trackId == t.id {
+                    AnimatedFrames(animation: a.animation, playing: player.isPlaying, title: t.title)
                         .frame(width: 300, height: 300).clipShape(RoundedRectangle(cornerRadius: 14))
                 } else {
                     ArtworkImage(trackId: t.id, size: 300, corner: 14, accessibilityTitle: t.title)
@@ -133,65 +134,20 @@ struct NowPlayingView: View {
         guard library.track(t.id)?.hasArtwork == true else { palette = .fallback; animation = nil; return }
         if let p = PaletteCache.shared.cached(key) { palette = p }
         let id = t.id
+        // an animated file is only decoded when it will be shown moving
+        let animated = library.settings.artworkAnimation != .off
+        if !animated || animation?.trackId != id { animation = nil }
         DispatchQueue.global(qos: .userInitiated).async {
             let thumb = ArtworkStore.decode(store.url(id), maxPixel: 64)
             let p = PaletteCache.shared.palette(for: thumb, key: key)
-            let anim = store.animation(id, maxPixel: 600)
+            var anim: LoadedAnimation?
+            if animated, let a = store.animation(id, maxPixel: 600) { anim = LoadedAnimation(trackId: id, animation: a) }
+            let loaded = anim
             DispatchQueue.main.async {
                 guard player.current?.id == id else { return }   // a later song is showing now
-                palette = p; animation = anim
+                palette = p; animation = loaded
             }
         }
-    }
-
-    // MARK: progress with loop markers
-
-    private var progress: some View {
-        let duration = Double(max(player.durationMs, 1))
-        let shown = scrubMs ?? Double(player.positionMs)
-        let region = player.preview?.region ?? player.resolved?.region
-        let rate = Double(max(player.engine.sampleRate, 1))
-        return VStack(spacing: 6) {
-            GeometryReader { geo in
-                let w = geo.size.width
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.surface.opacity(3)).frame(height: 6)
-                    if let r = region, player.isLooping {
-                        let a = Double(r.startFrame) / rate * 1000 / duration
-                        let b = Double(r.endFrame) / rate * 1000 / duration
-                        Rectangle().fill(Theme.accent.opacity(0.35)).frame(width: max(2, w * (b - a)), height: 6).offset(x: w * a)
-                        marker("A").offset(x: w * a - 7)
-                        marker("B").offset(x: w * b - 7)
-                    }
-                    Capsule().fill(Color.primary).frame(width: max(0, w * shown / duration), height: 6)
-                    Circle().fill(Color.primary).frame(width: scrubMs == nil ? 12 : 20).offset(x: w * shown / duration - (scrubMs == nil ? 6 : 10))
-                }
-                .frame(height: 30)
-                .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { v in scrubMs = min(max(Double(v.location.x / w), 0), 1) * duration }
-                    .onEnded { _ in if let ms = scrubMs { player.seek(toMs: Int64(ms)) }; scrubMs = nil })
-            }
-            .frame(height: 30)
-            .accessibilityElement()
-            .accessibilityLabel("Playback position")
-            .accessibilityValue("\(formatTime(Int64(shown))) of \(formatTime(player.durationMs))")
-            .accessibilityAdjustableAction { dir in
-                let step: Int64 = 10_000
-                player.seek(toMs: max(0, min(player.durationMs, player.positionMs + (dir == .increment ? step : -step))))
-            }
-            HStack {
-                Text(formatTime(Int64(shown)))
-                Spacer()
-                Text("-" + formatTime(player.durationMs - Int64(shown)))
-            }
-            .font(.caption.monospacedDigit()).foregroundStyle(secondary)
-        }
-    }
-
-    private func marker(_ s: String) -> some View {
-        Text(s).font(.system(size: 9, weight: .bold)).foregroundStyle(.black)
-            .frame(width: 14, height: 14).background(Theme.accent, in: Circle()).offset(y: -13)
     }
 
     private var transport: some View {

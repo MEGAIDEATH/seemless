@@ -4,14 +4,26 @@ import Foundation
 /// in their own files so the library document stays small. Writes are atomic; an unreadable file is
 /// kept aside, never overwritten. A record is stored once (by id), so recovery or repeated callbacks
 /// cannot double-count a listen.
+///
+/// The history only grows, so writing all of it after every song would cost more every month. New
+/// listens go into a small companion file at once; the full file is rewritten only now and then
+/// (`fullSaveEvery` listens, when the app leaves the foreground, or before a backup).
 public final class HistoryStore {
     public let directory: URL
     public private(set) var records: [ListenRecord] = []
     public private(set) var openListen: ListenTracker.Checkpoint?
-    public var scrobbleQueue = ScrobbleQueue()
+    public var scrobbleQueue = ScrobbleQueue() { didSet { queueChanged = true } }
     private var ids = Set<String>()
+    public static let fullSaveEvery = 50
+    /// Listens that are not in the full history file yet.
+    private var recent: [ListenRecord] = []
+    private var needsFullSave = false
+    private var queueChanged = false
+    /// Set by a save job that failed: the next one writes everything again.
+    private let lastSaveFailed = AtomicInt64(0)
 
     private var historyURL: URL { directory.appendingPathComponent("history.json") }
+    private var recentURL: URL { directory.appendingPathComponent("history-recent.json") }
     private var openURL: URL { directory.appendingPathComponent("open-listen.json") }
     private var queueURL: URL { directory.appendingPathComponent("scrobble-queue.json") }
 
@@ -20,8 +32,10 @@ public final class HistoryStore {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         records = Self.load([ListenRecord].self, historyURL, directory) ?? []
         ids = Set(records.map(\.id))
+        for r in Self.load([ListenRecord].self, recentURL, directory) ?? [] where ids.insert(r.id).inserted { records.append(r); recent.append(r) }
         openListen = Self.load(ListenTracker.Checkpoint.self, openURL, directory)
         scrobbleQueue = Self.load(ScrobbleQueue.self, queueURL, directory) ?? ScrobbleQueue()
+        queueChanged = false
     }
 
     private static func load<T: Decodable>(_ t: T.Type, _ url: URL, _ dir: URL) -> T? {
@@ -37,6 +51,7 @@ public final class HistoryStore {
     public func add(_ r: ListenRecord) -> Bool {
         guard r.listenedMs > 0, ids.insert(r.id).inserted else { return false }
         records.append(r)
+        recent.append(r)
         return true
     }
 
@@ -44,7 +59,7 @@ public final class HistoryStore {
 
     /// Replaces every record (restoring a backup); duplicates by id are kept once.
     public func replaceAll(_ list: [ListenRecord]) {
-        records = []; ids = []
+        records = []; ids = []; recent = []; needsFullSave = true
         for r in list where ids.insert(r.id).inserted { records.append(r) }
     }
 
@@ -56,13 +71,36 @@ public final class HistoryStore {
         return r
     }
 
-    public func clear() { records = []; ids = []; openListen = nil }
+    public func clear() { records = []; ids = []; recent = []; needsFullSave = true; openListen = nil }
 
-    public func save() throws {
-        try JSONEncoder.seemless.encode(records).write(to: historyURL, options: .atomic)
-        if let o = openListen { try JSONEncoder.seemless.encode(o).write(to: openURL, options: .atomic) }
-        else { try? FileManager.default.removeItem(at: openURL) }
-        try JSONEncoder.seemless.encode(scrobbleQueue).write(to: queueURL, options: .atomic)
+    public func save() throws { try saveJob(full: true)() }
+
+    /// What has to be written now, ready to run on another thread. Jobs must run in the order they were made.
+    public func saveJob(full requested: Bool) -> () throws -> Void {
+        let failed = lastSaveFailed
+        let full = requested || needsFullSave || recent.count >= Self.fullSaveEvery || failed.value == 1
+        let all = full ? records : [], new = recent, open = openListen
+        let queue = full || queueChanged ? scrobbleQueue : nil
+        let historyURL = historyURL, recentURL = recentURL, openURL = openURL, queueURL = queueURL
+        if full { recent = []; needsFullSave = false }
+        queueChanged = false
+        return {
+            do {
+                let e = JSONEncoder.seemless
+                if full {
+                    try e.encode(all).write(to: historyURL, options: .atomic)
+                    try? FileManager.default.removeItem(at: recentURL)
+                } else if !new.isEmpty {
+                    try e.encode(new).write(to: recentURL, options: .atomic)
+                }
+                if let open { try e.encode(open).write(to: openURL, options: .atomic) } else { try? FileManager.default.removeItem(at: openURL) }
+                if let queue { try e.encode(queue).write(to: queueURL, options: .atomic) }
+                if full { failed.value = 0 }
+            } catch {
+                failed.value = 1
+                throw error
+            }
+        }
     }
 
     // MARK: derived (all computed from records, like Android's recap repository)

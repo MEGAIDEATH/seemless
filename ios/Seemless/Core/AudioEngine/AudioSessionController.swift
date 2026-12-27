@@ -19,14 +19,16 @@ final class AudioSessionController {
         var resumeAfterInterruption: () -> Void
         /// Headphones (or another output) were disconnected: pause, as iOS apps are expected to.
         var outputLost: () -> Void
-        /// The audio engine's configuration changed or media services were reset.
-        var engineNeedsRestart: () -> Void
+        /// The audio engine's configuration changed (its object comes with the notification).
+        var engineNeedsRestart: (AnyObject?) -> Void
+        /// iOS restarted its media services: the engine has to be built again.
+        var mediaServicesReset: () -> Void
     }
 
     private var observers: [NSObjectProtocol] = []
     private let handlers: Handlers
 
-    init(engine: AVAudioEngine, handlers: Handlers) {
+    init(handlers: Handlers) {
         self.handlers = handlers
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .default, options: [])
@@ -45,10 +47,10 @@ final class AudioSessionController {
         })
         observers.append(nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: session, queue: .main) { [weak self] _ in
             try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
-            self?.handlers.engineNeedsRestart()
+            self?.handlers.mediaServicesReset()
         })
-        observers.append(nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
-            self?.handlers.engineNeedsRestart()
+        observers.append(nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { [weak self] note in
+            self?.handlers.engineNeedsRestart(note.object as AnyObject?)
         })
         setUpRemoteCommands()
     }
@@ -89,8 +91,10 @@ final class AudioSessionController {
         c.localizedTitle = on ? "Remove from Favourites" : "Favourite"
     }
 
-    /// Updates the lock screen and Control Center.
-    func updateNowPlaying(title: String, artist: String?, album: String?, artwork: UIImage?, durationMs: Int64, positionMs: Int64, playing: Bool, looping: Bool, favorite: Bool) {
+    deinit { observers.forEach { NotificationCenter.default.removeObserver($0) } }
+
+    /// Updates the lock screen and Control Center. iOS moves the time forward by itself between updates.
+    func updateNowPlaying(title: String, artist: String?, album: String?, artwork: MPMediaItemArtwork?, durationMs: Int64, positionMs: Int64, playing: Bool, looping: Bool, favorite: Bool) {
         setFavoriteState(favorite)
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: title,
@@ -102,7 +106,7 @@ final class AudioSessionController {
         if let artist { info[MPMediaItemPropertyArtist] = looping ? "\(artist) · Looping" : artist }
         else if looping { info[MPMediaItemPropertyArtist] = "Looping" }
         if let album { info[MPMediaItemPropertyAlbumTitle] = album }
-        if let artwork { info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: artwork.size) { _ in artwork } }
+        if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = playing ? .playing : .paused
     }

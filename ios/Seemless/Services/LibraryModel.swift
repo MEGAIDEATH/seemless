@@ -33,8 +33,14 @@ final class LibraryModel: ObservableObject {
     @Published private(set) var importing = false
 
     private var saveWork: DispatchWorkItem?
+    /// Every write goes through this queue, so an older library can never replace a newer one.
+    private let saveQueue = DispatchQueue(label: "Seemless library saving", qos: .utility)
     /// Fires after favourites change (the lock screen's like command follows it).
     let favoritesChanged = PassthroughSubject<Void, Never>()
+    /// Fires with a song's id after "Never Loop This Song" changed.
+    let loopExclusionChanged = PassthroughSubject<UUID, Never>()
+    /// Fires when songs, playlists or loops were changed by the user (not by playback alone).
+    let contentChanged = PassthroughSubject<Void, Never>()
 
     init(directory: URL) throws {
         store = try LibraryStore(directory: directory)
@@ -57,35 +63,111 @@ final class LibraryModel: ObservableObject {
             trackById = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
             rebuildIndex(list)
         }
-        loops = store.allLoops
-        playlists = store.playlists
-        smartPlaylists = store.smartPlaylists
+        // each assignment redraws every screen that shows the library, so only real changes are published
+        let newLoops = store.allLoops
+        if newLoops != loops { loops = newLoops }
+        if store.playlists != playlists { playlists = store.playlists }
+        if store.smartPlaylists != smartPlaylists { smartPlaylists = store.smartPlaylists }
+        contentChanged.send()
     }
 
-    func historyChanged() { historyVersion += 1; scheduleSave() }
+    func historyChanged() { historyVersion += 1; schedulePlaybackSave() }
+
+    /// A change that playback makes by itself (last played, counts, loudness): only this song is replaced,
+    /// and albums and artists are rebuilt a little later in the background, so that starting a song
+    /// costs the same in a library of any size.
+    func updateFromPlayback(_ id: UUID, _ change: (inout Track) -> Void) {
+        store.update(id, change)
+        guard let new = store.track(id), new != trackById[id], let i = tracks.firstIndex(where: { $0.id == id }) else { return }
+        trackById[id] = new
+        tracks[i] = new
+        scheduleIndexRebuild()
+        schedulePlaybackSave()
+    }
+
+    func updateLoopFromPlayback(_ id: UUID, _ change: (inout SavedLoop) -> Void) {
+        store.updateLoop(id, change)
+        let newLoops = store.allLoops
+        if newLoops != loops { loops = newLoops }
+        schedulePlaybackSave()
+    }
+
+    private var indexWork: DispatchWorkItem?
+    private func scheduleIndexRebuild() {
+        guard indexWork == nil else { return }
+        let w = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.indexWork = nil
+            self.rebuildIndex(self.tracks, inBackground: true)
+        }
+        indexWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: w)
+    }
 
     /// Small libraries are indexed at once (so the UI never shows a stale album); large ones in the background.
-    private func rebuildIndex(_ list: [Track]) {
+    private func rebuildIndex(_ list: [Track], inBackground: Bool = false) {
         indexGeneration += 1
         let gen = indexGeneration
-        if list.count < 1500 { index = LibraryIndex(tracks: list, generation: gen); return }
+        if list.count < 1500 && !inBackground { index = LibraryIndex(tracks: list, generation: gen); return }
         indexQueue.async { [weak self] in
             let built = LibraryIndex(tracks: list, generation: gen)
             DispatchQueue.main.async { if let self, self.indexGeneration == gen { self.index = built } }
         }
     }
 
-    /// Saves shortly after the last change (several edits in a row are written once).
+    /// Saves shortly after the last change (several edits in a row are written once), off the main thread.
     func scheduleSave() {
         saveWork?.cancel()
-        let w = DispatchWorkItem { [weak self] in self?.saveNow() }
+        let w = DispatchWorkItem { [weak self] in self?.saveInBackground() }
         saveWork = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: w)
     }
 
+    private var lastPlaybackSave = Date.distantPast
+    private var playbackSavePending = false
+    /// Counts and positions change all the time while music plays: new listens are written at once (they
+    /// are small), the whole library at most every 20 seconds.
+    private func schedulePlaybackSave() {
+        guard !playbackSavePending else { return }
+        playbackSavePending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self else { return }
+            self.playbackSavePending = false
+            let write = self.history.saveJob(full: false)
+            self.saveQueue.async { [weak self] in self?.perform(write) }
+            let wait = 20 - Date().timeIntervalSince(self.lastPlaybackSave)
+            if wait <= 0 { self.lastPlaybackSave = Date(); self.saveInBackground() }
+            else if !self.librarySavePending {
+                self.librarySavePending = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                    guard let self, self.librarySavePending else { return }
+                    self.lastPlaybackSave = Date()
+                    self.saveInBackground()
+                }
+            }
+        }
+    }
+    private var librarySavePending = false
+
+    private func saveInBackground() {
+        librarySavePending = false
+        let jobs = [store.saveJob(), history.saveJob(full: false)]
+        saveQueue.async { [weak self] in for j in jobs { self?.perform(j) } }
+    }
+
+    private func perform(_ job: () throws -> Void) {
+        do { try job() } catch {
+            let text = "Could not save the library: \(error.localizedDescription)"
+            DispatchQueue.main.async { if self.importMessages.last != text { self.importMessages.append(text) } }
+        }
+    }
+
+    /// Writes everything and returns when it is on disk (leaving the app, before a backup, after an import).
     func saveNow() {
         saveWork?.cancel()
-        do { try store.save(); try history.save() } catch { importMessages.append("Could not save the library: \(error.localizedDescription)") }
+        librarySavePending = false
+        let library = store.saveJob(), listens = history.saveJob(full: true)
+        do { try saveQueue.sync { try library(); try listens() } } catch { importMessages.append("Could not save the library: \(error.localizedDescription)") }
     }
 
     // MARK: queries
@@ -100,13 +182,6 @@ final class LibraryModel: ObservableObject {
     func loops(for id: UUID) -> [SavedLoop] { store.loops(for: id) }
     func analysis(for id: UUID) -> AnalysisRecord? { store.analysis(for: id) }
     var recentlyPlayed: [Track] { store.recentlyPlayed(limit: 12) }
-
-    /// Artwork for Now Playing and the lock screen (decoded at up to 1024 px, cached). Lists and grids
-    /// use `ArtworkImage`, which loads small thumbnails asynchronously instead.
-    func artwork(for t: Track) -> UIImage? {
-        guard t.hasArtwork else { return nil }
-        return artworkStore.imageNow(t.id, maxPixel: 1024)
-    }
 
     // MARK: changes
 
@@ -123,7 +198,8 @@ final class LibraryModel: ObservableObject {
         for f in store.folders { folders.resolve(f) }
     }
 
-    func markPlayed(_ id: UUID) { store.markPlayed(id); refresh(); scheduleSave() }
+    /// A song started playing. The play itself is counted by `ListeningService` once enough was heard.
+    func markStarted(_ id: UUID) { updateFromPlayback(id) { $0.lastPlayedAt = Date() } }
 
     func remove(_ ids: [UUID]) {
         for id in ids { store.remove(id, deleteLoops: false); artworkStore.invalidate(id) }

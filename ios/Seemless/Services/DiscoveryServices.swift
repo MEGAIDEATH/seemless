@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import SeemlessCore
 
 /// URLSession for the online metadata clients (core code is network-agnostic).
@@ -91,7 +92,8 @@ final class ArtistInfoService: ObservableObject {
         autoTask = Task { @MainActor [weak self] in
             var done = 0
             for a in artists where done < 25 {
-                guard let self, !Task.isCancelled, self.library.settings.artistInfoAutoDownload, self.library.settings.onlineMetadata else { break }
+                guard let self, !Task.isCancelled, self.library.settings.artistInfoAutoDownload, self.library.settings.onlineMetadata,
+                      ResourceGovernor.shared.policy.allowsDeferrable else { break }
                 let key = a.id.raw
                 if key == "unknown-artist" || self.store.profiles[key] != nil { continue }
                 if let nf = self.store.notFound[key], Date().timeIntervalSince(nf) < 30 * 86_400 { continue }
@@ -115,6 +117,15 @@ final class MixService: ObservableObject {
     init(library: LibraryModel, artistInfo: ArtistInfoService) { self.library = library; self.artistInfo = artistInfo }
 
     var preferences: ForYouPreferences { library.store.mixPreferences }
+
+    private var waitingForCool: AnyCancellable?
+    /// Automatic updates wait while the device is hot; what the user asks for (`refresh`) does not.
+    func refreshWhenCool() {
+        if ResourceGovernor.shared.policy.allowsDeferrable { waitingForCool = nil; refresh(); return }
+        guard waitingForCool == nil else { return }
+        waitingForCool = ResourceGovernor.shared.$thermal.filter { ResourcePolicy(thermal: $0).allowsDeferrable }.first()
+            .receive(on: DispatchQueue.main).sink { [weak self] _ in self?.waitingForCool = nil; self?.refresh() }
+    }
 
     func refresh() {
         generation += 1

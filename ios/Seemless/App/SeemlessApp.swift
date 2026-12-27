@@ -47,7 +47,12 @@ struct SeemlessApp: App {
             .onAppear { app.applyTheme(systemDark: Self.systemDark); ThemeState.shared.applyToWindows() }
         }
         .onChange(of: phase) { p in
-            if p != .active { app.player?.saveQueue(); app.library?.saveNow(); app.widgets?.update() }
+            if p != .active {
+                app.player?.saveQueue(); app.library?.saveNow()
+                // the widgets' data is written in the background: ask iOS for the time to finish it
+                let task = UIApplication.shared.beginBackgroundTask(withName: "Widgets")
+                if let w = app.widgets { w.update { UIApplication.shared.endBackgroundTask(task) } } else { UIApplication.shared.endBackgroundTask(task) }
+            }
             if p == .active {
                 app.scrobbles?.flush()
                 app.applyTheme(systemDark: Self.systemDark)
@@ -94,9 +99,12 @@ final class AppModel: ObservableObject {
             recognition = RecognitionService(library: lib, player: pl)
             widgets = WidgetBridge(library: lib, player: pl, mixes: mx)
             startupError = nil
-            // For You follows listening and the library (debounced; computed off the main thread)
-            lib.$historyVersion.merge(with: lib.$tracks.map { _ in 0 }).debounce(for: .seconds(2), scheduler: DispatchQueue.main)
-                .sink { _ in mx.refresh() }.store(in: &bag)
+            // For You follows the library soon after a change, and listening at most once a minute: it is
+            // computed (off the main thread) from every song and every listen
+            let listened = lib.$historyVersion.dropFirst().map { _ in () }.throttle(for: .seconds(60), scheduler: DispatchQueue.main, latest: true)
+            lib.contentChanged.merge(with: listened, Just(())).debounce(for: .seconds(2), scheduler: DispatchQueue.main)
+                .sink { _ in mx.refreshWhenCool() }.store(in: &bag)
+            ResourceGovernor.shared.memoryWarning.sink { [weak lib] in lib?.artworkStore.releaseMemory(); PaletteCache.shared.clear() }.store(in: &bag)
             DispatchQueue.main.async { info.startAutomaticDownloads() }
             lib.$settings.removeDuplicates().sink { [weak self] s in self?.applyTheme(s) }.store(in: &bag)
             player?.$current.removeDuplicates { $0?.id == $1?.id }.sink { [weak self] t in

@@ -118,7 +118,8 @@ public final class PositionMap: @unchecked Sendable {
         var dropBefore = 0
         for (i, x) in anchors.enumerated() where x.output <= played { a = x; dropBefore = i }
         if dropBefore > 0 { anchors.removeFirst(dropBefore) } // anchors already passed are no longer needed
-        return a.source + (played - a.output)
+        // right after a seek or a song change, audio from before it is still being skipped: the position is the new one
+        return a.source + max(0, played - a.output)
     }
 }
 

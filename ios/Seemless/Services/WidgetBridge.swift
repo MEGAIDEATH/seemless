@@ -147,6 +147,7 @@ final class WidgetBridge {
     private let player: PlayerController
     private let mixes: MixService
     private var bag: Set<AnyCancellable> = []
+    /// What the widgets were given last (used on `io` only, after init).
     private var last: WidgetSnapshot?
     private let container = WidgetStore.container
     private let io = DispatchQueue(label: "Seemless widgets", qos: .utility)
@@ -165,17 +166,21 @@ final class WidgetBridge {
 
     var available: Bool { container != nil }
 
-    /// Main thread: reads the library; files are written on a background queue, artwork first, so a
-    /// reloaded widget never references a thumbnail that is not there yet.
-    func update() {
-        let snap = WidgetSnapshotBuilder.build(input())
-        updateLiveActivity(snap.nowPlaying)
-        guard let dir = container else { return }
-        let kinds = WidgetSnapshotBuilder.changedKinds(last, snap)
-        guard !kinds.isEmpty else { return }
-        last = snap
+    /// Main thread: takes the library as it is. Building the snapshot (it reads the listening history)
+    /// and writing it happen on a background queue, artwork first, so a reloaded widget never references
+    /// a thumbnail that is not there yet. `done` is called on the main thread.
+    func update(done: @escaping () -> Void = {}) {
+        let state = input()
         let artwork = library.artworkStore
-        io.async {
+        io.async { [weak self] in
+            defer { DispatchQueue.main.async(execute: done) }
+            guard let self else { return }
+            let snap = WidgetSnapshotBuilder.build(state)
+            DispatchQueue.main.async { [weak self] in self?.updateLiveActivity(snap.nowPlaying) }
+            guard let dir = self.container else { return }
+            let kinds = WidgetSnapshotBuilder.changedKinds(self.last, snap)
+            guard !kinds.isEmpty else { return }
+            self.last = snap
             Self.writeArtwork(for: snap, in: dir, store: artwork)
             guard WidgetStore.save(snap, to: dir) else { return }
             for k in kinds { WidgetCenter.shared.reloadTimelines(ofKind: k) }

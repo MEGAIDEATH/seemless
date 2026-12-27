@@ -2,13 +2,16 @@ import SwiftUI
 import SeemlessCore
 
 /// Draws the audio being heard: the engine's render callback feeds `SpectrumAnalyzer`, and this view
-/// analyses the latest 2048 samples 30 times a second. Styles as on Android: bars, spectrum,
+/// analyses the latest 2048 samples up to 30 times a second (less while the device is hot, not at all
+/// when it is very hot or once the bars have settled after a pause). Styles as on Android: bars, spectrum,
 /// waveform, circular and ambient.
 struct VisualizerView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var player: PlayerController
+    @ObservedObject private var motion = MotionEnvironment.shared
     let style: VisualizerStyle
     @State private var levels: [Float] = Array(repeating: 0, count: 24)
+    @State private var tick = 0
     @State private var wave: [Float] = Array(repeating: 0, count: 128)
     private let timer = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
 
@@ -53,8 +56,11 @@ struct VisualizerView: View {
             }
         }
         .onReceive(timer) { _ in
-            guard let sp = player.engine.spectrum else { return }
-            if player.isPlaying { sp.update() } else { sp.decay() }
+            guard motion.active, motion.thermal < .critical else { return }
+            if !player.isPlaying && levels.allSatisfy({ $0 < 0.01 }) { return }
+            tick &+= 1
+            if motion.thermal == .serious && tick % 2 == 0 { return }
+            guard let sp = AudioEnergy.analyser(player) else { return }
             levels = sp.levels
             wave = sp.waveformPoints()
         }

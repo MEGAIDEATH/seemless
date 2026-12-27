@@ -124,7 +124,9 @@ struct LoopEditorView: View {
                 Rectangle().fill(Theme.accent.opacity(0.12)).frame(width: max(bx - ax, 1), height: waveH).offset(x: ax)
                 Rectangle().fill(Theme.accent).frame(width: 2, height: waveH).offset(x: ax - 1)
                 Rectangle().fill(Theme.accent).frame(width: 2, height: waveH).offset(x: bx - 1)
-                if let p = playheadX(w) { Rectangle().fill(Color.white).frame(width: 1, height: waveH).offset(x: p) }
+                if player.current?.id == track.id && player.engine.sampleRate == rate {
+                    Playhead(clock: player.clock, x: { x(player.engine.currentFrame, w) }, height: waveH)
+                }
                 handle("A").offset(x: ax - 22, y: waveH + 2).gesture(drag(.a, width: w))
                 handle("B").offset(x: bx - 22, y: waveH + 2).gesture(drag(.b, width: w))
             }
@@ -183,9 +185,12 @@ struct LoopEditorView: View {
         return String(format: "%ld:%06.3f", Int(s) / 60, s.truncatingRemainder(dividingBy: 60))
     }
 
-    private func playheadX(_ w: CGFloat) -> CGFloat? {
-        guard player.current?.id == track.id, player.engine.sampleRate == rate else { return nil }
-        return x(player.engine.currentFrame, w)
+    /// Redrawn on its own as the song moves on, without drawing the waveform again.
+    private struct Playhead: View {
+        @ObservedObject var clock: PlaybackClock
+        let x: () -> CGFloat
+        let height: CGFloat
+        var body: some View { Rectangle().fill(Color.white).frame(width: 1, height: height).offset(x: x()) }
     }
 
     private func setMarker(_ m: Marker, _ f: Int64) {

@@ -27,7 +27,7 @@ public final class PlaybackChain {
     private final class Slot {
         let token: Int
         let renderer: LoopRenderer
-        let gain: Float
+        var gain: Float
         var plan: MixPlan?
         let beatSec: Double
         init(token: Int, renderer: LoopRenderer, gain: Float, plan: MixPlan?, beatSec: Double) {
@@ -112,8 +112,9 @@ public final class PlaybackChain {
     /// Withdraws only the mix of the offered next track (it then starts gaplessly).
     public func dropNextMix() { next?.plan = nil }
 
-    /// Loudness gain of `token`; a change while it plays glides over ~0.75 s.
+    /// Loudness gain of `token`; a change while it plays glides over ~0.75 s. The next track simply starts with it.
     public func setGain(token: Int, _ g: Float) {
+        if let nx = next, nx.token == token { nx.gain = g; return }
         guard current?.token == token else { return }
         targetGain = g
         // a straight 0.75 s glide from the current level (the Android engine recomputes the slope per
