@@ -94,7 +94,7 @@ extension LibraryModel {
                 self.importFiles(urls) { added in
                     var plan = plan
                     let again = PlaylistPackage.match(wanted.map(\.entry), library: added)
-                    let found = Dictionary(again.compactMap { m in m.trackId.map { (m.entry.position, m) } }, uniquingKeysWith: { a, _ in a })
+                    let found = Dictionary(again.compactMap { m -> (Int, PlaylistPackage.Match)? in m.trackId == nil ? nil : (m.entry.position, m) }, uniquingKeysWith: { a, _ in a })
                     plan.matches = plan.matches.map { found[$0.entry.position] ?? $0 }
                     try? FileManager.default.removeItem(at: dir)
                     finish(plan)
