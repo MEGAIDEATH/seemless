@@ -37,6 +37,7 @@ public final class PlaybackChain {
     private final class Mixing {
         let a: LoopRenderer, b: Slot, tr: MixTransition
         var swapped = false
+        var lastAnchor: Int64 = 0
         init(a: LoopRenderer, b: Slot, tr: MixTransition) { self.a = a; self.b = b; self.tr = tr }
     }
 
@@ -155,7 +156,7 @@ public final class PlaybackChain {
         let r = cur.renderer
         var frames = want
         if let nx = next, !r.loopEnabled, let plan = nx.plan {
-            let outStart = Int64(plan.outStartSec * Double(sampleRate))
+            let outStart = Int64(plan.mixStartSec * Double(sampleRate))
             let pos = r.sourcePosition
             if pos > outStart + Int64(sampleRate / 20) { nx.plan = nil }
             else if pos >= outStart { startMix(cur, nx, plan); return try renderMix(mix!, dst, want) }
@@ -228,14 +229,32 @@ public final class PlaybackChain {
         let bj = m.b.renderer.drainJumps()
         if m.swapped { for j in bj { anchors.append(Anchor(outputFrame: j.outputFrame + offset, sourceFrame: j.sourceFrame)) } }
         if n > 0 { eq.process(dst, frames: n); outputPosition += Int64(n) }
-        if !m.swapped && m.tr.done >= m.tr.totalFrames / 2 { swapMix(m) }
+        if !m.swapped && m.tr.pastMiddle { swapMix(m) }
+        else if outputPosition - m.lastAnchor >= Int64(sampleRate / 4) { anchorStretched(m) }
         if m.tr.finished || n == 0 {
             if !m.swapped { swapMix(m) }
             m.a.close()
             mix = nil
+            if m.tr.plan.stretchIn != 1 {
+                // the incoming song was read ahead while its tempo changed: from here the two agree again
+                offset = outputPosition - m.b.renderer.renderedFrames
+                anchors.append(Anchor(outputFrame: outputPosition, sourceFrame: m.b.renderer.sourcePosition))
+            }
             events.append(.mixEnded(outputFrame: outputPosition))
         }
         return n
+    }
+
+    /// While a song's tempo is changed its position does not follow the output frame for frame.
+    private func anchorStretched(_ m: Mixing) {
+        m.lastAnchor = outputPosition
+        let plan = m.tr.plan
+        if m.swapped {
+            guard plan.stretchIn != 1, !m.b.renderer.loopEnabled else { return }
+            anchors.append(Anchor(outputFrame: outputPosition, sourceFrame: m.b.renderer.sourcePosition - Int64(m.tr.unheardB)))
+        } else if plan.stretch != 1 {
+            anchors.append(Anchor(outputFrame: outputPosition, sourceFrame: m.a.sourcePosition - Int64(m.tr.unheardA)))
+        }
     }
 
     /// The incoming song becomes the current track at the middle of the overlap.
@@ -244,7 +263,7 @@ public final class PlaybackChain {
         let b = m.b.renderer
         current = m.b
         offset = outputPosition - b.renderedFrames
-        anchors.append(Anchor(outputFrame: outputPosition, sourceFrame: b.sourcePosition))
+        anchors.append(Anchor(outputFrame: outputPosition, sourceFrame: max(0, b.sourcePosition - Int64(m.tr.unheardB))))
         m.swapped = true
         gain = m.b.gain; targetGain = m.b.gain
         transitionsSeen = b.transitionsCompleted

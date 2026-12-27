@@ -456,7 +456,7 @@ final class PlayerController: ObservableObject {
             self.sound.mixAnalysis(for: nt, isNext: true) { [weak self] mb in
                 guard let self, let ma, let mb, self.requestedNext == request, self.current?.id == cur.id else { return }
                 let sameAlbum = cur.album != nil && cur.album == nt.album && (nt.trackNumber ?? 0) == (cur.trackNumber ?? -1) + 1
-                let plan = MixPlanner.plan(ma, mb, sameAlbumInOrder: sameAlbum, prefs: prefs)
+                let plan = TransitionPlanner.plan(ma, mb, sameAlbumInOrder: sameAlbum, prefs: prefs)
                 guard plan.style != MixStyle.none else { return }
                 self.offerNext(nt, request, plan: plan, beatSec: mb.beatSec) {}
             }
@@ -469,7 +469,7 @@ final class PlayerController: ObservableObject {
     /// Jumps to 5 s before the planned mix so it can be heard.
     func previewUpcomingMix() {
         guard let m = upcomingMix else { return }
-        seek(toMs: Int64(max(m.plan.outStartSec - 5, 0) * 1000))
+        seek(toMs: Int64(max(m.plan.mixStartSec - 5, 0) * 1000))
     }
 
     // MARK: transport

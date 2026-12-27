@@ -325,6 +325,25 @@ Details in RECOGNITION_AND_METADATA.md.
 - Verified: 189 core tests on Linux, with results recorded from three real Actor runs. Not verified: any
   request to Apify from the app, and anything on an iPhone.
 
+## 9f. AutoMix version 2 (fifth stage of the overhaul)
+
+Based on the ideas of VertexSelection/automix-engine, reimplemented in Swift (no code, model or data
+copied; its licence is LGPL-2.1 and its dependencies Rubber Band and Demucs cannot ship). Full
+description and the table of what was and was not ported: `AUTOMIX.md`.
+
+- Analysis version 2: per-bar voice estimate (voice band, centre of the stereo picture, syllable
+  movement off the beat), phrase phase with confidence, beat drift at start and end. Old analyses
+  are recomputed lazily; plans work without the new fields.
+- `TransitionPlanner.plan` (app) chooses where to mix: phrase-aligned, singing over singing avoided,
+  the next song's first section arriving as the overlap ends; tempo gaps up to 10 % shared between
+  both songs; drifting grids fall back to a crossfade with a reason. `MixPlanner.plan` is unchanged
+  (Android parity tests still pass).
+- `MixTransition`: gradual tempo change of the ending song before the overlap, gradual return of the
+  next song to its own tempo after it, then a sample-exact handover from the stretcher back to the
+  source. Positions are anchored during stretched phases. Defaults render bit for bit as before.
+- Tests: `TransitionPlannerTests` (11, generated songs: phrase and voice finding, planning, tempo
+  meeting and return, seam-free handover, positions in the chain). Not heard on an iPhone.
+
 ## 10. Build status
 
 - The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone

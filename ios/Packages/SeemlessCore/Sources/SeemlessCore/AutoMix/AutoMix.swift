@@ -4,8 +4,12 @@ import Foundation
 // downbeats, key, bar energy), transition planning (beat-matched mix, crossfade or none, with the
 // reason) and the transition renderer (equal-power curves, WSOLA tempo match of the outgoing song,
 // bass exchange). Transitions are sample-accurate parts of the rendered stream, never timer-driven.
+//
+// Version 2 (iOS only) adds phrase boundaries, vocal activity and local beat drift to the analysis
+// (TransitionPlanner.swift) and gradual tempo changes of both songs to the renderer. The values and the
+// plan shared with Kotlin are unchanged.
 
-public let mixAnalysisVersion = 1
+public let mixAnalysisVersion = 2
 
 public struct MixAnalysis: Codable, Equatable, Sendable {
     public var version: Int = mixAnalysisVersion
@@ -25,6 +29,23 @@ public struct MixAnalysis: Codable, Equatable, Sendable {
     public var barMidBusy: [Double]
     public var introEndSec: Double
     public var outroStartSec: Double
+
+    // MARK: version 2
+    /// How busy the voice range is in each bar, 0…1 within this song (an estimate, not a detector).
+    public var barVocal: [Double]?
+    /// Which bars (counted from `firstDownbeatSec`, modulo 8) start a phrase, and how clear that is (0…1).
+    public var phrasePhase: Int?
+    public var phraseConfidence: Double?
+    /// The beats near the start and the end compared with the grid of the whole song: mean shift and
+    /// scatter in seconds. A song played by people drifts; the grid is then moved, or not trusted.
+    public var introDrift: BeatDrift?
+    public var outroDrift: BeatDrift?
+
+    public struct BeatDrift: Codable, Equatable, Sendable {
+        public var shiftSec: Double
+        public var scatterSec: Double
+        public init(shiftSec: Double, scatterSec: Double) { self.shiftSec = shiftSec; self.scatterSec = scatterSec }
+    }
 
     public var beatSec: Double { bpm > 0 ? 60 / bpm : 0 }
     public var barSec: Double { beatSec * 4 }
@@ -69,6 +90,7 @@ public enum MixAnalyzer {
         var buf = [Float](repeating: 0, count: 8192 * ch), mono = [Float](repeating: 0, count: 8192), dec = [Float](repeating: 0, count: 8192)
         var read: Int64 = 0
         let fine = FineOnsets(ar)
+        let voice = VoiceRange(sampleRate: sr)
         while true {
             if cancel?.isCancelled == true { throw AnalysisCancelledError() }
             let n = try buf.withUnsafeMutableBufferPointer { try src.read(into: $0.baseAddress!, maxFrames: 8192) }
@@ -77,6 +99,7 @@ public enum MixAnalyzer {
             let d = mono.withUnsafeBufferPointer { m in dec.withUnsafeMutableBufferPointer { dm.process(m.baseAddress!, count: n, out: $0.baseAddress!) } }
             dec.withUnsafeBufferPointer { ex.push($0.baseAddress!, count: d) }
             fine.push(dec, d)
+            buf.withUnsafeBufferPointer { voice.push($0.baseAddress!, frames: n, channels: ch) }
             read += Int64(n)
         }
         let f = ex.finish()
@@ -90,6 +113,7 @@ public enum MixAnalyzer {
         let grid = BeatTracker.track(f)
 
         var bpm = 0.0, stability = 0.0, b0 = 0.0
+        var introDrift: MixAnalysis.BeatDrift?, outroDrift: MixAnalysis.BeatDrift?
         if grid.beats.count >= 16 && grid.periodHops > 0 {
             let ts = grid.beats.map { timeOf(Double($0)) }
             let k0 = ts.indices.map(Double.init)
@@ -104,6 +128,11 @@ public enum MixAnalyzer {
             bpm = 60 / period
             stability = min(max(Double(ts.indices.filter { resid[$0] < 0.02 + 0.05 * period }.count) / n, 0), 1) * exp(-median / 0.03)
             if stability < 0.3 { bpm = 0 }
+            if bpm > 0 {
+                let shift = ts.indices.map { ts[$0] - (b0 + period * k0[$0]) }
+                introDrift = PhraseFinder.drift(Array(shift.prefix(48)))
+                outroDrift = PhraseFinder.drift(Array(shift.suffix(48)))
+            }
             if bpm > 0 { b0 = fine.alignPhase(b0, period, timeOf(Double(first)), timeOf(Double(last))) }
         }
         let beatSec = bpm > 0 ? 60 / bpm : 0
@@ -178,10 +207,18 @@ public enum MixAnalyzer {
         let typical = sortedE.isEmpty ? -60 : sortedE[min(kTrunc(Double(sortedE.count) * 0.6), sortedE.count - 1)]
         let introBars = max(energies.firstIndex { $0 >= typical - 4 } ?? -1, 0)
         let outroBars = energies.lastIndex { $0 >= typical - 4 }.map { $0 + 1 } ?? energies.count
-        return MixAnalysis(durationSec: dur, soundStartSec: timeOf(Double(first)) - centre, soundEndSec: min(timeOf(Double(last)) + centre, dur),
+        let vocal = voice.perBar(start: firstDown, step: step, bars: energies.count, beatSec: beatSec)
+        var m = MixAnalysis(durationSec: dur, soundStartSec: timeOf(Double(first)) - centre, soundEndSec: min(timeOf(Double(last)) + centre, dur),
                            bpm: bpm, tempoStability: stability, firstBeatSec: b0, downbeatPhase: phase, downbeatConfidence: phaseConf,
                            keyRoot: bestKey, keyMinor: bestMinor, keyConfidence: keyConf, barEnergyDb: energies, barBassShare: bass, barMidBusy: mids,
                            introEndSec: firstDown + Double(introBars) * step, outroStartSec: firstDown + Double(outroBars) * step)
+        m.barVocal = vocal
+        if bpm > 0 {
+            let p = PhraseFinder.phase(energyDb: energies, bassShare: bass, vocal: vocal)
+            m.phrasePhase = p.phase; m.phraseConfidence = p.confidence
+        }
+        m.introDrift = introDrift; m.outroDrift = outroDrift
+        return m
     }
 
     /// Energy in ≈3 ms blocks (full band and below ≈150 Hz) for placing the grid on the attacks.
@@ -247,7 +284,7 @@ public enum MixStyle: String, Codable, CaseIterable, Sendable {
 }
 
 public enum MixBypass: String, Sendable {
-    case sameAlbum, disabled, noTransitionPreference, crossfadePreference, noSteadyBeat, tempoTooFar, tooShort
+    case sameAlbum, disabled, noTransitionPreference, crossfadePreference, noSteadyBeat, tempoTooFar, tooShort, unsteadyEnd, unsteadyStart
     public var label: String {
         switch self {
         case .sameAlbum: return "Next track of the same album: played gaplessly as the album intends"
@@ -257,6 +294,8 @@ public enum MixBypass: String, Sendable {
         case .noSteadyBeat: return "One of the songs has no steady beat"
         case .tempoTooFar: return "The tempos are too far apart to match without an audible change"
         case .tooShort: return "One of the songs is too short for a mix"
+        case .unsteadyEnd: return "The beat of the ending song is not steady at its end"
+        case .unsteadyStart: return "The beat of the next song is not steady at its start"
         }
     }
 }
@@ -272,7 +311,15 @@ public struct MixPlan: Equatable, Sendable {
     public let bassSwap: Bool
     public let compatibility: Double
     public let explanation: String
+    /// Speed of the incoming song during the overlap; afterwards it returns to its own tempo.
+    public var stretchIn: Double = 1
+    /// Seconds of the outgoing song before the overlap in which its tempo moves to `stretch`.
+    public var leadSec: Double = 0
+    /// Seconds after the overlap in which the incoming song returns to its own tempo.
+    public var returnSec: Double = 0
     public var outEndSec: Double { outStartSec + overlapSec * stretch }
+    /// Where in the outgoing song anything starts to change.
+    public var mixStartSec: Double { outStartSec - leadSec }
     public init(style: MixStyle, bypass: MixBypass?, outStartSec: Double, inStartSec: Double, overlapSec: Double, stretch: Double, bassSwap: Bool, compatibility: Double, explanation: String) {
         self.style = style; self.bypass = bypass; self.outStartSec = outStartSec; self.inStartSec = inStartSec; self.overlapSec = overlapSec
         self.stretch = stretch; self.bassSwap = bassSwap; self.compatibility = compatibility; self.explanation = explanation
@@ -354,7 +401,7 @@ public enum MixPlanner {
 struct Biquad {
     private let b0, b1, b2, a1, a2: Double
     private var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0
-    private init(_ b0: Double, _ b1: Double, _ b2: Double, _ a1: Double, _ a2: Double) { self.b0 = b0; self.b1 = b1; self.b2 = b2; self.a1 = a1; self.a2 = a2 }
+    init(_ b0: Double, _ b1: Double, _ b2: Double, _ a1: Double, _ a2: Double) { self.b0 = b0; self.b1 = b1; self.b2 = b2; self.a1 = a1; self.a2 = a2 }
     mutating func process(_ x: Float) -> Float {
         let xd = Double(x)
         let y = b0 * xd + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
@@ -401,6 +448,31 @@ public final class Wsola {
     }
 
     public var inputPosition: Int64 { kRound64(ia) }
+    var exactPosition: Double { ia }
+
+    /// Input frames already read from the source but not yet heard.
+    public var unheardInput: Int {
+        let heard = passing ?? (prev < 0 ? inStart : prev + Int64(outPos))
+        return Int(max(0, inStart + Int64(inLen) - heard))
+    }
+    private var passing: Int64?
+
+    /// Goes on exactly as recorded: the rest of the frame already mixed, then what was read ahead, then
+    /// nothing (0), after which the caller can read the source itself without a seam. (The second half of
+    /// a window plus the first half of the next one at the same place is the recording itself.)
+    public func drain(into dst: UnsafeMutablePointer<Float>, frames: Int) -> Int {
+        if passing == nil, outPos < hs {
+            let k = min(frames, hs - outPos)
+            for i in 0..<(k * channels) { dst[i] = out[outPos * channels + i] }
+            outPos += k
+            return k
+        }
+        let p = passing ?? (prev < 0 ? inStart : prev + Int64(hs))
+        let n = Int(min(Int64(frames), max(0, inStart + Int64(inLen) - p)))
+        for k in 0..<n { for c in 0..<channels { dst[k * channels + c] = sample(p + Int64(k), c) } }
+        passing = p + Int64(n)
+        return n
+    }
 
     public func render(into dst: UnsafeMutablePointer<Float>, frames: Int, speed: Double) throws -> Int {
         var produced = 0
@@ -483,9 +555,12 @@ public final class Wsola {
 /// and B (from its mix-in point) for the overlap, equal-power, with the optional bass exchange.
 public final class MixTransition {
     public let plan: MixPlan
+    /// Lead, overlap and return together (what was read ahead of the incoming song follows after it).
     public let totalFrames: Int64
     public private(set) var done: Int64 = 0
-    public var finished: Bool { done >= totalFrames }
+    public private(set) var finished = false
+    /// The incoming song is the louder one from here on.
+    public var pastMiddle: Bool { done >= lead + overlap / 2 }
     /// Frames of B consumed.
     public private(set) var bFrames: Int64 = 0
 
@@ -494,32 +569,100 @@ public final class MixTransition {
     private let gainA: Float, gainB: Float
     private let stretcher: Wsola?
     private let swapAt: Int64, swapLen: Int64
+    private let lead: Int64, overlap: Int64, back: Int64
+    private let stretcherB: Wsola?
+    private let rate: Double
     private var lowA: [Biquad], lowB: [Biquad]
     private var bufA: [Float] = [], bufB: [Float] = []
 
     public init(readA: @escaping FrameReader, readB: @escaping FrameReader, channels: Int, sampleRate: Int, plan: MixPlan,
                 gainA: Float = 1, gainB: Float = 1, beatSec: Double = 0.5) {
         self.readA = readA; self.readB = readB; self.channels = channels; self.plan = plan; self.gainA = gainA; self.gainB = gainB
-        totalFrames = Int64(plan.overlapSec * Double(sampleRate))
+        rate = Double(sampleRate)
+        overlap = Int64(plan.overlapSec * rate)
+        // the lead is given in the outgoing song's time; it is played at the mean of both speeds
+        lead = plan.style == .beatMatched ? Int64(plan.leadSec / ((1 + plan.stretch) / 2) * rate) : 0
+        stretcherB = plan.style == .beatMatched && abs(plan.stretchIn - 1) > 1e-4 ? Wsola(channels: channels, sampleRate: sampleRate, source: readB) : nil
+        back = stretcherB != nil ? Int64(plan.returnSec * rate) : 0
+        totalFrames = lead + overlap + back
         stretcher = plan.style == .beatMatched && abs(plan.stretch - 1) > 1e-4 ? Wsola(channels: channels, sampleRate: sampleRate, source: readA) : nil
-        swapAt = totalFrames / 2
+        swapAt = overlap / 2
         swapLen = max(1, Int64(beatSec * Double(sampleRate)))
         lowA = Array(repeating: Biquad.highPass(sampleRate, 140), count: channels)
         lowB = lowA
     }
 
+    /// Frames of the incoming song read from its source but not heard yet.
+    public var unheardB: Int { stretcherB?.unheardInput ?? 0 }
+    public var unheardA: Int { stretcher?.unheardInput ?? 0 }
+
+    /// Speed is changed in steps of 10 ms at most, so a gradual change stays gradual.
+    private var speedStep: Int64 { Int64(rate / 100) }
+
+    /// Speeds rise and fall in a straight line; where a song has to be at a time follows exactly from
+    /// that, and the stretcher is steered to it, so rounding never adds up to a drift.
+    private func steer(_ w: Wsola, from: Double, to: Double, at t: Int64, of length: Int64, start: Double, frames n: Int) -> Double {
+        let l = Double(max(1, length))
+        let x = min(Double(t + Int64(n)), l)
+        let target = start + from * x + (to - from) * x * x / (2 * l)
+        let now = from + (to - from) * min(1, Double(t) / l)
+        return min(max((target - w.exactPosition) / Double(n), now * 0.98), now * 1.02)
+    }
+
     public func render(into dst: UnsafeMutablePointer<Float>, frames: Int) throws -> Int {
-        let n = Int(min(Int64(frames), totalFrames - done))
+        var made = 0
+        while made < frames && !finished {
+            let p = dst + made * channels, want = frames - made
+            let n: Int
+            if done < lead { n = try renderLead(p, want) }
+            else if done < lead + overlap { n = try renderOverlap(p, want) }
+            else if done < totalFrames { n = try renderReturn(p, want) }
+            else { n = stretcherB.map { $0.drain(into: p, frames: want) } ?? 0; apply(p, n, gainB); if n == 0 { finished = true } }
+            if n <= 0 { finished = true; break }
+            done += Int64(n); made += n
+            if done >= totalFrames && stretcherB == nil { finished = true }
+        }
+        return made
+    }
+
+    private func apply(_ p: UnsafeMutablePointer<Float>, _ n: Int, _ g: Float) {
+        if g != 1 { for i in 0..<(n * channels) { p[i] *= g } }
+    }
+
+    private func renderLead(_ dst: UnsafeMutablePointer<Float>, _ want: Int) throws -> Int {
+        guard let w = stretcher else { return 0 }
+        let n = Int(min(Int64(want), lead - done, speedStep))
+        let speed = steer(w, from: 1, to: plan.stretch, at: done, of: lead, start: 0, frames: n)
+        let got = try w.render(into: dst, frames: n, speed: speed)
+        for i in (got * channels)..<(n * channels) { dst[i] = 0 }
+        apply(dst, n, gainA)
+        return n
+    }
+
+    private func renderReturn(_ dst: UnsafeMutablePointer<Float>, _ want: Int) throws -> Int {
+        guard let w = stretcherB else { return 0 }
+        let t = done - lead - overlap
+        let n = Int(min(Int64(want), back - t, speedStep))
+        let speed = steer(w, from: plan.stretchIn, to: 1, at: t, of: back, start: Double(overlap) * plan.stretchIn, frames: n)
+        let got = try w.render(into: dst, frames: n, speed: speed)
+        bFrames = Int64(w.exactPosition)
+        apply(dst, got, gainB)
+        return got
+    }
+
+    private func renderOverlap(_ dst: UnsafeMutablePointer<Float>, _ want: Int) throws -> Int {
+        let begin = done - lead
+        let n = Int(min(Int64(want), overlap - begin))
         if n <= 0 { return 0 }
         if bufA.count < n * channels { bufA = [Float](repeating: 0, count: n * channels); bufB = bufA }
         let ga = try bufA.withUnsafeMutableBufferPointer { p in try stretcher?.render(into: p.baseAddress!, frames: n, speed: plan.stretch) ?? readA(p.baseAddress!, n) }
         for i in (ga * channels)..<(n * channels) { bufA[i] = 0 }
-        let gb = try bufB.withUnsafeMutableBufferPointer { try readB($0.baseAddress!, n) }
+        let gb = try bufB.withUnsafeMutableBufferPointer { p in try stretcherB?.render(into: p.baseAddress!, frames: n, speed: plan.stretchIn) ?? readB(p.baseAddress!, n) }
         for i in (gb * channels)..<(n * channels) { bufB[i] = 0 }
-        bFrames += Int64(gb)
+        bFrames = stretcherB.map { Int64($0.exactPosition) } ?? bFrames + Int64(gb)
         for f in 0..<n {
-            let t = done + Int64(f)
-            let x = Double(t) / Double(totalFrames)
+            let t = begin + Int64(f)
+            let x = Double(t) / Double(overlap)
             let wa = Float(cos(x * Double.pi / 2)) * gainA
             let wb = Float(sin(x * Double.pi / 2)) * gainB
             let ramp = min(max(Float(t - swapAt) / Float(swapLen), 0), 1)
@@ -536,7 +679,6 @@ public final class MixTransition {
                 dst[i] = a * wa + b * wb
             }
         }
-        done += Int64(n)
         return n
     }
 }

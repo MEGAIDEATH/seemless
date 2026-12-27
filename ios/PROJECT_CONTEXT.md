@@ -84,7 +84,8 @@ ios/
   Packages/SeemlessCore/         Swift package, platform-independent (tested on Linux too)
     Sources/SeemlessCore/
       Audio/        DSP, decoding helpers, spectrum analyser
-      AutoMix/      AutoMix transition planning (has its own MixPreferences type!)
+      AutoMix/      AutoMix analysis, planning (TransitionPlanner, see AUTOMIX.md) and rendering
+                    (has its own MixPreferences type!). MixPlanner.plan stays as Android parity.
       Discovery/    OnlineSources (MusicBrainz, iTunes Search, Wikipedia, rate limiter, cache),
                     MetadataFetcher (Apify Actor client, limits, matching), ArtistProfile,
                     Recognition (records, reconciliation), MixEngine (For You)
