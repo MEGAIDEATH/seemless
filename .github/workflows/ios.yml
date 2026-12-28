@@ -48,13 +48,13 @@ jobs:
         with: { name: download-sources-live, path: ios/Packages/SeemlessCore/live.log }
 
   compile:
-    name: Compile the app and its tests (${{ matrix.mac }}, Xcode)
+    name: Compile the app and its tests (${{ matrix.probe }}, Xcode)
     if: ${{ contains(github.event.head_commit.message, '[compile only]') }}
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26-intel, macos-26]
-    runs-on: ${{ matrix.mac }}
+        probe: [normal, noloop, notrack, still]
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v6
       - name: Build for testing
@@ -71,6 +71,7 @@ jobs:
         if: ${{ contains(github.event.head_commit.message, '[tests') }}
         working-directory: ios
         env:
+          TEST_RUNNER_PROBE: ${{ matrix.probe }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           set -o pipefail
@@ -80,7 +81,8 @@ jobs:
           read -r UDID NAME <<< "$(scripts/simulator.sh pick)"; echo "Simulator: $NAME"
           scripts/simulator.sh warm "$UDID"
           scripts/simulator.sh watch > "$RUNNER_TEMP/watch.log" 2>&1 & WATCH=$!
-          trap 'kill $WATCH; echo "WATCH"; tail -600 "$RUNNER_TEMP/watch.log"' EXIT
+          xcrun simctl spawn "$UDID" log stream --level debug --style compact --predicate 'subsystem == "com.apple.SwiftUI" AND category CONTAINS "Changed"' > "$RUNNER_TEMP/bodies.log" 2>&1 & BODIES=$!
+          trap 'kill $WATCH $BODIES; echo "BODIES"; cut -c12-19,24-400 "$RUNNER_TEMP/bodies.log" | sed -E "s/^(.{7}).(.*(NowPlayingView|LoopMenu|TrackMenu|AddSongAlbumArtistMenus).*)/\1 \2/" | sort | uniq -c | sort -k2,2 -s | tail -300; echo "RAW"; head -5 "$RUNNER_TEMP/bodies.log"; echo "WATCH"; tail -900 "$RUNNER_TEMP/watch.log"' EXIT
           xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" "${ONLY[@]}" CODE_SIGNING_ALLOWED=NO 2>&1 |
             grep -E "error:|Test Case|Executed|Tap |Waiting|TEST "
 

@@ -42,7 +42,8 @@ watch)
   while sleep 12; do
     P=$(pgrep -x Seemless | tail -1); [ -n "$P" ] || continue
     echo "== $(date +%T) app $(ps -o %cpu= -p "$P") % CPU; busiest: $(ps -Aro %cpu=,comm= | head -4 | awk '{n=$2; sub(".*/","",n); printf "%s %s, ", n, $1}')"
-    sample "$P" 1 -mayDie 2>/dev/null | python3 -c '
+    # a sample can hang with the app it looks at: at most 100 seconds
+    T=$(date +%s); perl -e 'alarm 100; exec @ARGV' sudo sample "$P" 1 -mayDie 2>/dev/null | python3 -c '
 import re, sys
 frames, inside = [], False
 for l in sys.stdin:
@@ -63,6 +64,7 @@ for l in sys.stdin:
 best = globals().get("best", [])
 if best: print("main thread, " + str(total) + " samples:\n" + "\n".join("  %d %s [%s]" % (c, n[:110], b) for _, c, n, b in best[-40:]))
 '
+    echo "(sample took $(( $(date +%s) - T )) s)"
   done
   ;;
 *) sed -n 2,6p "$0"; exit 2 ;;

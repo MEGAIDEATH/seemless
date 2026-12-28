@@ -32,6 +32,7 @@ struct NowPlayingView: View {
     private var secondary: Color { tinted ? Color.white.opacity(0.65) : Theme.secondaryText }
 
     var body: some View {
+        let _ = Self._printChanges()
         Group {
             if let t = player.current { screen(t) }
             else {
@@ -68,7 +69,7 @@ struct NowPlayingView: View {
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: pane)
         }
         .background(ZStack {
-            NowPlayingBackdrop(mode: library.settings.nowPlayingBackground, palette: palette)
+            NowPlayingBackdrop(mode: UserDefaults.standard.string(forKey: "probe") == "still" ? .staticColor : library.settings.nowPlayingBackground, palette: palette)
             // the design's smooth blurred artwork, over the artwork's colours
             if library.settings.nowPlayingBackground == .artworkGradient && t.hasArtwork { BlurredArtworkBackground(trackId: t.id) }
         }
@@ -230,9 +231,9 @@ struct NowPlayingView: View {
 
     private func moreMenu(_ t: Track) -> some View {
         Menu {
-            if library.settings.loopFeaturesEnabled { LoopMenu(track: t) { sheet = $0 } }
-            TrackMenu(track: library.track(t.id) ?? t, onEditTags: { sheet = .tags }, onInfo: { sheet = .info }, onFetch: { sheet = .fetcher },
-                      onDownload: { download = DownloadRequest(track: t) }, onShare: { share = .track(t.id) })
+            if UserDefaults.standard.string(forKey: "probe") != "noloop", library.settings.loopFeaturesEnabled { LoopMenu(track: t) { sheet = $0 } }
+            if UserDefaults.standard.string(forKey: "probe") != "notrack" { TrackMenu(track: library.track(t.id) ?? t, onEditTags: { sheet = .tags }, onInfo: { sheet = .info }, onFetch: { sheet = .fetcher },
+                      onDownload: { download = DownloadRequest(track: t) }, onShare: { share = .track(t.id) }) }
         } label: { circleLabel("ellipsis") }
         .accessibilityLabel("More")
         .accessibilityIdentifier("nowPlaying.more")
