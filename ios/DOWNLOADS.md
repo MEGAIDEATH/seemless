@@ -126,9 +126,14 @@ A song whose ISRC is in the library already is not imported a second time.
 | Lost connection, busy server | tries again after 5 s, 30 s and 2 min, then lists the song as failed |
 | Expired address | sources give a lasting address, only that is stored; a refused continuation begins again there |
 | App ended | the queue is on disk; iOS goes on with running transfers, finished files are imported at the next start, also one whose import was cut off. A file during whose import the app ended twice is listed as failed. Swiping the app away stops transfers (iOS rule) until it is opened again |
+| Completed list cleared, song deleted | `DownloadHistory` (`history.json`, the last 1,000 songs) still lists it, and can fetch it again from the same file |
 | Pause All | everything stops; resuming, retrying or asking for one song starts that one, the others stay paused |
 | Storage | checked before each song; 300 MB always stay free |
 | Wrong, damaged or protected file | refused with the reason; never repeated by itself |
+
+## A list of songs
+`DownloadRequest(list:named:)` asks for many songs known by name (an imported playlist, `DISCOVERY.md`). The sources are asked first;
+Apple's catalogue only fills in songs a source may have. Without a length from either, a song is not matched.
 
 ## Tests
 

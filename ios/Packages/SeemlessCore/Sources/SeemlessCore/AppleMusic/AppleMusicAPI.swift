@@ -200,4 +200,14 @@ public struct AppleMusicLink: Equatable, Sendable {
         default: return nil
         }
     }
+
+    /// Every different link in a pasted text, in order.
+    public static func all(in text: String, limit: Int = 50) -> [AppleMusicLink] {
+        var out: [AppleMusicLink] = []
+        for w in text.split(whereSeparator: \.isWhitespace) {
+            guard out.count < limit, let l = AppleMusicLink(w.trimmingCharacters(in: CharacterSet(charactersIn: "<>\"'(),;"))) else { continue }
+            if !out.contains(l) { out.append(l) }
+        }
+        return out
+    }
 }

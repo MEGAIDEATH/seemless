@@ -13,6 +13,8 @@ final class DownloadQueueManager: NSObject, ObservableObject {
     static let sessionId = "io.github.megaideath.seemless.downloads"
 
     @Published private(set) var queue: DownloadQueue
+    /// What was downloaded so far; clearing the Completed list leaves it alone.
+    @Published private(set) var history: DownloadHistory
     let meter = DownloadMeter()
 
     /// Songs fetched at once.
@@ -64,6 +66,7 @@ final class DownloadQueueManager: NSObject, ObservableObject {
         folder = library.store.directory.appendingPathComponent("Downloads", isDirectory: true)
         self.freeSpace = freeSpace ?? { DownloadQueueManager.availableStorage(library.store.directory) }
         queue = DownloadQueueFile.load(library.store.directory.appendingPathComponent("Downloads/queue.json"))
+        history = DownloadHistory.load(library.store.directory.appendingPathComponent("Downloads/history.json"))
         super.init()
         for d in [folder, staging, resumeFolder] { try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
         delegateQueue.maxConcurrentOperationCount = 1
@@ -148,6 +151,14 @@ final class DownloadQueueManager: NSObject, ObservableObject {
         pump()
     }
     func clearCompleted() { change { $0.clearCompleted() } }
+    func clearHistory() { changeHistory { $0.clear() } }
+    private func changeHistory(_ f: (inout DownloadHistory) -> Void) {
+        f(&history)
+        let h = history, u = folder.appendingPathComponent("history.json")
+        fileQueue.async {
+            do { try h.save(to: u) } catch { Diagnostics.shared.log.record(.background, "download history could not be saved", error: error) }
+        }
+    }
     func clearFailed() { for i in queue.failed { clean(i.id) }; change { $0.clearFailed() } }
     func moveUpcoming(from s: IndexSet, to d: Int) { change { $0.moveUpcoming(from: s, to: d) } }
 
@@ -410,6 +421,7 @@ final class DownloadQueueManager: NSObject, ObservableObject {
                 case .success(let t):
                     library.addDownloaded(t) { [self] in
                         change { $0.completed(id, format: t.format, fileSize: t.fileSize) }
+                        if let i = queue[id] { changeHistory { $0.add(i) } }
                         clean(id)
                         done()
                     }

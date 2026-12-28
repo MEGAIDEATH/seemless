@@ -217,6 +217,22 @@ private struct FakeSource: DownloadSource {
         XCTAssertEqual(lib.playlists.first { $0.id == p.id }?.trackIds, [one.id, two.id], "nothing was added by itself")
     }
 
+    // MARK: song lists
+
+    func testAPlaylistGoesOutAsASongListAndComesBack() throws {
+        let one = try add("One", "Ada", "Ambient"), two = try add("Two", "Bo", "Ambient")
+        lib.createPlaylist("Calm/Night", trackIds: [two.id, one.id])
+        let p = try XCTUnwrap(lib.playlists.first)
+        for f in SongList.Format.allCases {
+            let u = try FilesExporter.songList(p, as: f, library: lib)
+            defer { try? FileManager.default.removeItem(at: u) }
+            XCTAssertEqual(SongListImportView.reads(u), f != .txt)
+            guard f != .txt else { continue }
+            XCTAssertEqual(try SongList.read(Data(contentsOf: u), fileName: u.lastPathComponent).matches(in: lib.tracks), [two.id, one.id], f.rawValue)
+        }
+        XCTAssertEqual(SongListImportView.types.count, SongList.fileExtensions.count)
+    }
+
     // MARK: playlist editor
 
     func testThePlaylistMenuOpensTheEditorAtTheRightPlace() throws {

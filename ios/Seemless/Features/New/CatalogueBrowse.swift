@@ -92,11 +92,12 @@ struct CatalogueSearchView: View {
     @State private var kind = CatalogueItem.Kind.track
     @State private var shown: CatalogueItem?
     init(term: String = "") { _term = State(initialValue: term) }
+    private var links: [AppleMusicLink] { AppleMusicLink.all(in: term) }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                if let l = AppleMusicLink(term) { AppleMusicLinkRow(link: l) }
+                AppleMusicLinkRows(links: links)
                 Picker("Show", selection: $kind) {
                     Text("Songs").tag(CatalogueItem.Kind.track); Text("Albums").tag(CatalogueItem.Kind.album); Text("Artists").tag(CatalogueItem.Kind.artist)
                 }
@@ -129,8 +130,8 @@ struct CatalogueSearchView: View {
         .searchable(text: $term, placement: .navigationBarDrawer(displayMode: .always), prompt: "Songs, Albums, Artists")
         .autocorrectionDisabled()
         .onSubmit(of: .search) { search.run(term, kind) }
-        .onChange(of: term) { t in search.run(AppleMusicLink(t) == nil ? t : "", kind, pause: true) }
-        .onAppear { if search.answered.isEmpty, AppleMusicLink(term) == nil { search.run(term, kind) } }
+        .onChange(of: term) { t in search.run(AppleMusicLink.all(in: t).isEmpty ? t : "", kind, pause: true) }
+        .onAppear { if search.answered.isEmpty, links.isEmpty { search.run(term, kind) } }
         .onChange(of: kind) { k in search.run(term, k) }
         .onDisappear { search.cancel() }
         .sheet(item: $shown) { CatalogueDetailSheet(item: $0) }
@@ -178,6 +179,12 @@ struct CatalogueSearchView: View {
             .padding(.vertical, 6)
         }
     }
+}
+
+/// One row for every link that was pasted.
+struct AppleMusicLinkRows: View {
+    let links: [AppleMusicLink]
+    var body: some View { ForEach(Array(links.enumerated()), id: \.offset) { _, l in AppleMusicLinkRow(link: l) } }
 }
 
 /// Opens what a pasted Apple Music link points to.

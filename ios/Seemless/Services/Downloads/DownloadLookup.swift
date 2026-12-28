@@ -15,6 +15,8 @@ struct DownloadRequest: Identifiable {
     var artworkTrackId: UUID?
     /// A song of the catalogue has only itself to offer, so its button needs no choices.
     var isSingleChoice = false
+    /// Songs of a list that was imported (`SongListImportView`).
+    var list: [CatalogueItem]?
 
     var title: String { song?.name ?? album?.name ?? artist ?? "" }
     var artworkURL: String? { (song ?? album)?.artwork(pixels: 400) }
@@ -43,6 +45,10 @@ struct DownloadRequest: Identifiable {
     }
     init(artist name: String, catalogueId: Int?, artworkTrackId: UUID? = nil) {
         context = .artist; artist = name; artistId = catalogueId; self.artworkTrackId = artworkTrackId
+    }
+    /// Songs known by name only, all of them asked for at once.
+    init(list: [CatalogueItem], named: String) {
+        context = .song; album = CatalogueItem(kind: .album, name: named); self.list = list; isSingleChoice = true
     }
 }
 
@@ -119,6 +125,7 @@ struct DownloadServices {
         run {
             switch c {
             case .song:
+                if let l = self.request.list { try await self.review(.selection, self.request.title, l, library, downloads); return }
                 let s = try await self.song()
                 try await self.review(.song, s.name, [s], library, downloads)
             case .album:
@@ -223,16 +230,17 @@ struct DownloadServices {
         try await review(scope, artistName, songs, library, downloads, unlisted: list.filter { !listed.contains($0.albumId ?? 0) })
     }
 
-    private func review(_ scope: DownloadScope, _ title: String, _ songs: [CatalogueItem], _ library: LibraryModel, _ downloads: DownloadQueueManager,
+    private func review(_ scope: DownloadScope, _ title: String, _ asked: [CatalogueItem], _ library: LibraryModel, _ downloads: DownloadQueueManager,
                         unlisted: [CatalogueItem] = []) async throws {
         step = .working("Looking for authorized downloads…", nil)
-        let answer = try await services.resolver.candidates(for: songs) { [weak self] done, total in
+        let answer = try await services.resolver.candidates(for: asked) { [weak self] done, total in
             guard total > 1 else { return }
             Task { @MainActor [weak self] in
                 guard let self, case .working = self.step else { return }
                 self.step = .working("Looking for authorized downloads…", Double(done) / Double(total))
             }
         }
+        let songs = request.list == nil ? asked : try await complete(asked, for: answer.candidates)
         let isrcs = await codes(for: songs, answer.candidates)
         try Task.checkCancellation()
         let tracks = library.tracks, queue = downloads.queue
@@ -243,6 +251,19 @@ struct DownloadServices {
         try Task.checkCancellation()
         plan.unlisted = unlisted
         step = .review(plan)
+    }
+
+    /// The catalogue's entries for the songs of a list that a source may have. The others are not asked about:
+    /// a long list would keep the catalogue busy for songs that cannot be downloaded anyway.
+    private func complete(_ songs: [CatalogueItem], for candidates: [SourceCandidate]) async throws -> [CatalogueItem] {
+        let offered = Set(candidates.map { SongTitle($0.title, artist: $0.artist).base })
+        var out = songs
+        for n in out.indices where offered.contains(SongTitle(out[n].name, artist: out[n].artist).base) {
+            try Task.checkCancellation()
+            // without an answer the song keeps what the list said, and a length is still needed to match it
+            if let full = try? await services.catalogue.tracks.complete(out[n]) { out[n] = full }
+        }
+        return out
     }
 
     /// The ISRCs of songs for which a source names one, so that the codes can be compared. Asked for a few

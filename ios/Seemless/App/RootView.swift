@@ -31,8 +31,9 @@ struct RootView: View {
                 PlaylistEditor(playlistId: $0.id, start: library.playlistEditFocus)
             }
             .sheet(item: Binding(get: { library.pendingShareImport.map(ShareItem.init) }, set: { if $0 == nil { library.pendingShareImport = nil } })) {
-                ShareImportView(url: $0.url)
+                if SongListImportView.reads($0.url) { SongListImportView(url: $0.url) } else { ShareImportView(url: $0.url) }
             }
+            .sheet(item: Binding(get: { library.pendingFile.map(ShareItem.init) }, set: { if $0 == nil { library.pendingFile = nil } })) { ShareSheet(items: [$0.url]) }
             .fullScreenCover(isPresented: $showNowPlaying) { NowPlayingView() }
             .onChange(of: library.pendingPage) { page in
                 guard let page else { return }

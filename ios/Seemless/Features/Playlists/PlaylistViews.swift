@@ -54,7 +54,7 @@ struct PlaylistsView: View {
             Button("Delete Playlist", role: .destructive) { if let p = pendingDelete { library.deletePlaylist(p.id) }; pendingDelete = nil }
         } message: { Text("The songs stay in your library.") }
         .sheet(item: $editingSmart) { SmartPlaylistEditor(playlist: $0) }
-        .fileImporter(isPresented: $importingPackage, allowedContentTypes: SharePackageType.all) { r in
+        .fileImporter(isPresented: $importingPackage, allowedContentTypes: SharePackageType.all + SongListImportView.types) { r in
             if case .success(let url) = r { library.pendingShareImport = url }
         }
     }
@@ -382,6 +382,14 @@ struct PlaylistMenu: View {
         }
         Button { library.pendingShare = .playlist(playlist.id) } label: { Label("Share Playlist…", systemImage: "square.and.arrow.up") }
             .accessibilityIdentifier("playlist.share")
+        Menu {
+            ForEach(SongList.Format.allCases) { f in Button(f.label) { export(f) } }
+        } label: { Label("Export Song List", systemImage: "list.bullet.rectangle") }
+            .disabled(tracks.isEmpty).accessibilityIdentifier("playlist.exportList")
         if let onDelete { Button(role: .destructive, action: onDelete) { Label("Delete Playlist", systemImage: "trash") } }
+    }
+
+    private func export(_ f: SongList.Format) {
+        do { library.pendingFile = try FilesExporter.songList(playlist, as: f, library: library) } catch { library.notice = "The export failed: \(error.localizedDescription)" }
     }
 }

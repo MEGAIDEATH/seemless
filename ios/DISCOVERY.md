@@ -4,10 +4,31 @@ What the brief of 28 December ("REBUILD ANTRA INSIDE SEEMLESS" and "FINAL CORREC
 IMPROVEMENTS") asked for, and how it is built. Downloads themselves: `DOWNLOADS.md`.
 
 ## Antra
-Studied, not included: its licence (Elastic License 2.0) and its Python/desktop architecture rule that out, so no code was
-copied. Rebuilt in Swift: catalogue search and browsing, artists and albums, pasting an Apple Music link (`AppleMusicLink`),
-source resolution, AAC in M4A with tags, whole releases and discographies in one step. **Not rebuilt, by the owner's own
-rule:** taking Apple's private web token, and its audio sources, which are not authorized.
+A desktop program (Go, Wails, Svelte) under the Elastic License 2.0. It was read and used as a reference; no code was copied.
+Its flow: link, search or playlist file → list of songs → queue → a source for each song → file → tags, lyrics, loudness → folder.
+
+| Antra | Seemless |
+|---|---|
+| `catalog`: search, artists, discographies | `AppleMusicCatalogService`; New, Search, Artists Profile |
+| `links`: pasted links | `AppleMusicLink`: Apple Music only, several at once |
+| `playlistfile`, `export` | `SongList` (core), `SongListImportView`, playlist menu › Export Song List |
+| `match`, `enrich` | `TrackMatchingService`, `MusicMetadataResolver` (stricter: a recording must agree in length and version) |
+| `queue`, `job` | `DownloadQueue`, `DownloadQueueManager` |
+| `history` | `DownloadHistory`, `DownloadHistoryView` |
+| `direct`, `freelane` | **not taken over**; `AudioSourceResolver` with Audius and the Internet Archive |
+| `tag`, `format`, `lyrics`, `loudness` | `TagWriter`, `MusicFileImporter` (always AAC in M4A), `OnlineLyrics`, the loudness analysis |
+| `library`, `locallib`, `orphans` | the Seemless library (`LibraryStore`, `OwnedSongs`) |
+| `sidecar` | Settings › Export to Files: playlists, song information, lyrics, covers |
+| `autosync` | `ReleaseMonitor` for followed artists; following a playlist is not possible without its private access |
+
+**Left out:** Apple's private web token and other services' private interfaces; sign-in through captured cookies; the sources that are
+not authorized (`direct`, `freelane`); naming templates, `.cue`/`.nfo` and FFmpeg (made for folders on a computer); commands
+after a download, self-update, network check. **Not built, would need the owner's yes:** podcasts, 30-second previews, the spectrum analyzer.
+
+## Song lists (`SongList`)
+Reads CSV/TSV (Exportify and similar, any usual separator), M3U, XSPF, JSON/JSPF; up to 16 MB and 5,000 songs. Library songs are found by
+ISRC, else by title, version, artist and length. The others are listed; Look for Downloads asks the sources first and Apple's catalogue
+only about songs a source may have. Importing the file again adds what has arrived to the playlist of the same name.
 
 ## Two artist pages (`App/PageRoute.swift`)
 | | **Artist Page** (`ArtistPage`) | **Artists Profile** (`ArtistsProfileView`) |
@@ -56,6 +77,6 @@ right was the empty space left when the heart and length were removed earlier.
 Tiles: the library's genres with covers from the library; charts and their genres with catalogue covers (Online Discovery).
 
 ## Tests
-Core: `ReleaseDiscoveryTests`, `PersonalCollectionTests`. App: `DiscoveryAppTests` (answers made up by the test). Live:
+Core: `ReleaseDiscoveryTests`, `PersonalCollectionTests`, `SongListTests`. App: `DiscoveryAppTests` (answers made up by the test). Live:
 `LiveSourceTests.testFreeMusicCanBeDownloaded`. UI tests were updated so that they compile but not run for this work, as the owner asked.
 Not tried on an iPhone: background checks, notifications, Apple Music connection, the looks.

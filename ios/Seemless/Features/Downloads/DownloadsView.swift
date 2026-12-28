@@ -35,7 +35,7 @@ struct DownloadsView: View {
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 if q.upcoming.count > 1 { EditButton() }
-                if !q.items.isEmpty { menu(q) }
+                if !q.items.isEmpty || !downloads.history.entries.isEmpty { menu(q) }
             }
         }
     }
@@ -59,6 +59,7 @@ struct DownloadsView: View {
             if !q.held && q.items.contains(where: { $0.state == .waiting || $0.state == .downloading }) { Button { downloads.pauseAll() } label: { Label("Pause All", systemImage: "pause") } }
             if !q.failed.isEmpty { Button { downloads.retryAll() } label: { Label("Try All Failed Again", systemImage: "arrow.clockwise") } }
             NavigationLink { FreeMusicView() } label: { Label("Ready to Download", systemImage: "music.note.list") }
+            if !downloads.history.entries.isEmpty { NavigationLink { DownloadHistoryView() } label: { Label("History", systemImage: "clock.arrow.circlepath") }.accessibilityIdentifier("downloads.history") }
             if !q.completed.isEmpty { Button { downloads.clearCompleted() } label: { Label("Clear Completed", systemImage: "checkmark.circle") } }
             if !q.failed.isEmpty { Button(role: .destructive) { downloads.clearFailed() } label: { Label("Clear Failed", systemImage: "xmark.circle") } }
         } label: { Image(systemName: "ellipsis.circle") }

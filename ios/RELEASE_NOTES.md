@@ -13,7 +13,9 @@
 - **Rotation** keeps to music that goes together; you can choose the genre.
 - **You Might Also Like** while you add songs to a playlist: your own songs first.
 - **Playlists**: rows like on album pages with heart and menu; Edit Playlist, Change Artwork, Rename and Edit Description in the menu.
-- **Search** opens on picture tiles, for your library and for Apple Music. A pasted Apple Music link opens its page.
+- **Search** opens on picture tiles, for your library and for Apple Music. Pasted Apple Music links, also several at once, open their pages.
+- **Playlist files**: Import Playlist reads CSV, M3U, XSPF and JSON from other apps, finds your songs and looks for downloads of the others. Export Song List writes the same formats.
+- **Download history**: Downloads › menu › History, also for songs you removed later.
 
 ### Your music life
 - **Account** is now your profile: picture and name, the artists you follow, your **Replays**, **Milestones** and listening statistics.

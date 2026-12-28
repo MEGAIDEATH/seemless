@@ -118,7 +118,8 @@ struct SearchView: View {
     /// From a search in the library to the same search in the catalogue, or to what a pasted link points to.
     @ViewBuilder private var catalogueWay: some View {
         if library.settings.onlineDiscovery, !trimmed.isEmpty {
-            if let l = AppleMusicLink(trimmed) { AppleMusicLinkRow(link: l).padding(.horizontal, 16).padding(.top, 8) }
+            let links = AppleMusicLink.all(in: trimmed)
+            if !links.isEmpty { AppleMusicLinkRows(links: links).padding(.horizontal, 16).padding(.top, 8) }
             else {
                 NavigationLink { CatalogueSearchView(term: trimmed) } label: {
                     HStack(spacing: 12) {

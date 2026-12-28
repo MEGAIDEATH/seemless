@@ -46,6 +46,8 @@ final class LibraryModel: ObservableObject {
     private(set) var playlistEditFocus = PlaylistEditFocus.all
     func openPlaylistEditor(_ id: UUID, _ focus: PlaylistEditFocus = .all) { playlistEditFocus = focus; pendingPlaylistEdit = id }
     @Published var pendingShareImport: URL?
+    /// A finished file for the system's share sheet.
+    @Published var pendingFile: URL?
     @Published private(set) var importing = false
 
     private var saveWork: DispatchWorkItem?

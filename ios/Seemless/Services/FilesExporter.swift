@@ -36,12 +36,7 @@ enum FilesExporter {
         case .playlists:
             var n = 0
             for p in library.playlists {
-                var text = "#EXTM3U\n#PLAYLIST:\(p.name)\n"
-                for t in library.tracks(of: p) {
-                    text += "#EXTINF:\(t.durationMs / 1000),\(t.displayArtist) - \(t.title)\n"
-                    text += (t.relativePath ?? t.title) + "\n"
-                }
-                try text.write(to: dir.appendingPathComponent(safe(p.name) + ".m3u8"), atomically: true, encoding: .utf8)
+                try SongList.write(library.tracks(of: p), name: p.name, as: .m3u8).write(to: dir.appendingPathComponent(safe(p.name) + ".m3u8"), options: .atomic)
                 n += 1
             }
             return n
@@ -80,6 +75,13 @@ enum FilesExporter {
             }
             return n
         }
+    }
+
+    /// The song list of one playlist, ready for the share sheet.
+    static func songList(_ p: Playlist, as format: SongList.Format, library: LibraryModel) throws -> URL {
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent(safe(p.name) + "." + format.rawValue)
+        try SongList.write(library.tracks(of: p), name: p.name, as: format).write(to: u, options: .atomic)
+        return u
     }
 
     /// File-name-safe text (letters of any language, digits, spaces, . _ -).

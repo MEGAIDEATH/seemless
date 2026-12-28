@@ -407,8 +407,15 @@ final class DownloadAppTests: XCTestCase {
         again.shutDown()
 
         lib = try LibraryModel(directory: dir)
-        XCTAssertEqual(manager().queue.completed.count, 3, "the finished songs stay listed")
+        let last = manager()
+        XCTAssertEqual(last.queue.completed.count, 3, "the finished songs stay listed")
         XCTAssertEqual(lib.tracks.count, 3)
+        // the history holds what this queue finished, and clearing Completed leaves it alone
+        XCTAssertEqual(Set(last.history.entries.map(\.id)), Set(lib.tracks.map(\.id)))
+        last.clearCompleted()
+        XCTAssertEqual(last.queue.completed.count, 0); XCTAssertEqual(last.history.entries.count, 3)
+        last.clearHistory()
+        XCTAssertEqual(last.history.entries.count, 0); XCTAssertEqual(lib.tracks.count, 3, "the songs stay")
     }
 
     /// The configuration the app uses: transfers run in iOS's own process. That needs a signed app; without one
@@ -490,5 +497,19 @@ final class DownloadAppTests: XCTestCase {
         XCTAssertEqual(same, list); XCTAssertEqual(l.picked, [list[0].id])
         l.back()
         guard case .choose = l.step else { return XCTFail("\(l.step)") }
+    }
+
+    /// The songs of an imported list have no length and no catalogue number; both come from the catalogue.
+    @MainActor func testAnImportedSongListIsLookedUpAndPlanned() async throws {
+        server = try DownloadTestServer { _ in .init() }
+        let m = manager()
+        let list = SongList(name: "Mix", rows: ["Pebble", "Homeward", "Not in the Catalogue"].map { .init(title: $0, artist: UITestDownloads.artist) })
+        let l = DownloadLookup(DownloadRequest(list: list.rows.map(\.item), named: list.name), services: UITestDownloads.services)
+        l.choose(.song, library: lib, downloads: m)
+        for _ in 0..<600 { if case .review = l.step { break }; if case .failed = l.step { break }; try await Task.sleep(nanoseconds: 50_000_000) }
+        guard case .review(let p) = l.step else { return XCTFail("\(l.step)") }
+        XCTAssertEqual(p.title, "Mix")
+        XCTAssertEqual(p.available.map(\.item.name), ["Pebble"]); XCTAssertEqual(p.available.first?.item.trackId, 1100)
+        XCTAssertEqual(p.unavailable.map(\.item.name), ["Homeward", "Not in the Catalogue"])
     }
 }
