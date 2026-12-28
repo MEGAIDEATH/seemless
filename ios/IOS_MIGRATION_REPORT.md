@@ -522,6 +522,27 @@ description and the table of what was and was not ported: `AUTOMIX.md`.
 - Songs without music here ("Not on this iPhone"): importing or rescanning their file gives it to the listed song
   (`LibraryStore.attachAudio`) and adds no second one.
 
+**Verification of the refinement cycle** (28 Dec 2026). The full run 52227681498 tested commit `b6efa2a`; the parts that a GitHub
+computer lost or that ran out of time were repeated on later commits, which change only tests and the workflow, not the app.
+
+| Kind | Result |
+|---|---|
+| Core unit tests, Linux and macOS | 319 on macOS, 0 failures, 4 skipped (they need the internet and run in the next line's job); Linux passed |
+| Download sources, live (Audius, Internet Archive) | Passed |
+| App tests, iOS Simulator | 90 / 90 |
+| Background download in a signed app, iOS Simulator | Passed |
+| UI tests, part "rest" (52227681498) | 15 / 15; `testMiniPlayerLeavesEveryTabReachable` only on the second try |
+| UI tests, part "screens" (52243867692) | 11 / 11; `testFullScreenPlayer` and `testSongInformation` only on the second try |
+| UI tests, part "lists" (52254999096, 52268647330) | 3 / 3; the one at the largest text size after a correction of the test (it took the share button in the navigation bar for the last row) |
+| Small (iPhone SE) and large (iPhone 17 Pro Max) Simulator (52254979240) | Passed on the first try |
+| Release build and IPA | `Seemless-iOS-1.2.2-unsigned.ipa`, 7,902,001 bytes, SHA-256 `7033a0d6b9431db0ca9e57159e11adcf85122f8cd8388394184f41b08efaf0d9` |
+| **Physical iPhone** | **Not done** |
+
+The second round of a UI test runs in a restarted Simulator with Reduce Transparency on. Earlier runs had failed with an app that
+did not answer while a menu was open. Measured inside the app (without the loop menu), it was not redrawing endlessly, but its main
+thread paused for up to 20 seconds on GitHub's Intel Macs. Since the tests start the app without the debugger the menus have
+opened every time; that this was the cause is likely, not proven. Watch the More menu on a real iPhone.
+
 ## 10. Build status
 
 - The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone
@@ -576,6 +597,8 @@ battery, memory over hours, real audio timing or SideStore signing. To check on 
    deleted playlist; what the page says in airplane mode.
 10. Sharing by AirDrop: an album with music, a recap as a picture; Export My Seemless Profile with a password, imported on
    the other iPhone.
+
+11. Now Playing › More while a song plays, also in the first seconds of a new song: the menu opens at once.
 
 Known issues and limits:
 - Recognition (ShazamKit) needs Apple's ShazamKit App Service, which SideStore installs normally lack;
