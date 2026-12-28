@@ -68,7 +68,8 @@ final class LiveSourceTests: XCTestCase {
         for kind in [CatalogueItem.Kind.track, .album, .artist] {
             do { let p = try await c.search.search("the weeknd", kind: kind); say("search for \(kind.rawValue)s: \(p.items.count), more: \(p.mayHaveMore): " + p.items.prefix(3).map(\.name).joined(separator: " | ")) } catch { say("search for \(kind.rawValue)s FAILED \(error)") }
         }
-        let credits = MusicMetadataResolver(client: MusicBrainzClient(http: Web(), cache: nil, limiter: RateLimiter(interval: 1.1), version: "test"))
+        let credits = MusicMetadataResolver(client: MusicBrainzClient(getter: PoliteGetter(name: "MusicBrainz", http: Web(), cache: nil, limiter: RateLimiter(interval: 1.5),
+            headers: ["User-Agent": SeemlessClient.userAgent(version: "test"), "Accept": "application/json"], retries: 5)))   // GitHub's machines share their addresses, so it is often busy
         for name in ["The Weeknd", "Pink Floyd", "Broke For Free"] {
             do {
                 guard let id = try await c.artists.identifier(name) else { say("\(name): not found"); continue }

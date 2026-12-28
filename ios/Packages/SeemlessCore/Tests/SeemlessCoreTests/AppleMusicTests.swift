@@ -128,4 +128,16 @@ final class AppleMusicTests: XCTestCase {
         let c = try await r.credits(for: [wanted("Blue Sky", ms: 210_000, n: 1)])
         XCTAssertTrue(c.isEmpty)
     }
+
+    func testAnAlbumNameIsAlsoSearchedWithoutItsAddition() async throws {
+        final class Asked: HTTPFetching, @unchecked Sendable {
+            var urls: [String] = []
+            func get(_ url: URL, headers: [String: String]) async throws -> (Data, Int) { urls.append(url.absoluteString.removingPercentEncoding ?? ""); return (Data(#"{"releases":[]}"#.utf8), 200) }
+        }
+        let web = Asked(), c = MusicBrainzClient(http: web, cache: nil, limiter: RateLimiter(interval: 0), version: "test")
+        _ = try await c.searchReleases(title: "Balloons (Original)", artist: "Ada")
+        _ = try await c.searchReleases(title: "Plain", artist: "Ada")
+        XCTAssertTrue(web.urls[0].contains(#"release:("Balloons (Original)" OR "Balloons") AND artist:"Ada""#), web.urls[0])
+        XCTAssertTrue(web.urls[1].contains(#"release:"Plain" AND"#), web.urls[1])
+    }
 }

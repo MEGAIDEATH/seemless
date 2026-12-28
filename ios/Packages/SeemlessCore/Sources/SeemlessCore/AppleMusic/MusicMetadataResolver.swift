@@ -176,7 +176,10 @@ public struct MusicMetadataResolver: Sendable {
 
 extension MusicBrainzClient {
     func searchReleases(title: String, artist: String) async throws -> [[String: Any]] {
-        let u = URL(string: Self.base + "release/?fmt=json&limit=25&query=" + enc("release:" + luceneQuoted(title) + " AND artist:" + luceneQuoted(artist)))!
+        // "House of Balloons (Original)" is only "House of Balloons" there
+        let short = title.replacingOccurrences(of: #"\s*[(\[].*$"#, with: "", options: .regularExpression)
+        let names = short.isEmpty || short == title ? luceneQuoted(title) : "(\(luceneQuoted(title)) OR \(luceneQuoted(short)))"
+        let u = URL(string: Self.base + "release/?fmt=json&limit=50&query=" + enc("release:" + names + " AND artist:" + luceneQuoted(artist)))!
         guard let o = try await get.json(u) as? [String: Any] else { throw OnlineError.badResponse("MusicBrainz") }
         return (o["releases"] as? [[String: Any]]) ?? []
     }
