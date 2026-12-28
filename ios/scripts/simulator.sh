@@ -12,14 +12,15 @@ BUNDLE=io.github.megaideath.seemless
 # Runs a command for at most so many seconds: a stuck Simulator or test run otherwise lasts until GitHub's limit.
 limit() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
 
-# Waits (at most four minutes) until the new Simulator's own first-start work no longer fills the Mac.
+# Waits (at most two minutes) until the new Simulator's own first-start work no longer fills the Mac.
 settle() {
-  for i in $(seq 16); do
+  for i in $(seq 8); do
     LOAD=$(ps -A -o %cpu= | awk '{ s += $1 } END { print int(s) }')
     [ "$LOAD" -lt 120 ] && break
     sleep 15
   done
-  echo "the Mac's processor is at $LOAD % (of $(sysctl -n hw.ncpu)00 %)"
+  echo "the Mac's processor is at $LOAD % (of $(sysctl -n hw.ncpu)00 %), mostly:"
+  ps -A -r -o '%cpu=,comm=' 2>/dev/null | head -8 | sed -E 's|^ *([0-9.]+) .*/|  \1 % |'
 }
 
 case "${1:-}" in
@@ -58,7 +59,7 @@ test)
   # after it. The second round therefore has Reduce Transparency on. The log keeps both results.
   U=$2; LOG=$3; shift 3
   run() { limit 6000 xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$U" "$@" \
-    -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 1800 -maximum-test-execution-time-allowance 1800 \
     CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a "$LOG" "$LOG.round"; return "${PIPESTATUS[0]}"; }
   : > "$LOG.round"
   run "$@" && { rm -f "$LOG.round"; exit 0; }

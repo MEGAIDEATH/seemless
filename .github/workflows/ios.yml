@@ -5,6 +5,10 @@ on:
     branches: ['ios/**']
     paths-ignore: ['**/*.md']
   workflow_dispatch:
+    inputs:
+      ui_parts:
+        description: 'Only these UI test parts and the small and large iPhone, e.g. ["lists","screens"]; empty = everything'
+        default: ''
 
 permissions:
   contents: read
@@ -82,7 +86,7 @@ jobs:
   # The Mac work runs side by side; one after the other it took well over an hour.
   core-macos:
     name: Core package on macOS
-    if: ${{ !contains(github.event.head_commit.message, '[compile only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[compile only]') && !inputs.ui_parts }}
     # arm64 Macs (macos-latest) were not to be had three times in a row on 2026-12-27
     runs-on: macos-26-intel
     steps:
@@ -102,7 +106,7 @@ jobs:
 
   app-tests:
     name: App tests and unsigned IPA (macOS, Xcode)
-    if: ${{ !contains(github.event.head_commit.message, '[compile only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[compile only]') && !inputs.ui_parts }}
     runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v6
@@ -228,7 +232,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [lists, screens, rest]
+        part: ${{ fromJSON(inputs.ui_parts || '["lists","screens","rest"]') }}
     steps:
       - uses: actions/checkout@v6
       - name: Generate the Xcode project
@@ -310,7 +314,7 @@ jobs:
   results:
     name: Publish results to the ci-results-ios branch
     needs: [core-macos, app-tests, ui-tests, sizes]
-    if: ${{ always() && !contains(github.event.head_commit.message, '[compile only]') }}
+    if: ${{ always() && !contains(github.event.head_commit.message, '[compile only]') && !inputs.ui_parts }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

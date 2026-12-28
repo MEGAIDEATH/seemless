@@ -348,29 +348,24 @@ final class SeemlessUITests: XCTestCase {
     /// and that it can be tapped. `expectLabel` (when given) must be part of that last item's label.
     /// Elements are always looked up again: lazy lists create and drop rows while scrolling.
     @discardableResult
-    private func assertLastItemReachable(_ prefix: String, expectLabel: String?, shotName: String, useCells: Bool = false) -> XCUIElement {
-        // `useCells`: plain list rows, found as cells (a row's identifier is not always exposed on the cell)
-        let items = useCells ? app.cells : app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
+    private func assertLastItemReachable(_ prefix: String, expectLabel: String?, shotName: String) -> XCUIElement {
+        let items = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
         // rows at the bottom of a long list are only created once scrolled near: look for them while scrolling
         var found = items.firstMatch.waitForExistence(timeout: 8)
         for _ in 0..<12 where !found { app.swipeUp(); found = items.firstMatch.waitForExistence(timeout: 2) }
         XCTAssertTrue(found, "\(prefix) items exist")
-        // list cells expose neither identifier nor label: they are known by their first text
-        func key(_ e: XCUIElement) -> String {
-            if !e.identifier.isEmpty { return e.identifier }
-            if !e.label.isEmpty { return e.label }
-            let t = e.staticTexts.firstMatch
-            return t.exists ? t.label : ""
+        // One picture of the whole screen: asking for each row by itself takes a slow Simulator most of a minute.
+        func visible() -> [(id: String, frame: CGRect)] {
+            guard let root = try? app.snapshot() else { return [] }
+            var result: [(id: String, frame: CGRect)] = [], open: [XCUIElementSnapshot] = [root]
+            while let e = open.popLast() {
+                if e.identifier.hasPrefix(prefix), e.frame.height > 1 { result.append((e.identifier, e.frame)) }
+                open += e.children
+            }
+            return result
         }
         func lowest() -> (id: String, maxY: CGFloat)? {
-            var best: (String, CGFloat)?
-            for i in 0..<items.count {
-                let e = items.element(boundBy: i)
-                guard e.exists else { continue }
-                let f = e.frame
-                if f.height > 1, !key(e).isEmpty, best == nil || f.maxY > best!.1 { best = (key(e), f.maxY) }
-            }
-            return best.map { (id: $0.0, maxY: $0.1) }
+            visible().max { $0.frame.maxY < $1.frame.maxY }.map { ($0.id, $0.frame.maxY) }
         }
         var previous: (id: String, maxY: CGFloat)?, still = 0
         for _ in 0..<30 {
@@ -383,11 +378,9 @@ final class SeemlessUITests: XCTestCase {
         }
         guard let end = lowest() else {
             shot("no-items-\(shotName)")
-            let ids = (0..<min(items.count, 30)).map { "\(items.element(boundBy: $0).identifier)|\(items.element(boundBy: $0).label)|\(items.element(boundBy: $0).frame)" }
-            XCTFail("no \(prefix) item; matches: \(ids)"); return app
+            XCTFail("no \(prefix) item; screen: \(app.debugDescription.prefix(3000))"); return app
         }
-        let item = useCells ? app.cells.containing(NSPredicate(format: "identifier == %@ OR label == %@", end.id, end.id)).firstMatch
-                            : app.descendants(matching: .any)[end.id].firstMatch
+        let item = app.descendants(matching: .any)[end.id].firstMatch
         XCTAssertTrue(item.exists, "last item \(end.id) exists")
         if let expectLabel { XCTAssertTrue(item.label.contains(expectLabel), "scrolled to the end: last is \(item.label)") }
         let f = item.frame
