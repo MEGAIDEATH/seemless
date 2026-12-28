@@ -534,9 +534,9 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 60), "a new release has a Download button")
         shot("download-new")
         button.tap()
-        let album = app.buttons["download.choice.Download This Album"].firstMatch
+        let album = app.buttons["download.choice.Download Entire Album"].firstMatch
         XCTAssertTrue(album.waitForExistence(timeout: 15), "the choices opened")
-        XCTAssertTrue(app.buttons["download.choice.Download Artist’s Discography"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["download.choice.Choose Tracks"].firstMatch.exists)
         shot("download-choices-album")
         album.tap()
         let summary = app.staticTexts["download.summary"].firstMatch
@@ -575,11 +575,11 @@ final class SeemlessUITests: XCTestCase {
         let button = app.buttons["download.Ada Artist"].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 15), "the artist page has a Download button")
         button.tap()
-        for c in ["Download All Songs", "Download All Albums", "Choose Albums to Download", "Download Selected Releases"] {
+        for c in ["Download All Songs", "Download All Albums", "Choose Albums"] {
             XCTAssertTrue(app.buttons["download.choice.\(c)"].firstMatch.waitForExistence(timeout: 15), c)
         }
         shot("download-choices-artist")
-        app.buttons["download.choice.Download Selected Releases"].firstMatch.tap()
+        app.buttons["download.choice.Choose Albums"].firstMatch.tap()
         let ep = app.buttons["download.release.Small Things - EP"].firstMatch
         XCTAssertTrue(ep.waitForExistence(timeout: 30))
         ep.tap()

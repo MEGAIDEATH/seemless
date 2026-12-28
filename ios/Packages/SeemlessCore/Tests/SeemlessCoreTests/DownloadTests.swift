@@ -11,18 +11,40 @@ final class DownloadTests: XCTestCase {
     private func file(_ title: String, _ artist: String = "Ada", album: String? = nil, ms: Int64? = 200_000, isrc: String? = nil, kind: AudioKind = .mp3, id: String = "x", size: Int64? = nil) -> SourceCandidate {
         SourceCandidate(source: "test", sourceName: "Test", itemId: id, title: title, artist: artist, album: album, durationMs: ms, isrc: isrc, kind: kind, url: "https://example.org/\(id)", fileSize: size)
     }
-    private func rejected(_ w: CatalogueItem, _ c: SourceCandidate, isrc: String? = nil) -> DownloadMatcher.Rejection? {
-        if case .rejected(let r) = DownloadMatcher.compare(w, isrc: isrc, with: c) { return r }; return nil
+    private func rejected(_ w: CatalogueItem, _ c: SourceCandidate, isrc: String? = nil) -> TrackMatchingService.Rejection? {
+        if case .rejected(let r) = TrackMatchingService.compare(w, isrcs: [isrc].compactMap { $0 }, with: c) { return r }; return nil
     }
 
     // MARK: matching
     func testSameRecordingIsAccepted() {
         XCTAssertNil(rejected(song("Blue Sky"), file("Blue Sky")))
         XCTAssertNil(rejected(song("Blue Sky (feat. Ben)", "Ada & Ben"), file("blue sky", "Ada")))
-        XCTAssertNil(rejected(song("Blue Sky"), file("Ada - Blue Sky [2011 Remaster]")))
         XCTAssertNil(rejected(song("Blue Sky"), file("Blue Sky (Original Mix)", ms: 202_900)))
         XCTAssertNil(rejected(song("Blue Sky (Live at Home)"), file("Blue Sky [Live at Home]")))
         XCTAssertNil(rejected(song("Café"), file("Cafe")))
+    }
+    func testRemastersAreRecordingsOfTheirOwn() {
+        XCTAssertEqual(rejected(song("Blue Sky"), file("Ada - Blue Sky [2011 Remaster]")), .version)
+        XCTAssertEqual(rejected(song("Blue Sky - Remastered 2011"), file("Blue Sky")), .version)
+        XCTAssertEqual(rejected(song("Blue Sky", album: "First (Remastered)"), file("Blue Sky", album: "First")), .version)
+        XCTAssertEqual(rejected(song("Blue Sky (2011 Remaster)"), file("Blue Sky (2020 Remaster)")), .version)
+        XCTAssertNil(rejected(song("Blue Sky (2011 Remaster)"), file("Blue Sky - Remastered 2011")))
+        XCTAssertNil(rejected(song("Blue Sky", album: "First (2011 Remaster)"), file("Blue Sky (Remastered)")))
+        XCTAssertNil(rejected(song("Blue Sky (2011 Remaster)"), file("Blue Sky", isrc: "GBAAA0000001"), isrc: "GBAAA0000001"), "the code settles it")
+        XCTAssertNil(RemasterMark(title: "The Remaster", album: "Remasters of the Universe"), "a name is not a mark")
+        // the original and its remaster are both taken from a discography; a library file rarely says which it is
+        let p = DownloadPlan.make(scope: .artist, title: "Ada", songs: [song("Blue Sky", id: 1, albumId: 1), song("Blue Sky (2011 Remaster)", id: 2, albumId: 2)], candidates: [], owned: OwnedSongs(), queue: DownloadQueue())
+        XCTAssertEqual(p.duplicates, 0)
+        let t = Track(fileName: "a", title: "Blue Sky", artist: "Ada", durationMs: 200_000, format: "MP3", sampleRate: 1, channels: 2, fileSize: 1)
+        XCTAssertEqual(OwnedSongs([t]).find(song("Blue Sky (2011 Remaster)")), t.id)
+    }
+    func testExplicitAndCleanAreNotExchanged() {
+        var w = song("Blue Sky"), c = file("Blue Sky")
+        w.explicit = true; c.explicit = false
+        XCTAssertEqual(rejected(w, c), .explicit)
+        w.explicit = false; c.explicit = nil
+        XCTAssertNil(rejected(w, c), "the source does not say")
+        XCTAssertEqual(rejected(w, file("Blue Sky (Explicit)")), .explicit)
     }
     func testOtherVersionsAreRejected() {
         for t in ["Blue Sky (Live)", "Blue Sky - Acoustic", "Blue Sky (Ben Remix)", "Blue Sky (feat. Cy) [Ben Remix]", "Blue Sky (Sped Up)", "Blue Sky (Instrumental)", "Blue Sky - Radio Edit", "Blue Sky (Clean)"] {
@@ -50,15 +72,27 @@ final class DownloadTests: XCTestCase {
     }
     func testBestPrefersAlbumThenQuality() {
         let l = [file("Blue Sky", kind: .mp3, id: "a"), file("Blue Sky", kind: .flac, id: "b"), file("Blue Sky (Live)", kind: .wav, id: "c"), file("Blue Sky", album: "Hits", kind: .flac, id: "d")]
-        XCTAssertEqual(DownloadMatcher.best(song("Blue Sky"), among: l)?.itemId, "b")
-        XCTAssertEqual(DownloadMatcher.best(song("Blue Sky"), among: l + [file("Blue Sky", album: "First", kind: .mp3, id: "e")])?.itemId, "e")
-        XCTAssertNil(DownloadMatcher.best(song("Other"), among: l))
+        XCTAssertEqual(TrackMatchingService.best(song("Blue Sky"), among: l)?.itemId, "b")
+        XCTAssertEqual(TrackMatchingService.best(song("Blue Sky"), among: l + [file("Blue Sky", album: "First", kind: .mp3, id: "e")])?.itemId, "e")
+        XCTAssertNil(TrackMatchingService.best(song("Other"), among: l))
+    }
+    func testGoodAACIsTakenBeforeAnythingThatNeedsConverting() {
+        func l(_ aac: Int64) -> [SourceCandidate] { [file("Blue Sky", kind: .flac, id: "flac"), file("Blue Sky", kind: .m4a, id: "aac", size: aac), file("Blue Sky", kind: .mp3, id: "mp3")] }
+        XCTAssertEqual(TrackMatchingService.best(song("Blue Sky"), among: l(6_400_000))?.itemId, "aac", "256 kbit/s")
+        XCTAssertEqual(TrackMatchingService.best(song("Blue Sky"), among: l(2_400_000))?.itemId, "flac", "96 kbit/s")
+        XCTAssertEqual(TrackMatchingService.best(song("Blue Sky"), among: Array(l(2_400_000).dropFirst()))?.itemId, "aac")
+    }
+    func testOwnedByISRC() {
+        var t = Track(fileName: "a", title: "x", durationMs: 1, format: "AAC", sampleRate: 1, channels: 2, fileSize: 1)
+        t.catalogue = CatalogueInfo(song("x")); t.catalogue?.credits = SongCredits(source: "MusicBrainz"); t.catalogue?.credits?.isrcs = ["GBAAA0000001"]
+        XCTAssertEqual(OwnedSongs([t]).find(isrcs: ["gb-aaa-00-00001"]), t.id)
+        XCTAssertNil(OwnedSongs([t]).find(isrcs: ["GBAAA0000002"]))
     }
     func testTheArtistsOwnFileBeatsAConvertedOne() {
         var ogg = file("Blue Sky", kind: .ogg, id: "ogg"); ogg.converted = true
-        XCTAssertEqual(DownloadMatcher.best(song("Blue Sky"), among: [ogg, file("Blue Sky", kind: .mp3, id: "mp3")])?.itemId, "mp3")
+        XCTAssertEqual(TrackMatchingService.best(song("Blue Sky"), among: [ogg, file("Blue Sky", kind: .mp3, id: "mp3")])?.itemId, "mp3")
         var flac = file("Blue Sky", kind: .flac, id: "flac"); flac.converted = true
-        XCTAssertEqual(DownloadMatcher.best(song("Blue Sky"), among: [flac, file("Blue Sky", kind: .wav, id: "wav")])?.itemId, "flac", "lossless copies of a lossless file are the same")
+        XCTAssertEqual(TrackMatchingService.best(song("Blue Sky"), among: [flac, file("Blue Sky", kind: .wav, id: "wav")])?.itemId, "flac", "lossless copies of a lossless file are the same")
     }
     func testAlbumBatches() {
         func album(_ id: Int, _ n: Int?) -> CatalogueItem { var a = CatalogueItem(kind: .album, name: "A"); a.albumId = id; a.trackCount = n; return a }
@@ -172,7 +206,7 @@ final class DownloadTests: XCTestCase {
         XCTAssertEqual(r[1].title, "Blue Sky", "a converted copy is described by its original")
         XCTAssertEqual(r[2].title, "Red"); XCTAssertEqual(r[2].durationMs, 200_000)
         XCTAssertEqual(r[0].artworkURL, "https://archive.org/download/rel1/cover.jpg")
-        XCTAssertEqual(DownloadMatcher.best(song("Blue Sky"), among: r)?.kind, .flac)
+        XCTAssertEqual(TrackMatchingService.best(song("Blue Sky"), among: r)?.kind, .flac)
     }
     func testFrontCoverIsPreferred() {
         func f(_ n: String, _ s: String = "original") -> [String: Any] { ["name": n, "source": s] }
@@ -182,13 +216,13 @@ final class DownloadTests: XCTestCase {
     }
     func testResolverAsksOncePerArtistAndSurvivesABrokenSource() async throws {
         let w = Web([("/users/search", 500), ("advancedsearch", ["response": ["docs": [["identifier": "rel1", "title": "First", "creator": "Ada", "licenseurl": "https://creativecommons.org/licenses/by/3.0/", "collection": ["netlabels"]]]]]), ("/metadata/rel1", archiveItem)])
-        let r = DownloadResolver([AudiusSource(getter: getter(w, "Audius")), InternetArchiveSource(getter: getter(w, "Internet Archive"))])
+        let r = AudioSourceResolver([AudiusSource(getter: getter(w, "Audius")), InternetArchiveSource(getter: getter(w, "Internet Archive"))])
         let a = try await r.candidates(for: [song("Blue Sky", "Ada feat. Ben"), song("Red"), song("Red", "ADA")])
         XCTAssertEqual(a.unreachable, ["Audius"]); XCTAssertEqual(a.candidates.count, 3)
         XCTAssertEqual(w.asked.filter { $0.contains("advancedsearch") }.count, 1)
         // only the artist's name leaves the phone
         XCTAssertFalse(w.asked.contains { $0.localizedCaseInsensitiveContains("blue") || $0.localizedCaseInsensitiveContains("red") })
-        XCTAssertEqual(DownloadResolver.names("Ada & Ben, Cy"), ["Ada & Ben, Cy", "Ada"])
+        XCTAssertEqual(AudioSourceResolver.names("Ada & Ben, Cy"), ["Ada & Ben, Cy", "Ada"])
     }
 
     // MARK: plan
@@ -230,6 +264,15 @@ final class DownloadTests: XCTestCase {
         q.pauseAll(); XCTAssertTrue(q.next(limit: 9).isEmpty)
         q.resumeAll(); XCTAssertEqual(q.next(limit: 9).count, 3)
         q.clearCompleted(); XCTAssertNil(q[ids[0]])
+    }
+    func testAlbumProgress() {
+        var q = DownloadQueue()
+        let l = (1...3).map { n in DownloadPlan.Entry(item: song("S\(n)", id: n, albumId: 7), status: .available(file("S\(n)", id: "\(n)"))) } + [.init(item: song("Alone", id: 9, albumId: 8), status: .available(file("Alone", id: "9")))]
+        let ids = q.add(l)
+        q.started(ids[0]); q.completed(ids[0], format: "AAC", fileSize: 1); q.started(ids[1]); q.failed(ids[1], .gone)
+        XCTAssertEqual(q.albums.map { [$0.total, $0.completed, $0.failed] }, [[3, 1, 1]])
+        q.started(ids[2]); q.completed(ids[2], format: "AAC", fileSize: 1)
+        XCTAssertTrue(q.albums.isEmpty, "nothing is left to do")
     }
     func testRetryRules() {
         var (q, ids) = queue(1); let id = ids[0], t0 = Date(timeIntervalSince1970: 1000)
@@ -302,5 +345,19 @@ final class DownloadTests: XCTestCase {
         XCTAssertEqual(t.originalTags?.title, "track01"); XCTAssertEqual(t.provenance["genre"], "File"); XCTAssertEqual(t.provenance["title"], "Apple iTunes catalogue")
         XCTAssertEqual(t.catalogue?.trackId, 5); XCTAssertEqual(t.catalogue?.releaseDate, "2019-05-01T07:00:00Z"); XCTAssertEqual(t.download?.license, "CC BY 4.0")
         XCTAssertEqual(try JSONDecoder.seemless.decode(Track.self, from: JSONEncoder.seemless.encode(t)).download, t.download)
+    }
+    func testOriginalAndEditionDatesStayApart() throws {
+        func track() -> Track { Track(fileName: "a", title: "x", durationMs: 1, format: "AAC", sampleRate: 1, channels: 2, fileSize: 1) }
+        var i = song("Blue Sky"); i.releaseDate = "1973-03-01T08:00:00Z"; i.albumReleaseDate = "2011-09-26T07:00:00Z"
+        var t = track(); t.applyDownload(i, from: file("Blue Sky"))
+        XCTAssertEqual(t.dates, SongDates(original: "1973-03-01", release: "2011-09-26")); XCTAssertEqual(t.year, 2011)
+        var k = SongCredits(source: "MusicBrainz"); k.originalDate = "1973-02-10"; k.composers = ["Ben", "Cy"]
+        t = track(); t.applyDownload(i, from: file("Blue Sky"), credits: k)
+        XCTAssertEqual(t.dates.original, "1973-02-10"); XCTAssertEqual(t.composer, "Ben, Cy"); XCTAssertEqual(t.provenance["originalDate"], "MusicBrainz")
+        XCTAssertEqual(try JSONDecoder.seemless.decode(Track.self, from: JSONEncoder.seemless.encode(t)).catalogue?.credits, k)
+        // a date after this edition cannot be its original release
+        k.originalDate = "2015"; i.releaseDate = i.albumReleaseDate
+        t = track(); t.applyDownload(i, from: file("Blue Sky"), credits: k)
+        XCTAssertNil(t.dates.original)
     }
 }

@@ -230,7 +230,7 @@ jobs:
   ui-tests:
     # One after the other these take two to three hours on an Intel Mac.
     name: UI tests, ${{ matrix.part }} (macOS, Xcode)
-    if: ${{ !contains(github.event.head_commit.message, '[compile only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[compile only]') && !contains(github.event.head_commit.message, '[no ui tests]') }}
     runs-on: ${{ inputs.mac || 'macos-26-intel' }}
     strategy:
       fail-fast: false
@@ -280,7 +280,7 @@ jobs:
 
   sizes:
     name: Small and large iPhone (macOS, Xcode)
-    if: ${{ !contains(github.event.head_commit.message, '[compile only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[compile only]') && !contains(github.event.head_commit.message, '[no ui tests]') }}
     runs-on: ${{ inputs.mac || 'macos-26-intel' }}
     steps:
       - uses: actions/checkout@v6

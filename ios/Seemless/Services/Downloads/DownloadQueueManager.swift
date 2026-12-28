@@ -4,10 +4,10 @@ import Combine
 import SeemlessCore
 
 /// Runs the download queue: starts transfers with iOS's background session, keeps them across pauses,
-/// lost connections and restarts of the app, and hands finished files to `DownloadImporter`. The rules
+/// lost connections and restarts of the app, and hands finished files to `MusicFileImporter`. The rules
 /// about order, retries and recovery are in `DownloadQueue` (core). Used on the main thread; it shares
 /// nothing with playback but the library a finished song is added to.
-final class DownloadManager: NSObject, ObservableObject {
+final class DownloadQueueManager: NSObject, ObservableObject {
     static let sessionId = "io.github.megaideath.seemless.downloads"
 
     @Published private(set) var queue: DownloadQueue
@@ -28,6 +28,9 @@ final class DownloadManager: NSObject, ObservableObject {
     private var resumeFolder: URL { folder.appendingPathComponent("Paused", isDirectory: true) }
     private var queueFile: URL { folder.appendingPathComponent("queue.json") }
     private let freeSpace: () -> Int64
+    /// ISRC, label, writers and so on for a song; waits for the answer. Only called on `importQueue`.
+    private let credits: (CatalogueItem) -> SongCredits?
+    private var temperature: AnyCancellable?
     private let delegateQueue = OperationQueue()
     private let importQueue = DispatchQueue(label: "Seemless download import", qos: .utility)
     private let fileQueue = DispatchQueue(label: "Seemless download queue file", qos: .utility)
@@ -53,10 +56,11 @@ final class DownloadManager: NSObject, ObservableObject {
     private var covers: [URL: Data] = [:]
 
     /// `configuration`: tests use an ordinary session; the app the background session.
-    init(library: LibraryModel, configuration: URLSessionConfiguration? = nil, freeSpace: (() -> Int64)? = nil) {
+    init(library: LibraryModel, configuration: URLSessionConfiguration? = nil, freeSpace: (() -> Int64)? = nil, credits: @escaping (CatalogueItem) -> SongCredits? = { _ in nil }) {
+        self.credits = credits
         self.library = library
         folder = library.store.directory.appendingPathComponent("Downloads", isDirectory: true)
-        self.freeSpace = freeSpace ?? { DownloadManager.availableStorage(library.store.directory) }
+        self.freeSpace = freeSpace ?? { DownloadQueueManager.availableStorage(library.store.directory) }
         queue = DownloadQueueFile.load(library.store.directory.appendingPathComponent("Downloads/queue.json"))
         super.init()
         for d in [folder, staging, resumeFolder] { try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
@@ -76,6 +80,8 @@ final class DownloadManager: NSObject, ObservableObject {
             nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.enteredBackground() },
             nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.returned() },
         ]
+        // cooler again: the queue goes on at its usual pace
+        temperature = ResourceGovernor.shared.$thermal.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.pump() }
     }
 
     private func open(_ c: URLSessionConfiguration) {
@@ -187,7 +193,7 @@ final class DownloadManager: NSObject, ObservableObject {
         for f in files {
             let u = staging.appendingPathComponent(f)
             if f.hasSuffix(".part"), let id = UUID(uuidString: String(f.dropLast(5))), queue[id]?.isPending == true { complete.append(id); continue }
-            if let id = UUID(uuidString: f), queue[id]?.isPending == true, DownloadImporter.takeBack(u, to: stagedURL(id)) { complete.append(id) }
+            if let id = UUID(uuidString: f), queue[id]?.isPending == true, MusicFileImporter.takeBack(u, to: stagedURL(id)) { complete.append(id) }
             try? FileManager.default.removeItem(at: u)
         }
         change { q in for id in complete { q.importing(id) } }   // all of them first, so that none is fetched again
@@ -231,6 +237,12 @@ final class DownloadManager: NSObject, ObservableObject {
     }
 
     private var limit: Int {
+        // converting songs is work: a hot iPhone gets fewer of them, and none before it has cooled down
+        switch ResourceGovernor.shared.thermal {
+        case .critical: return 0
+        case .serious: return 1
+        default: break
+        }
         guard usesBackgroundSession else { return foregroundLimit }
         switch place { case .onScreen: return foregroundLimit; case .leaving: return leavingLimit; case .away: return backgroundLimit }
     }
@@ -259,11 +271,13 @@ final class DownloadManager: NSObject, ObservableObject {
     private func start(_ i: DownloadItem) {
         let id = i.id
         let size = DownloadPlan.estimate(i.item, i.candidate)
+        // the file as it arrives and the AAC file made from it exist side by side for a moment
+        let made = DownloadPlan.finishedSize(i.item, i.candidate)
         let running = queue.items.filter { $0.state == .downloading }.reduce(Int64(0)) { sum, r in
             sum + max(0, (r.total ?? DownloadPlan.estimate(r.item, r.candidate)) - (meter.current(r.id)?.received ?? r.received))
         }
         let resumeData = try? Data(contentsOf: resumeURL(id))
-        let needed = max(0, size - (resumeData == nil ? 0 : i.received))
+        let needed = max(0, size - (resumeData == nil ? 0 : i.received)) + made
         guard freeSpace() - running - needed > Self.reserve else {
             change { $0.started(id); $0.failed(id, .storage(neededBytes: needed + Self.reserve)) }
             Diagnostics.shared.log.record(.background, "download stopped", detail: "storage")
@@ -368,7 +382,8 @@ final class DownloadManager: NSObject, ObservableObject {
         change { $0.importing(id) }
         pump()
         let recent = library.tracks.filter { $0.addedAt >= item.addedAt && $0.id != id }
-        let places = DownloadImporter.Places(music: library.store.musicDirectory, artwork: library.store.artworkDirectory)
+        let all = library.tracks
+        let places = MusicFileImporter.Places(music: library.store.musicDirectory, artwork: library.store.artworkDirectory)
         let file = stagedURL(id)
         importsRunning += 1
         // when iOS grants no more time the app is suspended; an import that is cut off begins again at the next start
@@ -381,7 +396,7 @@ final class DownloadManager: NSObject, ObservableObject {
             // on disk before the file is opened, so that `recover` knows what the app was doing if it ends here
             let q = DispatchQueue.main.sync { queue }
             fileQueue.sync { Self.write(q, queueFile) }
-            let r = DownloadImporter.run(item, transferred: file, recent: recent, places: places, image: cover)
+            let r = MusicFileImporter.run(item, transferred: file, recent: recent, library: all, places: places, credits: credits, image: cover)
             DispatchQueue.main.async { [self] in
                 let done = { [self] in
                     importsRunning -= 1
@@ -408,7 +423,7 @@ final class DownloadManager: NSObject, ObservableObject {
         if let d = covers[u] { return d.isEmpty ? nil : d }
         if covers.count > 5 { covers = [:] }
         // a cover that did not come is not waited for again with every song of the album
-        let d = DownloadImporter.fetchImage(u)
+        let d = MusicFileImporter.fetchImage(u)
         covers[u] = d ?? Data()
         return d
     }
@@ -431,7 +446,7 @@ final class DownloadManager: NSObject, ObservableObject {
     }
 }
 
-extension DownloadManager: URLSessionDownloadDelegate {
+extension DownloadQueueManager: URLSessionDownloadDelegate {
     // All of these are called on `delegateQueue`.
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
@@ -531,6 +546,6 @@ extension DownloadManager: URLSessionDownloadDelegate {
 final class SeemlessAppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
         // nothing is on the screen now, so nobody else may have created the app's objects yet
-        if identifier == DownloadManager.sessionId, let d = AppModel.shared.downloads { d.woken(completionHandler) } else { completionHandler() }
+        if identifier == DownloadQueueManager.sessionId, let d = AppModel.shared.downloads { d.woken(completionHandler) } else { completionHandler() }
     }
 }

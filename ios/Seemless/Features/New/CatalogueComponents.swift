@@ -166,7 +166,7 @@ struct CatalogueMenu: View {
     var details: (() -> Void)?
 
     var body: some View {
-        Button { library.pendingDownload = DownloadRequest(item) } label: { Label("Download…", systemImage: "arrow.down.circle") }
+        Button { library.pendingDownload = DownloadRequest(item) } label: { Label(item.kind == .track ? "Download Song" : "Download Album…", systemImage: "arrow.down.circle") }
         if let a = item.artist {
             let lead = OnlineArtist(name: PrimaryArtist.withoutFeaturing(a), catalogueId: item.artistId)
             Button { library.pendingPage = library.page(for: lead) } label: { Label("Go to Artist", systemImage: "music.mic") }
@@ -273,7 +273,7 @@ struct CatalogueDetailSheet: View {
                     if let e = item.explicit { LabeledContent("Explicit", value: e ? "Yes" : "No") }
                 }
                 Section {
-                    Button { download = DownloadRequest(item) } label: { Label("Download…", systemImage: "arrow.down.circle") }
+                    Button { download = DownloadRequest(item) } label: { Label(item.kind == .track ? "Download Song" : "Download Album…", systemImage: "arrow.down.circle") }
                         .accessibilityIdentifier("catalogue.download")
                     if let r = item.releaseOfSong { NavigationLink { ReleaseView(release: r) } label: { Label("Show Album", systemImage: "square.stack") } }
                     if let u = (item.albumURL ?? item.trackURL).flatMap(URL.init(string:)) {

@@ -37,12 +37,22 @@ struct TrackInfoView: View {
                     }
                     Section("File") {
                         row("Format", t.format)
+                        if let b = t.download?.bitrate ?? t.bitrate { row("Bitrate", "\(Int((Double(b) / 1000).rounded())) kbps") }
                         row("Sample rate", "\(t.sampleRate) Hz")
                         row("Channels", "\(t.channels)")
                         if let b = t.bitDepth { row("Bit depth", "\(b)-bit") }
                         row("Duration", formatTime(t.durationMs))
                         row("Size", ByteCountFormatter.string(fromByteCount: t.fileSize, countStyle: .file))
                         row("Tags", !t.libraryOnlyFields.isEmpty ? "Edited in Seemless's library only" : (t.tagsWrittenToFile ? "Edited in the file" : "From the file"))
+                    }
+                    if let k = t.catalogue?.credits { credits(k) }
+                    if let d = t.download {
+                        Section("Download") {
+                            row("Provider", d.source)
+                            if let f = d.convertedFrom { row("Converted from", f) }
+                            if let l = d.license { row("Licence", l) }
+                            if let u = d.pageURL.flatMap(URL.init(string:)) { Link("Open at \(d.source)", destination: u) }
+                        }
                     }
                     Section("Catalogue") {
                         if let c = t.catalogue {
@@ -84,6 +94,17 @@ struct TrackInfoView: View {
             .navigationTitle("Song Info")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+    }
+
+    @ViewBuilder private func credits(_ k: SongCredits) -> some View {
+        Section {
+            if !k.songwriters.isEmpty { row("Written by", k.songwriters.joined(separator: ", ")) }
+            if !k.producers.isEmpty { row("Produced by", k.producers.joined(separator: ", ")) }
+            ForEach(k.others, id: \.self) { row($0.role, $0.name) }
+            if let l = k.label { row("Label", l) }
+            if !k.isrcs.isEmpty { row("ISRC", k.isrcs.joined(separator: ", ")) }
+            if let u = k.upc { row("UPC", u) }
+        } header: { Text("Credits") } footer: { Text("From \(k.source)") }
     }
 
     private func row(_ k: String, _ v: String, from source: String? = nil) -> some View {

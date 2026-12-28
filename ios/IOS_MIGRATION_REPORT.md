@@ -503,7 +503,7 @@ description and the table of what was and was not ported: `AUTOMIX.md`.
 ## 9m. Download Manager (first stage of the refinement cycle)
 
 - Full design, sources, licences and matching rules: DOWNLOADS.md.
-- New: `SeemlessCore/Downloads` (rules), `DownloadManager`, `DownloadImporter`, `DownloadLookup`, `DownloadSheet`,
+- New: `SeemlessCore/Downloads` (rules), `DownloadQueueManager`, `MusicFileImporter`, `DownloadLookup`, `DownloadSheet`,
   `DownloadsView`; `Track.download` (optional; older versions ignore it); an app delegate only for iOS's
   background-download call; `NSAllowsLocalNetworking` for tests against a server on the same machine.
 
@@ -542,6 +542,17 @@ The second round of a UI test runs in a restarted Simulator with Reduce Transpar
 did not answer while a menu was open. Measured inside the app (without the loop menu), it was not redrawing endlessly, but its main
 thread paused for up to 20 seconds on GitHub's Intel Macs. Since the tests start the app without the debugger the menus have
 opened every time; that this was the cause is likely, not proven. Watch the More menu on a real iPhone.
+
+## 9o. Apple Music catalogue and AAC downloads (28 December 2026)
+
+New has Apple Music's charts and a catalogue search; every song, album and artist there has Download. Discographies by
+kind of release, choice of releases and tracks, a review before anything starts. Downloads become AAC in M4A with all
+tags and the cover inside. Credits (ISRC, writers, producers, label, first release) from MusicBrainz. Details:
+DOWNLOADS.md. A song's menu lost Favourite, Play Next, Add to Queue and adding its album or artist to a playlist; the
+AutoMix Skip button is gone.
+
+On the user's instruction no UI tests were run for this stage: `[no ui tests]` in a commit message leaves them out.
+The changed screens were only read through and compiled.
 
 ## 10. Build status
 

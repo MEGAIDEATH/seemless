@@ -65,6 +65,27 @@ public struct DownloadQueue: Codable, Equatable, Sendable {
     public var upcoming: [DownloadItem] { items.filter { $0.state == .waiting || ($0.state == .paused && $0.received == 0) } }
     public var completed: [DownloadItem] { items.filter { $0.state == .completed }.sorted { ($0.finishedAt ?? $0.addedAt) > ($1.finishedAt ?? $1.addedAt) } }
     public var failed: [DownloadItem] { items.filter { $0.state == .failed } }
+    /// How far an album of several songs has come.
+    public struct AlbumProgress: Equatable, Sendable, Identifiable {
+        public let id: String
+        public let album: CatalogueItem
+        public let total: Int
+        public let completed: Int
+        public let failed: Int
+    }
+    /// Albums that are not finished yet, in the order they were asked for.
+    public var albums: [AlbumProgress] {
+        var order: [String] = [], by: [String: [DownloadItem]] = [:]
+        for i in items {
+            guard let k = i.item.albumId.map(String.init) ?? i.item.album.map(TextKey.fold) else { continue }
+            if by[k] == nil { order.append(k) }
+            by[k, default: []].append(i)
+        }
+        return order.compactMap { k in
+            guard let l = by[k], l.count > 1, l.contains(where: \.isPending) else { return nil }
+            return AlbumProgress(id: k, album: l[0].item, total: l.count, completed: l.filter { $0.state == .completed }.count, failed: l.filter { $0.state == .failed }.count)
+        }
+    }
     public var pendingCount: Int { items.filter(\.isPending).count }
     /// Songs that are being fetched (a finished or failed one may be asked for again).
     var songs: OwnedSongs { var o = OwnedSongs(); for i in items where i.isPending { o.insert(id: i.id, i.item) }; return o }
@@ -191,6 +212,10 @@ public struct DownloadOrigin: Codable, Equatable, Sendable {
     public var license: String?
     public var licenseURL: String?
     public var isrc: String?
+    /// What the source sent ("FLAC", "MP3"), when the song was converted to AAC afterwards.
+    public var convertedFrom: String?
+    /// Bits per second, measured in the finished file.
+    public var bitrate: Int?
     public var downloadedAt: Date
     public init(_ c: SourceCandidate, at date: Date = Date()) {
         source = c.sourceName; itemId = c.itemId; pageURL = c.pageURL; license = c.license; licenseURL = c.licenseURL; isrc = c.isrc
@@ -201,9 +226,9 @@ public struct DownloadOrigin: Codable, Equatable, Sendable {
 extension Track {
     static let catalogueName = "Apple iTunes catalogue"
 
-    /// Gives a freshly downloaded song the catalogue's title, artist, album and numbers. What the file
-    /// itself said is kept in `originalTags`, and `provenance` names where each value came from.
-    public mutating func applyDownload(_ i: CatalogueItem, from c: SourceCandidate, at date: Date = Date()) {
+    /// Gives a freshly downloaded song the catalogue's title, artist, album and numbers, and the credits found
+    /// for it. What the file itself said is kept in `originalTags`, and `provenance` names where each value came from.
+    public mutating func applyDownload(_ i: CatalogueItem, from c: SourceCandidate, credits: SongCredits? = nil, at date: Date = Date()) {
         let file = tagSnapshot
         func set<T: Equatable>(_ field: String, _ path: WritableKeyPath<Track, T?>, _ value: T?) {
             if let value { self[keyPath: path] = value; provenance[field] = Track.catalogueName } else if self[keyPath: path] != nil { provenance[field] = "File" }
@@ -215,11 +240,26 @@ extension Track {
         set("track", \.trackNumber, i.trackNumber)
         set("disc", \.discNumber, i.discNumber)
         if let g = i.genre { setGenres([g]); provenance["genre"] = Track.catalogueName } else if genre != nil { provenance["genre"] = "File" }
-        trackTotal = trackTotal ?? i.trackCount; discTotal = discTotal ?? i.discCount
-        if dates.release == nil, let d = SongDates.normalize(i.releaseDate) { dates.release = d; provenance["releaseDate"] = Track.catalogueName }
-        set("year", \.year, i.year)
+        // the numbers belong together: "3 of 12" of another edition would be wrong
+        trackTotal = i.trackCount ?? trackTotal; discTotal = i.discCount ?? discTotal
+        let edition = SongDates.normalize(i.albumReleaseDate ?? i.releaseDate)
+        if let edition { dates.release = edition; provenance["releaseDate"] = Track.catalogueName }
+        set("year", \.year, SongDates.year(edition))
+        // an original release is one before this edition: from the credits, else the song's own date in the catalogue
+        func original(_ d: String?, _ from: String) -> Bool {
+            guard let d, let y = SongDates.year(d), y <= SongDates.year(edition) ?? 9999 else { return false }
+            dates.original = d; provenance["originalDate"] = from
+            return true
+        }
+        if !original(credits?.originalDate, credits?.source ?? ""), let own = SongDates.normalize(i.releaseDate), let edition, own.prefix(4) < edition.prefix(4) { _ = original(own, Track.catalogueName) }
+        if let k = credits {
+            if composer == nil, !k.composers.isEmpty { composer = k.composers.joined(separator: ", "); provenance["composer"] = k.source }
+            if let l = k.label, !l.isEmpty { provenance["label"] = k.source }
+        }
+        if composer != nil, provenance["composer"] == nil { provenance["composer"] = "File" }
         if tagSnapshot != file { originalTags = file }
         catalogue = CatalogueInfo(i, source: Track.catalogueName, savedAt: date)
+        catalogue?.credits = credits
         download = DownloadOrigin(c, at: date)
     }
 }

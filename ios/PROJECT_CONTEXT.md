@@ -121,7 +121,7 @@ ios/
     Services/       LibraryModel, PlayerController, ArtworkStore (+ArtworkLoader), RecognitionService,
                     DiscoveryServices (OnlineSources, MixService), ArtistInfoService,
                     MetadataFetcherService (the user's Apify token in the Keychain), WidgetBridge, AppShortcuts, …
-    Services/Downloads, Features/Downloads   DownloadManager, import, choices, Downloads screen
+    Services/Downloads, Features/Downloads   DownloadQueueManager, AAC conversion, import, choices, Downloads screen
     Shared/         Components (themes, ThemedList), Visuals (CosmicSky, backdrops, animation)
   WidgetShared/                  compiled into app AND widget extension:
                     WidgetSnapshot (+WidgetStore, App Group), SeemlessIntents, NowPlayingActivity
@@ -148,6 +148,7 @@ then `swift test --skip-build`; about a minute), and `swiftc -frontend -parse` f
   - Job "Publish results": collects their logs, screenshots and the IPA into `ci-results-ios`, whatever failed.
     `SUMMARY.txt` names the result of each job.
 - With `[compile only]`, `[tests: Target/Class/test …]` in the message also runs just the named tests.
+- `[no ui tests]` in the message leaves out the UI tests and the small/large iPhone job; everything else runs, IPA included.
 - A commit message with `[compile only]` only compiles the app and its tests on a Mac (and runs the Linux jobs), in its own
   queue; use it to find compile errors, then push without it for the full run.
 - Commands:
@@ -182,7 +183,9 @@ Playback rules (stability stage of the overhaul; keep to them):
 Download rules (DOWNLOADS.md):
 - Only sources whose rights holders allow downloading; no YouTube, stream ripping or borrowed tokens. When a
   recording cannot be confirmed it is "unavailable", never replaced by something similar.
-- Sources get the artist's name only. Percentages are published by `DownloadMeter`, state changes by `DownloadManager`.
+- Downloads end as AAC in M4A; AAC is never encoded again, a conversion is named in Song Info. Catalogue: Apple's public
+  API and feeds only, never the web player's token.
+- Sources get the artist's name only. Percentages are published by `DownloadMeter`, state changes by `DownloadQueueManager`.
 - `-uiTestDownloads` answers the catalogue and the sources from inside the app (UI tests only). Results from it are
   never to be reported as results of the real services; those come from the CI job "Download sources (live)".
 

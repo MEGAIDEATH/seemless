@@ -36,6 +36,10 @@ public struct CatalogueItem: Codable, Hashable, Sendable, Identifiable {
     public var artistURL: String?
     public var copyright: String?
     public var country: String?
+    /// "Album" or "Compilation", where the catalogue says so.
+    public var collectionType: String?
+    /// When this edition of a song's album came out; `releaseDate` of a song can be an earlier, original release.
+    public var albumReleaseDate: String?
 
     public init(kind: Kind, name: String) { self.kind = kind; self.name = name }
 
@@ -108,6 +112,7 @@ public struct CatalogueItem: Codable, Hashable, Sendable, Identifiable {
         i.albumId = number("collectionid", "albumid")
         i.albumURL = link("collectionviewurl", "albumurl")
         i.releaseDate = text("releasedate")
+        i.collectionType = text("collectiontype")
         i.trackCount = number("trackcount")
         i.discCount = number("disccount")
         i.copyright = text("copyright")
@@ -143,6 +148,9 @@ public struct CatalogueInfo: Codable, Equatable, Sendable {
     public var albumURL: String?
     public var artistURL: String?
     public var copyright: String?
+    public var collectionType: String?
+    /// ISRC, label, writers and so on, from another source than the catalogue (see `MusicMetadataResolver`).
+    public var credits: SongCredits?
     public var source: String
     public var savedAt: Date
 
@@ -150,7 +158,7 @@ public struct CatalogueInfo: Codable, Equatable, Sendable {
         trackId = i.kind == .track ? i.trackId : nil
         albumId = i.albumId; artistId = i.artistId; releaseDate = i.releaseDate; trackCount = i.trackCount; discCount = i.discCount
         explicit = i.kind == .track ? i.explicit : nil
-        trackURL = i.trackURL; albumURL = i.albumURL; artistURL = i.artistURL; copyright = i.copyright
+        trackURL = i.trackURL; albumURL = i.albumURL; artistURL = i.artistURL; copyright = i.copyright; collectionType = i.collectionType
         self.source = source
         self.savedAt = Date(timeIntervalSince1970: savedAt.timeIntervalSince1970.rounded(.down))
     }
@@ -159,7 +167,7 @@ public struct CatalogueInfo: Codable, Equatable, Sendable {
     public func merging(album: CatalogueItem, savedAt: Date = Date()) -> CatalogueInfo {
         var n = CatalogueInfo(album, savedAt: savedAt)
         // another edition's song entry does not belong to this album
-        if albumId == nil || albumId == n.albumId { n.trackId = trackId; n.trackURL = trackURL; n.explicit = explicit }
+        if albumId == nil || albumId == n.albumId { n.trackId = trackId; n.trackURL = trackURL; n.explicit = explicit; n.credits = credits }
         return n
     }
     public var releaseDay: Date? { releaseDate.flatMap(CatalogueItem.day) }

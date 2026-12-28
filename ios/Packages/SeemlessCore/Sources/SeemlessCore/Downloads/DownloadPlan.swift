@@ -23,7 +23,16 @@ extension ITunesDiscoveryClient {
         let list = albumIds.map(String.init).joined(separator: ",")
         let u = URL(string: "https://itunes.apple.com/lookup?id=\(list)&entity=song&limit=200&country=\(country)")!
         let place = Dictionary(albumIds.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
-        return try await items(u, .track).enumerated().sorted { a, b in
+        // the answer has the albums' own entries too, and those know the edition's date and copyright
+        let albums = Dictionary(try await items(u, .album).compactMap { a in a.albumId.map { ($0, a) } }, uniquingKeysWith: { a, _ in a })
+        let songs = try await items(u, .track).map { s -> CatalogueItem in
+            guard let a = s.albumId.flatMap({ albums[$0] }) else { return s }
+            var s = s
+            s.albumReleaseDate = a.releaseDate; s.copyright = s.copyright ?? a.copyright; s.collectionType = s.collectionType ?? a.collectionType
+            if s.albumArtist == nil, let x = a.artist { s.albumArtist = x }
+            return s
+        }
+        return songs.enumerated().sorted { a, b in
             func key(_ x: (offset: Int, element: CatalogueItem)) -> [Int] {
                 [x.element.albumId.flatMap { place[$0] } ?? .max, x.element.discNumber ?? 1, x.element.trackNumber ?? .max, x.offset]
             }
@@ -56,16 +65,27 @@ extension ITunesDiscoveryClient {
         return hits.first { TextKey.fold($0.name) == exact } ?? hits.first { NewMusic.base($0.name) == base }
     }
 
-    private func items(_ u: URL, _ kind: CatalogueItem.Kind) async throws -> [CatalogueItem] {
-        guard let o = try await get.json(u) as? [String: Any] else { throw OnlineError.badResponse("Apple iTunes Search") }
-        let wrapper = kind == .track ? "track" : "collection"
-        return ((o["results"] as? [[String: Any]]) ?? []).filter { ($0["wrapperType"] as? String) == wrapper }.compactMap { CatalogueItem.parse($0, requested: kind) }
+    private func items(_ u: URL, _ kind: CatalogueItem.Kind) async throws -> [CatalogueItem] { try await rows(u, kind, get).items }
+
+    /// Any question to the Search and Lookup service: the entries of one kind, and how many rows came.
+    func answer(_ question: String, _ kind: CatalogueItem.Kind, maxAge: TimeInterval) async throws -> (items: [CatalogueItem], rows: Int) {
+        var g = get; g.maxAge = maxAge
+        return try await rows(URL(string: "https://itunes.apple.com/\(question)&country=\(country)")!, kind, g)
+    }
+
+    private func rows(_ u: URL, _ kind: CatalogueItem.Kind, _ g: PoliteGetter) async throws -> (items: [CatalogueItem], rows: Int) {
+        guard let o = try await g.json(u) as? [String: Any] else { throw OnlineError.badResponse("Apple iTunes Search") }
+        let wrapper: String
+        switch kind { case .track: wrapper = "track"; case .album: wrapper = "collection"; case .artist: wrapper = "artist" }
+        let all = (o["results"] as? [[String: Any]]) ?? []
+        var seen = Set<String>()
+        return (all.filter { ($0["wrapperType"] as? String) == wrapper }.compactMap { CatalogueItem.parse($0, requested: kind) }.filter { seen.insert($0.id).inserted }, all.count)
     }
 }
 
 extension CatalogueItem {
-    /// "Single", "EP" or "Album".
-    public var releaseFormat: String { NewMusic.Release(album: self, date: nil, isNew: false, reason: "").format }
+    /// "Album", "EP", "Single" or "Compilation".
+    public var releaseFormat: String { releaseType.label }
 }
 
 /// What a download would do, shown before anything starts.
@@ -111,6 +131,13 @@ public struct DownloadPlan: Equatable, Sendable {
     public var unknownSizes: Int { available.filter { $0.candidate?.fileSize == nil }.count }
     /// A guess for the storage check when sizes are missing: by length, at the usual rate of the file type.
     public var estimatedBytes: Int64 { available.reduce(0) { $0 + DownloadPlan.estimate($1.item, $1.candidate) } }
+    /// What the songs take up once they are AAC files in the library.
+    public var libraryBytes: Int64 { available.reduce(0) { $0 + DownloadPlan.finishedSize($1.item, $1.candidate) } }
+    /// AAC files stay as they are; everything else becomes AAC at 256 kbit/s.
+    public static func finishedSize(_ i: CatalogueItem, _ c: SourceCandidate?) -> Int64 {
+        if let c, TrackMatchingService.preference(c, i) == 0 { return estimate(i, c) }
+        return (i.durationMs ?? c?.durationMs ?? 240_000) * 32
+    }
     /// Large enough to ask again.
     public var isLarge: Bool { available.count > 50 || estimatedBytes > 1_000_000_000 }
 
@@ -122,9 +149,11 @@ public struct DownloadPlan: Equatable, Sendable {
         return seconds * perSecond
     }
 
+    /// `isrcs`: the known ISRCs of songs, by their identifier.
     /// `songs` in the order they should be downloaded. A recording that is on several releases is taken
     /// from the first full album that has it, else the first EP or single.
     public static func make(scope: DownloadScope, title: String, songs: [CatalogueItem], candidates: [SourceCandidate], unreachable: [String] = [],
+                            isrcs: [String: [String]] = [:],
                             owned: OwnedSongs, queue: DownloadQueue) -> DownloadPlan {
         let queued = queue.songs
         var pool: [String: [SourceCandidate]] = [:]
@@ -133,15 +162,15 @@ public struct DownloadPlan: Equatable, Sendable {
         var order = Array(songs.indices)
         func weight(_ i: CatalogueItem) -> Int { let n = i.trackCount ?? 99; return n > 6 ? 0 : n > 3 ? 1 : 2 }
         order.sort { weight(songs[$0]) != weight(songs[$1]) ? weight(songs[$0]) < weight(songs[$1]) : $0 < $1 }
-        var seen = OwnedSongs(), keep = Set<Int>()
+        var seen = OwnedSongs(editions: true), keep = Set<Int>()
         for n in order where seen.find(songs[n]) == nil { keep.insert(n); seen.insert(id: UUID(), songs[n]) }
         let entries = songs.indices.map { n -> Entry in
             let s = songs[n]
             if !keep.contains(n) { return Entry(item: s, status: .duplicate) }
-            if let id = owned.find(s) { return Entry(item: s, status: .inLibrary(id)) }
+            if let id = owned.find(s) ?? owned.find(isrcs: isrcs[s.id] ?? []) { return Entry(item: s, status: .inLibrary(id)) }
             if queued.find(s) != nil { return Entry(item: s, status: .inQueue) }
             let near = pool[SongTitle(s.name, artist: s.artist).base] ?? []
-            return Entry(item: s, status: DownloadMatcher.best(s, among: near).map(Status.available) ?? .unavailable)
+            return Entry(item: s, status: TrackMatchingService.best(s, isrcs: isrcs[s.id] ?? [], among: near).map(Status.available) ?? .unavailable)
         }
         return DownloadPlan(scope: scope, title: title, entries: entries, unreachable: unreachable)
     }

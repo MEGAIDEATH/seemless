@@ -213,12 +213,7 @@ struct TrackMenu: View {
     @State private var newPlaylist = false
 
     var body: some View {
-        Button { player.playNext([track.id]) } label: { Label("Play Next", systemImage: "text.insert") }
-        Button { player.addToQueue([track.id]) } label: { Label("Add to Queue", systemImage: "text.append") }
-        AddSongAlbumArtistMenus(track: track)
-        Button { library.toggleFavorite(track.id) } label: {
-            Label(track.favorite ? "Remove from Favourites" : "Add to Favourites", systemImage: track.favorite ? "heart.slash" : "heart")
-        }
+        AddToPlaylistMenu(title: "Add to Playlist", systemImage: "music.note.list", newName: track.title) { [track.id] }
         Menu {
             ForEach(0...5, id: \.self) { n in Button(n == 0 ? "No rating" : String(repeating: "★", count: n)) { library.setRating(track.id, n) } }
         } label: { Label("Rate", systemImage: "star") }

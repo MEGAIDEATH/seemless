@@ -148,7 +148,7 @@ public enum DownloadCheck {
     /// The decoded length against the catalogue's.
     public static func length(wantedMs: Int64?, gotMs: Int64) -> DownloadFailure? {
         guard let want = wantedMs, want > 0 else { return .other("The catalogue does not say how long the song is, so the file could not be checked.") }
-        if abs(want - gotMs) <= DownloadMatcher.toleranceMs { return nil }
+        if abs(want - gotMs) <= TrackMatchingService.toleranceMs { return nil }
         if want > 45_000, gotMs <= 31_000 || (abs(gotMs - 60_000) <= 1_000 && want > 75_000) || (abs(gotMs - 90_000) <= 1_000 && want > 105_000) { return .preview }
         return .wrongRecording(expectedMs: want, gotMs: gotMs)
     }

@@ -1,7 +1,7 @@
 import SwiftUI
 import SeemlessCore
 
-/// New: music the user does not have yet (Discover), and what the artists they follow have released
+/// New: Apple Music's catalogue to search and browse, music the user does not have yet (Discover), and what the artists they follow have released
 /// (Following). Looked up in Apple's catalogue, with artist names only. Songs of the library play here;
 /// everything else opens its page, where it can be downloaded or found in Apple Music.
 struct NewView: View {
@@ -13,6 +13,7 @@ struct NewView: View {
     @Binding var path: NavigationPath
     @AppStorage("new.page") private var page = Page.discover
     @State private var shown: CatalogueItem?
+    @StateObject private var charts = CatalogueCharts()
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -28,7 +29,8 @@ struct NewView: View {
                 }
                 .padding(.bottom, 24)
             }
-            .refreshable { service.refresh(force: true) }
+            .refreshable { service.refresh(force: true); if page == .discover, library.settings.onlineDiscovery { await charts.load(force: true) } }
+            .task(id: "\(page.rawValue)\(library.settings.onlineDiscovery)") { if page == .discover, library.settings.onlineDiscovery { await charts.load() } }
             .themedBackground()
             .pageDestinations()
             .navigationTitle("New")
@@ -51,8 +53,15 @@ struct NewView: View {
 
     @ViewBuilder private var discover: some View {
         if !library.settings.onlineDiscovery { DiscoveryPermission() }
-        else if library.tracks.isEmpty && library.store.followedArtists.isEmpty { NewNote(text: "Import music or follow artists to get recommendations.") }
         else {
+            CatalogueSearchLink()
+            if library.tracks.isEmpty && library.store.followedArtists.isEmpty { NewNote(text: "Import music or follow artists to get recommendations of your own.") } else { recommendations }
+            ChartShelves(charts: charts) { shown = $0 }
+        }
+    }
+
+    @ViewBuilder private var recommendations: some View {
+        Group {
             NewStatus()
             if !service.featured.isEmpty { FeaturedShelf(items: service.featured) { shown = $0 } }
             if !service.latestSongs.isEmpty {
@@ -92,7 +101,7 @@ struct DiscoveryPermission: View {
         VStack(spacing: 14) {
             Image(systemName: "sparkles").font(.system(size: 48)).foregroundStyle(Theme.accent)
             Text("Discover New Music").font(.title3.weight(.semibold))
-            Text("Seemless works out on this iPhone which artists you listen to, then looks up their releases and songs in Apple’s iTunes catalogue. Only artist names are sent: never your history, files or lyrics.")
+            Text("Seemless works out on this iPhone which artists you listen to, then looks up their releases and songs in Apple’s iTunes catalogue. It also shows Apple Music’s charts and searches the catalogue for what you type. Only artist names and your searches are sent: never your history, files or lyrics.")
                 .font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center).padding(.horizontal, 28)
             Button("Turn On Online Discovery") { library.settings.onlineDiscovery = true }
                 .buttonStyle(.borderedProminent)

@@ -2,7 +2,7 @@ import SwiftUI
 import SeemlessCore
 
 /// The queue inside Now Playing: Shuffle, Repeat, loop playback and AutoMix as a row of pills, the
-/// upcoming AutoMix (hear it, skip it), then Continue Playing: every upcoming song with its artwork and
+/// upcoming AutoMix (with a preview), then Continue Playing: every upcoming song with its artwork and
 /// artist, which can be dragged into another order, removed from its menu, or tapped to play.
 struct QueuePanel: View {
     @ObservedObject var themeObserver = ThemeState.shared
@@ -19,11 +19,7 @@ struct QueuePanel: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("AutoMix into “\(nt.title)”: \(m.plan.style.label)").font(.subheadline.weight(.semibold))
                             Text(m.plan.explanation).font(.caption).foregroundStyle(secondary).lineLimit(3)
-                            HStack {
-                                Button("Hear It") { player.previewUpcomingMix() }
-                                Spacer()
-                                Button("Skip This Mix") { player.skipUpcomingMix() }
-                            }
+                            Button("Hear It") { player.previewUpcomingMix() }
                             .buttonStyle(.borderless).font(.subheadline.weight(.semibold)).padding(.top, 4)
                         }
                         .listRowBackground(Color.white.opacity(0.08))

@@ -36,16 +36,18 @@ public enum SeemlessClient {
 /// At most one request per `interval` to a service (MusicBrainz: one per second).
 public actor RateLimiter {
     private let interval: TimeInterval
+    /// Requests that may follow each other without a pause after a quiet time.
+    private let burst: Int
     private var next = Date.distantPast
     private let sleep: @Sendable (TimeInterval) async -> Void
-    public init(interval: TimeInterval, sleep: @escaping @Sendable (TimeInterval) async -> Void = { s in try? await Task.sleep(nanoseconds: UInt64(max(0, s) * 1e9)) }) {
-        self.interval = interval; self.sleep = sleep
+    public init(interval: TimeInterval, burst: Int = 0, sleep: @escaping @Sendable (TimeInterval) async -> Void = { s in try? await Task.sleep(nanoseconds: UInt64(max(0, s) * 1e9)) }) {
+        self.interval = interval; self.burst = burst; self.sleep = sleep
     }
     /// Waits for this caller's slot.
     public func wait() async {
         let now = Date()
-        let start = max(now, next)
-        next = start.addingTimeInterval(interval)
+        let start = max(now, next.addingTimeInterval(-Double(burst) * interval))
+        next = max(now, next).addingTimeInterval(interval)
         let delay = start.timeIntervalSince(now)
         if delay > 0 { await sleep(delay) }
     }

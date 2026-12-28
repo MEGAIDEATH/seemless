@@ -16,7 +16,7 @@ final class DownloadAppTests: XCTestCase {
     private var dir: URL!
     private var lib: LibraryModel!
     private var server: DownloadTestServer!
-    private var managers: [DownloadManager] = []
+    private var managers: [DownloadQueueManager] = []
 
     override func setUpWithError() throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("downloads-\(UUID().uuidString)")
@@ -31,8 +31,8 @@ final class DownloadAppTests: XCTestCase {
 
     // MARK: helpers
 
-    private func manager(_ c: URLSessionConfiguration = .default, free: Int64? = nil) -> DownloadManager {
-        let m = DownloadManager(library: lib, configuration: c, freeSpace: free.map { f in { f } })
+    private func manager(_ c: URLSessionConfiguration = .default, free: Int64? = nil) -> DownloadQueueManager {
+        let m = DownloadQueueManager(library: lib, configuration: c, freeSpace: free.map { f in { f } })
         managers.append(m)
         return m
     }
@@ -51,8 +51,8 @@ final class DownloadAppTests: XCTestCase {
         while !done() && Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
         XCTAssertTrue(done(), "timed out: \(what)", file: file, line: line)
     }
-    private func finished(_ m: DownloadManager) -> Bool { !m.queue.items.isEmpty && m.queue.pendingCount == 0 }
-    private func state(_ m: DownloadManager, _ title: String) -> DownloadItem? { m.queue.items.first { $0.item.name == title } }
+    private func finished(_ m: DownloadQueueManager) -> Bool { !m.queue.items.isEmpty && m.queue.pendingCount == 0 }
+    private func state(_ m: DownloadQueueManager, _ title: String) -> DownloadItem? { m.queue.items.first { $0.item.name == title } }
     private func names(_ d: URL) -> [String] { ((try? FileManager.default.contentsOfDirectory(atPath: d.path)) ?? []).sorted() }
     private func incoming() -> [String] { names(dir.appendingPathComponent("Downloads/Incoming")) + names(dir.appendingPathComponent("Downloads/Paused")) }
 
@@ -66,13 +66,20 @@ final class DownloadAppTests: XCTestCase {
         wait("the import") { finished(m) }
         let i = try XCTUnwrap(state(m, "Harbour"))
         XCTAssertEqual(i.state, .completed, i.failure?.message ?? "")
-        XCTAssertEqual(i.format, "FLAC"); XCTAssertEqual(i.fileSize, Int64(flac.count))
+        XCTAssertEqual(i.format, "AAC", "lossless files become AAC")
         let t = try XCTUnwrap(lib.track(i.id))
         XCTAssertEqual([t.title, t.artist, t.album, t.genre], ["Harbour", "Ada Artist", "Test Album", "Electronic"])
         XCTAssertEqual([t.trackNumber, t.discNumber, t.year], [3, 1, 2019])
         XCTAssertEqual(t.catalogue?.releaseDate, "2019-05-01T07:00:00Z")
         XCTAssertEqual(t.provenance["title"], "Apple iTunes catalogue"); XCTAssertEqual(t.download?.source, "Test Source"); XCTAssertEqual(t.download?.license, "CC BY 4.0")
-        XCTAssertEqual(try Data(contentsOf: lib.fileURL(t)), flac, "the file is kept as it came")
+        XCTAssertEqual(t.fileName, "\(t.id.uuidString).m4a"); XCTAssertEqual(i.fileSize, t.fileSize)
+        let real = try XCTUnwrap(MP4AudioInfo.read(lib.fileURL(t)))
+        XCTAssertEqual(real.codec, .aacLC); XCTAssertEqual(t.download?.bitrate, real.bitrate); XCTAssertEqual(t.download?.convertedFrom, "FLAC")
+        XCTAssertEqual(Double(t.durationMs), 32_000, accuracy: 60)
+        // the file carries everything itself, for this app and any other
+        let tags = try XCTUnwrap(FileTags.read(url: lib.fileURL(t)))
+        XCTAssertEqual([tags.title, tags.artist, tags.album, tags.genre], ["Harbour", "Ada Artist", "Test Album", "Electronic"]); XCTAssertEqual(tags.dates.release, "2019-05-01")
+        XCTAssertEqual(AssetTags.read(lib.fileURL(t)).artwork, cover, "iOS finds the cover in the file")
         XCTAssertTrue(t.hasArtwork); XCTAssertEqual(try Data(contentsOf: lib.store.artworkURL(for: t.id)), cover)
         XCTAssertEqual(incoming(), [], "nothing is left behind")
         XCTAssertEqual(lib.index.albums.count, 1)
@@ -110,11 +117,75 @@ final class DownloadAppTests: XCTestCase {
         wait("six imports", 60) { most = max(most, m.queue.items.filter { $0.state == .downloading }.count); return finished(m) }
         XCTAssertEqual(m.queue.completed.count, 6, "\(m.queue.failed.map { ($0.item.name, $0.failure?.message ?? "") })")
         let formats = Dictionary(uniqueKeysWithValues: m.queue.completed.map { ($0.item.name, $0.format ?? "") })
-        XCTAssertEqual(formats["groove.flac"], "FLAC"); XCTAssertEqual(formats["groove_alac.m4a"], "ALAC")
-        XCTAssertEqual(formats["groove_aac.m4a"], "AAC", "lossy audio is named as what it is"); XCTAssertEqual(formats["groove.mp3"], "MP3")
+        XCTAssertEqual(Set(formats.values), ["AAC"])
+        func song(_ n: String) throws -> Track { try XCTUnwrap(lib.tracks.first { $0.title == n }) }
+        XCTAssertEqual(try song("groove.flac").download?.convertedFrom, "FLAC"); XCTAssertEqual(try song("groove_alac.m4a").download?.convertedFrom, "ALAC")
+        XCTAssertEqual(try song("groove.mp3").download?.convertedFrom, "MP3", "a converted lossy file says so")
+        XCTAssertNil(try song("groove_aac.m4a").download?.convertedFrom, "AAC is not encoded again")
+        for n in files {
+            let t = try song(n), i = try XCTUnwrap(MP4AudioInfo.read(lib.fileURL(t)), n)
+            print("AAC \(n): \(i)")
+            XCTAssertEqual(i.codec, .aacLC, n); XCTAssertEqual(t.fileName.suffix(4), ".m4a"); XCTAssertEqual(Double(t.durationMs), 32_000, accuracy: 150, n)
+        }
         XCTAssertLessThanOrEqual(most, 3); XCTAssertGreaterThan(most, 1)
         XCTAssertEqual(lib.tracks.count, 6)
         for t in lib.tracks { XCTAssertNoThrow(try Decoders.probe(lib.fileURL(t)), t.title) }
+    }
+
+    // MARK: AAC
+
+    private func made(_ name: String, codec: String) throws -> AACDownloadService.Output { try AACDownloadService.prepare(fixture(name), codec: codec, in: dir) }
+
+    /// What arrives as AAC keeps every bit of its audio; what is lossless becomes AAC of the right rate and sounds the same.
+    func testAACIsKeptAndLosslessIsEncodedOnce() throws {
+        let kept = try made("groove_aac.m4a", codec: "AAC")
+        XCTAssertEqual(kept.file, fixture("groove_aac.m4a")); XCTAssertNil(kept.convertedFrom)
+        let new = try made("groove.flac", codec: "FLAC")
+        XCTAssertEqual(new.info.codec, .aacLC)
+        func read(_ u: URL) throws -> [Float] {
+            let s = try Decoders.open(u); defer { s.close() }
+            var out: [Float] = [], b = [Float](repeating: 0, count: 4096 * s.channels)
+            while true { let n = try b.withUnsafeMutableBufferPointer { try s.read(into: $0.baseAddress!, maxFrames: 4096) }; if n <= 0 { return out }; for i in 0..<n { out.append(b[i * s.channels]) } }
+        }
+        let a = try read(fixture("groove.flac")), b = try read(new.file)
+        XCTAssertLessThan(abs(a.count - b.count), 2_000)
+        var ab = 0.0, aa = 0.0, bb = 0.0
+        for i in 0..<min(a.count, b.count) { let x = Double(a[i]), y = Double(b[i]); ab += x * y; aa += x * x; bb += y * y }
+        print("AAC of FLAC: \(new.info), alike \(ab / (aa * bb).squareRoot())")
+        XCTAssertGreaterThan(ab / (aa * bb).squareRoot(), 0.98, "the same music, at the same place")
+    }
+
+    /// A stereo file at 96 kHz, as hi-res stores sell them: 48 kHz AAC at about 256 kbit/s.
+    func testHighSampleRatesAreBroughtDown() throws {
+        let u = dir.appendingPathComponent("hi.wav"), f = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 96_000, channels: 2))
+        try autoreleasepool {
+            let w = try AVAudioFile(forWriting: u, settings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 96_000, AVNumberOfChannelsKey: 2, AVLinearPCMBitDepthKey: 24, AVLinearPCMIsFloatKey: false])
+            let b = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: f, frameCapacity: 96_000 * 6)); b.frameLength = 96_000 * 6
+            var seed: UInt32 = 1
+            for i in 0..<Int(b.frameLength) { seed = seed &* 1_664_525 &+ 1_013_904_223; let n = Float(seed >> 16) / 65_536 - 0.5; b.floatChannelData![0][i] = n * 0.4; b.floatChannelData![1][i] = sinf(Float(i) * 0.05) * 0.3 + n * 0.1 }
+            try w.write(from: b)
+        }
+        let o = try AACDownloadService.prepare(u, codec: "PCM (WAV)", in: dir)
+        print("AAC of 96 kHz: \(o.info)")
+        XCTAssertEqual(o.info.codec, .aacLC); XCTAssertEqual(o.info.sampleRate, 48_000); XCTAssertEqual(Double(o.info.bitrate), 256_000, accuracy: 40_000); XCTAssertEqual(Double(o.info.durationMs), 6_000, accuracy: 120)
+        XCTAssertEqual(AACDownloadService.outputRate(88_200), 44_100); XCTAssertEqual(AACDownloadService.outputRate(192_000), 48_000)
+    }
+
+    func testCreditsAreSavedAndAKnownRecordingIsNotDoubled() throws {
+        let flac = try data("groove.flac")
+        server = try DownloadTestServer { DownloadTestServer.file(flac, $0) }
+        var k = SongCredits(source: "MusicBrainz"); k.isrcs = ["GBAAA0000001"]; k.label = "Ada Records"; k.composers = ["Ben"]; k.originalDate = "1999-01-02"
+        let m = DownloadQueueManager(library: lib, configuration: .default, credits: { _ in k })
+        managers.append(m)
+        m.add([entry("Harbour", "/a.flac")])
+        wait("the import") { finished(m) }
+        let t = try XCTUnwrap(lib.tracks.first)
+        XCTAssertEqual(t.catalogue?.credits, k); XCTAssertEqual(t.composer, "Ben"); XCTAssertEqual(t.dates, SongDates(original: "1999-01-02", release: "2019-05-01"))
+        let d = try Data(contentsOf: lib.fileURL(t))
+        XCTAssertNotNil(d.range(of: Data("GBAAA0000001".utf8))); XCTAssertNotNil(d.range(of: Data("Ada Records".utf8)))
+        m.add([entry("Harbour Under Another Name", "/b.flac")])
+        wait("the refusal") { finished(m) }
+        XCTAssertEqual(lib.tracks.count, 1); XCTAssertEqual(m.queue.failed.count, 1); XCTAssertEqual(incoming(), [])
     }
 
     // MARK: what must not get in
@@ -149,7 +220,7 @@ final class DownloadAppTests: XCTestCase {
     func testNotEnoughStorage() throws {
         let flac = try data("groove.flac")
         server = try DownloadTestServer { DownloadTestServer.file(flac, $0) }
-        let m = manager(free: DownloadManager.reserve + 1000)
+        let m = manager(free: DownloadQueueManager.reserve + 1000)
         m.add([entry("Harbour", "/a.flac", size: Int64(flac.count))])
         wait("the refusal") { finished(m) }
         if case .some(.storage) = state(m, "Harbour")?.failure {} else { XCTFail("no storage failure") }
@@ -180,11 +251,10 @@ final class DownloadAppTests: XCTestCase {
             return a
         }
         let m = manager()
-        m.add([entry("Harbour", "/a.wav", size: Int64(wav.count))])
+        m.add([entry("Harbour", "/a.wav", size: Int64(wav.count), crc: CRC32.checksum(wav))])
         wait("the second attempt") { finished(m) }
         XCTAssertEqual(state(m, "Harbour")?.state, .completed, state(m, "Harbour")?.failure?.message ?? "")
         XCTAssertEqual(server.requests.count, 2); XCTAssertNotNil(server.requests.last?.range, "only the missing part is asked for")
-        XCTAssertEqual(try Data(contentsOf: lib.fileURL(lib.tracks[0])), wav)
     }
 
     func testAServerWithoutRangesStartsOverAndIsNeverCalledResumable() throws {
@@ -206,7 +276,7 @@ final class DownloadAppTests: XCTestCase {
         let wav = try data("groove.wav")
         server = try DownloadTestServer { r in var a = DownloadTestServer.file(wav, r); a.delay = 0.03; return a }
         let m = manager()
-        m.add([entry("Harbour", "/a.wav", size: Int64(wav.count))])
+        m.add([entry("Harbour", "/a.wav", size: Int64(wav.count), crc: CRC32.checksum(wav))])
         let id = m.queue.items[0].id
         wait("some progress") { (m.meter.readings[id]?.received ?? 0) > 200_000 }
         XCTAssertGreaterThan(m.meter.readings[id]?.speed ?? 0, 0)
@@ -218,8 +288,7 @@ final class DownloadAppTests: XCTestCase {
         XCTAssertEqual(server.requests.count, asked, "a paused download stays paused")
         m.resume(id)
         wait("the import") { finished(m) }
-        XCTAssertEqual(m.queue[id]?.state, .completed); XCTAssertNotNil(server.requests.last?.range)
-        XCTAssertEqual(try Data(contentsOf: lib.fileURL(lib.tracks[0])), wav)
+        XCTAssertEqual(m.queue[id]?.state, .completed, m.queue[id]?.failure?.message ?? ""); XCTAssertNotNil(server.requests.last?.range)
     }
 
     func testAnExpiredAddressIsReplacedByAFreshOne() throws {
@@ -410,14 +479,14 @@ final class DownloadAppTests: XCTestCase {
         guard case .review(let a) = l.step else { return XCTFail("\(l.step)") }
         XCTAssertEqual([a.albumCount, a.songCount, a.available.count], [1, 8, 6])
         // Back from the review of chosen releases returns to them with their marks
-        l.choose(.chooseReleases, library: lib, downloads: m)
+        l.choose(.chooseAlbums, library: lib, downloads: m)
         for _ in 0..<600 { if case .releases = l.step { break }; try await Task.sleep(nanoseconds: 50_000_000) }
-        guard case .releases(let list, _) = l.step else { return XCTFail("\(l.step)") }
+        guard case .releases(let list) = l.step else { return XCTFail("\(l.step)") }
         l.picked = [list[0].id]
         l.choose([list[0]], library: lib, downloads: m)
         for _ in 0..<600 { if case .review = l.step { break }; try await Task.sleep(nanoseconds: 50_000_000) }
         l.back()
-        guard case .releases(let same, _) = l.step else { return XCTFail("\(l.step)") }
+        guard case .releases(let same) = l.step else { return XCTFail("\(l.step)") }
         XCTAssertEqual(same, list); XCTAssertEqual(l.picked, [list[0].id])
         l.back()
         guard case .choose = l.step else { return XCTFail("\(l.step)") }

@@ -1,24 +1,42 @@
 # Download Manager
 
-Downloads full songs that their rights holders offer for download, checks them against Apple's
-catalogue and adds them to the library. **Most chart and major-label songs are not offered by any
+Browses Apple Music's catalogue, downloads full songs that their rights holders offer for download, checks them
+against the catalogue, turns them into AAC with complete tags and adds them to the library. **Most chart and major-label songs are not offered by any
 authorized source, so they are shown as "Unavailable for download" with a link to Apple Music.**
 Seemless never substitutes a preview, a cover version or a similar recording.
 
 ## The way of a song
 
-1. A Download button (New: songs and releases; release details; Followed Artists; album page and album
+1. A Download button (New: charts, search, songs and releases; release details; Followed Artists; album page and album
    menus; artist page; song menus) opens `DownloadSheet` with the choices for a song, an album or an artist.
-2. `DownloadLookup` reads the songs from Apple's free iTunes Search/Lookup API and asks the sources for
+2. `DownloadLookup` reads the songs through `AppleMusicCatalogService` and asks the sources for
    the artist's downloadable files. Sources get **the artist's name only**; comparing happens on the iPhone.
 3. `DownloadPlan` shows albums, songs, available files, what is in the library or queue already, songs on
    several releases (taken once), what is unavailable, size and free storage. Nothing starts before the
    Download button; more than 50 songs or 1 GB asks once more.
-4. `DownloadManager` runs the queue: three songs at a time, two connections per server, iOS's background
+4. `DownloadQueueManager` runs the queue: three songs at a time, two connections per server, iOS's background
    session, so transfers go on while the app is suspended. A suspended app cannot start the next song, so iOS is
    handed up to 20 songs when the app leaves the screen and up to 100 once it is gone (iOS may put off what it gets
    from an app that is gone already). Back on the screen, songs iOS has not begun return to the queue.
-5. `DownloadImporter` checks each file and moves it into the library under the download's own id.
+5. `AACDownloadService` makes AAC of what is not AAC; `MusicFileImporter` checks and tags the file and moves it into
+   the library under the download's own id.
+
+An artist's songs are never queued without the review: it shows how many songs, how many of them can be downloaded and
+the size first. Choices: song: at once; album: Download Entire Album, Choose Tracks; artist: all songs, all albums
+(with switches for EPs, singles and compilations) or chosen releases, grouped by kind.
+
+## The catalogue (`SeemlessCore/AppleMusic`)
+
+| Service | What it does |
+|---|---|
+| `AppleMusicCatalogService` | the door to the others; one cache and one speed limit for all of them |
+| `AppleMusicSearchService`, `…TrackService`, `…AlbumService`, `…ArtistService` | Apple's public Search and Lookup API: no key, no token |
+| `ArtistDiscographyService` | all releases of an artist by kind: albums, EPs, singles, compilations |
+| `AppleMusicChartService` | Apple's public "most played" feeds |
+| `MusicMetadataResolver` | what Apple's public API leaves out: ISRC, first release date, writers, producers, label, UPC, from MusicBrainz (one request a second). Label and UPC only when the same edition was found |
+
+Apple allows about 20 requests a minute and answers with at most 200 rows; answers are kept, and a list that Apple cut
+says so.
 
 Some releases (video albums, DJ mixes, a few editions) have no song list in Apple's API (6 of The Weeknd's newest 30 on
 2026-12-27). The review names them; at most the newest 200 releases of an artist are listed by the API.
@@ -48,35 +66,42 @@ Looked at and left out:
 
 A new source is one type that conforms to `DownloadSource` and is listed in `DownloadServices.shared`.
 
-## The three reference projects
+## The reference projects
 
 Their code was read for ideas. **No code of theirs or of their dependencies is in Seemless.**
 
 | Project | Licence | What it does | Outcome |
 |---|---|---|---|
-| Apple Music Scraper | MIT (Python) | reads Apple's web player with a token taken from the page; audio only as 30-second previews | not usable for audio; the token must not be taken. Seemless uses Apple's public lookup API |
+| [Apple Music Scraper](https://github.com/omkarcloud/apple-music-scraper) | MIT (Python) | reads Apple's web player with a token taken from the page; audio only as 30-second previews | model for the catalogue services (search, songs, albums, discographies, charts), written anew in Swift. The token is not taken: public API instead. No audio to be had |
+| [Antra](https://github.com/antraverse/Antra) | Elastic License 2.0 | matches catalogue songs with files of streaming services | architecture read, no code copied. Its audio sources (Tidal, Qobuz, Amazon, Deezer, YouTube Music…) are not authorized and not used |
 | Gharmonize | GPL-3.0-only (Node, Electron); bundles FFmpeg (GPL/LGPL), MKVToolNix (GPL-2.0), yt-dlp (Unlicense) | metadata from streaming services, audio from YouTube | audio path not authorized; GPL code cannot go into a proprietary app. Idea kept: score candidates by title, artist and length (Seemless is stricter: a mismatch is a no) |
 | Ultimate Media Downloader | MIT; the linked repository is a website, the tool uses yt-dlp | downloads from streaming sites | same objection; idea kept: queue with separate active, waiting, done and failed lists |
 
 ## When is a file the right recording?
 
-`DownloadMatcher`; when in doubt the answer is no.
+`TrackMatchingService`; when in doubt the answer is no.
 
 - **Title**: the same name. Every addition in brackets or after a dash must match exactly (Live, Remix,
-  Acoustic, Radio Edit, Sped Up, Clean…). Only guests, remaster notes, "Original Mix", "Album Version",
-  "Explicit" and "Bonus Track" are ignored.
+  Acoustic, Radio Edit, Sped Up, Clean…). Only guests, "Original Mix", "Album Version",
+  "Explicit" and "Bonus Track" are ignored. A remaster is not the original, and the other way round.
+- **Explicit or clean**: when both sides say, they must agree.
 - **Artist**: the same lead artist.
 - **Length**: at most 3 s apart; 1.5 s when the album differs. Unknown in the catalogue: refused.
 - **ISRC**: when both sides have one, it must be the same.
 - Among confirmed files: ISRC, the right album, the artist's own file before a copy converted by the
-  source, then lossless before lossy.
+  source, then AAC of 180 kbit/s or more (no second encoding), then lossless before lossy.
 
 After the transfer: size and CRC-32 (where the source gives them), the **real type from the file's
 first bytes**, protected files refused, decoding at the start, in the middle and just before the end, and the
 decoded length against the catalogue (this is what catches previews and wrong recordings).
 
-Formats: FLAC, ALAC, WAV, AIFF, AAC/M4A, MP3, Ogg Vorbis. Files are kept exactly as they came. The
-format shown is the codec iOS reports, so AAC in an M4A is never called lossless. A lossless file that was
+## AAC
+
+Every download ends as AAC in an `.m4a`. AAC that comes from the source is kept bit for bit (raw ADTS is only put into
+an M4A). FLAC, ALAC, WAV, AIFF, MP3 and Ogg Vorbis are encoded once with Apple's encoder at 256 kbit/s, or the most it
+offers for mono and low sample rates; more than 48 kHz becomes 44.1 or 48 kHz. The result is read again: codec,
+profile, bitrate and length must be right. "Converted from" stays with the song, so a former MP3 is recognisable:
+converting it cannot give back what the MP3 lost. The original transfer is not kept. A lossless file that was
 made from a lossy one by the person who published it cannot be recognised.
 
 ## Import
@@ -85,8 +110,13 @@ Files are checked in `Downloads/Incoming` and moved into the library only when e
 download's id becomes the song's id and file name, so nothing is overwritten and an import that was cut off is
 finished or repeated without a second copy. Title, artist, album, numbers, genre and original release date
 come from the catalogue (`provenance` names the source per field; the file's own tags stay in `originalTags`,
-the full release date in `catalogue.releaseDate`). Artwork: embedded, else the release's picture from the
-download source. Apple's artwork is shown while downloading but not stored.
+the full release date in `catalogue.releaseDate`, the credits in `catalogue.credits`). `MP4TagWriter` puts all of it
+into the file too: names, numbers and totals, genre, composer, label, copyright, explicit mark, Apple's identifiers,
+first and current release date as separate tags, ISRC, UPC, writers, producers, source, licence and cover. Song Info
+shows them. Artwork: embedded, else the release's picture from the download source, else the Cover Art Archive.
+Apple's artwork is shown while downloading but not stored.
+
+A song whose ISRC is in the library already is not imported a second time.
 
 ## Interruptions
 
@@ -104,10 +134,12 @@ download source. Apple's artwork is shown while downloading but not stored.
 
 - `DownloadTests` (core): matching, versions, lengths, ISRC, file types, both sources with prepared answers, plan,
   duplicates, a 2,000-song discography, queue, retries, recovery, metadata.
+- `AppleMusicTests`, `MP4Tests` (core): catalogue, discographies, charts, credits with prepared answers; reading and
+  writing MP4 files.
 - `LiveSourceTests` (core, only with `SEEMLESS_LIVE=1`; CI job "Download sources (live)"): the **real** services
   and real downloads. The job never fails the build, because a service may be down.
 - `DownloadAppTests` (Simulator, real HTTP from a server inside the test): import with metadata and artwork,
-  playing right after it, six formats, refusals, storage, broken connection, pause and resume, server without
+  playing right after it, AAC from six formats, the sound compared with the original, hi-res files, credits, refusals, storage, broken connection, pause and resume, server without
   ranges, expired address, restart, handing over to iOS and taking back, answering iOS after a wake-up, addresses
   that cannot be used, iOS's background session, playback while songs arrive.
 - iOS refuses its background download service to an app without a signature (the first Mac run showed this). The

@@ -20,8 +20,8 @@ public struct FollowedArtist: Codable, Equatable, Sendable, Identifiable {
 public struct ITunesDiscoveryClient: Sendable {
     let get: PoliteGetter
     let country: String
-    public init(http: HTTPFetching, cache: ResponseCache?, country: String = "US") {
-        var g = PoliteGetter(name: "Apple iTunes Search", http: http, cache: cache, limiter: RateLimiter(interval: 3.0), headers: [:])
+    public init(http: HTTPFetching, cache: ResponseCache?, country: String = "US", limiter: RateLimiter = RateLimiter(interval: 3.0)) {
+        var g = PoliteGetter(name: "Apple iTunes Search", http: http, cache: cache, limiter: limiter, headers: [:])
         g.maxAge = 3 * 86_400   // releases change: three days at most
         get = g
         let c = country.uppercased()
@@ -150,13 +150,8 @@ public enum NewMusic {
         public let isNew: Bool
         public let reason: String
         public var id: String { album.id }
-        /// "Single", "EP" or "Album" from the number of songs (as the catalogue gives it).
-        public var format: String {
-            guard let n = album.trackCount else { return "Album" }
-            if n <= 3 || album.name.localizedCaseInsensitiveContains("- single") { return "Single" }
-            if n <= 6 || album.name.localizedCaseInsensitiveContains("- ep") { return "EP" }
-            return "Album"
-        }
+        /// "Album", "EP", "Single" or "Compilation".
+        public var format: String { album.releaseType.label }
     }
 
     public static func date(_ s: String?) -> Date? {

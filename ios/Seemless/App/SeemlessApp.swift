@@ -100,7 +100,7 @@ final class AppModel: ObservableObject {
     let recognition: RecognitionService?
     let fetcher: MetadataFetcherService?
     let newMusic: NewMusicService?
-    let downloads: DownloadManager?
+    let downloads: DownloadQueueManager?
     let artistPages: ArtistPageService?
     let collections: PersonalCollections?
     let sync: SyncService?
@@ -139,7 +139,8 @@ final class AppModel: ObservableObject {
             sy.settingsArrived = { [weak pl] in pl?.applyLoop(); pl?.applySoundSettings() }
             sync = sy
             tagRefresh = TagRefreshService(library: lib)
-            downloads = DownloadManager(library: lib, configuration: UITestDownloads.isActive ? UITestDownloads.configuration : nil)
+            downloads = DownloadQueueManager(library: lib, configuration: UITestDownloads.isActive ? UITestDownloads.configuration : nil,
+                                             credits: { DownloadServices.shared.waitForCredits($0) })
             widgets = WidgetBridge(library: lib, player: pl, mixes: mx)
             startupError = nil
             Diagnostics.shared.start { [weak pl] in pl?.diagnosticState ?? DiagnosticState(at: Date()) }

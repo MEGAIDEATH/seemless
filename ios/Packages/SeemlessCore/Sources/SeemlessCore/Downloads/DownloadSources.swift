@@ -71,12 +71,18 @@ public struct AudiusSource: DownloadSource {
         let seconds = (t["duration"] as? Int) ?? (t["duration"] as? Double).map { Int($0) } ?? 0
         let art = t["artwork"] as? [String: Any]
         let link = (t["permalink"] as? String).map { "https://audius.co" + ($0.hasPrefix("/") ? $0 : "/" + $0) }
-        return SourceCandidate(source: "audius", sourceName: "Audius", itemId: id, title: title, artist: artist,
+        var c = SourceCandidate(source: "audius", sourceName: "Audius", itemId: id, title: title, artist: artist,
                                album: (t["album_backlink"] as? [String: Any])?["playlist_name"] as? String,
                                durationMs: seconds > 0 ? Int64(seconds) * 1000 : nil, isrc: t["isrc"] as? String, kind: kind,
                                url: "\(base)/tracks/\(enc(id))/download?\(app)",
                                license: (t["license"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Download allowed by the artist",
                                pageURL: link, artworkURL: (art?["1000x1000"] ?? art?["480x480"]) as? String)
+        switch (t["parental_warning_type"] as? String)?.lowercased().filter(\.isLetter) {
+        case "explicit": c.explicit = true
+        case "explicitcontentedited", "notexplicit": c.explicit = false
+        default: break
+        }
+        return c
     }
 }
 
@@ -112,10 +118,10 @@ public struct InternetArchiveSource: DownloadSource {
         guard let o = try await get.json(Self.searchURL(artist)) as? [String: Any], let r = o["response"] as? [String: Any], let docs = r["docs"] as? [[String: Any]] else {
             throw OnlineError.badResponse(name)
         }
-        let albums = Set(wanted.compactMap { $0.album.map(DownloadMatcher.albumKey) } + wanted.map { DownloadMatcher.albumKey($0.name) })
+        let albums = Set(wanted.compactMap { $0.album.map(TrackMatchingService.albumKey) } + wanted.map { TrackMatchingService.albumKey($0.name) })
         var items = docs.filter { Self.allowed($0) && Self.values($0["creator"]).contains { PrimaryArtist.sameLead($0, artist) } }
         items.sort { a, b in
-            func hit(_ d: [String: Any]) -> Bool { let t = DownloadMatcher.albumKey(Self.text(d["title"]) ?? ""); return albums.contains { !$0.isEmpty && t.contains($0) } }
+            func hit(_ d: [String: Any]) -> Bool { let t = TrackMatchingService.albumKey(Self.text(d["title"]) ?? ""); return albums.contains { !$0.isEmpty && t.contains($0) } }
             let x = hit(a), y = hit(b)
             return x != y ? x : (a["identifier"] as? String ?? "") < (b["identifier"] as? String ?? "")
         }
@@ -127,7 +133,7 @@ public struct InternetArchiveSource: DownloadSource {
             let found = Self.candidates(m, identifier: ident)
             out += found
             // everything asked for was found: no need to look further
-            open.removeAll { DownloadMatcher.best($0, among: found) != nil }
+            open.removeAll { TrackMatchingService.best($0, among: found) != nil }
             if open.isEmpty { break }
         }
         return out
@@ -212,7 +218,7 @@ public struct InternetArchiveSource: DownloadSource {
 // MARK: - All sources
 
 /// Asks every source and keeps going when one of them fails.
-public struct DownloadResolver: Sendable {
+public struct AudioSourceResolver: Sendable {
     public let sources: [any DownloadSource]
     public init(_ sources: [any DownloadSource]) { self.sources = sources }
 

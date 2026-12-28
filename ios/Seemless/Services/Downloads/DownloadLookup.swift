@@ -13,6 +13,8 @@ struct DownloadRequest: Identifiable {
     var artistId: Int?
     /// A picture to show: the library song's artwork, else the catalogue's.
     var artworkTrackId: UUID?
+    /// A song of the catalogue has only itself to offer, so its button needs no choices.
+    var isSingleChoice = false
 
     var title: String { song?.name ?? album?.name ?? artist ?? "" }
     var artworkURL: String? { (song ?? album)?.artwork(pixels: 400) }
@@ -22,6 +24,8 @@ struct DownloadRequest: Identifiable {
         context = i.kind == .track ? .song : .album
         if i.kind == .track { song = i } else { album = i }
         artist = i.artist; artistId = i.artistId
+        isSingleChoice = context == .song
+        if i.kind == .artist { context = .artist; song = nil; album = nil; artist = i.name }
     }
     init(track t: Track) {
         var i = CatalogueItem(kind: .track, name: t.title)
@@ -42,10 +46,11 @@ struct DownloadRequest: Identifiable {
     }
 }
 
-/// The catalogue and the download sources, shared by every download sheet.
+/// The catalogue, the download sources and the credits, shared by New and every download sheet.
 struct DownloadServices {
-    let catalogue: ITunesDiscoveryClient
-    let resolver: DownloadResolver
+    let catalogue: AppleMusicCatalogService
+    let resolver: AudioSourceResolver
+    let credits: MusicMetadataResolver
 
     static let shared: DownloadServices = {
         if UITestDownloads.isActive { return UITestDownloads.services }
@@ -53,28 +58,43 @@ struct DownloadServices {
         let cache = ResponseCache(directory: dir)
         DispatchQueue.global(qos: .utility).async { cache.trim(maxBytes: 30_000_000) }
         let http = URLSessionFetcher()
-        return DownloadServices(catalogue: ITunesDiscoveryClient(http: http, cache: cache, country: Locale.current.region?.identifier ?? "US"),
-                                resolver: DownloadResolver([AudiusSource(http: http, cache: cache),
-                                                            InternetArchiveSource(http: http, cache: cache, version: OnlineSources.version)]))
+        return DownloadServices(catalogue: AppleMusicCatalogService(http: http, cache: cache, country: Locale.current.region?.identifier ?? "US"),
+                                resolver: AudioSourceResolver([AudiusSource(http: http, cache: cache),
+                                                            InternetArchiveSource(http: http, cache: cache, version: OnlineSources.version)]),
+                                credits: MusicMetadataResolver(client: OnlineSources.shared.musicBrainz))
     }()
+
+    /// For the import of a finished file: waits a moment for the credits. A song without them is imported all the same.
+    func waitForCredits(_ i: CatalogueItem) -> SongCredits? {
+        final class Box: @unchecked Sendable { var value: SongCredits? }
+        let box = Box(), done = DispatchSemaphore(value: 0), credits = credits
+        let t = Task.detached(priority: .utility) { box.value = try? await credits.credits(for: i); done.signal() }
+        guard done.wait(timeout: .now() + 12) == .success else { t.cancel(); return nil }
+        return box.value
+    }
 }
 
 /// Works out what a download would do: the songs in the catalogue, then the files the sources offer for
 /// them. Nothing is downloaded here.
 @MainActor final class DownloadLookup: ObservableObject {
-    enum Choice { case song, album, allSongs, allAlbums, chooseAlbums, chooseReleases }
+    enum Choice { case song, album, chooseTracks, allSongs, allAlbums, chooseAlbums }
     enum Step {
         case choose
         case working(String, Double?)
-        case releases([CatalogueItem], albumsOnly: Bool)
+        case releases([CatalogueItem])
+        case tracks([CatalogueItem])
         case review(DownloadPlan)
         case failed(String)
         case added(Int)
     }
     @Published private(set) var step: Step = .choose
-    /// The releases with a check mark. Back returns to the list as it was left.
+    /// The releases or songs with a check mark. Back returns to the list as it was left.
     @Published var picked: Set<String> = []
-    private var offered: (list: [CatalogueItem], albumsOnly: Bool)?
+    /// Which kinds of release count beside albums.
+    @Published var included: Set<ReleaseType> = [.ep, .single]
+    /// The artist has more releases than Apple's catalogue lists.
+    @Published private(set) var isCut = false
+    private var offered: Step?
     /// When the library was compared for the plan that is shown.
     private(set) var compared = Date()
 
@@ -89,12 +109,12 @@ struct DownloadServices {
     func stop() { task?.cancel(); task = nil }
     func back() {
         stop()
-        if case .releases = step { offered = nil }
-        step = offered.map { .releases($0.list, albumsOnly: $0.albumsOnly) } ?? .choose
+        switch step { case .releases, .tracks: offered = nil; default: break }
+        step = offered ?? .choose
     }
     func added(_ n: Int) { step = .added(n) }
 
-    func choose(_ c: Choice, library: LibraryModel, downloads: DownloadManager) {
+    func choose(_ c: Choice, library: LibraryModel, downloads: DownloadQueueManager) {
         offered = nil; picked = []
         run {
             switch c {
@@ -102,32 +122,33 @@ struct DownloadServices {
                 let s = try await self.song()
                 try await self.review(.song, s.name, [s], library, downloads)
             case .album:
-                let a = try await self.album()
-                self.step = .working("Reading the album’s songs…", nil)
-                let songs = try await self.services.catalogue.albumSongs([a.id])
-                if songs.isEmpty { throw Problem(errorDescription: "Apple’s catalogue does not list the songs of this album.") }
-                try await self.review(.album, a.name, songs, library, downloads)
-            case .allSongs: try await self.releases(try await self.discography(), .artist, library, downloads)
-            case .allAlbums:
-                let list = try await self.discography().filter { $0.releaseFormat == "Album" }
-                if list.isEmpty { throw Problem(errorDescription: "Apple’s catalogue lists no albums for \(self.artistName), only EPs or singles.") }
+                let a = try await self.albumSongs()
+                try await self.review(.album, a.name, a.songs, library, downloads)
+            case .chooseTracks:
+                let songs = try await self.albumSongs().songs
+                self.picked = Set(songs.map(\.id))
+                self.offer(.tracks(songs))
+            case .allSongs:
+                let list = try await self.discography().releases(self.included.union([.album]))
+                if list.isEmpty { throw Problem(errorDescription: "Apple’s catalogue lists no releases of these kinds for \(self.artistName).") }
                 try await self.releases(list, .artist, library, downloads)
-            case .chooseAlbums:
-                let list = try await self.discography().filter { $0.releaseFormat == "Album" }
-                if list.isEmpty { throw Problem(errorDescription: "Apple’s catalogue lists no albums for \(self.artistName), only EPs or singles.") }
-                self.offer(list, albumsOnly: true)
-            case .chooseReleases: self.offer(try await self.discography(), albumsOnly: false)
+            case .allAlbums:
+                let list = try await self.discography().releases([.album])
+                if list.isEmpty { throw Problem(errorDescription: "Apple’s catalogue lists no albums for \(self.artistName), only other releases.") }
+                try await self.releases(list, .artist, library, downloads)
+            case .chooseAlbums: self.offer(.releases(try await self.discography().releases))
             }
         }
     }
 
-    private func offer(_ list: [CatalogueItem], albumsOnly: Bool) {
-        offered = (list, albumsOnly)
-        step = .releases(list, albumsOnly: albumsOnly)
-    }
+    private func offer(_ s: Step) { offered = s; step = s }
 
-    func choose(_ list: [CatalogueItem], library: LibraryModel, downloads: DownloadManager) {
-        run { try await self.releases(list, .selection, library, downloads) }
+    /// Goes on with the releases or songs that were chosen.
+    func choose(_ list: [CatalogueItem], library: LibraryModel, downloads: DownloadQueueManager) {
+        run {
+            if list.first?.kind == .track { try await self.review(.selection, list[0].album ?? self.request.title, list, library, downloads) }
+            else { try await self.releases(list, .selection, library, downloads) }
+        }
     }
 
     var artistName: String { request.artist.map { PrimaryArtist.withoutFeaturing($0) } ?? "this artist" }
@@ -147,17 +168,29 @@ struct DownloadServices {
 
     private func song() async throws -> CatalogueItem {
         guard let s = request.song else { throw Problem(errorDescription: "No song was chosen.") }
-        if s.trackId != nil, s.durationMs != nil, s.artworkURL != nil { return s }
-        guard let found = try await services.catalogue.findSong(title: s.name, artist: s.artist ?? "", durationMs: s.durationMs) else {
+        var known: CatalogueItem? = s
+        if s.trackId == nil || s.durationMs == nil || s.artworkURL == nil || s.albumId == nil { known = try await services.catalogue.tracks.complete(s) }
+        guard let found = known else {
             throw Problem(errorDescription: "Apple’s catalogue does not know “\(s.name)” by \(s.artist ?? "this artist"), so a download could not be checked against it.")
         }
+        // the album's list adds what the song's own entry leaves out: this edition's date and copyright
+        if found.albumReleaseDate == nil, let a = found.albumId, let full = try? await services.catalogue.albums.songs(a).first(where: { $0.trackId == found.trackId }) { return full }
+        try Task.checkCancellation()
         return found
+    }
+
+    private func albumSongs() async throws -> (name: String, songs: [CatalogueItem]) {
+        let a = try await album()
+        step = .working("Reading the album’s songs…", nil)
+        let songs = try await services.catalogue.albums.songs(a.id)
+        if songs.isEmpty { throw Problem(errorDescription: "Apple’s catalogue does not list the songs of this album.") }
+        return (a.name, songs)
     }
 
     private func album() async throws -> (id: Int, name: String) {
         if let a = request.album {
             if let id = a.albumId { return (id, a.name) }
-            if let f = try await services.catalogue.findAlbum(title: a.name, artist: a.artist ?? ""), let id = f.albumId { return (id, f.name) }
+            if let f = try await services.catalogue.albums.find(title: a.name, artist: a.artist ?? ""), let id = f.albumId { return (id, f.name) }
             throw Problem(errorDescription: "Apple’s catalogue does not know the album “\(a.name)” by \(a.artist ?? "this artist").")
         }
         if let s = request.song, let id = s.albumId { return (id, s.album ?? s.name) }
@@ -166,28 +199,31 @@ struct DownloadServices {
         return (id, s.album ?? s.name)
     }
 
-    private func discography() async throws -> [CatalogueItem] {
+    private func discography() async throws -> ArtistDiscography {
         var id = request.artistId
-        if id == nil { id = try await services.catalogue.artistId(artistName) }
+        if id == nil { id = try await services.catalogue.artists.identifier(artistName) }
         guard let id else { throw Problem(errorDescription: "Apple’s catalogue does not know \(artistName).") }
         step = .working("Reading the releases of \(artistName)…", nil)
-        let list = try await services.catalogue.discography(id)
-        if list.isEmpty { throw Problem(errorDescription: "Apple’s catalogue lists no releases for \(artistName).") }
+        let list = try await services.catalogue.discographies.discography(id, name: artistName)
+        isCut = !list.isComplete
+        if list.releases.isEmpty { throw Problem(errorDescription: "Apple’s catalogue lists no releases for \(artistName).") }
         return list
     }
 
-    private func releases(_ list: [CatalogueItem], _ scope: DownloadScope, _ library: LibraryModel, _ downloads: DownloadManager) async throws {
-        let batches = ITunesDiscoveryClient.batches(list)
-        var songs: [CatalogueItem] = []
-        for (n, b) in batches.enumerated() {
-            step = .working("Reading the songs of \(list.count) release\(list.count == 1 ? "" : "s")…", Double(n) / Double(batches.count))
-            songs += try await services.catalogue.albumSongs(b)
+    private func releases(_ list: [CatalogueItem], _ scope: DownloadScope, _ library: LibraryModel, _ downloads: DownloadQueueManager) async throws {
+        let text = "Reading the songs of \(list.count) release\(list.count == 1 ? "" : "s")…"
+        step = .working(text, 0)
+        let songs = try await services.catalogue.albums.songs(of: list) { [weak self] done in
+            Task { @MainActor [weak self] in
+                guard let self, case .working(text, _) = self.step else { return }
+                self.step = .working(text, done)
+            }
         }
         let listed = Set(songs.compactMap(\.albumId))
         try await review(scope, artistName, songs, library, downloads, unlisted: list.filter { !listed.contains($0.albumId ?? 0) })
     }
 
-    private func review(_ scope: DownloadScope, _ title: String, _ songs: [CatalogueItem], _ library: LibraryModel, _ downloads: DownloadManager,
+    private func review(_ scope: DownloadScope, _ title: String, _ songs: [CatalogueItem], _ library: LibraryModel, _ downloads: DownloadQueueManager,
                         unlisted: [CatalogueItem] = []) async throws {
         step = .working("Looking for authorized downloads…", nil)
         let answer = try await services.resolver.candidates(for: songs) { [weak self] done, total in
@@ -197,13 +233,26 @@ struct DownloadServices {
                 self.step = .working("Looking for authorized downloads…", Double(done) / Double(total))
             }
         }
+        let isrcs = await codes(for: songs, answer.candidates)
+        try Task.checkCancellation()
         let tracks = library.tracks, queue = downloads.queue
         compared = Date()
         var plan = await Task.detached(priority: .userInitiated) {
-            DownloadPlan.make(scope: scope, title: title, songs: songs, candidates: answer.candidates, unreachable: answer.unreachable, owned: OwnedSongs(tracks), queue: queue)
+            DownloadPlan.make(scope: scope, title: title, songs: songs, candidates: answer.candidates, unreachable: answer.unreachable, isrcs: isrcs, owned: OwnedSongs(tracks), queue: queue)
         }.value
         try Task.checkCancellation()
         plan.unlisted = unlisted
         step = .review(plan)
+    }
+
+    /// The ISRCs of songs for which a source names one, so that the codes can be compared. Asked for a few
+    /// albums only: title, artist, version and length are compared in any case.
+    private func codes(for songs: [CatalogueItem], _ candidates: [SourceCandidate]) async -> [String: [String]] {
+        let named = Set(candidates.filter { $0.isrc?.isEmpty == false }.map { SongTitle($0.title, artist: $0.artist).base })
+        guard !named.isEmpty else { return [:] }
+        var albums = Set<Int>()
+        for s in songs where albums.count < 5 && named.contains(SongTitle(s.name, artist: s.artist).base) { if let a = s.albumId { albums.insert(a) } }
+        guard let k = try? await services.credits.credits(for: songs.filter { $0.albumId.map(albums.contains) == true }) else { return [:] }
+        return k.mapValues(\.isrcs)
     }
 }

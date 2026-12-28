@@ -24,8 +24,9 @@ enum UITestDownloads {
     static let seconds = 8.0
 
     static let http: HTTPFetching = Answers()
-    static let services = DownloadServices(catalogue: ITunesDiscoveryClient(http: http, cache: nil, country: "US"),
-                                           resolver: DownloadResolver([AudiusSource(http: http, cache: nil), InternetArchiveSource(http: http, cache: nil, version: "test")]))
+    static let services = DownloadServices(catalogue: AppleMusicCatalogService(http: http, cache: nil, country: "US"),
+                                           resolver: AudioSourceResolver([AudiusSource(http: http, cache: nil), InternetArchiveSource(http: http, cache: nil, version: "test")]),
+                                           credits: MusicMetadataResolver(client: MusicBrainzClient(http: http, cache: nil, limiter: RateLimiter(interval: 0), version: "test")))
     static var configuration: URLSessionConfiguration {
         let c = URLSessionConfiguration.default
         c.protocolClasses = [Tones.self]

@@ -4,7 +4,7 @@ import SeemlessCore
 /// The way to the Download Manager, with the number of songs on their way.
 struct DownloadsLink: View {
     @ObservedObject var themeObserver = ThemeState.shared
-    @EnvironmentObject var downloads: DownloadManager
+    @EnvironmentObject var downloads: DownloadQueueManager
     var body: some View {
         let n = downloads.queue.pendingCount
         NavigationLink { DownloadsView() } label: {
@@ -21,7 +21,7 @@ struct DownloadsLink: View {
 /// The Download Manager: what is arriving, what comes next, what is done and what did not work.
 struct DownloadsView: View {
     @ObservedObject var themeObserver = ThemeState.shared
-    @EnvironmentObject var downloads: DownloadManager
+    @EnvironmentObject var downloads: DownloadQueueManager
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
 
@@ -79,19 +79,20 @@ struct DownloadsView: View {
             if downloads.onlyWhileOpen && q.pendingCount > 0 {
                 Section { Label("iOS does not allow this installation to download in the background. Songs arrive while Seemless is open.", systemImage: "info.circle").font(.footnote) }
             }
-            if !active.isEmpty { Section("Active") { ForEach(active) { ActiveDownloadRow(item: $0, meter: downloads.meter) } } }
+            if !q.albums.isEmpty { Section("Albums") { ForEach(q.albums) { AlbumProgressRow(progress: $0) } } }
+            if !active.isEmpty { Section("Downloading · \(active.count)") { ForEach(active) { ActiveDownloadRow(item: $0, meter: downloads.meter) } } }
             if !upcoming.isEmpty {
-                Section("Queue · \(upcoming.count)") {
+                Section("Queued · \(upcoming.count)") {
                     ForEach(upcoming) { QueuedDownloadRow(item: $0) }
                         .onMove { downloads.moveUpcoming(from: $0, to: $1) }
                 }
             }
-            if !failed.isEmpty { Section("Failed · \(failed.count)") { ForEach(failed) { FailedDownloadRow(item: $0) } } }
             if !completed.isEmpty {
                 Section {
                     ForEach(completed) { i in completedRow(i) }
                 } header: { Text("Completed · \(completed.count)") } footer: { Text("Removing a download from this list does not delete the song from your library.") }
             }
+            if !failed.isEmpty { Section("Failed · \(failed.count)") { ForEach(failed) { FailedDownloadRow(item: $0) } } }
         }
     }
 
@@ -103,8 +104,8 @@ struct DownloadsView: View {
                 Text(track?.title ?? i.item.name).lineLimit(1)
                 Text([track?.artist ?? i.item.artist, track?.album ?? i.item.album].compactMap { $0 }.joined(separator: " · "))
                     .font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
-                Text([i.format, i.fileSize.map(Bytes.text), track == nil ? "Removed from your library" : "In your library"].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
+                Text([quality(i, track), i.fileSize.map(Bytes.text), "from " + i.candidate.sourceName, track == nil ? "removed from your library" : nil].compactMap { $0 }.joined(separator: " · "))
+                    .font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(2)
             }
             Spacer(minLength: 4)
             if let track {
@@ -118,6 +119,31 @@ struct DownloadsView: View {
         .contextMenu { Button { downloads.remove(i.id) } label: { Label("Remove from List", systemImage: "minus.circle") } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("downloads.completed.\(i.item.name)")
+    }
+}
+
+extension DownloadsView {
+    /// "AAC 256 kbps", measured in the file, and what it was made from.
+    private func quality(_ i: DownloadItem, _ t: Track?) -> String? {
+        guard let o = t?.download, let b = o.bitrate else { return i.format }
+        return "\(i.format ?? "AAC") \(Int((Double(b) / 1000).rounded())) kbps" + (o.convertedFrom.map { ", converted from \($0)" } ?? "")
+    }
+}
+
+/// How many songs of an album have arrived.
+private struct AlbumProgressRow: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    let progress: DownloadQueue.AlbumProgress
+    var body: some View {
+        HStack(spacing: 12) {
+            RemoteArtwork(url: progress.album.artwork(pixels: 200), size: 44, corner: 6)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(progress.album.album ?? "Album").lineLimit(1)
+                ProgressView(value: Double(progress.completed), total: Double(max(progress.total, 1)))
+                Text("\(progress.completed) of \(progress.total) songs" + (progress.failed > 0 ? " · \(progress.failed) failed" : "")).font(.caption).foregroundStyle(Theme.secondaryText)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -155,7 +181,7 @@ private struct DownloadIcon: View {
 }
 
 private struct ActiveDownloadRow: View {
-    @EnvironmentObject var downloads: DownloadManager
+    @EnvironmentObject var downloads: DownloadQueueManager
     let item: DownloadItem
     @ObservedObject var meter: DownloadMeter
 
@@ -179,7 +205,7 @@ private struct ActiveDownloadRow: View {
     }
 
     private func text(_ r: DownloadMeter.Reading?, _ received: Int64, _ total: Int64?) -> String {
-        if item.state == .importing { return "Checking the song and adding it to your library…" }
+        if item.state == .importing { return "Checking, saving as AAC and adding to your library…" }
         if item.state == .downloading {
             if r?.waitingForConnection == true { return "Waiting for a connection" }
             if received == 0 { return "Starting…" }
@@ -191,7 +217,7 @@ private struct ActiveDownloadRow: View {
 }
 
 private struct QueuedDownloadRow: View {
-    @EnvironmentObject var downloads: DownloadManager
+    @EnvironmentObject var downloads: DownloadQueueManager
     let item: DownloadItem
     var body: some View {
         DownloadRowFrame(item: item) {
@@ -211,7 +237,7 @@ private struct QueuedDownloadRow: View {
 }
 
 private struct FailedDownloadRow: View {
-    @EnvironmentObject var downloads: DownloadManager
+    @EnvironmentObject var downloads: DownloadQueueManager
     let item: DownloadItem
     var body: some View {
         DownloadRowFrame(item: item) {

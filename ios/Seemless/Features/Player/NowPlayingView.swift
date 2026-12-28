@@ -286,8 +286,9 @@ struct NowPlayingView: View {
             notice("ear", "Previewing \(p.label)", button: "Stop Preview") { player.endPreview() }
         }
         if let m = player.upcomingMix, let nt = library.track(m.trackId) {
-            notice(player.mixing ? "waveform.path" : "arrow.triangle.merge",
-                   player.mixing ? "Mixing into “\(nt.title)”" : "AutoMix into “\(nt.title)”: \(m.plan.style.label)", button: "Skip") { player.skipUpcomingMix() }
+            // one quiet line: AutoMix goes on by itself
+            Label(player.mixing ? "Mixing into “\(nt.title)”" : "AutoMix into “\(nt.title)”: \(m.plan.style.label)", systemImage: player.mixing ? "waveform.path" : "arrow.triangle.merge")
+                .font(.caption).foregroundStyle(secondary).lineLimit(1).padding(.bottom, 8)
         }
     }
 

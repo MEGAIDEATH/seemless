@@ -103,20 +103,3 @@ struct AddToPlaylistMenu: View {
         } label: { Label(title, systemImage: systemImage) }
     }
 }
-
-/// The three ways to add from a song: the song, its album, everything by its artist.
-struct AddSongAlbumArtistMenus: View {
-    @EnvironmentObject var library: LibraryModel
-    let track: Track
-
-    var body: some View {
-        AddToPlaylistMenu(title: "Add to Playlist", systemImage: "music.note.list", newName: track.title) { [track.id] }
-        if let album = library.index.album(of: track.id), !album.isUnknownAlbum, album.trackCount > 1 {
-            AddToPlaylistMenu(title: "Add Album to Playlist", systemImage: "square.stack", newName: album.title) { album.trackIds }
-            if let artist = library.index.artists[album.artistId], !PrimaryArtist.isCompilation(artist.name),
-               artist.name != "Unknown Artist", artist.trackIds.count > album.trackCount {
-                AddToPlaylistMenu(title: "Add Artist to Playlist", systemImage: "music.mic", newName: artist.name) { artist.trackIds }
-            }
-        }
-    }
-}

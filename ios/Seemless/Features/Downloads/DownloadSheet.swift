@@ -29,7 +29,7 @@ struct DownloadButton: View {
 struct DownloadSheet: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
-    @EnvironmentObject var downloads: DownloadManager
+    @EnvironmentObject var downloads: DownloadQueueManager
     @Environment(\.dismiss) private var dismiss
     @StateObject private var lookup: DownloadLookup
 
@@ -47,19 +47,22 @@ struct DownloadSheet: View {
                     ToolbarItem(placement: .primaryAction) { if canGoBack { Button("Back") { lookup.back() }.accessibilityIdentifier("download.back") } }
                 }
         }
+        .onAppear { if lookup.request.isSingleChoice, case .choose = lookup.step { lookup.choose(.song, library: library, downloads: downloads) } }
         .onDisappear { lookup.stop() }
         .presentationDetents([.large])
         .tint(Theme.accent)
     }
 
-    private var canGoBack: Bool { switch lookup.step { case .choose, .added: return false; default: return true } }
+    private var canGoBack: Bool { if lookup.request.isSingleChoice { return false }; switch lookup.step { case .choose, .added: return false; default: return true } }
 
     @ViewBuilder private var content: some View {
         switch lookup.step {
-        case .choose: DownloadChoices(request: lookup.request, artist: lookup.artistName) { lookup.choose($0, library: library, downloads: downloads) }
+        case .choose: DownloadChoices(request: lookup.request, artist: lookup.artistName, included: $lookup.included) { lookup.choose($0, library: library, downloads: downloads) }
         case .working(let text, let done): working(text, done)
-        case .releases(let list, let albumsOnly):
-            ReleasePicker(releases: list, albumsOnly: albumsOnly, picked: $lookup.picked) { lookup.choose($0, library: library, downloads: downloads) }
+        case .releases(let list):
+            ReleasePicker(releases: list, isCut: lookup.isCut, included: $lookup.included, picked: $lookup.picked) { lookup.choose($0, library: library, downloads: downloads) }
+        case .tracks(let list):
+            TrackPicker(songs: list, picked: $lookup.picked) { lookup.choose($0, library: library, downloads: downloads) }
         case .review(let plan): DownloadReview(plan: plan, free: downloads.availableStorage, onlyWhileOpen: downloads.onlyWhileOpen) { lookup.added(downloads.add(plan.available, since: lookup.compared)) }
         case .failed(let text): failed(text)
         case .added(let n): added(n)
@@ -79,7 +82,8 @@ struct DownloadSheet: View {
         VStack(spacing: 14) {
             Image(systemName: "exclamationmark.magnifyingglass").font(.system(size: 40)).foregroundStyle(Theme.secondaryText)
             Text(text).multilineTextAlignment(.center)
-            Button("Back") { lookup.back() }.buttonStyle(.bordered)
+            if lookup.request.isSingleChoice { Button("Try Again") { lookup.choose(.song, library: library, downloads: downloads) }.buttonStyle(.bordered) }
+            else { Button("Back") { lookup.back() }.buttonStyle(.bordered) }
         }
         .padding(32)
         .accessibilityIdentifier("download.failed")
@@ -105,6 +109,7 @@ private struct DownloadChoices: View {
     @ObservedObject var themeObserver = ThemeState.shared
     let request: DownloadRequest
     let artist: String
+    @Binding var included: Set<ReleaseType>
     let choose: (DownloadLookup.Choice) -> Void
 
     var body: some View {
@@ -115,17 +120,18 @@ private struct DownloadChoices: View {
                 case .song:
                     group(nil) {
                         card("music.note", "Download Song", request.title, .song)
-                        card("square.stack", "Download Album", request.song?.album ?? "The album this song is on", .album)
+                        card("square.stack", "Download Entire Album", request.song?.album ?? "The album this song is on", .album)
+                        card("checklist", "Choose Tracks", "Pick songs from the album", .chooseTracks)
                     }
                     artistGroup
                 case .album:
                     group(nil) {
-                        card("square.stack", "Download This Album", album, .album)
-                        card("person.crop.square", "Download Artist’s Discography", "Everything by \(artist), each song once", .allSongs)
+                        card("square.stack", "Download Entire Album", album, .album)
+                        card("checklist", "Choose Tracks", "Pick songs from the album", .chooseTracks)
                     }
                 case .artist: artistGroup
                 }
-                Text("The names are looked up in Apple’s catalogue. Audius and the Internet Archive are then asked for the artist’s downloads. Only full songs that the artist or label offers for download are used, so many songs will not be available.")
+                Text("The names are looked up in Apple’s catalogue and, for credits and covers, on MusicBrainz and the Cover Art Archive. Audius and the Internet Archive are asked for the artist’s downloads. Only full songs that the artist or label offers for download are used, so many songs will not be available. Every song is saved as AAC.")
                     .font(.footnote).foregroundStyle(Theme.secondaryText).padding(.horizontal, 4)
             }
             .padding(16)
@@ -137,12 +143,26 @@ private struct DownloadChoices: View {
     }
 
     private var artistGroup: some View {
-        group(request.context == .artist ? nil : "Download Artist") {
-            card("music.note.list", "Download All Songs", "Albums, EPs and singles, each song once", .allSongs)
-            card("square.stack.3d.up", "Download All Albums", "Without EPs and singles", .allAlbums)
-            card("checklist", "Choose Albums to Download", "Pick from the artist’s albums", .chooseAlbums)
-            card("checkmark.circle", "Download Selected Releases", "Pick albums, EPs and singles", .chooseReleases)
+        VStack(spacing: 14) {
+            group(request.context == .artist ? nil : "Download Artist") {
+                card("music.note.list", "Download All Songs", "\(kinds), each song once", .allSongs)
+                card("square.stack.3d.up", "Download All Albums", "Only full albums", .allAlbums)
+                card("checklist", "Choose Albums", "Pick from the discography", .chooseAlbums)
+            }
+            VStack(spacing: 0) {
+                ForEach([ReleaseType.single, .ep, .compilation], id: \.self) { t in
+                    Toggle("Include \(t.plural)", isOn: Binding(get: { included.contains(t) }, set: { if $0 { included.insert(t) } else { included.remove(t) } }))
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .accessibilityIdentifier("download.include.\(t.rawValue)")
+                }
+            }
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
+    }
+    /// "Albums, EPs and singles", as switched on below the choices.
+    private var kinds: String {
+        let l = ["Albums"] + [ReleaseType.ep, .single, .compilation].filter(included.contains).map { $0 == .ep ? "EPs" : $0.plural.lowercased() }
+        return l.count == 1 ? "Only albums" : l.dropLast().joined(separator: ", ") + " and " + l.last!
     }
 
     private var header: some View {
@@ -188,58 +208,103 @@ private struct DownloadChoices: View {
     }
 }
 
-/// The artist's releases with check marks.
+/// The artist's discography with check marks, by kind of release.
 private struct ReleasePicker: View {
     @ObservedObject var themeObserver = ThemeState.shared
     let releases: [CatalogueItem]
-    let albumsOnly: Bool
+    let isCut: Bool
+    @Binding var included: Set<ReleaseType>
     @Binding var picked: Set<String>
     let confirm: ([CatalogueItem]) -> Void
-    @State private var format = "All"
-
-    private var shown: [CatalogueItem] { format == "All" ? releases : releases.filter { $0.releaseFormat == format } }
 
     var body: some View {
-        let list = shown
+        let groups = ArtistDiscography.groups(releases)
+        let shown = groups.filter { $0.type == .album || included.contains($0.type) }
+        let chosen = shown.flatMap(\.releases).filter { picked.contains($0.id) }
         VStack(spacing: 0) {
-            if !albumsOnly {
-                Picker("Show", selection: $format) {
-                    Text("All").tag("All"); Text("Albums").tag("Album"); Text("EPs").tag("EP"); Text("Singles").tag("Single")
-                }
-                .pickerStyle(.segmented).padding(.horizontal, 16).padding(.vertical, 8)
+            let kinds = groups.map(\.type).filter { $0 != .album }
+            if !kinds.isEmpty {
+                HStack(spacing: 8) { ForEach(kinds, id: \.self) { chip($0) }; Spacer(minLength: 0) }.padding(.horizontal, 16).padding(.vertical, 8)
             }
             ThemedList(grouped: true) {
-                Section {
-                    ForEach(list) { r in row(r) }
-                } header: {
-                    HStack {
-                        Text(albumsOnly ? "\(list.count) albums" : "\(list.count) releases")
-                        Spacer()
-                        let all = list.allSatisfy { picked.contains($0.id) }
-                        Button(all ? "Select None" : "Select All") { if all { picked.subtract(list.map(\.id)) } else { picked.formUnion(list.map(\.id)) } }
-                            .font(.footnote).textCase(nil).disabled(list.isEmpty)
-                    }
+                ForEach(shown, id: \.type) { g in
+                    Section { ForEach(g.releases) { r in row(r) } } header: { PickerHeader(text: "\(g.type.plural) · \(g.releases.count)", ids: g.releases.map(\.id), picked: $picked) }
                 }
+                if isCut { Section { Text("Apple’s catalogue lists only part of a discography this long, so older releases may be missing.").font(.footnote).foregroundStyle(Theme.secondaryText) } }
             }
-            Button { confirm(releases.filter { picked.contains($0.id) }) } label: {
-                Text(picked.isEmpty ? "Select Releases" : "Continue with \(picked.count) Release\(picked.count == 1 ? "" : "s")").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent).controlSize(.large).disabled(picked.isEmpty)
-            .padding(16)
-            .accessibilityIdentifier("download.releases.continue")
+            let songs = chosen.compactMap(\.trackCount).reduce(0, +)
+            PickerButton(text: chosen.isEmpty ? "Select Releases" : "Continue with \(chosen.count) Release\(chosen.count == 1 ? "" : "s")",
+                         note: songs > 0 ? "\(songs) song\(songs == 1 ? "" : "s") on them. You see what is available before anything starts." : nil, enabled: !chosen.isEmpty) { confirm(chosen) }
+                .accessibilityIdentifier("download.releases.continue")
         }
     }
 
+    private func chip(_ t: ReleaseType) -> some View {
+        let on = included.contains(t)
+        return Button { if on { included.remove(t) } else { included.insert(t) } } label: {
+            Label(t.plural, systemImage: on ? "checkmark" : "plus").font(.subheadline.weight(.medium))
+                .padding(.horizontal, 12).frame(minHeight: 34)
+                .foregroundStyle(on ? Theme.accent : Theme.secondaryText)
+                .background(Capsule().fill(on ? Theme.accent.opacity(0.16) : Theme.card))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Include \(t.plural)").accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     private func row(_ r: CatalogueItem) -> some View {
-        let on = picked.contains(r.id)
-        return Button { if on { picked.remove(r.id) } else { picked.insert(r.id) } } label: {
-            HStack(spacing: 12) {
-                RemoteArtwork(url: r.artwork(pixels: 200), size: 52, corner: 6)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(r.name).lineLimit(2).foregroundStyle(.primary)
-                    Text([r.releaseFormat, r.year.map(String.init), r.trackCount.map { "\($0) song\($0 == 1 ? "" : "s")" }].compactMap { $0 }.joined(separator: " · "))
-                        .font(.subheadline).foregroundStyle(Theme.secondaryText)
+        PickerRow(id: r.id, picked: $picked) {
+            RemoteArtwork(url: r.artwork(pixels: 200), size: 52, corner: 6)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(r.name).lineLimit(2).foregroundStyle(.primary)
+                Text([r.released ?? r.year.map(String.init), r.trackCount.map { "\($0) song\($0 == 1 ? "" : "s")" }].compactMap { $0 }.joined(separator: " · "))
+                    .font(.subheadline).foregroundStyle(Theme.secondaryText)
+            }
+        }
+        .accessibilityIdentifier("download.release.\(r.name)")
+    }
+}
+
+/// The songs of an album with check marks.
+private struct TrackPicker: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    let songs: [CatalogueItem]
+    @Binding var picked: Set<String>
+    let confirm: ([CatalogueItem]) -> Void
+
+    var body: some View {
+        let discs = Array(Set(songs.map { $0.discNumber ?? 1 })).sorted(), chosen = songs.filter { picked.contains($0.id) }
+        VStack(spacing: 0) {
+            ThemedList(grouped: true) {
+                ForEach(discs, id: \.self) { d in
+                    let l = songs.filter { ($0.discNumber ?? 1) == d }
+                    Section { ForEach(l) { s in row(s) } } header: { PickerHeader(text: discs.count > 1 ? "Disc \(d)" : "\(l.count) song\(l.count == 1 ? "" : "s")", ids: l.map(\.id), picked: $picked) }
                 }
+            }
+            PickerButton(text: chosen.isEmpty ? "Select Songs" : "Continue with \(chosen.count) Song\(chosen.count == 1 ? "" : "s")", note: nil, enabled: !chosen.isEmpty) { confirm(chosen) }
+                .accessibilityIdentifier("download.tracks.continue")
+        }
+    }
+    private func row(_ s: CatalogueItem) -> some View {
+        PickerRow(id: s.id, picked: $picked) {
+            Text(s.trackNumber.map(String.init) ?? "–").font(.body.monospacedDigit()).foregroundStyle(Theme.secondaryText).frame(width: 26)
+            Text(s.name).lineLimit(2).foregroundStyle(.primary)
+            Spacer(minLength: 4)
+            if let ms = s.durationMs { Text(formatTime(ms)).font(.footnote.monospacedDigit()).foregroundStyle(Theme.secondaryText) }
+        }
+        .accessibilityIdentifier("download.track.\(s.name)")
+    }
+}
+
+private struct PickerRow<Content: View>: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    let id: String
+    @Binding var picked: Set<String>
+    @ViewBuilder let content: Content
+    var body: some View {
+        let on = picked.contains(id)
+        Button { if on { picked.remove(id) } else { picked.insert(id) } } label: {
+            HStack(spacing: 12) {
+                content
                 Spacer(minLength: 4)
                 Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(on ? Theme.accent : Theme.secondaryText)
             }
@@ -247,7 +312,37 @@ private struct ReleasePicker: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityIdentifier("download.release.\(r.name)")
+    }
+}
+
+private struct PickerHeader: View {
+    let text: String
+    let ids: [String]
+    @Binding var picked: Set<String>
+    var body: some View {
+        let all = ids.allSatisfy(picked.contains)
+        HStack {
+            Text(text)
+            Spacer()
+            Button(all ? "Select None" : "Select All") { if all { picked.subtract(ids) } else { picked.formUnion(ids) } }
+                .font(.footnote).textCase(nil)
+        }
+    }
+}
+
+private struct PickerButton: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    let text: String
+    let note: String?
+    let enabled: Bool
+    let action: () -> Void
+    var body: some View {
+        VStack(spacing: 6) {
+            if let note { Text(note).font(.caption).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center).accessibilityHidden(true) }
+            Button(action: action) { Text(text).frame(maxWidth: .infinity) }
+                .buttonStyle(.borderedProminent).controlSize(.large).disabled(!enabled)
+        }
+        .padding(16)
     }
 }
 
@@ -264,7 +359,7 @@ private struct DownloadReview: View {
     private var continues: String { onlyWhileOpen ? "It needs Seemless to stay open." : "It continues in the background." }
 
     private var count: Int { plan.available.count }
-    private var fits: Bool { plan.estimatedBytes + DownloadManager.reserve < free }
+    private var fits: Bool { max(plan.estimatedBytes, plan.libraryBytes) + DownloadQueueManager.reserve < free }
     private var button: String { "Download \(count) Song\(count == 1 ? "" : "s")" }
 
     var body: some View {
@@ -315,6 +410,7 @@ private struct DownloadReview: View {
             if plan.duplicates > 0 { LabeledContent("On several releases, taken once", value: "\(plan.duplicates)") }
             LabeledContent("Unavailable", value: "\(plan.unavailable.count)")
             if count > 0 { LabeledContent("Download size", value: size) }
+            if count > 0 { LabeledContent("Size in your library, as AAC", value: "about " + Self.bytes(plan.libraryBytes)) }
             LabeledContent("Free storage", value: Self.bytes(free))
         } footer: {
             if count > 0 && !fits { Text("There is not enough free storage for all of it. Songs that no longer fit will be listed as failed.").foregroundStyle(.orange) }
@@ -343,8 +439,14 @@ private struct DownloadReview: View {
     }
 
     private func detail(_ e: DownloadPlan.Entry) -> String {
-        [plan.scope == .song ? e.item.album : nil, e.candidate?.kind?.label, e.candidate?.fileSize.map(Self.bytes), e.candidate?.sourceName, e.candidate?.license]
+        [plan.scope == .song ? e.item.album : nil, e.candidate?.sourceName, format(e), e.candidate?.fileSize.map(Self.bytes), e.candidate?.license]
             .compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// "FLAC to AAC", or just "AAC" when nothing is converted.
+    private func format(_ e: DownloadPlan.Entry) -> String? {
+        guard let k = e.candidate?.kind else { return nil }
+        return k == .aac || k == .m4a ? k.label : k.label + " to AAC"
     }
 
     private var unavailableSection: some View {

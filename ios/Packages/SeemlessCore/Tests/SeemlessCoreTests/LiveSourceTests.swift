@@ -56,10 +56,38 @@ final class LiveSourceTests: XCTestCase {
         }
     }
 
+    /// The catalogue as New shows it: charts, search, a discography by kind, and the credits added to it.
+    func testAppleMusicCatalogue() async throws {
+        let c = AppleMusicCatalogService(http: Web(), cache: nil, country: "US")
+        for kind in [CatalogueItem.Kind.track, .album] {
+            do {
+                let l = try await c.charts.mostPlayed(kind, limit: 25)
+                say("chart of \(kind.rawValue)s: \(l.count), complete \(l.filter { kind == .track ? $0.durationMs != nil : $0.trackCount != nil }.count): " + l.prefix(3).map { "\($0.name) by \($0.artist ?? "?")" }.joined(separator: " | "))
+            } catch { say("chart of \(kind.rawValue)s FAILED \(error)") }
+        }
+        for kind in [CatalogueItem.Kind.track, .album, .artist] {
+            do { let p = try await c.search.search("the weeknd", kind: kind); say("search for \(kind.rawValue)s: \(p.items.count), more: \(p.mayHaveMore): " + p.items.prefix(3).map(\.name).joined(separator: " | ")) } catch { say("search for \(kind.rawValue)s FAILED \(error)") }
+        }
+        let credits = MusicMetadataResolver(client: MusicBrainzClient(http: Web(), cache: nil, limiter: RateLimiter(interval: 1.1), version: "test"))
+        for name in ["The Weeknd", "Pink Floyd", "Broke For Free"] {
+            do {
+                guard let id = try await c.artists.identifier(name) else { say("\(name): not found"); continue }
+                let d = try await c.discographies.discography(id, name: name)
+                say("\(name): complete \(d.isComplete), " + d.groups.map { "\($0.releases.count) \($0.type.plural)" }.joined(separator: ", "))
+                guard let a = d.releases([.album]).last else { continue }
+                let songs = try await c.albums.songs(a.albumId ?? 0), k = try await credits.credits(for: songs)
+                say("  \(a.name) (\(a.releaseDate?.prefix(10) ?? "")): credits for \(k.count) of \(songs.count) songs")
+                if let s = songs.first(where: { k[$0.id] != nil }), let x = k[s.id] {
+                    say("  \(s.name): song \(s.releaseDate?.prefix(10) ?? "") edition \(s.albumReleaseDate?.prefix(10) ?? "") original \(x.originalDate ?? "?"), ISRC \(x.isrcs), label \(x.label ?? "?"), UPC \(x.upc ?? "?"), composers \(x.composers), producers \(x.producers)")
+                }
+            } catch { say("\(name): FAILED \(error)") }
+        }
+    }
+
     /// Per artist: the discography in the catalogue, what the sources offer, and what matches.
     func testDiscographiesAndRealDownloads() async throws {
         let apple = ITunesDiscoveryClient(http: Web(), cache: nil, country: "US")
-        let resolver = DownloadResolver([AudiusSource(http: Web(), cache: nil), InternetArchiveSource(http: Web(), cache: nil, version: "test")])
+        let resolver = AudioSourceResolver([AudiusSource(http: Web(), cache: nil), InternetArchiveSource(http: Web(), cache: nil, version: "test")])
         var matched: [DownloadPlan.Entry] = []
         let names = (ProcessInfo.processInfo.environment["SEEMLESS_LIVE_ARTISTS"] ?? "Broke For Free,Chris Zabriskie,Jahzzar,RAC,deadmau5,Skrillex,Taylor Swift,The Weeknd").split(separator: ",").map(String.init)
         for name in names {
@@ -82,7 +110,7 @@ final class LiveSourceTests: XCTestCase {
                 for c in a.candidates.filter({ !used.contains($0.id) }).prefix(4) {
                     let near = songs.first { SongTitle($0.name, artist: $0.artist).base == SongTitle(c.title, artist: c.artist).base }
                     var why = "title not in these releases"
-                    if let near, case .rejected(let r) = DownloadMatcher.compare(near, isrc: nil, with: c) { why = "\(r) (\(c.durationMs ?? 0) vs \(near.durationMs ?? 0))" } else if near != nil { why = "another file was better" }
+                    if let near, case .rejected(let r) = TrackMatchingService.compare(near, with: c) { why = "\(r) (\(c.durationMs ?? 0) vs \(near.durationMs ?? 0))" } else if near != nil { why = "another file was better" }
                     say("  - \(c.sourceName) \(c.title) [\(c.album ?? "")]: \(why)")
                 }
                 matched += p.available.prefix(1)
@@ -133,7 +161,7 @@ final class LiveSourceTests: XCTestCase {
         let apple = ITunesDiscoveryClient(http: Web(), cache: nil, country: "US")
         for c in open.prefix(8) {
             let hit = try? await apple.findSong(title: c.title, artist: c.artist, durationMs: c.durationMs)
-            say("  \(c.artist) - \(c.title) \(c.durationMs ?? 0) \(c.kind?.label ?? "?"): " + (hit.map { "catalogue \($0.durationMs ?? 0), \(DownloadMatcher.compare($0, isrc: nil, with: c))" } ?? "not in the catalogue"))
+            say("  \(c.artist) - \(c.title) \(c.durationMs ?? 0) \(c.kind?.label ?? "?"): " + (hit.map { "catalogue \($0.durationMs ?? 0), \(TrackMatchingService.compare($0, with: c))" } ?? "not in the catalogue"))
         }
         guard let c = open.first(where: { $0.kind == .mp3 }) ?? open.first else { throw XCTSkip("nothing offered") }
         let (part, pr) = try await fetch(c.url, range: "bytes=100-199")
