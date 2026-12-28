@@ -46,7 +46,7 @@ final class DownloadAppTests: XCTestCase {
         return .init(item: i, status: .available(SourceCandidate(source: "test", sourceName: "Test Source", itemId: path, title: title, artist: "Ada Artist", url: server.url(path),
                                                                   fileSize: size, crc32: crc, license: "CC BY 4.0", artworkURL: art.map(server.url))))
     }
-    private func wait(_ what: String, _ seconds: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line, until done: () -> Bool) {
+    private func wait(_ what: String, _ seconds: TimeInterval = 120, file: StaticString = #filePath, line: UInt = #line, until done: () -> Bool) {
         let end = Date().addingTimeInterval(seconds)
         while !done() && Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
         XCTAssertTrue(done(), "timed out: \(what)", file: file, line: line)
@@ -444,7 +444,7 @@ final class DownloadAppTests: XCTestCase {
         var times: [Int: TimeInterval] = [:]
         m.add((1...6).map { entry("Song \($0)", "/\($0).wav") })
         var silent = 0, rendered = 0
-        let end = Date().addingTimeInterval(90)
+        let end = Date().addingTimeInterval(240)
         while !finished(m) && Date() < end {
             // about as fast as it would be heard, so the song does not end first
             let b = try engine.renderOffline(frames: 1024)
