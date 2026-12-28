@@ -48,12 +48,8 @@ jobs:
         with: { name: download-sources-live, path: ios/Packages/SeemlessCore/live.log }
 
   compile:
-    name: Compile the app and its tests (${{ matrix.probe }}, Xcode)
+    name: Compile the app and its tests (macOS, Xcode)
     if: ${{ contains(github.event.head_commit.message, '[compile only]') }}
-    strategy:
-      fail-fast: false
-      matrix:
-        probe: [normal, again, noloop, noanalysis]
     runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v6
@@ -71,7 +67,6 @@ jobs:
         if: ${{ contains(github.event.head_commit.message, '[tests') }}
         working-directory: ios
         env:
-          TEST_RUNNER_PROBE: ${{ matrix.probe }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           set -o pipefail
@@ -80,9 +75,8 @@ jobs:
           [ ${#ONLY[@]} -gt 0 ] || { echo "no test names"; exit 1; }
           read -r UDID NAME <<< "$(scripts/simulator.sh pick)"; echo "Simulator: $NAME"
           scripts/simulator.sh warm "$UDID"
-          trap 'echo "PROBE"; tail -n 1500 /tmp/probe.log | cut -c1-240' EXIT
-          xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" "${ONLY[@]}" -test-iterations 2 CODE_SIGNING_ALLOWED=NO 2>&1 |
-            grep -E "error:|Test Case|Executed|Tap |Waiting|TEST "
+          scripts/simulator.sh test "$UDID" "$RUNNER_TEMP/named.log" "${ONLY[@]}" |
+            grep --line-buffered -E "error:|Test Case|Executed|Tap |Waiting|TEST |ROUND|processor"
 
   # The Mac work runs side by side; one after the other it took well over an hour.
   core-macos:
@@ -257,12 +251,10 @@ jobs:
             screens) WHICH=$(pick only "$SCREENS") ;;
             rest) WHICH="-only-testing:SeemlessUITests $(pick skip "$LISTS $SCREENS")" ;;
           esac
-          # a slow Simulator can time out: a failed test runs once more, and the log keeps both results
           xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 ||
             { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40; exit 1; }
           scripts/simulator.sh warm "$UDID"
-          xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" $WHICH \
-            -retry-tests-on-failure -test-iterations 2 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/app-tests-ui-${{ matrix.part }}.log"
+          scripts/simulator.sh test "$UDID" "$GITHUB_WORKSPACE/app-tests-ui-${{ matrix.part }}.log" $WHICH
       - name: Name the failures
         if: failure()
         run: grep -E "error:" app-tests-ui-${{ matrix.part }}.log | sort -u | head -10 | cut -c1-600 | sed 's/^/::error::/' || true
@@ -299,11 +291,9 @@ jobs:
             export TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/screenshots/$want"
             mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
             scripts/simulator.sh warm "$UDID"
-            xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
+            scripts/simulator.sh test "$UDID" "$GITHUB_WORKSPACE/app-tests-sizes.log" \
               -only-testing:SeemlessUITests/SeemlessUITests/testLastItemsReachableWhilePlaying \
-              -only-testing:SeemlessUITests/SeemlessUITests/testMiniPlayerLeavesEveryTabReachable \
-              -retry-tests-on-failure -test-iterations 2 \
-              CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a "$GITHUB_WORKSPACE/app-tests-sizes.log"
+              -only-testing:SeemlessUITests/SeemlessUITests/testMiniPlayerLeavesEveryTabReachable
           done
       - uses: actions/upload-artifact@v6
         if: always()

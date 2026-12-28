@@ -10,7 +10,6 @@ final class SeemlessUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-uiTestSeed", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        if let probe = ProcessInfo.processInfo.environment["PROBE"] { app.launchArguments += ["-probe", probe] }
     }
 
     private func launch(extra: [String] = []) {

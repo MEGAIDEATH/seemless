@@ -110,7 +110,6 @@ struct AddSongAlbumArtistMenus: View {
     let track: Track
 
     var body: some View {
-        let _ = MainThreadProbe.count("AddMenus")
         AddToPlaylistMenu(title: "Add to Playlist", systemImage: "music.note.list", newName: track.title) { [track.id] }
         if let album = library.index.album(of: track.id), !album.isUnknownAlbum, album.trackCount > 1 {
             AddToPlaylistMenu(title: "Add Album to Playlist", systemImage: "square.stack", newName: album.title) { album.trackIds }

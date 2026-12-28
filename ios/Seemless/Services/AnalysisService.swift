@@ -42,7 +42,7 @@ final class AnalysisService: ObservableObject {
 
     /// A song without a loop started playing. Not repeated for a file that already failed this session.
     func analyzeAutomatically(_ track: Track, delay: TimeInterval = AnalysisService.settleDelay) {
-        guard !isFailed(track.id), UserDefaults.standard.string(forKey: "probe") != "noanalysis" else { return }
+        guard !isFailed(track.id) else { return }
         start(track, priority: .current, delay: delay)
     }
 
@@ -72,7 +72,6 @@ final class AnalysisService: ObservableObject {
                     let now = Date()
                     guard now.timeIntervalSince(lastReport) > 0.25 else { return }
                     lastReport = now
-                    MainThreadProbe.count("analysis \(Int(p * 10))")
                     DispatchQueue.main.async { if let self, self.requests[id] == request { self.status[id] = .running(p) } }
                 }
                 DispatchQueue.main.async {

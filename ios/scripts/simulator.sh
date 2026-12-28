@@ -2,12 +2,22 @@
 # The Simulator for the UI tests (used by .github/workflows/ios.yml).
 #   simulator.sh pick [small|large]   prints "<udid> <name>" (without a size: the newest iPhone in the list)
 #   simulator.sh warm <udid>          starts it and opens the app once, before the first test
-#   simulator.sh watch                prints now and then what the app's main thread is doing
+#   simulator.sh test <udid> <log> <xcodebuild options>   runs tests, and what failed once more
 #
 # The first test after a cold start used to fail with "Failed to launch" or "Timed out waiting for AX loaded":
 # a new Simulator is still setting itself up for minutes, and the app's first start is its slowest.
 set -u
 BUNDLE=io.github.megaideath.seemless
+
+# Waits (at most four minutes) until the new Simulator's own first-start work no longer fills the Mac.
+settle() {
+  for i in $(seq 16); do
+    LOAD=$(ps -A -o %cpu= | awk '{ s += $1 } END { print int(s) }')
+    [ "$LOAD" -lt 120 ] && break
+    sleep 15
+  done
+  echo "the Mac's processor is at $LOAD % (of $(sysctl -n hw.ncpu)00 %)"
+}
 
 case "${1:-}" in
 pick)
@@ -27,45 +37,39 @@ else:
   ;;
 warm)
   U=$2
+  sudo mdutil -a -i off > /dev/null 2>&1   # the Mac's own file indexing competes with the Simulator
   xcrun simctl boot "$U" 2>/dev/null
   xcrun simctl bootstatus "$U" -b | tail -1
   APP=$(find ~/Library/Developer/Xcode/DerivedData -maxdepth 6 -type d -path '*Debug-iphonesimulator/Seemless.app' | head -1)
   [ -d "$APP" ] || { echo "the app has not been built"; exit 1; }
   xcrun simctl install "$U" "$APP"
   for try in 1 2 3; do
-    if xcrun simctl launch "$U" "$BUNDLE" -uiTestSeed; then sleep 25; xcrun simctl terminate "$U" "$BUNDLE"; echo "warm after $try"; exit 0; fi
+    if xcrun simctl launch "$U" "$BUNDLE" -uiTestSeed; then sleep 25; xcrun simctl terminate "$U" "$BUNDLE"; echo "warm after $try"; settle; exit 0; fi
     sleep 20
   done
   echo "the app did not start"; exit 1
   ;;
-watch)
-  while sleep 12; do
-    P=$(pgrep -x Seemless | tail -1); [ -n "$P" ] || continue
-    echo "== $(date +%T) app $(ps -o %cpu= -p "$P") % CPU; busiest: $(ps -Aro %cpu=,comm= | head -4 | awk '{n=$2; sub(".*/","",n); printf "%s %s, ", n, $1}')"
-    # a sample can hang with the app it looks at: at most 100 seconds
-    T=$(date +%s); perl -e 'alarm 100; exec @ARGV' sudo sample "$P" 1 -mayDie 2>/dev/null | python3 -c '
-import re, sys
-frames, inside = [], False
-for l in sys.stdin:
-    if "Thread_" in l:
-        if inside: break
-        inside = "main-thread" in l
-        if inside: total = int(re.search(r"(\d+) Thread_", l).group(1))
-        continue
-    if not inside: continue
-    m = re.match(r"([ +!:|]*)(\d+) (.+?)  \(in (.+?)\)", l)
-    if not m: continue
-    depth = len(m.group(1))
-    while frames and frames[-1][0] >= depth: frames.pop()
-    if int(m.group(2)) * 2 < total: continue
-    if len(frames) and frames[-1][0] >= depth: continue
-    frames.append((depth, int(m.group(2)), m.group(3), m.group(4)))
-    best = list(frames) if len(frames) > len(globals().get("best", [])) else globals().get("best", [])
-best = globals().get("best", [])
-if best: print("main thread, " + str(total) + " samples:\n" + "\n".join("  %d %s [%s]" % (c, n[:110], b) for _, c, n, b in best[-40:]))
-'
-    echo "(sample took $(( $(date +%s) - T )) s)"
-  done
+test)
+  # Runs the chosen UI tests. What fails runs once more in a restarted Simulator: on a Mac without a graphics
+  # chip, drawing the glass can keep the app from answering for minutes, and a stuck app also fails the tests
+  # after it. The second round therefore has Reduce Transparency on. The log keeps both results.
+  U=$2; LOG=$3; shift 3
+  run() { xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$U" "$@" CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a "$LOG" "$LOG.round"; return "${PIPESTATUS[0]}"; }
+  : > "$LOG.round"
+  run "$@" && { rm -f "$LOG.round"; exit 0; }
+  AGAIN=(); while read -r t; do AGAIN+=("-only-testing:SeemlessUITests/SeemlessUITests/$t"); done < <(
+    sed -nE "s/.*Test Case '-\[SeemlessUITests\.SeemlessUITests ([A-Za-z0-9_]+)\]' failed.*/\1/p" "$LOG.round" | sort -u)
+  rm -f "$LOG.round"
+  # nothing is named when the test runner itself did not start: then everything runs again
+  [ ${#AGAIN[@]} -gt 0 ] || AGAIN=("$@")
+  echo "SECOND ROUND in a restarted Simulator with Reduce Transparency: ${AGAIN[*]}" | tee -a "$LOG"
+  xcrun simctl shutdown "$U"
+  xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -1
+  xcrun simctl spawn "$U" defaults write com.apple.Accessibility EnhancedBackgroundContrastEnabled -bool true
+  "$0" warm "$U"
+  run "${AGAIN[@]}"; R=$?
+  xcrun simctl spawn "$U" defaults delete com.apple.Accessibility EnhancedBackgroundContrastEnabled 2>/dev/null
+  rm -f "$LOG.round"; exit $R
   ;;
 *) sed -n 2,6p "$0"; exit 2 ;;
 esac

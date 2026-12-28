@@ -114,7 +114,6 @@ final class AppModel: ObservableObject {
         do {
             let dir = LibraryModel.defaultDirectory()
             UITestSeed.prepareIfRequested(directory: dir)
-            if UITestSeed.isActive { MainThreadProbe.start() }
             let lib = try LibraryModel(directory: dir)
             ProfileStore.shared.configure(directory: dir)
             let an = AnalysisService(library: lib)
