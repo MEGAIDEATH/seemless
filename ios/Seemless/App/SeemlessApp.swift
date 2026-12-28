@@ -159,7 +159,7 @@ final class AppModel: ObservableObject {
             widgets = WidgetBridge(library: lib, player: pl, mixes: mx)
             startupError = nil
             // what monitoring finds is in Following at once
-            monitor.$monitor.map(\.found).removeDuplicates().receive(on: DispatchQueue.main).sink { [weak news] l in news?.found(l) }.store(in: &bag)
+            monitor.$monitor.map(\.found).removeDuplicates().receive(on: DispatchQueue.main).sink { [weak news] l in Task { @MainActor in news?.found(l) } }.store(in: &bag)
             Diagnostics.shared.start { [weak pl] in pl?.diagnosticState ?? DiagnosticState(at: Date()) }
             // For You follows the library soon after a change, and listening at most once a minute: it is
             // computed (off the main thread) from every song and every listen

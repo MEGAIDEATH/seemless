@@ -1,0 +1,61 @@
+# Releases, artist pages, suggestions and Search (28 December 2026)
+
+What the brief of 28 December ("REBUILD ANTRA INSIDE SEEMLESS" and "FINAL CORRECTIONS AND MUSIC DISCOVERY
+IMPROVEMENTS") asked for, and how it is built. Downloads themselves: `DOWNLOADS.md`.
+
+## Antra
+Studied, not included: its licence (Elastic License 2.0) and its Python/desktop architecture rule that out, so no code was
+copied. Rebuilt in Swift: catalogue search and browsing, artists and albums, pasting an Apple Music link (`AppleMusicLink`),
+source resolution, AAC in M4A with tags, whole releases and discographies in one step. **Not rebuilt, by the owner's own
+rule:** taking Apple's private web token, and its audio sources, which are not authorized.
+
+## Two artist pages (`App/PageRoute.swift`)
+| | **Artist Page** (`ArtistPage`) | **Artists Profile** (`ArtistsProfileView`) |
+|---|---|---|
+| Shows | only the user's own songs and albums | Apple Music: picture, newest release, top songs, discography, similar artists, about |
+| Opens from | Library, local search results, a song of the library | New, Following, catalogue search, recommendations, similar artists |
+
+The origin decides, never whether the artist happens to be in the library. Each page links to the other where it exists.
+
+## Release monitoring
+`ReleaseMonitor` (core) decides who is due, what is new, what is told and what may be acquired; `ReleaseMonitorService` (app)
+asks. State: `release-monitor.json`.
+- Checked when the app becomes active and in a `BGAppRefreshTask` (`io.github.megaideath.seemless.releases`). Each artist at
+  most every 12 hours (24 when nothing came out for two years); failures wait longer each time. iOS decides whether and when
+  the background task runs.
+- The first look only takes stock. New = released since the artist was followed (60 days at most), once for all editions.
+- Settings › New Releases: monitor, notify, add to the Apple Music library, download (singles / albums). All but monitoring are
+  off at first; once on, nothing asks again per song. Several releases make one notification.
+- A release no source offers stays an entry in Following. It never becomes a song of the library.
+
+## Apple Music access (`AppleMusicAccess`, `AppleMusicAPI`)
+The official API needs a developer token: from MusicKit (app signed by a **paid** developer account with the MusicKit service;
+SideStore with a free account is refused by Apple) or a token of the user's own, kept in the Keychain. Without either, the
+public catalogue (iTunes Search/Lookup, chart feeds) is used: releases, songs and charts work; Apple's similar artists,
+biographies and adding to the Apple Music library do not.
+
+## Similar artists
+1. `artists/{id}/view/similar-artists` of the Apple Music API, with paging; 2. ListenBrainz and Last.fm; 3. artists the user has
+or follows with the same genre. `SimilarArtist.Basis` keeps them apart and the page says which it is. If all are empty, it says so.
+Before this, artists from the catalogue never had any, because their MusicBrainz identifier was not looked up.
+
+## Rotation
+`GenreTaxonomy` places genres in families with degrees of relation. Rotation keeps to one direction, found in the listening or
+chosen in its menu, holds it while it still fits, and says so when the library has too few matching songs instead of filling up.
+
+## You Might Also Like (`PlaylistSuggestions`, `PlaylistSuggestionService`)
+In Add to Playlist: up to 8 of the user's own songs, then up to 4 of the catalogue (marked with a cloud; they can be got or opened,
+not added as if they were files). Same genre rules as Rotation. Taking and ignoring is learned in
+`playlist-suggestions.json`, on the device only.
+
+## Playlists
+Rows are the album page's rows without the number: artwork, title, artist and album, heart, menu, a tap plays. The gap on the
+right was the empty space left when the heart and length were removed earlier.
+
+## Search
+Tiles: the library's genres with covers from the library; charts and their genres with catalogue covers (Online Discovery).
+
+## Tests
+Core: `ReleaseDiscoveryTests`, `PersonalCollectionTests`. App: `DiscoveryAppTests` (answers made up by the test). Live:
+`LiveSourceTests.testFreeMusicCanBeDownloaded`. UI tests were updated so that they compile but not run for this work, as the owner asked.
+Not tried on an iPhone: background checks, notifications, Apple Music connection, the looks.

@@ -560,6 +560,10 @@ Chris Zabriskie 46 of 209, mainstream artists 0; two files arrived whole (both M
 on the edition MusicBrainz lists: Broke For Free 13 of 14, Pink Floyd 11 of 11 in one run and 4 in the next, House of
 Balloons 0 of 9. Not verified: anything on a physical iPhone, and a real source's file converted on one.
 
+## 9p. Releases, two artist pages, suggestions, Search (28 December 2026)
+
+See `DISCOVERY.md`. Results of the test run are in the table there and in the commit's CI run.
+
 ## 10. Build status
 
 - The final CI run (commit `d7bdb8f`) ran all tests above, built a Release binary for iPhone

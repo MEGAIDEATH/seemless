@@ -5,6 +5,16 @@
 - Only full songs from sources that allow downloading (Audius, Internet Archive netlabels and Free Music Archive). **Most chart songs are not available** and are shown as such, with a link to Apple Music.
 - Every file is checked (type, completeness, length against the catalogue) before it joins the library with metadata and artwork.
 
+- **Ready to Download**: music that really can be downloaded now. Songs show before the tap whether a source offers them; if none does, the menu offers Apple Music instead.
+
+### Discovery
+- **New releases by themselves**: Seemless checks the artists you follow, shows what is new in Following and, if you switch it on, notifies you, downloads what a source offers and adds it to your Apple Music library (needs a connection to Apple Music, which SideStore installs normally cannot have).
+- **Two artist pages**: the Artist Page has your own songs; the new **Artists Profile** has everything on Apple Music, with similar artists that work.
+- **Rotation** keeps to music that goes together; you can choose the genre.
+- **You Might Also Like** while you add songs to a playlist: your own songs first.
+- **Playlists**: rows like on album pages with heart and menu; Edit Playlist, Change Artwork, Rename and Edit Description in the menu.
+- **Search** opens on picture tiles, for your library and for Apple Music. A pasted Apple Music link opens its page.
+
 ### Your music life
 - **Account** is now your profile: picture and name, the artists you follow, your **Replays**, **Milestones** and listening statistics.
 - **Replay**: your top songs, artists and albums of every month and year, with their own covers.

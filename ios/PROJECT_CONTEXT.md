@@ -275,6 +275,9 @@ App bundle id `io.github.megaideath.seemless`, minimum iOS 16.0, arm64, backgrou
   FAILURES.txt) for the latest full run before anything else; do not push while a full macOS run is executing.
 - Verified on 28 Dec 2026 as listed in report §9n. Nothing from either has been tested on a physical iPhone.
 
+**28 Dec 2026, evening:** release monitoring, Artist Page and Artists Profile as two pages, similar artists, genre-true Rotation, playlist
+rows, You Might Also Like, new Search. Read `DISCOVERY.md` first. MusicKit does not work with SideStore's free signing.
+
 ## 8. Not verified / outstanding
 
 **Nothing in iOS 1.2.2 has been tested on a physical iPhone.** Outstanding device checks
