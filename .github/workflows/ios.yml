@@ -9,6 +9,9 @@ on:
       ui_parts:
         description: 'Only these UI test parts and the small and large iPhone, e.g. ["lists","screens"]; empty = everything'
         default: ''
+      mac:
+        description: 'The GitHub Mac for these UI tests, e.g. macos-15 (Apple chip, often not available)'
+        default: 'macos-26-intel'
 
 permissions:
   contents: read
@@ -16,7 +19,7 @@ permissions:
 # A commit with "[compile only]" in its message is only compiled on the Mac (a stage of a larger change), beside
 # whatever full run is going on.
 concurrency:
-  group: ios-${{ github.ref }}${{ contains(github.event.head_commit.message, '[compile only]') && '-compile' || '' }}
+  group: ios-${{ github.ref }}${{ inputs.ui_parts && format('-{0}-{1}', inputs.mac, inputs.ui_parts) || '' }}${{ contains(github.event.head_commit.message, '[compile only]') && '-compile' || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -228,7 +231,7 @@ jobs:
     # One after the other these take two to three hours on an Intel Mac.
     name: UI tests, ${{ matrix.part }} (macOS, Xcode)
     if: ${{ !contains(github.event.head_commit.message, '[compile only]') }}
-    runs-on: macos-26-intel
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
     strategy:
       fail-fast: false
       matrix:
@@ -238,6 +241,8 @@ jobs:
       - name: Generate the Xcode project
         working-directory: ios
         run: |
+          # the newest Xcode 26: older Mac images still start with an older one
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -z "$X" ] || sudo xcode-select -s "$X"; xcodebuild -version
           brew install xcodegen
           xcodegen generate
       - name: UI tests (iOS Simulator)
@@ -276,12 +281,14 @@ jobs:
   sizes:
     name: Small and large iPhone (macOS, Xcode)
     if: ${{ !contains(github.event.head_commit.message, '[compile only]') }}
-    runs-on: macos-26-intel
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
     steps:
       - uses: actions/checkout@v6
       - name: Generate the Xcode project
         working-directory: ios
         run: |
+          # the newest Xcode 26: older Mac images still start with an older one
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -z "$X" ] || sudo xcode-select -s "$X"; xcodebuild -version
           brew install xcodegen
           xcodegen generate
       - name: Last items reachable on a small and a large iPhone
