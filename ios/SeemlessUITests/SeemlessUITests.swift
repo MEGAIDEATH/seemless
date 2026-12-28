@@ -359,6 +359,8 @@ final class SeemlessUITests: XCTestCase {
             guard let root = try? app.snapshot() else { return [] }
             var result: [(id: String, frame: CGRect)] = [], open: [XCUIElementSnapshot] = [root]
             while let e = open.popLast() {
+                // buttons in the bar stay where they are: they say nothing about the end of the list
+                if e.elementType == .navigationBar { continue }
                 if e.identifier.hasPrefix(prefix), e.frame.height > 1 { result.append((e.identifier, e.frame)) }
                 open += e.children
             }
