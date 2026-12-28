@@ -9,6 +9,9 @@
 set -u
 BUNDLE=io.github.megaideath.seemless
 
+# Runs a command for at most so many seconds: a stuck Simulator or test run otherwise lasts until GitHub's limit.
+limit() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
+
 # Waits (at most four minutes) until the new Simulator's own first-start work no longer fills the Mac.
 settle() {
   for i in $(seq 16); do
@@ -39,12 +42,12 @@ warm)
   U=$2
   sudo mdutil -a -i off > /dev/null 2>&1   # the Mac's own file indexing competes with the Simulator
   xcrun simctl boot "$U" 2>/dev/null
-  xcrun simctl bootstatus "$U" -b | tail -1
+  limit 900 xcrun simctl bootstatus "$U" -b | tail -1
   APP=$(find ~/Library/Developer/Xcode/DerivedData -maxdepth 6 -type d -path '*Debug-iphonesimulator/Seemless.app' | head -1)
   [ -d "$APP" ] || { echo "the app has not been built"; exit 1; }
-  xcrun simctl install "$U" "$APP"
+  limit 300 xcrun simctl install "$U" "$APP"
   for try in 1 2 3; do
-    if xcrun simctl launch "$U" "$BUNDLE" -uiTestSeed; then sleep 25; xcrun simctl terminate "$U" "$BUNDLE"; echo "warm after $try"; settle; exit 0; fi
+    if limit 180 xcrun simctl launch "$U" "$BUNDLE" -uiTestSeed; then sleep 25; xcrun simctl terminate "$U" "$BUNDLE"; echo "warm after $try"; settle; exit 0; fi
     sleep 20
   done
   echo "the app did not start"; exit 1
@@ -54,17 +57,18 @@ test)
   # chip, drawing the glass can keep the app from answering for minutes, and a stuck app also fails the tests
   # after it. The second round therefore has Reduce Transparency on. The log keeps both results.
   U=$2; LOG=$3; shift 3
-  run() { xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$U" "$@" CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a "$LOG" "$LOG.round"; return "${PIPESTATUS[0]}"; }
+  run() { limit 6000 xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$U" "$@" \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 \
+    CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a "$LOG" "$LOG.round"; return "${PIPESTATUS[0]}"; }
   : > "$LOG.round"
   run "$@" && { rm -f "$LOG.round"; exit 0; }
-  AGAIN=(); while read -r t; do AGAIN+=("-only-testing:SeemlessUITests/SeemlessUITests/$t"); done < <(
-    sed -nE "s/.*Test Case '-\[SeemlessUITests\.SeemlessUITests ([A-Za-z0-9_]+)\]' failed.*/\1/p" "$LOG.round" | sort -u)
+  # everything that has not passed runs again, also what never started because the run got stuck
+  AGAIN=("$@"); while read -r t; do AGAIN+=("-skip-testing:SeemlessUITests/SeemlessUITests/$t"); done < <(
+    sed -nE "s/.*Test Case '-\[SeemlessUITests\.SeemlessUITests ([A-Za-z0-9_]+)\]' passed.*/\1/p" "$LOG.round" | sort -u)
   rm -f "$LOG.round"
-  # nothing is named when the test runner itself did not start: then everything runs again
-  [ ${#AGAIN[@]} -gt 0 ] || AGAIN=("$@")
   echo "SECOND ROUND in a restarted Simulator with Reduce Transparency: ${AGAIN[*]}" | tee -a "$LOG"
   xcrun simctl shutdown "$U"
-  xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -1
+  xcrun simctl boot "$U"; limit 900 xcrun simctl bootstatus "$U" -b | tail -1
   xcrun simctl spawn "$U" defaults write com.apple.Accessibility EnhancedBackgroundContrastEnabled -bool true
   "$0" warm "$U"
   run "${AGAIN[@]}"; R=$?

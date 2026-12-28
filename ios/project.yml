@@ -167,4 +167,5 @@ schemes:
         SeemlessUITests: [test]
     test:
       targets: [SeemlessTests, SeemlessUITests]
-      gatherCoverageData: true
+      # Without the debugger the app starts and answers faster in a slow Simulator, and a stuck app can be ended
+      debugEnabled: false
