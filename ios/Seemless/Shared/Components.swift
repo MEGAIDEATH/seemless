@@ -213,7 +213,7 @@ struct TrackMenu: View {
     @State private var newPlaylist = false
 
     var body: some View {
-        let _ = Self._printChanges()
+        let _ = MainThreadProbe.count("TrackMenu")
         Button { player.playNext([track.id]) } label: { Label("Play Next", systemImage: "text.insert") }
         Button { player.addToQueue([track.id]) } label: { Label("Add to Queue", systemImage: "text.append") }
         AddSongAlbumArtistMenus(track: track)

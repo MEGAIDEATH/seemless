@@ -32,7 +32,7 @@ struct NowPlayingView: View {
     private var secondary: Color { tinted ? Color.white.opacity(0.65) : Theme.secondaryText }
 
     var body: some View {
-        let _ = Self._printChanges()
+        let _ = MainThreadProbe.count("NowPlaying")
         Group {
             if let t = player.current { screen(t) }
             else {

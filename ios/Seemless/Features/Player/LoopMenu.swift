@@ -16,7 +16,7 @@ struct LoopMenu: View {
     let open: (NowPlayingSheet) -> Void
 
     var body: some View {
-        let _ = Self._printChanges()
+        let _ = MainThreadProbe.count("LoopMenu")
         let t = library.track(track.id) ?? track
         let saved = library.loops(for: t.id)
         Menu {

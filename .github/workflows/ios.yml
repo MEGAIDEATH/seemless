@@ -53,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        probe: [normal, noloop, notrack, still]
+        probe: [normal, again, noloop, noanalysis]
     runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v6
@@ -80,10 +80,8 @@ jobs:
           [ ${#ONLY[@]} -gt 0 ] || { echo "no test names"; exit 1; }
           read -r UDID NAME <<< "$(scripts/simulator.sh pick)"; echo "Simulator: $NAME"
           scripts/simulator.sh warm "$UDID"
-          scripts/simulator.sh watch > "$RUNNER_TEMP/watch.log" 2>&1 & WATCH=$!
-          xcrun simctl spawn "$UDID" log stream --level debug --style compact --predicate 'subsystem == "com.apple.SwiftUI" AND category CONTAINS "Changed"' > "$RUNNER_TEMP/bodies.log" 2>&1 & BODIES=$!
-          trap 'kill $WATCH $BODIES; echo "BODIES"; cut -c12-19,24-400 "$RUNNER_TEMP/bodies.log" | sed -E "s/^(.{7}).(.*(NowPlayingView|LoopMenu|TrackMenu|AddSongAlbumArtistMenus).*)/\1 \2/" | sort | uniq -c | sort -k2,2 -s | tail -300; echo "RAW"; head -5 "$RUNNER_TEMP/bodies.log"; echo "WATCH"; tail -900 "$RUNNER_TEMP/watch.log"' EXIT
-          xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" "${ONLY[@]}" CODE_SIGNING_ALLOWED=NO 2>&1 |
+          trap 'echo "PROBE"; tail -n 1500 /tmp/probe.log | cut -c1-240' EXIT
+          xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" "${ONLY[@]}" -test-iterations 2 CODE_SIGNING_ALLOWED=NO 2>&1 |
             grep -E "error:|Test Case|Executed|Tap |Waiting|TEST "
 
   # The Mac work runs side by side; one after the other it took well over an hour.
