@@ -26,6 +26,8 @@ final class LibraryModel: ObservableObject {
     @Published private(set) var artworkRevision = 0
     @Published var settings: PlayerSettings { didSet { if settings != store.settings { store.settings = settings; scheduleSave() } } }
     @Published var importMessages: [String] = []
+    /// Something to tell the user on whatever page they are.
+    @Published var notice: String?
     /// Seed for "Random" sorting; changes only when the user asks to shuffle again.
     @Published var shuffleSeed: UInt64 = UInt64.random(in: 1...UInt64.max / 2)
     /// An album whose editor a context menu asked to open (menus cannot present sheets themselves).
@@ -39,6 +41,10 @@ final class LibraryModel: ObservableObject {
     /// Something to share, a playlist to edit, and a shared file to import (asked for by menus or by opening a file).
     @Published var pendingShare: ShareSubject?
     @Published var pendingPlaylistEdit: UUID?
+    /// Where the playlist editor opens. Set together with `pendingPlaylistEdit`.
+    enum PlaylistEditFocus { case all, artwork, name, details }
+    private(set) var playlistEditFocus = PlaylistEditFocus.all
+    func openPlaylistEditor(_ id: UUID, _ focus: PlaylistEditFocus = .all) { playlistEditFocus = focus; pendingPlaylistEdit = id }
     @Published var pendingShareImport: URL?
     @Published private(set) var importing = false
 

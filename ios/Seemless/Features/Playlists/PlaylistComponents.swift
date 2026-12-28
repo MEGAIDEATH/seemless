@@ -52,36 +52,55 @@ struct PlaylistCard: View {
     static func count(_ p: Playlist) -> String { "\(p.trackIds.count) song\(p.trackIds.count == 1 ? "" : "s")" }
 }
 
-/// A song in a playlist: its track number, artwork, title and artist. (No heart, no length.)
+/// A song in a playlist: the row of the album page (artwork, title, artist, heart, menu; a tap plays) without the
+/// track number, which means nothing outside its album, and with the album's name instead.
 struct PlaylistTrackRow: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .subheadline) private var numberWidth: CGFloat = 24
+    @Environment(\.editMode) private var editMode
     let track: Track
+    let onPlay: () -> Void
+    let onEdit: () -> Void
+    let onInfo: () -> Void
+
+    private var editing: Bool { editMode?.wrappedValue.isEditing == true }
+    private var state: String? { track.isPlaceholder ? "Not on this iPhone" : library.isAvailable(track) ? nil : "File missing" }
 
     var body: some View {
         let playing = player.current?.id == track.id
+        let line = [state, track.displayArtist, track.album].compactMap { $0 }.joined(separator: " · ")
         HStack(spacing: 12) {
-            Text(track.trackNumber.map(String.init) ?? "")
-                .font(.subheadline.monospacedDigit()).foregroundStyle(Theme.secondaryText)
-                .frame(minWidth: numberWidth, alignment: .trailing)
-            ArtworkImage(trackId: track.id, size: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(track.title).font(.body).foregroundStyle(playing ? Theme.accent : .primary)
-                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                Text(track.displayArtist).font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
+            ArtworkImage(trackId: track.id, size: 48, corner: 6)
+                .overlay {
+                    if playing {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous).fill(.black.opacity(0.45))
+                        Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "speaker.fill").font(.subheadline).foregroundStyle(.white)
+                    }
+                }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(track.title).foregroundStyle(playing ? Theme.accent : .primary).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                Text(line).font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
             }
-            Spacer(minLength: 8)
-            if track.isPlaceholder { Text("Not on this iPhone").font(.caption2).foregroundStyle(Theme.secondaryText) }
-            else if !library.isAvailable(track) {
-                Image(systemName: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.yellow).accessibilityLabel("File missing")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // while the list is being rearranged, iOS puts its handles here
+            if !editing {
+                HStack(spacing: 4) {
+                    TrackHeart(track: track)
+                    Menu { TrackMenu(track: track, onEditTags: onEdit, onInfo: onInfo) } label: {
+                        Image(systemName: "ellipsis").foregroundStyle(Theme.secondaryText).frame(width: 32, height: 32).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("More for \(track.title)")
+                }
             }
         }
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel([track.trackNumber.map { "Track \($0)" }, track.title, track.displayArtist, track.isPlaceholder ? "not on this iPhone" : library.isAvailable(track) ? nil : "file missing"].compactMap { $0 }.joined(separator: ", "))
+        .onTapGesture { if !editing { onPlay() } }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "Play", onPlay)
+        .contextMenu { TrackMenu(track: track, onEditTags: onEdit, onInfo: onInfo) }
     }
 }
 

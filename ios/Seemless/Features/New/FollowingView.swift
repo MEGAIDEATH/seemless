@@ -8,6 +8,7 @@ struct FollowingView: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var service: NewMusicService
     @EnvironmentObject var player: PlayerController
+    @EnvironmentObject var releases: ReleaseMonitorService
     @Binding var shown: CatalogueItem?
 
     var body: some View {
@@ -19,6 +20,7 @@ struct FollowingView: View {
                 people(followed, feed)
                 if !library.settings.onlineDiscovery { DiscoveryPermission() }
                 else {
+                    ReleaseMonitorStatus()
                     NewStatus()
                     let recent = feed.recent()
                     if let first = recent.first { hero(first) }

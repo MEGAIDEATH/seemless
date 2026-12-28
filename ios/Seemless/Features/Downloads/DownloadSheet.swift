@@ -363,6 +363,10 @@ private struct DownloadReview: View {
     private var button: String { "Download \(count) Song\(count == 1 ? "" : "s")" }
 
     var body: some View {
+        if count == 0 && !plan.unavailable.isEmpty { NotOfferedView(plan: plan) } else { review }
+    }
+
+    private var review: some View {
         VStack(spacing: 0) {
             ThemedList(grouped: true) {
                 Section { summary }
@@ -396,8 +400,7 @@ private struct DownloadReview: View {
     private var sentence: String {
         if count > 0 { return count == plan.songCount ? "Every song is available as a full, authorized download." : "\(count) of \(plan.songCount) songs are available as full, authorized downloads." }
         if plan.unavailable.isEmpty { return plan.inQueue > 0 ? "Everything is in your library or being downloaded already." : "Everything is in your library already." }
-        if plan.songCount == 1 { return "This song is unavailable for download. No source Seemless may use offers it as a full song." }
-        return "None of these songs is available for download. No source Seemless may use offers them as full songs."
+        return "None of these songs is offered as a download."
     }
 
     private var numbers: some View {
@@ -408,7 +411,7 @@ private struct DownloadReview: View {
             if plan.inLibrary > 0 { LabeledContent("Already in your library, skipped", value: "\(plan.inLibrary)") }
             if plan.inQueue > 0 { LabeledContent("Being downloaded already", value: "\(plan.inQueue)") }
             if plan.duplicates > 0 { LabeledContent("On several releases, taken once", value: "\(plan.duplicates)") }
-            LabeledContent("Unavailable", value: "\(plan.unavailable.count)")
+            LabeledContent("Not offered", value: "\(plan.unavailable.count)")
             if count > 0 { LabeledContent("Download size", value: size) }
             if count > 0 { LabeledContent("Size in your library, as AAC", value: "about " + Self.bytes(plan.libraryBytes)) }
             LabeledContent("Free storage", value: Self.bytes(free))
@@ -465,7 +468,7 @@ private struct DownloadReview: View {
                     }
                 }
             }
-        } header: { Text("Unavailable for download") } footer: { Text("You can hear or buy these in Apple Music.") }
+        } header: { Text("Not offered as a download") } footer: { Text("You can hear or buy these in Apple Music.") }
     }
 
     private var unlistedSection: some View {
@@ -482,4 +485,59 @@ private struct DownloadReview: View {
     }
 
     static func bytes(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
+}
+
+/// Nothing of what was asked for is offered as a download: why that is, and what the user can do instead.
+private struct NotOfferedView: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    @EnvironmentObject var library: LibraryModel
+    @EnvironmentObject var access: AppleMusicAccess
+    @Environment(\.openURL) private var openURL
+    let plan: DownloadPlan
+    @State private var importing = false
+
+    var body: some View {
+        let first = plan.unavailable[0].item, one = plan.unavailable.count == 1
+        ThemedList(grouped: true) {
+            Section {
+                HStack(spacing: 14) {
+                    RemoteArtwork(url: first.artwork(pixels: 400), size: 84, corner: 10)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(one ? first.name : plan.title).font(.headline)
+                        Text(one ? first.artist ?? "" : "\(plan.songCount) songs").font(.subheadline).foregroundStyle(Theme.secondaryText)
+                    }
+                }
+                .padding(.vertical, 4)
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(one ? "This song is not offered as a download" : "These songs are not offered as downloads", systemImage: "icloud.slash").font(.subheadline.weight(.semibold))
+                        .accessibilityIdentifier("download.summary")
+                    Text(plan.unreachable.isEmpty
+                         ? "Seemless can download what artists put up for download on Audius, and Creative Commons releases at the Internet Archive. \(first.artist ?? "This artist") does not offer \(one ? "it" : "them") there. Most music from the charts is not."
+                         : "\(plan.unreachable.joined(separator: " and ")) could not be reached, so more may be there later.")
+                        .font(.footnote).foregroundStyle(Theme.secondaryText)
+                }
+                .padding(.vertical, 4)
+            }
+            Section("What you can do") {
+                if let u = first.appleMusicURL {
+                    Button { openURL(one ? u : (first.albumURL.flatMap(URL.init(string:)) ?? u)) } label: { Label("Play in Apple Music", systemImage: "arrow.up.forward.app") }.accessibilityIdentifier("download.appleMusic")
+                }
+                if access.ready { AddToAppleMusicButton(item: one ? first : first.releaseOfSong ?? first) }
+                Button { importing = true } label: { Label("Import a File You Have…", systemImage: "square.and.arrow.down") }.accessibilityIdentifier("download.import")
+                NavigationLink { FreeMusicView() } label: { Label("Music That Is Ready to Download", systemImage: "arrow.down.circle") }.accessibilityIdentifier("download.free")
+            }
+            if plan.inLibrary > 0 || plan.inQueue > 0 {
+                Section {
+                    if plan.inLibrary > 0 { LabeledContent("Already in your library", value: "\(plan.inLibrary)") }
+                    if plan.inQueue > 0 { LabeledContent("Being downloaded already", value: "\(plan.inQueue)") }
+                }
+            }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.audio], allowsMultipleSelection: true) { r in
+            switch r {
+            case .success(let urls): library.importFiles(urls)
+            case .failure(let e): library.notice = e.localizedDescription
+            }
+        }
+    }
 }

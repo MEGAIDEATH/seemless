@@ -8,31 +8,42 @@ struct ArtistAboutSection: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var info: ArtistInfoService
     @Environment(\.openURL) private var openURL
-    let artist: ArtistSummary
+    let name: String
+    let key: String
+    /// In the library; nil on the profile of an artist who is not.
+    var local: ArtistID? = nil
+    /// Apple's own text about the artist, where the Apple Music API gave one.
+    var notes: String? = nil
+    init(artist: ArtistSummary) { name = artist.name; key = artist.id.raw; local = artist.id }
+    init(name: String, key: String, notes: String?) { self.name = name; self.key = key; self.notes = notes }
     @State private var expanded = false
     @State private var showDiscography = false
 
     var body: some View {
-        let key = artist.id.raw
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("About").font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
                 Spacer()
                 if info.busy.contains(key) { ProgressView() }
                 Menu {
-                    Button { Task { await info.download(name: artist.name, key: key) } } label: {
+                    Button { Task { await info.download(name: name, key: key) } } label: {
                         Label(info.profile(key) == nil ? "Download Artist Information" : "Refresh Artist Information", systemImage: "arrow.down.circle")
                     }
                     if info.profile(key) != nil { Button(role: .destructive) { info.clear(key) } label: { Label("Clear Cached Information", systemImage: "trash") } }
-                    Button { library.pendingFetch = .artist(artist.id) } label: { Label("Fetch Metadata…", systemImage: "text.magnifyingglass") }
+                    if let local { Button { library.pendingFetch = .artist(local) } label: { Label("Fetch Metadata…", systemImage: "text.magnifyingglass") } }
                 } label: { Image(systemName: "ellipsis.circle") }
                 .accessibilityLabel("Artist information options")
+            }
+            if let notes {
+                Text(notes).font(.subheadline).lineLimit(expanded ? nil : 5)
+                Button(expanded ? "Less" : "More") { withAnimation { expanded.toggle() } }.font(.footnote)
+                Text("From Apple Music").font(.caption2).foregroundStyle(Theme.secondaryText)
             }
             if let problem = info.problems[key] { Text(problem).font(.caption).foregroundStyle(.orange) }
             if let p = info.profile(key) {
                 profile(p)
             } else if library.settings.onlineMetadata {
-                Button { Task { await info.download(name: artist.name, key: key) } } label: { Label("Download Artist Information", systemImage: "arrow.down.circle") }
+                Button { Task { await info.download(name: name, key: key) } } label: { Label("Download Artist Information", systemImage: "arrow.down.circle") }
                     .buttonStyle(.bordered).disabled(info.busy.contains(key))
                 Text("From MusicBrainz and Wikipedia. Only the artist's name is sent; the information is kept on this iPhone for offline use.")
                     .font(.caption).foregroundStyle(Theme.secondaryText)
@@ -42,7 +53,7 @@ struct ArtistAboutSection: View {
             }
         }
         .padding(.horizontal, 16).padding(.top, 18)
-        .task(id: key) { await info.pageOpened(name: artist.name, key: key) }
+        .task(id: key) { await info.pageOpened(name: name, key: key) }
     }
 
     @ViewBuilder private func profile(_ p: ArtistProfile) -> some View {
@@ -57,7 +68,7 @@ struct ArtistAboutSection: View {
                 HStack { ForEach(p.genres, id: \.self) { Pill(text: $0.capitalized, color: Theme.accent) } }
             }
         }
-        if let s = p.summary {
+        if notes == nil, let s = p.summary {
             Text(s.extract).font(.subheadline).lineLimit(expanded ? nil : 4)
             Button(expanded ? "Less" : "More") { withAnimation { expanded.toggle() } }.font(.footnote)
             Button { if let u = URL(string: s.url) { openURL(u) } } label: { Text("\(s.attribution) — \(s.title)").font(.caption2) }
@@ -74,7 +85,7 @@ struct ArtistAboutSection: View {
         if !p.discography.isEmpty {
             DisclosureGroup("Discography (\(p.discography.count))", isExpanded: $showDiscography) {
                 ForEach(Array(p.discography.enumerated()), id: \.offset) { _, r in
-                    let owned = library.index.albums.values.contains { $0.artistId == artist.id && TextKey.fold($0.title) == TextKey.fold(r.title) }
+                    let owned = library.index.albums.values.contains { $0.artistId.raw == key && TextKey.fold($0.title) == TextKey.fold(r.title) }
                     HStack {
                         Text(r.title).lineLimit(1)
                         if owned { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent).accessibilityLabel("In your library") }

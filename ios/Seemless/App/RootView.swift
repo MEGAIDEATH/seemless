@@ -28,7 +28,7 @@ struct RootView: View {
             .sheet(item: $library.pendingDownload) { DownloadSheet(request: $0) }
             .sheet(item: $library.pendingShare) { ShareSheetView(subject: $0) }
             .sheet(item: Binding(get: { library.pendingPlaylistEdit.map(PlaylistEditItem.init) }, set: { if $0 == nil { library.pendingPlaylistEdit = nil } })) {
-                PlaylistEditor(playlistId: $0.id)
+                PlaylistEditor(playlistId: $0.id, start: library.playlistEditFocus)
             }
             .sheet(item: Binding(get: { library.pendingShareImport.map(ShareItem.init) }, set: { if $0 == nil { library.pendingShareImport = nil } })) {
                 ShareImportView(url: $0.url)
@@ -43,6 +43,9 @@ struct RootView: View {
                 MilestoneNotice(collections: collections)
             }
             .onReceive(NotificationCenter.default.publisher(for: .seemlessDeepLink)) { n in if let u = n.object as? URL { handle(u) } }
+            .background(EmptyView().alert("Seemless", isPresented: Binding(get: { library.notice != nil }, set: { if !$0 { library.notice = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: { Text(library.notice ?? "") })
             .alert("Seemless", isPresented: Binding(get: { player.errorMessage != nil }, set: { if !$0 { player.errorMessage = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -112,6 +115,7 @@ struct RootView: View {
         case "milestones": tab = "home"; paths["home"] = NavigationPath([HomeRoute.account, .milestones])
         case "nowplaying": if player.current != nil { showNowPlaying = true }
         case "foryou": tab = "home"
+        case "following": UserDefaults.standard.set(NewView.Page.following.rawValue, forKey: "new.page"); paths["new"] = NavigationPath(); tab = "new"
         case "library": tab = "library"
         case "track":
             if let id = parts.dropFirst().first.flatMap(UUID.init(uuidString:)), let t = library.track(id) { player.play([t], startAt: 0, shuffle: false); showNowPlaying = true }

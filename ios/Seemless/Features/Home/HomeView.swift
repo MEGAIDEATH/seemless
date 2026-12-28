@@ -32,14 +32,7 @@ struct HomeView: View {
                 }
             }
             .pageDestinations()
-            .navigationDestination(for: HomeRoute.self) { route in
-                switch route {
-                case .account: AccountView()
-                case .recap: RecapView(embedded: true)
-                case .milestones: MilestonesView()
-                case .settings: SettingsView()
-                }
-            }
+            .accountDestinations()
             .fileImporter(isPresented: $importing, allowedContentTypes: LibraryView.importTypes, allowsMultipleSelection: true) { r in
                 if case .success(let urls) = r { library.importFiles(urls) }
             }
@@ -338,7 +331,7 @@ struct TopPickCard: View {
         case .artist:
             guard let a = index.artists[ArtistID(pick.itemId)] else { return nil }
             return Resolved(title: a.name, subtitle: "Artist · \(a.trackIds.count) songs", artwork: a.artworkTrackId, mosaic: nil,
-                            destination: AnyView(ArtistDetailView(artistId: a.id)))
+                            destination: AnyView(ArtistPage(artistId: a.id)))
         case .playlist:
             guard let p = library.playlists.first(where: { $0.id.uuidString == pick.itemId }) else { return nil }
             let arts = library.playlistArtwork(p)
@@ -352,8 +345,19 @@ struct TopPickCard: View {
     }
 }
 
-private extension View {
-    /// iOS 17 and later: the large "Home" title on the same line as the avatar, as in the design.
+extension View {
+    /// Account and what it leads to, for each tab with the avatar.
+    func accountDestinations() -> some View {
+        navigationDestination(for: HomeRoute.self) { route in
+            switch route {
+            case .account: AccountView()
+            case .recap: RecapView(embedded: true)
+            case .milestones: MilestonesView()
+            case .settings: SettingsView()
+            }
+        }
+    }
+    /// iOS 17 and later: the large title on the same line as the avatar, as in the design.
     @ViewBuilder func homeTitleBesideAvatar() -> some View {
         if #available(iOS 17.0, *) { self.toolbarTitleDisplayMode(.inlineLarge) } else { self }
     }

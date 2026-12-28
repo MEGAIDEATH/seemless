@@ -31,7 +31,7 @@ struct GenreTileGrid: View {
 
     var body: some View {
         let shown = limit.map { Array(model.tiles.prefix($0)) } ?? model.tiles
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
             ForEach(shown) { tile in
                 NavigationLink { TrackListView(title: tile.name, tracks: library.index.tracks(tile.trackIds)) } label: { GenreTileCell(tile: tile) }
                     .buttonStyle(.plain)
@@ -44,25 +44,51 @@ struct GenreTileGrid: View {
 }
 
 struct GenreTileCell: View {
-    @ObservedObject var themeObserver = ThemeState.shared
     let tile: GenreTiles.Tile
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            if tile.artworkTrackId != nil {
-                ArtworkBackdrop(trackId: tile.artworkTrackId)
-            } else {
-                LinearGradient(colors: [Theme.accent.opacity(0.55), Theme.accent.opacity(0.2)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        PictureTile(title: tile.name, look: tile.key, hasPicture: tile.artworkTrackId != nil) { ArtworkBackdrop(trackId: tile.artworkTrackId) }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(tile.name), \(tile.trackIds.count) song\(tile.trackIds.count == 1 ? "" : "s")")
+            .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// A tile of the Search page: a real cover across a wide rounded card, the name at the bottom left. Many covers
+/// side by side are restless, so most are printed in one colour; the colour belongs to the name and stays the same.
+struct PictureTile<Picture: View>: View {
+    let title: String
+    /// What the colour is chosen by.
+    let look: String
+    var hasPicture = true
+    @ViewBuilder let picture: () -> Picture
+
+    private static var inks: [Int] { [0x14C47E, 0xFF2D55, 0xE8B60C, 0x5B8DEF, 0xB04AC4, 0xFF7A33, 0x9FB31A, 0x22B8CF] }
+    private var number: Int { Int(TopPicks.unit("tile|" + look) * 1_000) }
+
+    var body: some View {
+        let ink = Color(hex: Self.inks[number % Self.inks.count])
+        let printed = number / Self.inks.count % 3 != 0
+        Color.clear
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .overlay {
+                if !hasPicture { LinearGradient(colors: [ink, ink.mix(.black, 0.55)], startPoint: .topLeading, endPoint: .bottomTrailing) }
+                else if printed { picture().grayscale(1).contrast(1.1).colorMultiply(ink) }
+                else { picture() }
             }
-            LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .center, endPoint: .bottom)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(tile.name).font(.headline).foregroundStyle(.white).lineLimit(2)
-                Text("\(tile.trackIds.count) song\(tile.trackIds.count == 1 ? "" : "s")").font(.caption).foregroundStyle(.white.opacity(0.8))
+            .overlay { LinearGradient(colors: [.clear, .black.opacity(printed ? 0.5 : 0.7)], startPoint: .center, endPoint: .bottom) }
+            .overlay(alignment: .bottomLeading) {
+                Text(title).font(.headline.weight(.semibold)).foregroundStyle(.white).shadow(color: .black.opacity(0.4), radius: 3)
+                    .lineLimit(2).multilineTextAlignment(.leading).padding(12)
             }
-            .padding(10)
-        }
-        .aspectRatio(1.5, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(tile.name), \(tile.trackIds.count) songs")
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+/// A cover from Apple's catalogue that fills the space it is given.
+struct RemoteBackdrop: View {
+    let url: String?
+    var body: some View {
+        GeometryReader { g in RemoteArtwork(url: url, size: max(g.size.width, 1), corner: 0).frame(width: g.size.width, height: g.size.height).clipped() }
     }
 }

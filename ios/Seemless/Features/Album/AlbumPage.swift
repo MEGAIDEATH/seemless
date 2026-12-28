@@ -107,7 +107,7 @@ struct AlbumDetailView: View {
             Text(album.title).font(.title2.weight(.bold)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("albumDetail.title")
                 .padding(.horizontal, 20).padding(.top, -40)
-            NavigationLink { ArtistDetailView(artistId: album.artistId) } label: { Text(album.artist).font(.title3).foregroundStyle(accent) }
+            NavigationLink { ArtistPage(artistId: album.artistId) } label: { Text(album.artist).font(.title3).foregroundStyle(accent) }
                 .buttonStyle(.plain)
             if !meta.isEmpty { Text(meta.joined(separator: " · ")).font(.caption.weight(.semibold)).foregroundStyle(Theme.secondaryText) }
             HStack(spacing: 16) {
@@ -212,7 +212,7 @@ struct AlbumTrackRow: View {
             }
             Spacer(minLength: 6)
             if !library.loops(for: track.id).isEmpty { Image(systemName: "infinity").font(.caption).foregroundStyle(accent).accessibilityLabel("Has saved loops") }
-            if track.favorite { Image(systemName: "heart.fill").font(.caption).foregroundStyle(accent).accessibilityLabel("Favourite") }
+            TrackHeart(track: track, accent: accent)
             Menu { TrackMenu(track: track, onEditTags: onEdit, onInfo: onInfo) } label: {
                 Image(systemName: "ellipsis").foregroundStyle(Theme.secondaryText).frame(width: 32, height: 32).contentShape(Rectangle())
             }

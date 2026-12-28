@@ -169,25 +169,28 @@ struct PlaylistDetailView: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     let playlistId: UUID
+    @Environment(\.dismiss) private var dismiss
     @State private var renaming = false
     @State private var name = ""
     @State private var adding = false
+    @State private var deleting = false
+    @State private var editingTrack: Track?
+    @State private var trackInfo: Track?
 
     var body: some View {
         if let p = library.playlists.first(where: { $0.id == playlistId }) {
             let tracks = library.tracks(of: p)
             ThemedList {
                 VStack(spacing: 10) {
-                    Button { library.pendingPlaylistEdit = p.id } label: { PlaylistArtwork(playlist: p, size: 200, corner: 14).shadow(color: .black.opacity(0.2), radius: 12, y: 6) }
+                    Button { library.openPlaylistEditor(p.id, .artwork) } label: { PlaylistArtwork(playlist: p, size: 200, corner: 14).shadow(color: .black.opacity(0.2), radius: 12, y: 6) }
                         .buttonStyle(.plain).accessibilityLabel("Edit artwork of \(p.name)").accessibilityIdentifier("playlist.artwork")
                     if let d = p.details { Text(d).font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center) }
                 }
                 .frame(maxWidth: .infinity).listRowSeparator(.hidden)
                 ShuffleHeader(tracks: tracks)
                 ForEach(Array(tracks.enumerated()), id: \.offset) { i, t in
-                    Button { player.play(tracks, startAt: i, shuffle: false) } label: { PlaylistTrackRow(track: t) }
-                        .buttonStyle(.plain)
-                        .contextMenu { TrackMenu(track: t) }
+                    PlaylistTrackRow(track: t, onPlay: { player.play(tracks, startAt: i, shuffle: false) }, onEdit: { editingTrack = t }, onInfo: { trackInfo = t })
+                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 12))
                 }
                 .onDelete { library.removeFromPlaylist(p.id, at: $0) }
                 .onMove { library.movePlaylistItems(p.id, from: $0, to: $1) }
@@ -199,14 +202,7 @@ struct PlaylistDetailView: View {
                     PlaylistHeart(playlist: p)
                     EditButton()
                     Menu {
-                        Button { adding = true } label: { Label("Add Music", systemImage: "plus") }
-                            .accessibilityIdentifier("playlist.addMusic")
-                        Button { library.pendingPlaylistEdit = p.id } label: { Label("Edit Artwork and Details", systemImage: "photo") }
-                            .accessibilityIdentifier("playlist.edit")
-                        Button { name = p.name; renaming = true } label: { Label("Rename", systemImage: "pencil") }
-                        Button { player.addToQueue(p.trackIds) } label: { Label("Add to Queue", systemImage: "text.append") }
-                        Button { library.pendingShare = .playlist(p.id) } label: { Label("Share Playlist…", systemImage: "square.and.arrow.up") }
-                            .accessibilityIdentifier("playlist.share")
+                        PlaylistMenu(playlist: p, onAddMusic: { adding = true }, onRename: { name = p.name; renaming = true }, onDelete: { deleting = true })
                     } label: { Image(systemName: "ellipsis.circle") }
                     .accessibilityLabel("Playlist actions")
                     .accessibilityIdentifier("playlist.menu")
@@ -217,7 +213,12 @@ struct PlaylistDetailView: View {
                 Button("Save") { library.renamePlaylist(p.id, name) }
                 Button("Cancel", role: .cancel) {}
             }
+            .confirmationDialog("Delete “\(p.name)”?", isPresented: $deleting, titleVisibility: .visible) {
+                Button("Delete Playlist", role: .destructive) { library.deletePlaylist(p.id); dismiss() }
+            } message: { Text("Its songs stay in your library.") }
             .sheet(isPresented: $adding) { AddToPlaylistSheet(playlistId: p.id) }
+            .sheet(item: $editingTrack) { TagEditorView(trackId: $0.id) }
+            .sheet(item: $trackInfo) { TrackInfoView(trackId: $0.id) }
             .overlay { if tracks.isEmpty { Text("Add songs with the menu or from any song's “Add to Playlist”.").foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center).padding() } }
         } else {
             Text("This playlist was deleted.").foregroundStyle(Theme.secondaryText)
@@ -358,17 +359,29 @@ struct PlaylistMenu: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     let playlist: Playlist
+    /// Only on the playlist's own page.
+    var onAddMusic: (() -> Void)? = nil
+    /// Without it the editor opens at the name.
+    var onRename: (() -> Void)? = nil
     var onDelete: (() -> Void)? = nil
     var body: some View {
         let tracks = library.tracks(of: playlist)
+        if let onAddMusic { Button(action: onAddMusic) { Label("Add Music", systemImage: "plus") }.accessibilityIdentifier("playlist.addMusic") }
         Button { player.play(tracks, startAt: 0, shuffle: false) } label: { Label("Play", systemImage: "play") }.disabled(tracks.isEmpty)
         Button { if !tracks.isEmpty { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } } label: { Label("Shuffle", systemImage: "shuffle") }.disabled(tracks.isEmpty)
         Button { player.addToQueue(playlist.trackIds) } label: { Label("Add to Queue", systemImage: "text.append") }
         Button { library.togglePlaylistFavorite(playlist.id) } label: {
             Label(playlist.favorite ? "Remove from Favourites" : "Add to Favourites", systemImage: playlist.favorite ? "heart.slash" : "heart")
         }
-        Button { library.pendingPlaylistEdit = playlist.id } label: { Label("Edit Playlist…", systemImage: "pencil") }
+        Section {
+            Button { library.openPlaylistEditor(playlist.id) } label: { Label("Edit Playlist…", systemImage: "slider.horizontal.3") }
+                .accessibilityIdentifier("playlist.edit")
+            Button { library.openPlaylistEditor(playlist.id, .artwork) } label: { Label("Change Artwork…", systemImage: "photo") }
+            Button { if let onRename { onRename() } else { library.openPlaylistEditor(playlist.id, .name) } } label: { Label("Rename…", systemImage: "pencil") }
+            Button { library.openPlaylistEditor(playlist.id, .details) } label: { Label("Edit Description…", systemImage: "text.alignleft") }
+        }
         Button { library.pendingShare = .playlist(playlist.id) } label: { Label("Share Playlist…", systemImage: "square.and.arrow.up") }
+            .accessibilityIdentifier("playlist.share")
         if let onDelete { Button(role: .destructive, action: onDelete) { Label("Delete Playlist", systemImage: "trash") } }
     }
 }

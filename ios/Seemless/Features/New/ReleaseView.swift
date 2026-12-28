@@ -9,6 +9,8 @@ struct ReleaseView: View {
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var pages: ArtistPageService
     @EnvironmentObject var news: NewMusicService
+    @EnvironmentObject var availability: DownloadAvailability
+    @EnvironmentObject var access: AppleMusicAccess
     @Environment(\.openURL) private var openURL
     let release: CatalogueItem
     @State private var songs: [CatalogueItem] = []
@@ -70,6 +72,9 @@ struct ReleaseView: View {
                 }
             }
             .padding(.top, 6)
+            if let t = offer(mine) { Text(t).font(.footnote).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center).accessibilityIdentifier("release.offer") }
+            if let u = release.appleMusicURL { Button { openURL(u) } label: { Label("Play in Apple Music", systemImage: "arrow.up.forward.app").font(.subheadline) } }
+            if access.ready { AddToAppleMusicButton(item: release).font(.subheadline) }
             if let a = release.artist { FollowButton(name: PrimaryArtist.withoutFeaturing(a), catalogueId: release.artistId, compact: false) }
             if let id = news.owned.album(release) {
                 NavigationLink { AlbumDetailView(albumId: id) } label: { Label("Show in Your Library", systemImage: "music.note.house").font(.subheadline) }
@@ -77,6 +82,14 @@ struct ReleaseView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 20).padding(.vertical, 16)
+    }
+
+    /// Says before the tap how much of the release can be downloaded, once every song has been looked up.
+    private func offer(_ mine: [Track]) -> String? {
+        let open = songs.filter { news.owned.song($0) == nil }, states = open.map { availability[$0] }
+        guard !open.isEmpty, !states.contains(where: { $0 == nil }) else { return nil }
+        let n = states.filter { $0 == .available }.count
+        return n == 0 ? "Not offered as a download. You can play it in Apple Music." : n == open.count ? "Every song is ready to download." : "\(n) of \(open.count) songs are ready to download."
     }
 
     private func pill(_ text: String, _ symbol: String, filled: Bool) -> some View {
@@ -130,7 +143,7 @@ struct ReleaseView: View {
             .buttonStyle(.plain)
             if local != nil {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent).frame(width: 44, height: 44).accessibilityLabel("In your library")
-            } else { DownloadButton(what: s.name) { DownloadRequest(s) } }
+            } else { GetSongButton(item: s) }
         }
         .padding(.horizontal, 16).padding(.vertical, 4)
         .contextMenu { if local == nil { CatalogueMenu(item: s) } }

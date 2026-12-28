@@ -40,6 +40,23 @@ final class LiveSourceTests: XCTestCase {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["SEEMLESS_LIVE"] == "1", "asks real services")
     }
 
+    /// "Ready to Download": the songs offered there can really be fetched.
+    func testFreeMusicCanBeDownloaded() async throws {
+        let s = FreeMusicService(http: Web(), cache: nil, version: "test")
+        let popular = (try? await s.popularSongs(limit: 10)) ?? [], releases = (try? await s.releases(limit: 10)) ?? []
+        say("free music: \(popular.count) songs, \(releases.count) releases")
+        for p in popular.prefix(2) {
+            let (d, r) = try await fetch(p.candidate.url, range: "bytes=0-4095")
+            say("  \(p.item.name) by \(p.item.artist ?? "?"): \(r.statusCode) \(r.mimeType ?? "?") \(d.count) bytes")
+        }
+        for x in releases.prefix(2) {
+            let l = try await s.songs(of: x)
+            say("  \(x.title) by \(x.artist): \(l.count) songs")
+            if let f = l.first { let (d, r) = try await fetch(f.candidate.url, range: "bytes=0-4095"); say("    \(f.item.name): \(r.statusCode) \(r.mimeType ?? "?") \(d.count) bytes") }
+        }
+        XCTAssertTrue(!popular.isEmpty || !releases.isEmpty, "at least one source offers free music")
+    }
+
     /// The artist page's sources: picture on Apple Music, popular songs, similar artists.
     func testArtistPageSources() async throws {
         let apple = ITunesDiscoveryClient(http: Web(), cache: nil, country: "US")

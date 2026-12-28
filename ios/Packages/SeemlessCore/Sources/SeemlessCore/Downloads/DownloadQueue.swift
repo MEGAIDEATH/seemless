@@ -230,35 +230,37 @@ extension Track {
     /// for it. What the file itself said is kept in `originalTags`, and `provenance` names where each value came from.
     public mutating func applyDownload(_ i: CatalogueItem, from c: SourceCandidate, credits: SongCredits? = nil, at date: Date = Date()) {
         let file = tagSnapshot
+        // a song found at the source itself (`FreeMusicService`) is described by the source, not by the catalogue
+        let from = i.trackId == nil && i.albumId == nil ? c.sourceName : Track.catalogueName
         func set<T: Equatable>(_ field: String, _ path: WritableKeyPath<Track, T?>, _ value: T?) {
-            if let value { self[keyPath: path] = value; provenance[field] = Track.catalogueName } else if self[keyPath: path] != nil { provenance[field] = "File" }
+            if let value { self[keyPath: path] = value; provenance[field] = from } else if self[keyPath: path] != nil { provenance[field] = "File" }
         }
-        title = i.name; provenance["title"] = Track.catalogueName
+        title = i.name; provenance["title"] = from
         set("artist", \.artist, i.artist)
         set("album", \.album, i.album)
         set("albumArtist", \.albumArtist, i.albumArtist ?? (i.album == nil ? nil : i.artist.map { PrimaryArtist.withoutFeaturing($0) }))
         set("track", \.trackNumber, i.trackNumber)
         set("disc", \.discNumber, i.discNumber)
-        if let g = i.genre { setGenres([g]); provenance["genre"] = Track.catalogueName } else if genre != nil { provenance["genre"] = "File" }
+        if let g = i.genre { setGenres([g]); provenance["genre"] = from } else if genre != nil { provenance["genre"] = "File" }
         // the numbers belong together: "3 of 12" of another edition would be wrong
         trackTotal = i.trackCount ?? trackTotal; discTotal = i.discCount ?? discTotal
         let edition = SongDates.normalize(i.albumReleaseDate ?? i.releaseDate)
-        if let edition { dates.release = edition; provenance["releaseDate"] = Track.catalogueName }
+        if let edition { dates.release = edition; provenance["releaseDate"] = from }
         set("year", \.year, SongDates.year(edition))
         // an original release is one before this edition: from the credits, else the song's own date in the catalogue
-        func original(_ d: String?, _ from: String) -> Bool {
+        func original(_ d: String?, _ origin: String) -> Bool {
             guard let d, let y = SongDates.year(d), y <= SongDates.year(edition) ?? 9999 else { return false }
-            dates.original = d; provenance["originalDate"] = from
+            dates.original = d; provenance["originalDate"] = origin
             return true
         }
-        if !original(credits?.originalDate, credits?.source ?? ""), let own = SongDates.normalize(i.releaseDate), let edition, own.prefix(4) < edition.prefix(4) { _ = original(own, Track.catalogueName) }
+        if !original(credits?.originalDate, credits?.source ?? ""), let own = SongDates.normalize(i.releaseDate), let edition, own.prefix(4) < edition.prefix(4) { _ = original(own, from) }
         if let k = credits {
             if composer == nil, !k.composers.isEmpty { composer = k.composers.joined(separator: ", "); provenance["composer"] = k.source }
             if let l = k.label, !l.isEmpty { provenance["label"] = k.source }
         }
         if composer != nil, provenance["composer"] == nil { provenance["composer"] = "File" }
         if tagSnapshot != file { originalTags = file }
-        catalogue = CatalogueInfo(i, source: Track.catalogueName, savedAt: date)
+        catalogue = CatalogueInfo(i, source: from, savedAt: date)
         catalogue?.credits = credits
         download = DownloadOrigin(c, at: date)
     }

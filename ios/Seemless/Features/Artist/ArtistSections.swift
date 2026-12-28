@@ -1,7 +1,7 @@
 import SwiftUI
 import SeemlessCore
 
-/// The top of an artist page: the picture fills the width whatever its shape, darkens towards the name, and
+/// The top of the Artists Profile: the picture fills the width whatever its shape, darkens towards the name, and
 /// moves a little (slower than the page, and very slowly by itself). The movement is Seemless's own: Apple's
 /// animated artist pictures are not available to other apps.
 struct ArtistHero: View {
@@ -14,8 +14,10 @@ struct ArtistHero: View {
     let photo: UIImage?
     let backdropId: UUID?
     let fallbackURL: String?
-    let accent: Color
+    /// The user's songs of this artist.
     let tracks: [Track]
+    let appleMusic: URL?
+    @Environment(\.openURL) private var openURL
     @State private var drift = false
     @ScaledMetric(relativeTo: .largeTitle) private var nameSize: CGFloat = 42
     private let height: CGFloat = 440
@@ -67,7 +69,7 @@ struct ArtistHero: View {
                     .foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.4), radius: 8, y: 2)
                     .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("artist.name")
+                    .accessibilityIdentifier("artistsProfile.name")
                 HStack(spacing: 12) {
                     let following = library.isFollowing(name)
                     Button { library.setFollowing(name, !following, catalogueId: catalogueId) } label: {
@@ -75,44 +77,37 @@ struct ArtistHero: View {
                             .foregroundStyle(.white).padding(.horizontal, 16).frame(height: 40).background(Capsule().fill(.white.opacity(0.22)))
                     }
                     .accessibilityLabel(following ? "Unfollow \(name)" : "Follow \(name)")
-                    .accessibilityIdentifier("artist.follow")
-                    if tracks.count > 1 {
-                        Button { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } label: {
-                            Image(systemName: "shuffle").font(.subheadline.weight(.bold)).foregroundStyle(.white).frame(width: 40, height: 40).background(Circle().fill(.white.opacity(0.22)))
-                        }
-                        .accessibilityLabel("Shuffle \(name)")
-                    }
+                    .accessibilityIdentifier("artistsProfile.follow")
                 }
             }
             Spacer(minLength: 0)
-            if !tracks.isEmpty {
-                Button { player.play(tracks, startAt: 0, shuffle: false) } label: {
-                    Image(systemName: "play.fill").font(.system(size: 24, weight: .bold)).foregroundStyle(Color(uiColor: AccentExtraction.foreground(on: UIColor(accent))))
-                        .frame(width: 60, height: 60).background(Circle().fill(accent))
-                }
-                .accessibilityLabel("Play \(name)")
-                .accessibilityIdentifier("artist.play")
+            // the user's own songs of the artist play here; without any, Apple Music plays the artist
+            Button { if tracks.isEmpty { if let appleMusic { openURL(appleMusic) } } else { player.play(tracks, startAt: 0, shuffle: false) } } label: {
+                Image(systemName: "play.fill").font(.system(size: 22, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 56, height: 56).background(Circle().fill(Color(red: 0.98, green: 0.05, blue: 0.25)))
             }
+            .disabled(tracks.isEmpty && appleMusic == nil)
+            .accessibilityLabel(tracks.isEmpty ? "Play \(name) in Apple Music" : "Play your songs by \(name)")
+            .accessibilityIdentifier("artistsProfile.play")
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 16).padding(.bottom, 18)
     }
 }
 
-/// Opens an album of an artist page: the library's page when songs of it are there, else the catalogue's.
+/// Opens a release of an Artists Profile in the catalogue; its page links to the album in the library.
 struct AlbumLink<Content: View>: View {
+    @EnvironmentObject var library: LibraryModel
     let album: ArtistCatalogue.Album
     @ViewBuilder let label: () -> Content
     var body: some View {
         NavigationLink {
-            if let id = album.local { AlbumDetailView(albumId: id) } else if let i = album.item { ReleaseView(release: i) }
+            if let i = album.item { ReleaseView(release: i) } else if let id = album.local { AlbumDetailView(albumId: id) }
         } label: { label() }
         .buttonStyle(.plain)
         .contextMenu {
-            if let i = album.item {
-                if album.local != nil { NavigationLink { ReleaseView(release: i) } label: { Label("Complete Album in the Catalogue", systemImage: "list.number") } }
-                CatalogueMenu(item: i)
-            }
+            if let id = album.local { Button { library.pendingPage = .album(id) } label: { Label("Show in Your Library", systemImage: "music.note.house") } }
+            if let i = album.item { CatalogueMenu(item: i) }
         }
     }
 }
@@ -151,7 +146,8 @@ struct ArtistAlbumsPage: View {
     enum Kind: String, CaseIterable { case all = "All", albums = "Albums", eps = "Singles & EPs" }
     let title: String
     let albums: [ArtistCatalogue.Album]
-    @State private var kind = Kind.all
+    @State private var kind: Kind
+    init(title: String, albums: [ArtistCatalogue.Album], kind: Kind = .all) { self.title = title; self.albums = albums; _kind = State(initialValue: kind) }
     var body: some View {
         let list = albums.filter { a in kind == .all || (kind == .albums) == (a.format != "Single" && a.format != "EP") }
         ScrollView {
@@ -166,44 +162,70 @@ struct ArtistAlbumsPage: View {
     }
 }
 
-/// Similar Artists, last on the page: artists other listeners also play (ListenBrainz, Last.fm) and those of
-/// the library that share genres (MusicBrainz). Nothing is shown when no source knows any.
+/// Similar Artists on the Artists Profile: Apple's own list where Seemless may ask for it, else artists other
+/// listeners also play, else artists of the same genre the user has or follows. The line below says which.
 struct SimilarArtistsSection: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
-    @EnvironmentObject var info: ArtistInfoService
-    let key: String
-    let online: [SimilarArtist]
+    @EnvironmentObject var pages: ArtistPageService
+    let artist: OnlineArtist
 
     var body: some View {
-        let mine = info.store.similarInLibrary(to: key, libraryKeys: Set(library.index.artists.keys.map(\.raw))).compactMap { library.index.artists[ArtistID($0)] }
-            .map { SimilarArtist(name: $0.name, source: "MusicBrainz genres") }
-        let list = SimilarArtist.merge([online + mine], of: key, limit: 18)
-        if !list.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Similar Artists").font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader).padding(.horizontal, 16)
+        let page = pages.pages[artist.key]
+        let list = page?.similar ?? []
+        VStack(alignment: .leading, spacing: 10) {
+            if !list.isEmpty {
+                title
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 14) {
                         ForEach(list) { a in
-                            VStack(spacing: 8) {
-                                ArtistLink(artist: OnlineArtist(name: a.name, musicBrainzId: a.musicBrainzId)) {
-                                    VStack(spacing: 6) {
-                                        ArtistAvatar(name: a.name, size: 120)
-                                        Text(a.name).font(.subheadline.weight(.medium)).lineLimit(1)
-                                    }
-                                }
-                                FollowButton(name: a.name, compact: false)
-                            }
-                            .frame(width: 130)
+                            cell(a).onAppear { if a.id == list.last?.id { Task { await pages.moreSimilar(artist) } } }
                         }
+                        if page?.similarNext != nil { ProgressView().frame(width: 60, height: 120) }
                     }
                     .padding(.horizontal, 16)
                 }
-                Text("From \(ListFormatter.localizedString(byJoining: Array(Set(list.map(\.source))).sorted())).").font(.caption2).foregroundStyle(Theme.secondaryText).padding(.horizontal, 16)
+                Text(source(list)).font(.caption2).foregroundStyle(Theme.secondaryText).padding(.horizontal, 16)
+            } else if page?.similarState == .loading {
+                title
+                HStack(spacing: 10) { ProgressView(); Text("Looking for similar artists…").font(.footnote).foregroundStyle(Theme.secondaryText) }.padding(.horizontal, 16)
+            } else if page?.similarState == .done {
+                title
+                Text(library.settings.onlineMetadata ? "No source names artists similar to \(artist.name) yet."
+                     : "Turn on Online Information to find artists that listeners of \(artist.name) also play. Only the artist’s name is sent, to MusicBrainz and ListenBrainz.")
+                    .font(.footnote).foregroundStyle(Theme.secondaryText).padding(.horizontal, 16)
+                if !library.settings.onlineMetadata {
+                    Button("Turn On Online Information") { library.settings.onlineMetadata = true }.font(.footnote.weight(.semibold)).padding(.horizontal, 16)
+                }
             }
-            .padding(.top, 28)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("artist.similar")
+        }
+        .padding(.top, 28)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("artistsProfile.similar")
+    }
+
+    private var title: some View { Text("Similar Artists").font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader).padding(.horizontal, 16) }
+
+    private func cell(_ a: SimilarArtist) -> some View {
+        ArtistLink(artist: OnlineArtist(name: a.name, catalogueId: a.catalogueId, musicBrainzId: a.musicBrainzId)) {
+            VStack(spacing: 6) {
+                ArtistAvatar(name: a.name, catalogueId: a.catalogueId, size: 120)
+                Text(a.name).font(.subheadline.weight(.medium)).lineLimit(2).multilineTextAlignment(.center)
+            }
+            .frame(width: 130)
+            .accessibilityElement(children: .combine)
+        }
+        .contextMenu {
+            let on = library.isFollowing(a.name)
+            Button { library.setFollowing(a.name, !on, catalogueId: a.catalogueId) } label: { Label(on ? "Unfollow Artist" : "Follow Artist", systemImage: on ? "star.slash" : "star") }
+        }
+    }
+
+    private func source(_ l: [SimilarArtist]) -> String {
+        switch l.first?.basis {
+        case .genre: return "Artists of the same genre whom you have or follow. No service names artists similar to \(artist.name)."
+        case .appleMusic: return "From Apple Music."
+        default: return "What other listeners also play, from \(ListFormatter.localizedString(byJoining: Array(Set(l.map(\.source))).sorted()))."
         }
     }
 }

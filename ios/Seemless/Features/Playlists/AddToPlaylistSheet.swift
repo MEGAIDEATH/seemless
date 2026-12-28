@@ -161,6 +161,9 @@ struct AddToPlaylistSheet: View {
         if f.songs.isEmpty && f.albums.isEmpty && f.artists.isEmpty {
             Text(emptyText(typed)).font(.subheadline).foregroundStyle(Theme.secondaryText)
         }
+        if !typed && source == .library {
+            PlaylistSuggestionSection(playlistId: playlistId, onAdd: { add($0) }, onOpen: { page in dismiss(); library.pendingPage = page })
+        }
         if !typed && source == .library && !f.songs.isEmpty {
             Text("Recently Played").font(.headline).accessibilityAddTraits(.isHeader)
         }

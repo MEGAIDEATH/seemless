@@ -209,3 +209,114 @@ final class MilestoneTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder.seemless.decode(LibrarySnapshot.self, from: JSONEncoder.seemless.encode(s)), s)
     }
 }
+
+final class GenreTests: XCTestCase {
+    private func g(_ s: String) -> Genre { GenreTaxonomy.genre(s)! }
+
+    func testSpellingsOfOneGenreAreTheSame() {
+        for s in ["Dark Ambient", "dark-ambient", "DARK AMBIENT ", "Ambient/Dark"] { XCTAssertEqual(g(s).name, "Dark Ambient", s) }
+        for s in ["Hip-Hop/Rap", "Rap", "hip hop", "HipHop", "Rap & Hip-Hop"] { XCTAssertEqual(g(s).name, "Hip-Hop", s) }
+        XCTAssertEqual(g("R&B/Soul").name, "R&B"); XCTAssertEqual(g("Drum'n'Bass").name, "Drum & Bass"); XCTAssertEqual(g("Lo-fi").name, "Lo-Fi")
+        XCTAssertEqual(g("Norwegian Black Metal").family, .metal, "an unknown name that ends in a known one")
+        XCTAssertNil(GenreTaxonomy.genre("Music")); XCTAssertNil(GenreTaxonomy.genre(" ")); XCTAssertNil(GenreTaxonomy.genre("Unknown"))
+        let own = g("Zeuhl"); XCTAssertEqual(own.name, "Zeuhl"); XCTAssertEqual(own.family, .other)
+        XCTAssertEqual(GenreTaxonomy.genre(id: own.id), own)
+    }
+
+    func testAmbientGoesWithItsNeighboursOnly() {
+        for s in ["Dark Ambient", "Drone", "Ambient Electronic", "New Age"] { XCTAssertEqual(GenreTaxonomy.relation(g("Ambient"), g(s)), .related, s) }
+        for s in ["Rap", "Metal", "Dance", "House", "Techno", "Pop", "Trap", "Rock", "Black Metal", "Electronic"] {
+            XCTAssertEqual(GenreTaxonomy.relation(g("Ambient"), g(s)), .unrelated, s)
+            XCTAssertEqual(GenreTaxonomy.compatibility(g(s), g("Ambient")), 0, s)
+        }
+        XCTAssertEqual(GenreTaxonomy.relation(g("Ambient"), g("ambient")), .same)
+        XCTAssertGreaterThan(GenreTaxonomy.compatibility(g("Ambient"), g("Drone")), GenreTaxonomy.compatibility(g("Ambient"), g("Post-Rock")))
+        XCTAssertEqual(GenreTaxonomy.relation(g("Zeuhl"), g("Gnawa")), .unrelated, "unknown genres match only themselves")
+    }
+
+    func testTheSongsOwnGenreDecides() {
+        let a = g("Ambient")
+        XCTAssertEqual(GenreProfile(own: ["Rap"], around: ["Ambient"])!.fit(a).relation, .unrelated, "a rap song on an ambient artist's album stays rap")
+        XCTAssertEqual(GenreProfile(own: ["Electronic"], around: ["Dark Ambient"])!.fit(a).relation, .related, "a broad tag lets the artist's genre speak")
+        XCTAssertEqual(GenreProfile(own: ["Electronic"], around: ["Techno"])!.fit(a).relation, .unrelated)
+        XCTAssertEqual(GenreProfile(own: ["Electronic", "Ambient"])!.primary, a, "the exact one of two tags is the primary genre")
+        XCTAssertEqual(GenreProfile(own: [], around: ["Drone"])!.fit(a).relation, .related)
+        XCTAssertNil(GenreProfile(own: ["Music"]))
+    }
+}
+
+final class RotationGenreTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private var nowMs: Int64 { Int64(now.timeIntervalSince1970 * 1000) }
+    private func make(_ range: Range<Int>, _ genre: String?, artist: String) -> [Track] {
+        range.map { i in var t = song(i, artist: "\(artist) \(i / 8)", album: "\(artist) album \(i / 4)", plays: 1); t.genre = genre; return t }
+    }
+    private func input(_ tracks: [Track], _ h: [ListenRecord], plusDays d: Int = 0) -> Rotation.Input {
+        .init(tracks: tracks, history: h, available: Set(tracks.map(\.id)), now: now.addingTimeInterval(Double(d) * 86_400), today: LocalDate.of(epochMs: nowMs, offsetSeconds: 0).plusDays(d))
+    }
+    private func played(_ ts: [Track], times: Int, daysAgo: Int = 1) -> [ListenRecord] {
+        ts.enumerated().flatMap { i, t in (0..<times).map { k in listen(t, at: nowMs - Int64(daysAgo + k) * dayMs - Int64(i) * 250_000) } }
+    }
+
+    func testOtherGenresNeverGetIn() {
+        let ambient = make(0..<24, "Ambient", artist: "A"), dark = make(100..<116, "Dark Ambient", artist: "D")
+        let rap = make(200..<260, "Hip-Hop/Rap", artist: "R"), metal = make(300..<330, "Metal", artist: "M"), untagged = make(400..<410, nil, artist: "U")
+        var all = ambient + dark + rap + metal + untagged
+        // loved and much played, still another genre
+        for i in all.indices where all[i].genre == "Metal" { all[i].favorite = true }
+        let s = Rotation.update(.init(), input(all, played(ambient, times: 6) + played(Array(rap.prefix(20)), times: 1)))
+        XCTAssertEqual(s.direction, "ambient")
+        let fits = Set((ambient + dark).map(\.id))
+        XCTAssertFalse(s.trackIds.isEmpty); XCTAssertTrue(Set(s.trackIds).isSubset(of: fits))
+        XCTAssertTrue(s.trackIds.contains { id in dark.contains { $0.id == id } }, "close neighbours belong")
+        XCTAssertEqual(s.fitting, 40)
+    }
+
+    func testShortRatherThanMixedAndSaysSo() {
+        let ambient = make(0..<9, "Ambient", artist: "A"), rap = make(200..<280, "Rap", artist: "R")
+        let s = Rotation.update(.init(), input(ambient + rap, played(ambient, times: 9)))
+        XCTAssertEqual(s.direction, "ambient"); XCTAssertTrue(Set(s.trackIds).isSubset(of: Set(ambient.map(\.id))))
+        XCTAssertLessThanOrEqual(s.trackIds.count, 9)
+        XCTAssertTrue(Rotation.explanation(s)!.contains("9 songs in your library fit Ambient"))
+    }
+
+    func testDirectionIsStable() {
+        let ambient = make(0..<48, "Ambient", artist: "A"), rap = make(200..<260, "Rap", artist: "R")
+        let all = ambient + rap
+        var h = played(ambient, times: 3)
+        var s = Rotation.update(.init(), input(all, h))
+        XCTAssertEqual(s.direction, "ambient")
+        // a few songs of something else change nothing
+        h += played(Array(rap.prefix(10)), times: 1, daysAgo: 0)
+        s = Rotation.update(s, input(all, h)); XCTAssertEqual(s.direction, "ambient")
+        // three weeks later nearly everything heard is rap
+        for i in 0..<30 { h.append(listen(rap[i], at: nowMs + 20 * dayMs - Int64(i) * 300_000)) }
+        s = Rotation.update(s, input(all, h, plusDays: 21))
+        XCTAssertEqual(s.direction, "hip hop"); XCTAssertTrue(Set(s.trackIds).isSubset(of: Set(rap.map(\.id))), "and no ambient song is left over")
+    }
+
+    func testTheUsersChoiceStays() {
+        let ambient = make(0..<48, "Ambient", artist: "A"), rap = make(200..<260, "Rap", artist: "R"), all = ambient + rap
+        var s = RotationState(); s.direction = "ambient"; s.directionChosen = true
+        let h = played(rap, times: 5)
+        s = Rotation.update(s, input(all, h)); XCTAssertEqual(s.direction, "ambient")
+        XCTAssertTrue(Set(s.trackIds).isSubset(of: Set(ambient.map(\.id))))
+        // back to automatic: too much rap to stay with ambient
+        s.directionChosen = false
+        XCTAssertEqual(Rotation.update(s, input(all, h)).direction, "hip hop")
+        XCTAssertEqual(Rotation.directions(tracks: all).map(\.genre.name), ["Hip-Hop", "Ambient"])
+    }
+
+    func testADirectionWithoutSongsIsLeftAndOldRotationsAreRemade() throws {
+        let rap = make(200..<260, "Rap", artist: "R")
+        var s = RotationState(); s.direction = "ambient"
+        XCTAssertEqual(Rotation.update(s, input(rap, played(rap, times: 2))).direction, "hip hop")
+        s = Rotation.update(.init(), input(rap, played(rap, times: 2)))
+        let back = try JSONDecoder.seemless.decode(RotationState.self, from: JSONEncoder.seemless.encode(s))
+        XCTAssertEqual(back, s); XCTAssertFalse(Rotation.isDue(back, listens: s.listensSeen, now: now))
+        // stored before there were directions
+        var old = try JSONSerialization.jsonObject(with: JSONEncoder.seemless.encode(s)) as! [String: Any]
+        old["rules"] = nil; old["direction"] = nil
+        XCTAssertTrue(Rotation.isDue(try JSONDecoder.seemless.decode(RotationState.self, from: JSONSerialization.data(withJSONObject: old)), listens: s.listensSeen, now: now))
+    }
+}

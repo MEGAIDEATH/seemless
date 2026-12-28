@@ -40,7 +40,9 @@ targets:
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
-        UIBackgroundModes: [audio]
+        UIBackgroundModes: [audio, fetch]
+        # the check for new releases of followed artists (ReleaseMonitorService)
+        BGTaskSchedulerPermittedIdentifiers: [io.github.megaideath.seemless.releases]
         UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
@@ -48,6 +50,7 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSSupportsLiveActivities: true
+        NSAppleMusicUsageDescription: "Seemless uses Apple Music only if you connect it: to show releases and similar artists, and to add releases to your Apple Music library when you ask for it."
         NSMicrophoneUsageDescription: "Seemless listens through the microphone only while you use Identify Song, to recognise the music playing around you with Shazam. Nothing is recorded or stored."
         # Seemless's Documents folder appears in Files as On My iPhone › Seemless
         CFBundleURLTypes:

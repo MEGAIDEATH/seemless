@@ -128,7 +128,7 @@ struct AccountView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(top) { a in
-                        NavigationLink { ArtistDetailView(artistId: a.id) } label: {
+                        NavigationLink { ArtistPage(artistId: a.id) } label: {
                             VStack(spacing: 6) {
                                 ArtworkImage(trackId: a.artworkTrackId, size: 110, corner: 55)
                                 Text(a.name).font(.subheadline).lineLimit(1).frame(width: 110)

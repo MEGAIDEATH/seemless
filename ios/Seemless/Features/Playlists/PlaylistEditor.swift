@@ -9,11 +9,15 @@ struct PlaylistEditor: View {
     @EnvironmentObject var library: LibraryModel
     @Environment(\.dismiss) private var dismiss
     let playlistId: UUID
+    var start = LibraryModel.PlaylistEditFocus.all
+    @State private var choosingPicture = false
+    @FocusState private var field: LibraryModel.PlaylistEditFocus?
     @State private var name = ""
     @State private var details = ""
     @State private var choice = Choice.keep
     @State private var photo: PhotosPickerItem?
     @State private var choosingFile = false
+    @State private var choosingPhoto = false
     @State private var message: String?
 
     enum Choice { case keep, automatic, picture(UIImage, Data) }
@@ -39,8 +43,8 @@ struct PlaylistEditor: View {
             } header: { Text("Artwork") } footer: {
                 Text(hasPicture(p) ? "Seemless keeps its own copy. Your original picture is not changed." : "Made from the covers of its songs.")
             }
-            Section("Name") { TextField("Name", text: $name).accessibilityIdentifier("playlistEditor.name") }
-            Section("Description") { TextField("A few words about this playlist", text: $details, axis: .vertical).lineLimit(2...6).accessibilityIdentifier("playlistEditor.details") }
+            Section("Name") { TextField("Name", text: $name).focused($field, equals: .name).accessibilityIdentifier("playlistEditor.name") }
+            Section("Description") { TextField("A few words about this playlist", text: $details, axis: .vertical).lineLimit(2...6).focused($field, equals: .details).accessibilityIdentifier("playlistEditor.details") }
         }
         .navigationTitle("Edit Playlist")
         .navigationBarTitleDisplayMode(.inline)
@@ -48,7 +52,17 @@ struct PlaylistEditor: View {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) { Button("Save") { save(p) }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty).accessibilityIdentifier("playlistEditor.save") }
         }
-        .onAppear { name = p.name; details = p.details ?? "" }
+        .onAppear {
+            name = p.name; details = p.details ?? ""
+            // the sheet has to be there before it can take the keyboard or show a choice
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if start == .artwork { choosingPicture = true } else if start != .all { field = start } }
+        }
+        .confirmationDialog("Change Artwork", isPresented: $choosingPicture, titleVisibility: .visible) {
+            Button("Choose from Photos") { choosingPhoto = true }
+            Button("Choose from Files") { choosingFile = true }
+            if hasPicture(p) { Button("Remove Picture", role: .destructive) { choice = .automatic; photo = nil } }
+        }
+        .photosPicker(isPresented: $choosingPhoto, selection: $photo, matching: .images)
         .onChange(of: photo) { item in
             guard let item else { return }
             Task { @MainActor in

@@ -46,6 +46,7 @@ struct DownloadsView: View {
             Text("No downloads").font(.title3.weight(.semibold))
             Text("Tap the download button beside a song, a release or an artist. Finished songs appear in your library by themselves.")
                 .font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
+            FreeMusicLink().padding(.top, 12)
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -57,6 +58,7 @@ struct DownloadsView: View {
             if q.held || q.items.contains(where: { $0.state == .paused }) { Button { downloads.resumeAll() } label: { Label("Resume All", systemImage: "play") } }
             if !q.held && q.items.contains(where: { $0.state == .waiting || $0.state == .downloading }) { Button { downloads.pauseAll() } label: { Label("Pause All", systemImage: "pause") } }
             if !q.failed.isEmpty { Button { downloads.retryAll() } label: { Label("Try All Failed Again", systemImage: "arrow.clockwise") } }
+            NavigationLink { FreeMusicView() } label: { Label("Ready to Download", systemImage: "music.note.list") }
             if !q.completed.isEmpty { Button { downloads.clearCompleted() } label: { Label("Clear Completed", systemImage: "checkmark.circle") } }
             if !q.failed.isEmpty { Button(role: .destructive) { downloads.clearFailed() } label: { Label("Clear Failed", systemImage: "xmark.circle") } }
         } label: { Image(systemName: "ellipsis.circle") }

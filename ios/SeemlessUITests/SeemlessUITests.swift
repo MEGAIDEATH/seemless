@@ -321,6 +321,8 @@ final class SeemlessUITests: XCTestCase {
     func testSearchLandingShowsAFewAlbums() {
         launch()
         tab("Search").tap()
+        XCTAssertTrue(app.buttons["genre.test"].firstMatch.waitForExistence(timeout: 15), "the genres of the library come first")
+        for _ in 0..<6 where !albumCells.firstMatch.exists { app.swipeUp() }
         XCTAssertTrue(albumCells.firstMatch.waitForExistence(timeout: 15))
         XCTAssertLessThanOrEqual(albumCells.count, 8)
         XCTAssertFalse(app.staticTexts["Alpha One"].exists, "no song list on the landing page")

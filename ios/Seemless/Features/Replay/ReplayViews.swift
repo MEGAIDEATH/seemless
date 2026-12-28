@@ -257,7 +257,7 @@ struct ReplayView: View {
     }
 
     private func open(_ t: Tally, artist: Bool) {
-        if artist { library.pendingPage = library.page(for: OnlineArtist(name: t.label)) }
+        if artist { library.pendingPage = .listened(t.label, in: library.index) }
         else if let a = t.artTrackId.flatMap({ library.index.album(of: $0) }) { library.pendingPage = .album(a.id) }
     }
 

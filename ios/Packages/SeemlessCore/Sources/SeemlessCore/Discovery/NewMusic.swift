@@ -41,18 +41,23 @@ public struct ITunesDiscoveryClient: Sendable {
     }
 
     /// Albums (and singles) of up to 10 artists in one request.
-    public func albums(artistIds: [Int], perArtist: Int = 25) async throws -> [CatalogueItem] { try await lookup(artistIds, entity: "album", kind: .album, limit: perArtist) }
+    /// `maxAge`: how old a kept answer may be, for those who watch for news.
+    public func albums(artistIds: [Int], perArtist: Int = 25, maxAge: TimeInterval? = nil) async throws -> [CatalogueItem] {
+        try await lookup(artistIds, entity: "album", kind: .album, limit: perArtist, maxAge: maxAge)
+    }
     /// Songs of up to 10 artists in one request.
     /// The newest first, or in the catalogue's own order, which puts an artist's most popular songs first.
     public func songs(artistIds: [Int], perArtist: Int = 20, newest: Bool = true) async throws -> [CatalogueItem] {
         try await lookup(artistIds, entity: "song", kind: .track, limit: perArtist, newest: newest)
     }
 
-    private func lookup(_ ids: [Int], entity: String, kind: CatalogueItem.Kind, limit: Int, newest: Bool = true) async throws -> [CatalogueItem] {
+    private func lookup(_ ids: [Int], entity: String, kind: CatalogueItem.Kind, limit: Int, newest: Bool = true, maxAge: TimeInterval? = nil) async throws -> [CatalogueItem] {
         guard !ids.isEmpty else { return [] }
         let list = ids.prefix(10).map(String.init).joined(separator: ",")
         let u = URL(string: "https://itunes.apple.com/lookup?id=\(list)&entity=\(entity)&limit=\(limit)\(newest ? "&sort=recent" : "")&country=\(country)")!
-        guard let o = try await get.json(u) as? [String: Any] else { throw OnlineError.badResponse("Apple iTunes Search") }
+        var g = get
+        if let maxAge { g.maxAge = maxAge }
+        guard let o = try await g.json(u) as? [String: Any] else { throw OnlineError.badResponse("Apple iTunes Search") }
         return ((o["results"] as? [[String: Any]]) ?? []).filter { ($0["wrapperType"] as? String) != "artist" }.compactMap { CatalogueItem.parse($0, requested: kind) }
     }
 }

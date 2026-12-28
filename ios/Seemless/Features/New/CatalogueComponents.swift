@@ -45,20 +45,13 @@ struct ArtistAvatar: View {
     }
 }
 
-/// Opens an artist's page: the library's when songs of theirs are there, else the catalogue's.
+/// Opens the Artists Profile: for every place that shows the catalogue. The profile links to the user's own songs.
 struct ArtistLink<Content: View>: View {
     @EnvironmentObject var library: LibraryModel
     let artist: OnlineArtist
     @ViewBuilder let label: () -> Content
     var body: some View {
-        NavigationLink { PageView(route: library.page(for: artist)) } label: { label() }.buttonStyle(.plain)
-    }
-}
-
-extension LibraryModel {
-    func page(for a: OnlineArtist) -> PageRoute {
-        let id = ArtistID(a.key)
-        return index.artists[id] != nil ? .artist(id) : .onlineArtist(a)
+        NavigationLink { PageView(route: .catalogue(artist)) } label: { label() }.buttonStyle(.plain)
     }
 }
 
@@ -144,7 +137,7 @@ struct SongEntryRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("song.\(entry.title)")
-            if track == nil, let i = entry.item { DownloadButton(what: i.name) { DownloadRequest(i) } }
+            if track == nil, let i = entry.item { GetSongButton(item: i) }
             Menu {
                 if let track { TrackMenu(track: track, onEditTags: { editing = track }, onInfo: { info = track }) }
                 else if let i = entry.item { CatalogueMenu(item: i, details: { open(i) }) }
@@ -161,6 +154,7 @@ struct SongEntryRow: View {
 /// What can be done with a song or release that is not in the library.
 struct CatalogueMenu: View {
     @EnvironmentObject var library: LibraryModel
+    @EnvironmentObject var access: AppleMusicAccess
     @Environment(\.openURL) private var openURL
     let item: CatalogueItem
     var details: (() -> Void)?
@@ -169,12 +163,13 @@ struct CatalogueMenu: View {
         Button { library.pendingDownload = DownloadRequest(item) } label: { Label(item.kind == .track ? "Download Song" : "Download Album…", systemImage: "arrow.down.circle") }
         if let a = item.artist {
             let lead = OnlineArtist(name: PrimaryArtist.withoutFeaturing(a), catalogueId: item.artistId)
-            Button { library.pendingPage = library.page(for: lead) } label: { Label("Go to Artist", systemImage: "music.mic") }
+            Button { library.pendingPage = .catalogue(lead) } label: { Label("Artists Profile", systemImage: "music.mic") }
             let on = library.isFollowing(lead.name)
             Button { library.setFollowing(lead.name, !on, catalogueId: item.artistId) } label: { Label(on ? "Unfollow Artist" : "Follow Artist", systemImage: on ? "star.slash" : "star") }
         }
         if let r = item.releaseOfSong { Button { library.pendingPage = .release(r) } label: { Label("Go to Album", systemImage: "square.stack") } }
-        if let u = (item.trackURL ?? item.albumURL).flatMap(URL.init(string:)) { Button { openURL(u) } label: { Label("Open in Apple Music", systemImage: "arrow.up.forward.app") } }
+        if let u = item.appleMusicURL { Button { openURL(u) } label: { Label("Open in Apple Music", systemImage: "arrow.up.forward.app") } }
+        if access.ready { AddToAppleMusicButton(item: item) }
         if let details { Button(action: details) { Label("Details", systemImage: "info.circle") } }
     }
 }
@@ -244,6 +239,9 @@ struct ReleaseShelf: View {
 
 /// Everything the catalogue says about a song, with Download, Open in Apple Music and Follow.
 struct CatalogueDetailSheet: View {
+    @EnvironmentObject var access: AppleMusicAccess
+    @EnvironmentObject var availability: DownloadAvailability
+    @EnvironmentObject var library: LibraryModel
     @ObservedObject var themeObserver = ThemeState.shared
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
@@ -262,7 +260,10 @@ struct CatalogueDetailSheet: View {
                             if item.kind == .track, let al = item.album { Text(al).font(.subheadline).foregroundStyle(Theme.secondaryText) }
                         }
                     }
-                    Label("Not in your library", systemImage: "icloud").font(.subheadline).foregroundStyle(Theme.secondaryText)
+                    if item.kind == .track, let a = availability[item] {
+                        Label(a == .available ? "Not in your library, ready to download" : "Not in your library, and not offered as a download", systemImage: a == .available ? "arrow.down.circle" : "icloud.slash")
+                            .font(.subheadline).foregroundStyle(a == .available ? Theme.accent : Theme.secondaryText)
+                    } else { Label("Not in your library", systemImage: "icloud").font(.subheadline).foregroundStyle(Theme.secondaryText) }
                 }
                 Section("Details") {
                     if let d = NewMusic.date(item.releaseDate) { LabeledContent("Released", value: d.formatted(date: .long, time: .omitted)) }
@@ -279,10 +280,16 @@ struct CatalogueDetailSheet: View {
                     if let u = (item.albumURL ?? item.trackURL).flatMap(URL.init(string:)) {
                         Button { openURL(u) } label: { Label(item.albumURL != nil ? "Open Album in Apple Music" : "Open in Apple Music", systemImage: "arrow.up.forward.app") }
                     }
-                    if let a = item.artist { FollowButton(name: a, catalogueId: item.artistId, compact: false) }
+                    if access.ready { AddToAppleMusicButton(item: item) }
+                    if let a = item.artist {
+                        let lead = PrimaryArtist.withoutFeaturing(a)
+                        NavigationLink { ArtistsProfileView(artist: OnlineArtist(name: lead, catalogueId: item.artistId)) } label: { Label(lead, systemImage: "music.mic") }
+                        FollowButton(name: lead, catalogueId: item.artistId, compact: false)
+                    }
                 }
             }
             .sheet(item: $download) { DownloadSheet(request: $0) }
+            .onAppear { if library.settings.onlineDiscovery { availability.check([item]) } }
             .navigationTitle(item.kind == .album ? "Release" : "Song")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

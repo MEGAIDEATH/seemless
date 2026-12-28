@@ -46,7 +46,7 @@ public struct AudiusSource: DownloadSource {
         return out
     }
 
-    private func rows(_ s: String) async throws -> [[String: Any]] {
+    func rows(_ s: String) async throws -> [[String: Any]] {
         guard let u = URL(string: s), let o = try await get.json(u) as? [String: Any], let d = o["data"] as? [[String: Any]] else { throw OnlineError.badResponse(name) }
         return d
     }

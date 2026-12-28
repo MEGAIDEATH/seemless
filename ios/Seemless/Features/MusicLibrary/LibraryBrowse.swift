@@ -246,7 +246,7 @@ struct ArtistsView: View {
                         .listRowSeparator(.hidden)
                 }
                 ForEach(sorted) { a in
-                    NavigationLink { ArtistDetailView(artistId: a.id) } label: {
+                    NavigationLink { ArtistPage(artistId: a.id) } label: {
                         HStack(spacing: 12) {
                             ArtworkImage(trackId: a.artworkTrackId, size: 48, corner: 24)
                             VStack(alignment: .leading, spacing: 1) {

@@ -232,7 +232,7 @@ extension CatalogueItem {
     /// Apple writes " - Single" and " - EP" into the name of a release; everything else is an album, however few songs it has.
     public var releaseType: ReleaseType {
         let title = (kind == .track ? album : name) ?? name, n = title.lowercased()
-        if n.hasSuffix("- single") { return .single }
+        if n.hasSuffix("- single") || collectionType?.lowercased() == "single" && !n.hasSuffix(" ep") { return .single }
         if n.hasSuffix("- ep") || n.hasSuffix(" ep") { return .ep }
         if collectionType?.lowercased() == "compilation" || PrimaryArtist.isCompilation(albumArtist ?? (kind == .album ? artist : nil) ?? "") { return .compilation }
         let f = TextKey.fold(title)

@@ -60,6 +60,27 @@ struct RotationView: View {
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var collections: PersonalCollections
 
+    /// The genre Rotation keeps to: found in the listening, or chosen here.
+    private var genreMenu: some View {
+        Menu {
+            Button { collections.setRotationGenre(nil) } label: { Label("Follow My Listening", systemImage: collections.rotationGenreIsChosen ? "waveform" : "checkmark") }
+            Section("Keep To") {
+                ForEach(collections.rotationGenres) { g in
+                    Button { collections.setRotationGenre(g) } label: {
+                        if collections.rotationGenreIsChosen && collections.rotationGenre == g { Label(g.name, systemImage: "checkmark") } else { Text(g.name) }
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Text(collections.rotationGenre?.name ?? "All Genres"); Image(systemName: "chevron.up.chevron.down").font(.caption2)
+            }
+            .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent).padding(.horizontal, 14).frame(minHeight: 36)
+            .background(Capsule().fill(Theme.surface))
+        }
+        .accessibilityLabel("Rotation genre: \(collections.rotationGenre?.name ?? "all genres")").accessibilityIdentifier("rotation.genre")
+    }
+
     var body: some View {
         let ts = collections.rotation
         ScrollView {
@@ -71,6 +92,11 @@ struct RotationView: View {
                         .font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
                     Text(["\(ts.count) songs", collections.rotationUpdatedAt.map { "updated \($0.formatted(.relative(presentation: .named)))" }].compactMap { $0 }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(Theme.secondaryText).accessibilityIdentifier("rotation.count")
+                    if !collections.rotationGenres.isEmpty { genreMenu }
+                    if let n = collections.rotationNote {
+                        Label(n, systemImage: "info.circle").font(.footnote).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.leading)
+                            .accessibilityIdentifier("rotation.note")
+                    }
                     PlayShuffleButtons(play: { player.play(ts, startAt: 0, shuffle: false) },
                                        shuffle: { if !ts.isEmpty { player.play(ts, startAt: Int.random(in: 0..<ts.count), shuffle: true) } })
                         .disabled(ts.isEmpty)

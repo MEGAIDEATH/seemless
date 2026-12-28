@@ -55,6 +55,7 @@ struct NewView: View {
         if !library.settings.onlineDiscovery { DiscoveryPermission() }
         else {
             CatalogueSearchLink()
+            FreeMusicLink().padding(.horizontal, 16).padding(.vertical, 6)
             if library.tracks.isEmpty && library.store.followedArtists.isEmpty { NewNote(text: "Import music or follow artists to get recommendations of your own.") } else { recommendations }
             ChartShelves(charts: charts) { shown = $0 }
         }
@@ -229,7 +230,7 @@ struct FollowedArtistsView: View {
             }
             ForEach(list) { f in
                 HStack(spacing: 12) {
-                    NavigationLink { PageView(route: library.page(for: OnlineArtist(name: f.name, catalogueId: f.catalogueId))) } label: {
+                    NavigationLink { PageView(route: .catalogue(OnlineArtist(name: f.name, catalogueId: f.catalogueId))) } label: {
                         HStack(spacing: 12) {
                             ArtistAvatar(name: f.name, catalogueId: f.catalogueId, size: 44)
                             Text(f.name).lineLimit(1)

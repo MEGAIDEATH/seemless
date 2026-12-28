@@ -31,6 +31,7 @@ final class NewMusicService: ObservableObject {
     /// The catalogue's answers of the last refresh, so a change of the library or the follows shows at once.
     private struct Answers { var ids: [String: Int] = [:]; var albums: [CatalogueItem] = []; var recent: [CatalogueItem] = []; var popular: [CatalogueItem] = [] }
     private var answers = Answers()
+    private var finds: [FoundRelease] = []
 
     init(library: LibraryModel) {
         self.library = library
@@ -124,8 +125,14 @@ final class NewMusicService: ObservableObject {
         rebuildFollowing()
     }
 
+    /// Finds of release monitoring. They count whether or not New has asked the catalogue today.
+    @MainActor func found(_ l: [FoundRelease]) { finds = l; rebuildFollowing() }
+
     @MainActor private func rebuildFollowing() {
-        let feed = FollowingFeed.build(followed: library.store.followedArtists, ids: answers.ids, albums: answers.albums, songs: answers.recent, log: followingLog)
+        let there = Set(answers.albums.map(\.id))
+        var ids = answers.ids
+        for f in finds where ids[f.artistKey] == nil { ids[f.artistKey] = f.item.artistId }
+        let feed = FollowingFeed.build(followed: library.store.followedArtists, ids: ids, albums: finds.map(\.item).filter { !there.contains($0.id) } + answers.albums, songs: answers.recent, log: followingLog)
         if feed != following { following = feed }
     }
 

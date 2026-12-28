@@ -78,6 +78,16 @@ public struct ArtistCatalogue: Equatable, Sendable {
         return ArtistCatalogue(newest: newest, topSongs: Array((mine + online).prefix(songLimit)), albums: albums)
     }
 
+    /// The Artists Profile: only what the catalogue has, in its own order. The library just marks what is there already.
+    public static func profile(albums local: [AlbumSummary], tracks: [Track], discography: [CatalogueItem], popular: [CatalogueItem], now: Date = Date(), songLimit: Int = 20) -> ArtistCatalogue {
+        let all = make(albums: local, tracks: tracks, discography: discography, popular: popular, now: now, songLimit: .max)
+        var place: [String: Int] = [:]
+        for (n, p) in popular.enumerated() where place[p.id] == nil { place[p.id] = n }
+        let songs = all.topSongs.filter { $0.item != nil }.sorted { place[$0.item!.id] ?? .max < place[$1.item!.id] ?? .max }
+        let albums = all.albums.filter { $0.item != nil }
+        return ArtistCatalogue(newest: albums.first { $0.format != "Single" && $0.date != nil } ?? albums.first, topSongs: Array(songs.prefix(songLimit)), albums: albums)
+    }
+
     private static func discographyHas(_ d: [CatalogueItem], only base: String) -> Bool { d.filter { $0.releaseFormat != "Single" && NewMusic.base($0.name) == base }.count == 1 }
     private static func year(_ d: Date) -> Int { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c.component(.year, from: d) }
 }
@@ -139,13 +149,49 @@ public struct AppleArtistPictures: Sendable {
     }
 }
 
-/// An artist others also listen to, from a source that really compares listeners.
+/// An artist who is close to another one, and who says so.
 public struct SimilarArtist: Codable, Equatable, Sendable, Identifiable {
+    /// Where the relationship comes from. Only `appleMusic` is Apple's own.
+    public enum Basis: String, Codable, Sendable {
+        case appleMusic
+        /// A service that compares what people listen to (ListenBrainz, Last.fm).
+        case listeners
+        /// No service named anybody: artists the user has or follows whose own genre is the same.
+        case genre
+    }
     public var name: String
     public var musicBrainzId: String?
     public var source: String
+    public var basis: Basis
+    public var catalogueId: Int?
+    /// With "{w}" and "{h}".
+    public var artwork: String?
     public var id: String { PrimaryArtist.key(name) }
-    public init(name: String, musicBrainzId: String? = nil, source: String) { self.name = name; self.musicBrainzId = musicBrainzId; self.source = source }
+    public init(name: String, musicBrainzId: String? = nil, source: String, basis: Basis = .listeners, catalogueId: Int? = nil, artwork: String? = nil) {
+        self.name = name; self.musicBrainzId = musicBrainzId; self.source = source; self.basis = basis; self.catalogueId = catalogueId; self.artwork = artwork
+    }
+    public init(_ a: AppleMusicArtist) { self.init(name: a.name, source: AppleMusicAPI.sourceName, basis: .appleMusic, catalogueId: a.id, artwork: a.artwork) }
+
+    /// Someone whose genres are known for certain (from their own songs or the catalogue).
+    public struct Known: Equatable, Sendable {
+        public let name: String, genres: [String], catalogueId: Int?
+        public init(name: String, genres: [String], catalogueId: Int? = nil) { self.name = name; self.genres = genres; self.catalogueId = catalogueId }
+    }
+    /// The last resort: known artists with the same main genre, then those of a closely related one.
+    /// Broad genres ("Electronic", "Alternative") prove nothing and are not compared. Nobody is added for being popular.
+    public static func byGenre(of name: String, genres: [String], among known: [Known], limit: Int = 12) -> [SimilarArtist] {
+        guard let mine = GenreProfile(own: genres), !mine.primary.broad else { return [] }
+        let exact = Set(mine.all.filter { !$0.broad }.map(\.id))
+        var seen: Set<String> = [PrimaryArtist.key(name)], scored: [(Known, Double)] = []
+        for k in known {
+            guard let p = GenreProfile(own: k.genres), !p.primary.broad else { continue }
+            let c = GenreTaxonomy.compatibility(mine.primary, p.primary)
+            guard c >= 0.8, seen.insert(PrimaryArtist.key(k.name)).inserted else { continue }
+            scored.append((k, c + 0.05 * Double(exact.intersection(p.all.map(\.id)).count)))
+        }
+        scored.sort { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.name < $1.0.name }
+        return scored.prefix(limit).map { SimilarArtist(name: $0.0.name, source: "Genre", basis: .genre, catalogueId: $0.0.catalogueId) }
+    }
 
     /// Both lists in their own order, taken in turn; each artist once and never the artist themself.
     public static func merge(_ lists: [[SimilarArtist]], of name: String, limit: Int = 15) -> [SimilarArtist] {

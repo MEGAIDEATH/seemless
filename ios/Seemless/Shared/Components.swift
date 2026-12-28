@@ -196,6 +196,23 @@ struct TrackRow: View {
     }
 }
 
+/// The heart of a song row: filled when it is a favourite; a tap changes that.
+struct TrackHeart: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    @EnvironmentObject var library: LibraryModel
+    let track: Track
+    var accent: Color = Theme.accent
+    var body: some View {
+        Button { library.toggleFavorite(track.id) } label: {
+            Image(systemName: track.favorite ? "heart.fill" : "heart").font(.subheadline)
+                .foregroundStyle(track.favorite ? accent : Theme.secondaryText)
+                .frame(width: 32, height: 32).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(track.favorite ? "Remove \(track.title) from Favourites" : "Add \(track.title) to Favourites")
+    }
+}
+
 /// The context menu shared by every song list.
 struct TrackMenu: View {
     @ObservedObject var themeObserver = ThemeState.shared

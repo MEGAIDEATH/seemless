@@ -149,6 +149,8 @@ public struct CatalogueInfo: Codable, Equatable, Sendable {
     public var artistURL: String?
     public var copyright: String?
     public var collectionType: String?
+    /// The catalogue's genre, kept beside the file's own tag (nil in entries saved by older versions).
+    public var genre: String?
     /// ISRC, label, writers and so on, from another source than the catalogue (see `MusicMetadataResolver`).
     public var credits: SongCredits?
     public var source: String
@@ -158,7 +160,7 @@ public struct CatalogueInfo: Codable, Equatable, Sendable {
         trackId = i.kind == .track ? i.trackId : nil
         albumId = i.albumId; artistId = i.artistId; releaseDate = i.releaseDate; trackCount = i.trackCount; discCount = i.discCount
         explicit = i.kind == .track ? i.explicit : nil
-        trackURL = i.trackURL; albumURL = i.albumURL; artistURL = i.artistURL; copyright = i.copyright; collectionType = i.collectionType
+        trackURL = i.trackURL; albumURL = i.albumURL; artistURL = i.artistURL; copyright = i.copyright; collectionType = i.collectionType; genre = i.genre
         self.source = source
         self.savedAt = Date(timeIntervalSince1970: savedAt.timeIntervalSince1970.rounded(.down))
     }

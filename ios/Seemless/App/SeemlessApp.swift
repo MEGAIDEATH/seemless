@@ -39,6 +39,10 @@ struct SeemlessApp: App {
                         .environmentObject(app.newMusic!)
                         .environmentObject(app.downloads!)
                         .environmentObject(app.artistPages!)
+                        .environmentObject(app.appleMusic)
+                        .environmentObject(app.releases!)
+                        .environmentObject(app.suggestions!)
+                        .environmentObject(DownloadAvailability.shared)
                         .environmentObject(app.collections!)
                         .environmentObject(app.sync!)
                 }
@@ -70,6 +74,7 @@ struct SeemlessApp: App {
                 let task = UIApplication.shared.beginBackgroundTask(withName: "Widgets")
                 if let w = app.widgets { w.update { UIApplication.shared.endBackgroundTask(task) } } else { UIApplication.shared.endBackgroundTask(task) }
             }
+            if p == .background { app.releases?.schedule() }
             if p == .background, let s = app.sync, s.isOn {
                 let task = UIApplication.shared.beginBackgroundTask(withName: "Sync")
                 s.sync { UIApplication.shared.endBackgroundTask(task) }
@@ -77,6 +82,7 @@ struct SeemlessApp: App {
             if p == .active {
                 app.sync?.sync()
                 app.scrobbles?.flush()
+                app.releases?.becameActive()
                 app.applyTheme(systemDark: Self.systemDark)
             }
         }
@@ -102,6 +108,9 @@ final class AppModel: ObservableObject {
     let newMusic: NewMusicService?
     let downloads: DownloadQueueManager?
     let artistPages: ArtistPageService?
+    let appleMusic = AppleMusicAccess()
+    let releases: ReleaseMonitorService?
+    let suggestions: PlaylistSuggestionService?
     let collections: PersonalCollections?
     let sync: SyncService?
     private let tagRefresh: TagRefreshService?
@@ -131,18 +140,26 @@ final class AppModel: ObservableObject {
             let mx = MixService(library: lib, artistInfo: info)
             mixes = mx
             recognition = RecognitionService(library: lib, player: pl, fetcher: mf)
-            newMusic = NewMusicService(library: lib)
-            artistPages = ArtistPageService(library: lib)
-            let mine = PersonalCollections(library: lib)
+            let news = NewMusicService(library: lib)
+            newMusic = news
+            let pages = ArtistPageService(library: lib, access: appleMusic, info: info)
+            artistPages = pages
+            suggestions = PlaylistSuggestionService(library: lib, pages: pages, info: info)
+            let mine = PersonalCollections(library: lib, artistInfo: info)
             collections = mine
             let sy = SyncService(library: lib)
             sy.settingsArrived = { [weak pl] in pl?.applyLoop(); pl?.applySoundSettings() }
             sync = sy
             tagRefresh = TagRefreshService(library: lib)
-            downloads = DownloadQueueManager(library: lib, configuration: UITestDownloads.isActive ? UITestDownloads.configuration : nil,
+            let dl = DownloadQueueManager(library: lib, configuration: UITestDownloads.isActive ? UITestDownloads.configuration : nil,
                                              credits: { DownloadServices.shared.waitForCredits($0) })
+            downloads = dl
+            let monitor = ReleaseMonitorService(library: lib, access: appleMusic, downloads: dl)
+            releases = monitor
             widgets = WidgetBridge(library: lib, player: pl, mixes: mx)
             startupError = nil
+            // what monitoring finds is in Following at once
+            monitor.$monitor.map(\.found).removeDuplicates().receive(on: DispatchQueue.main).sink { [weak news] l in news?.found(l) }.store(in: &bag)
             Diagnostics.shared.start { [weak pl] in pl?.diagnosticState ?? DiagnosticState(at: Date()) }
             // For You follows the library soon after a change, and listening at most once a minute: it is
             // computed (off the main thread) from every song and every listen
@@ -158,7 +175,7 @@ final class AppModel: ObservableObject {
             }.store(in: &bag)
             ls.onListen = { [weak self] _ in self?.scrobbles?.flush(); mine.checkMilestones() }
         } catch {
-            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; downloads = nil; artistPages = nil; collections = nil; sync = nil; tagRefresh = nil; widgets = nil
+            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; downloads = nil; artistPages = nil; releases = nil; suggestions = nil; collections = nil; sync = nil; tagRefresh = nil; widgets = nil
             startupError = "Seemless could not open its library storage: \(error.localizedDescription)"
         }
     }

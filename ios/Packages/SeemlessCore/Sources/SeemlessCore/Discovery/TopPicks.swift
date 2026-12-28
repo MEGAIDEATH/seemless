@@ -141,7 +141,7 @@ public enum TopPicks {
     }
 
     /// A stable number in 0..<1 for a text (FNV-1a; the same on every launch and device).
-    static func unit(_ s: String) -> Double {
+    public static func unit(_ s: String) -> Double {
         var h: UInt64 = 0xcbf2_9ce4_8422_2325
         for b in s.utf8 { h = (h ^ UInt64(b)) &* 0x0000_0100_0000_01b3 }
         // FNV alone hardly moves the top bits for a change at the end of the text: mix them (SplitMix64)

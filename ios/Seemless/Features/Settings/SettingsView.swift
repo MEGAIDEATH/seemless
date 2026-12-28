@@ -6,6 +6,8 @@ struct SettingsView: View {
     @EnvironmentObject var mixes: MixService
     @EnvironmentObject var artistInfo: ArtistInfoService
     @EnvironmentObject var fetcher: MetadataFetcherService
+    @EnvironmentObject var releases: ReleaseMonitorService
+    @EnvironmentObject var appleMusic: AppleMusicAccess
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var collections: PersonalCollections
@@ -89,6 +91,10 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settings.onlineDiscovery")
                     Toggle("Online Information", isOn: plainBinding(\.onlineMetadata))
                         .accessibilityIdentifier("settings.onlineMetadata")
+                    NavigationLink { ReleaseSettingsView() } label: { LabeledContent("New Releases", value: releases.isOn ? "On" : "Off") }
+                        .accessibilityIdentifier("settings.releases")
+                    NavigationLink { AppleMusicSettingsView() } label: { LabeledContent("Apple Music", value: appleMusic.ready ? "Connected" : "Public Catalogue") }
+                        .accessibilityIdentifier("settings.appleMusic")
                     NavigationLink { ArtistInfoSettingsView() } label: { LabeledContent("Artist Information", value: "\(artistInfo.store.profiles.count) artists") }
                         .accessibilityIdentifier("settings.artistInfo")
                     NavigationLink { MetadataFetcherSettingsView() } label: { LabeledContent("Metadata Fetcher", value: fetcher.hasToken ? "On" : "Not Set Up") }

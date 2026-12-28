@@ -8,16 +8,22 @@ import SeemlessCore
 final class PersonalCollections: ObservableObject {
     @Published private(set) var rotation: [Track] = []
     @Published private(set) var rotationUpdatedAt: Date?
+    /// The genre Rotation keeps to, whether the user chose it, and why it is short (if it is).
+    @Published private(set) var rotationGenre: Genre?
+    @Published private(set) var rotationNote: String?
+    /// The genres of the library it can keep to.
+    @Published private(set) var rotationGenres: [Genre] = []
     @Published private(set) var replays: [Replay] = []
     @Published private(set) var milestones: [MilestoneState] = []
     /// Reached by the latest listens, waiting to be shown.
     @Published var celebrating: [MilestoneState] = []
     private unowned let library: LibraryModel
+    private weak var artistInfo: ArtistInfoService?
     private var bag: Set<AnyCancellable> = []
     private var generation = 0, milestoneCheck = false, checkAgain = false
 
-    init(library: LibraryModel) {
-        self.library = library
+    init(library: LibraryModel, artistInfo: ArtistInfoService? = nil) {
+        self.library = library; self.artistInfo = artistInfo
         let listened = library.$historyVersion.dropFirst().map { _ in () }.throttle(for: .seconds(60), scheduler: DispatchQueue.main, latest: true)
         library.contentChanged.merge(with: listened).debounce(for: .seconds(2), scheduler: DispatchQueue.main)
             .sink { [weak self] in self?.refresh() }.store(in: &bag)
@@ -30,6 +36,7 @@ final class PersonalCollections: ObservableObject {
         let tracks = library.tracks, records = library.history.records, stored = library.store.replays, earned = library.store.milestones
         let state = library.store.rotation, preferences = library.store.mixPreferences
         let followed = Set(library.store.followedArtists.map(\.key)), loops = library.loops
+        let artistGenres = artistInfo?.artistGenres ?? [:]
         let files = tracks.map { ($0.id, library.fileURL($0)) }
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let today = LocalDate.today()
@@ -39,10 +46,12 @@ final class PersonalCollections: ObservableObject {
             if force || Rotation.isDue(state, listens: records.reduce(0) { $0 + ($1.genuine ? 1 : 0) }, now: Date()) {
                 let fm = FileManager.default
                 let here = Set(files.filter { fm.fileExists(atPath: $0.1.path) }.map(\.0))
-                next = Rotation.update(state, .init(tracks: tracks, history: records, preferences: preferences, followedArtistKeys: followed, available: here))
+                next = Rotation.update(state, .init(tracks: tracks, history: records, preferences: preferences, followedArtistKeys: followed, available: here, artistGenres: artistGenres))
             }
+            let directions = Rotation.directions(tracks: tracks, artistGenres: artistGenres)
             DispatchQueue.main.async {
                 guard let self, self.generation == gen else { return }
+                self.rotationGenres = directions.map(\.genre)
                 let finished = Replays.finished(replays)
                 var save = false
                 if finished != self.library.store.replays { self.library.store.replays = finished; save = true }
@@ -63,7 +72,17 @@ final class PersonalCollections: ObservableObject {
                                     artistKey: { PrimaryArtist.key(resolver.resolve($0.albumArtist ?? $0.artist, explicit: $0.primaryArtist) ?? "") })
         let shown = list.count >= Rotation.minimum ? list : []
         if shown != rotation { rotation = shown }
+        let genre = library.store.rotation.direction.flatMap(GenreTaxonomy.genre(id:)), note = Rotation.explanation(library.store.rotation)
+        if genre != rotationGenre { rotationGenre = genre }
+        if note != rotationNote { rotationNote = note }
         if rotationUpdatedAt != library.store.rotation.updatedAt { rotationUpdatedAt = library.store.rotation.updatedAt }
+    }
+
+    var rotationGenreIsChosen: Bool { library.store.rotation.directionChosen }
+    /// Nil: Rotation follows the listening again.
+    func setRotationGenre(_ g: Genre?) {
+        library.store.rotation.direction = g?.id; library.store.rotation.directionChosen = g != nil
+        library.scheduleSave(); refresh(updateRotation: true)
     }
 
     func removeFromRotation(_ id: UUID) {

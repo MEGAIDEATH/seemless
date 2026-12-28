@@ -1,8 +1,8 @@
 import SwiftUI
 import SeemlessCore
 
-/// Search. Opening it shows a few albums picked at random (a different handful each time), never the
-/// whole library. Typing searches the library index on a background task, a moment after the last
+/// Search. Opening it shows tiles to browse: the library's genres with covers from the library, and, with Online
+/// Discovery on, Apple Music's charts and genres with their own covers; then a few albums picked at random. Typing searches the library index on a background task, a moment after the last
 /// keystroke; a newer query cancels the one still running. Results are grouped and lazily drawn.
 struct SearchView: View {
     @State private var identifying = false
@@ -21,7 +21,9 @@ struct SearchView: View {
     @State private var searching = false
     @State private var landingSeed = UInt64.random(in: 1...UInt64.max / 2)
 
-    static let landingCount = 8
+    @StateObject private var charts = CatalogueCharts()
+
+    static let landingCount = 6
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -37,8 +39,26 @@ struct SearchView: View {
             .scrollDismissesKeyboard(.interactively)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Songs, albums, artists, playlists")
             .pageDestinations()
+            .accountDestinations()
             .navigationTitle("Search")
+            .homeTitleBesideAvatar()
+            .task(id: library.settings.onlineDiscovery) { if library.settings.onlineDiscovery { await charts.load() } }
             .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    NavigationLink(value: HomeRoute.account) { ProfileAvatar(size: 34) }
+                        .accessibilityLabel("Account").accessibilityIdentifier("search.account")
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    // while tiles are shown; results have the same choices above them
+                    if trimmed.isEmpty && !anyFilter {
+                        Menu {
+                            Button { favoritesOnly = true } label: { Label("Favourites", systemImage: "heart") }
+                            Button { loopableOnly = true } label: { Label("Has a Loop", systemImage: "infinity") }
+                            Menu("Format") { ForEach(formats, id: \.self) { f in Button(f) { format = f } } }
+                        } label: { Image(systemName: "line.3.horizontal.decrease.circle") }
+                        .accessibilityLabel("Show Songs By").accessibilityIdentifier("search.filters")
+                    }
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { identifying = true } label: { Label("Identify Song", systemImage: "shazam.logo") }
                         .accessibilityIdentifier("search.identify")
@@ -58,17 +78,58 @@ struct SearchView: View {
     // MARK: landing
 
     @ViewBuilder private var landing: some View {
-        filters
         let albums = library.index.randomAlbums(Self.landingCount, seed: landingSeed)
-        if albums.isEmpty {
+        if library.tracks.contains(where: { TextKey.genre($0.genre) != nil }) {
+            header("Your Library")
+            GenreTileGrid(limit: 12).padding(.horizontal, 16)
+        } else if albums.isEmpty {
             Text("Import songs to search them here.").foregroundStyle(Theme.secondaryText).padding(16)
-        } else {
+        }
+        appleMusic
+        if !albums.isEmpty {
             header("Discover Your Albums")
             AlbumGrid(albums: albums).padding(.horizontal, 16)
                 .accessibilityIdentifier("search.landing")
-            if library.tracks.contains(where: { TextKey.genre($0.genre) != nil }) {
-                header("Browse Genres")
-                GenreTileGrid(limit: 12).padding(.horizontal, 16)
+        }
+    }
+
+    /// Only catalogue covers here, and only once the user allowed asking for them.
+    @ViewBuilder private var appleMusic: some View {
+        header("Apple Music")
+        if library.settings.onlineDiscovery {
+            CatalogueTileGrid(charts: charts).padding(.horizontal, 16)
+            if charts.loading && charts.songs.isEmpty { ProgressView().frame(maxWidth: .infinity).padding(24) }
+            if let p = charts.problem {
+                VStack(spacing: 8) {
+                    Text(p).font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
+                    Button("Try Again") { Task { await charts.load(force: true) } }
+                }
+                .frame(maxWidth: .infinity).padding(16)
+            }
+            CatalogueSearchLink()
+        } else {
+            NavigationLink { ScrollView { DiscoveryPermission() }.themedBackground() } label: {
+                Label("Browse Apple Music Here…", systemImage: "sparkles").foregroundStyle(Theme.accent).padding(.horizontal, 16).frame(minHeight: 44)
+            }
+            .buttonStyle(.plain).accessibilityIdentifier("search.enableDiscovery")
+        }
+    }
+
+    /// From a search in the library to the same search in the catalogue, or to what a pasted link points to.
+    @ViewBuilder private var catalogueWay: some View {
+        if library.settings.onlineDiscovery, !trimmed.isEmpty {
+            if let l = AppleMusicLink(trimmed) { AppleMusicLinkRow(link: l).padding(.horizontal, 16).padding(.top, 8) }
+            else {
+                NavigationLink { CatalogueSearchView(term: trimmed) } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(Theme.accent)
+                        Text("Search Apple Music for “\(trimmed)”").foregroundStyle(.primary).lineLimit(1)
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.secondaryText)
+                    }
+                    .padding(.horizontal, 16).frame(minHeight: 48).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).padding(.top, 8).accessibilityIdentifier("search.appleMusic")
             }
         }
     }
@@ -129,6 +190,7 @@ struct SearchView: View {
         let albums = trimmed.isEmpty ? [] : results.albums.compactMap { library.index.albums[$0] }
         let artists = trimmed.isEmpty ? [] : results.artists.compactMap { library.index.artists[$0] }
         let lists = playlists
+        catalogueWay
         if searching && resultsQuery != trimmed && results.isEmpty {
             ProgressView().frame(maxWidth: .infinity).padding(24)
         } else if songs.isEmpty && albums.isEmpty && artists.isEmpty && lists.isEmpty {
@@ -139,7 +201,7 @@ struct SearchView: View {
         if scope == .all || scope == .artists, !artists.isEmpty {
             header("Artists", count: results.totalArtists)
             ForEach(artists.prefix(scope == .all ? 4 : 50)) { a in
-                NavigationLink { ArtistDetailView(artistId: a.id) } label: {
+                NavigationLink { ArtistPage(artistId: a.id) } label: {
                     HStack(spacing: 12) {
                         ArtworkImage(trackId: a.artworkTrackId, size: 44, corner: 22)
                         Text(a.name).foregroundStyle(.primary)
@@ -165,12 +227,16 @@ struct SearchView: View {
         }
         if scope == .all || scope == .playlists, !lists.isEmpty {
             header("Playlists")
-            ForEach(lists) { p in
-                NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
-                    Label(p.name, systemImage: "music.note.list").padding(.horizontal, 16).padding(.vertical, 8)
+            // the same columns as the albums above, so their covers have the same size
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
+                ForEach(lists) { p in
+                    NavigationLink { PlaylistDetailView(playlistId: p.id) } label: { PlaylistCard(playlist: p) }
+                        .buttonStyle(.plain)
+                        .contextMenu { PlaylistMenu(playlist: p) }
+                        .accessibilityIdentifier("search.playlist.\(p.name)")
                 }
-                .buttonStyle(.plain)
             }
+            .padding(.horizontal, 16)
         }
     }
 

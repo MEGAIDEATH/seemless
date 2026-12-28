@@ -88,13 +88,15 @@ struct CatalogueSearchView: View {
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var news: NewMusicService
     @StateObject private var search = CatalogueSearch()
-    @State private var term = ""
+    @State private var term: String
     @State private var kind = CatalogueItem.Kind.track
     @State private var shown: CatalogueItem?
+    init(term: String = "") { _term = State(initialValue: term) }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
+                if let l = AppleMusicLink(term) { AppleMusicLinkRow(link: l) }
                 Picker("Show", selection: $kind) {
                     Text("Songs").tag(CatalogueItem.Kind.track); Text("Albums").tag(CatalogueItem.Kind.album); Text("Artists").tag(CatalogueItem.Kind.artist)
                 }
@@ -127,7 +129,8 @@ struct CatalogueSearchView: View {
         .searchable(text: $term, placement: .navigationBarDrawer(displayMode: .always), prompt: "Songs, Albums, Artists")
         .autocorrectionDisabled()
         .onSubmit(of: .search) { search.run(term, kind) }
-        .onChange(of: term) { t in search.run(t, kind, pause: true) }
+        .onChange(of: term) { t in search.run(AppleMusicLink(t) == nil ? t : "", kind, pause: true) }
+        .onAppear { if search.answered.isEmpty, AppleMusicLink(term) == nil { search.run(term, kind) } }
         .onChange(of: kind) { k in search.run(term, k) }
         .onDisappear { search.cancel() }
         .sheet(item: $shown) { CatalogueDetailSheet(item: $0) }
@@ -174,5 +177,120 @@ struct CatalogueSearchView: View {
             }
             .padding(.vertical, 6)
         }
+    }
+}
+
+/// Opens what a pasted Apple Music link points to.
+struct AppleMusicLinkRow: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    @EnvironmentObject var library: LibraryModel
+    let link: AppleMusicLink
+    @State private var loading = false
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Button { open() } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "link").foregroundStyle(Theme.accent)
+                    Text(name).foregroundStyle(.primary)
+                    Spacer(minLength: 4)
+                    if loading { ProgressView() } else { Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.secondaryText) }
+                }
+                .frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).disabled(loading).accessibilityIdentifier("appleMusicLink.open")
+            if let problem { Text(problem).font(.footnote).foregroundStyle(Theme.secondaryText) }
+        }
+    }
+
+    private var name: String {
+        switch link.target { case .artist: return "Open This Artist"; case .album: return "Open This Album"; case .song: return "Open This Song’s Album" }
+    }
+
+    private func open() {
+        loading = true; problem = nil
+        Task { @MainActor in
+            defer { loading = false }
+            let c = DownloadServices.shared.catalogue
+            do {
+                var page: PageRoute?
+                switch link.target {
+                case .artist(let id): page = try await c.artists.artist(id).map { .catalogue(OnlineArtist(name: $0.name, catalogueId: id)) }
+                case .album(let id): page = try await c.albums.songs(id).first?.releaseOfSong.map { .release($0) }
+                case .song(let id, let album):
+                    var s = try await c.tracks.tracks(ids: [id]).first
+                    if s == nil, let album { s = try await c.albums.songs(album).first }
+                    page = s?.releaseOfSong.map { .release($0) }
+                }
+                if let page { library.pendingPage = page } else { problem = "Apple Music does not list this in your country." }
+            } catch { problem = "The link could not be opened. \(error.localizedDescription)" }
+        }
+    }
+}
+
+/// What the charts hold of one genre.
+struct CatalogueGenreView: View {
+    @EnvironmentObject var player: PlayerController
+    @EnvironmentObject var news: NewMusicService
+    let tile: CatalogueGenreTiles.Tile
+    @State private var shown: CatalogueItem?
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                if !tile.albums.isEmpty {
+                    HomeSectionTitle(title: "Top Albums", subtitle: "Most played on Apple Music")
+                    ReleaseShelf(items: tile.albums.map { ($0, false) })
+                }
+                if !tile.songs.isEmpty {
+                    HomeSectionTitle(title: "Top Songs", subtitle: "Most played on Apple Music")
+                    ForEach(tile.songs) { s in
+                        SongEntryRow(entry: SongEntry(s, owned: news.owned.song(s)), play: { player.play([$0], startAt: 0, shuffle: false) }, open: { shown = $0 }).padding(.horizontal, 16)
+                    }
+                }
+            }
+            .padding(.bottom, 24)
+        }
+        .themedBackground()
+        .navigationTitle(tile.name)
+        .sheet(item: $shown) { CatalogueDetailSheet(item: $0) }
+    }
+}
+
+/// The part of the Search page that shows Apple Music: its charts and their genres, with their own covers.
+struct CatalogueTileGrid: View {
+    @EnvironmentObject var news: NewMusicService
+    @ObservedObject var charts: CatalogueCharts
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+            if let s = charts.songs.first {
+                NavigationLink { CatalogueSongList(title: "Top Songs", entries: ChartShelves.entries(charts.songs, news.owned)) } label: { tile("Top Songs", s) }
+            }
+            if let a = charts.albums.first {
+                NavigationLink { CatalogueAlbumList(title: "Top Albums", albums: charts.albums) } label: { tile("Top Albums", a) }
+            }
+            ForEach(charts.genres) { g in NavigationLink { CatalogueGenreView(tile: g) } label: { tile(g.name, g.artworkItem) } }
+        }
+        .buttonStyle(.plain)
+    }
+    private func tile(_ name: String, _ i: CatalogueItem) -> some View {
+        PictureTile(title: name, look: "apple|" + name, hasPicture: i.artworkURL != nil) { RemoteBackdrop(url: i.artwork(pixels: 600)) }
+            .accessibilityElement(children: .ignore).accessibilityLabel("\(name), on Apple Music").accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("catalogueTile.\(name)")
+    }
+}
+
+struct CatalogueAlbumList: View {
+    let title: String
+    let albums: [CatalogueItem]
+    var body: some View {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16, alignment: .top)], spacing: 20) {
+                ForEach(albums) { a in NavigationLink { ReleaseView(release: a) } label: { ReleaseCell(item: a, size: 150) }.buttonStyle(.plain).contextMenu { CatalogueMenu(item: a) } }
+            }
+            .padding(16)
+        }
+        .themedBackground()
+        .navigationTitle(title)
     }
 }

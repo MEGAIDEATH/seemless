@@ -1,17 +1,27 @@
 import Foundation
 import SeemlessCore
 
-/// What artist pages show from online sources: the discography, the most popular songs, the artist's
-/// picture on Apple Music and similar artists. Asked for one artist at a time, when their page (or card)
-/// is opened, and cached. Apple's catalogue needs Online Discovery, similar artists Online Information.
+/// What an Artists Profile shows: the discography, the most popular songs, Apple's words about the artist, their
+/// picture on Apple Music and similar artists. Asked for one artist at a time, when their profile (or card) is
+/// opened, and cached. Apple's catalogue needs Online Discovery; ListenBrainz, Last.fm and MusicBrainz need
+/// Online Information.
+///
+/// The official Apple Music API answers when Seemless is connected to it (`AppleMusicAccess`); otherwise, and
+/// when it fails, the public catalogue does.
 final class ArtistPageService: ObservableObject {
     struct Page: Equatable {
         var catalogueId: Int?
+        var artist: AppleMusicArtist?
         var discography: [CatalogueItem] = []
         var popular: [CatalogueItem] = []
-        var similar: [SimilarArtist] = []
         var loading = false
         var problem: String?
+        /// All of one kind (see `SimilarArtist.Basis`): Apple's own list, else other listeners', else the same genre.
+        var similar: [SimilarArtist] = []
+        var similarState = Similar.unasked
+        /// Where Apple's list goes on.
+        var similarNext: String?
+        enum Similar: Equatable { case unasked, loading, done }
     }
     /// By artist key.
     @Published private(set) var pages: [String: Page] = [:]
@@ -22,15 +32,23 @@ final class ArtistPageService: ObservableObject {
     private let catalogue: ITunesDiscoveryClient
     private let appleMusic: AppleArtistPictures
     private let similarity: ListenBrainzSimilar
+    private let musicBrainzId: (String) async -> String?
+    private let access: AppleMusicAccess?
+    private weak var info: ArtistInfoService?
     private var asking: [String: Task<Void, Never>] = [:]
 
-    init(library: LibraryModel) {
-        self.library = library
-        let test = UITestDownloads.isActive
+    init(library: LibraryModel, access: AppleMusicAccess? = nil, info: ArtistInfoService? = nil, http given: HTTPFetching? = nil, musicBrainzId: ((String) async -> String?)? = nil) {
+        self.library = library; self.access = access; self.info = info
+        self.musicBrainzId = musicBrainzId ?? { name in
+            // only an exact name: another artist's neighbours would be worse than none
+            let l = (try? await OnlineSources.shared.musicBrainz.searchArtists(name)) ?? []
+            return l.first { $0.score >= 90 && TextKey.fold($0.name) == TextKey.fold(name) }?.id
+        }
+        let test = UITestDownloads.isActive || given != nil
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Seemless/Artists", isDirectory: true)
         let cache = ResponseCache(directory: dir)
         DispatchQueue.global(qos: .utility).async { cache.trim(maxBytes: 30_000_000) }
-        let http: HTTPFetching = test ? UITestDownloads.http : URLSessionFetcher(), country = Locale.current.region?.identifier ?? "US"
+        let http: HTTPFetching = given ?? (test ? UITestDownloads.http : URLSessionFetcher()), country = Locale.current.region?.identifier ?? "US"
         catalogue = ITunesDiscoveryClient(http: http, cache: test ? nil : cache, country: country)
         appleMusic = AppleArtistPictures(http: http, cache: test ? nil : cache, country: country)
         similarity = ListenBrainzSimilar(http: http, cache: test ? nil : cache, version: OnlineSources.version)
@@ -47,30 +65,126 @@ final class ArtistPageService: ObservableObject {
         return try await catalogue.artistId(name)
     }
 
-    @MainActor func load(name: String, key: String, catalogueId: Int?, musicBrainzId: String?, lastFm: [String]) async {
-        if library.settings.onlineDiscovery, pages[key]?.discography.isEmpty != false, pages[key]?.loading != true {
-            pages[key, default: Page()].loading = true
-            pages[key]?.problem = nil
-            do {
-                if let id = try await identifier(name, key, catalogueId) {
-                    pages[key]?.catalogueId = id
-                    pages[key]?.discography = try await catalogue.discography(id)
-                    if pictures[key] == nil { await picture(name: name, key: key, catalogueId: id) }
-                    pages[key]?.popular = try await catalogue.songs(artistIds: [id], perArtist: 25, newest: false)
-                    library.fillFromCatalogue(pages[key]?.popular ?? [])
-                } else { pages[key]?.problem = "Apple’s catalogue does not know \(name)." }
-            } catch {
-                if !Task.isCancelled { pages[key]?.problem = error.localizedDescription }
+    /// Fills the profile of an artist: releases and songs first, similar artists after them.
+    @MainActor func load(_ a: OnlineArtist) async {
+        await loadCatalogue(a)
+        await loadSimilar(a)
+    }
+
+    @MainActor private func loadCatalogue(_ a: OnlineArtist) async {
+        let key = a.key
+        guard library.settings.onlineDiscovery, pages[key]?.discography.isEmpty != false, pages[key]?.loading != true else { return }
+        pages[key, default: Page()].loading = true
+        pages[key]?.problem = nil
+        defer { pages[key]?.loading = false }
+        do {
+            guard let id = try await identifier(a.name, key, a.catalogueId) else {
+                pages[key]?.problem = "Apple’s catalogue does not know \(a.name)."; return
             }
-            pages[key]?.loading = false
+            pages[key]?.catalogueId = id
+            if let api = access?.api, await official(api, id, key) {
+                if pictures[key] == nil { await picture(name: a.name, key: key, catalogueId: id) }
+            } else {
+                pages[key]?.discography = try await catalogue.discography(id)
+                if pictures[key] == nil { await picture(name: a.name, key: key, catalogueId: id) }
+                pages[key]?.popular = try await catalogue.songs(artistIds: [id], perArtist: 25, newest: false)
+            }
+            library.fillFromCatalogue(pages[key]?.popular ?? [])
+        } catch {
+            if !Task.isCancelled { pages[key]?.problem = error.localizedDescription }
         }
-        if library.settings.onlineMetadata {
+    }
+
+    /// The same from the Apple Music API. False: it did not answer, so the public catalogue is asked.
+    @MainActor private func official(_ api: AppleMusicAPI, _ id: Int, _ key: String) async -> Bool {
+        do {
+            let d = try await api.discography(artistId: id)
+            guard !d.releases.isEmpty else { return false }
+            pages[key]?.discography = d.releases
+            pages[key]?.popular = (try? await api.topSongs(artistId: id).items) ?? []
+            if pages[key]?.popular.isEmpty != false { pages[key]?.popular = (try? await catalogue.songs(artistIds: [id], perArtist: 25, newest: false)) ?? [] }
+            if let x = try? await api.artist(id) {
+                pages[key]?.artist = x
+                if let t = x.artwork { pictures[key] = t }
+            }
+            return true
+        } catch { access?.noticed(error); return false }
+    }
+
+    // MARK: similar artists
+
+    /// Apple's similar artists; when Apple names none (or cannot be asked), artists that other listeners play as
+    /// well; when nobody knows any, artists of the same genre whom the user has or follows. One kind at a time, so
+    /// the page can say where they come from. Nothing is made up when all three are empty.
+    @MainActor func loadSimilar(_ a: OnlineArtist) async {
+        let key = a.key, may = library.settings
+        guard may.onlineDiscovery || may.onlineMetadata, pages[key]?.similar.isEmpty != false, pages[key]?.similarState != .loading else { return }
+        pages[key, default: Page()].similarState = .loading
+        var found: [SimilarArtist] = [], next: String?
+        if may.onlineDiscovery, let api = access?.api, let id = (try? await identifier(a.name, key, a.catalogueId)) ?? nil {
+            do {
+                let p = try await api.similarArtists(artistId: id)
+                found = SimilarArtist.merge([p.items.map { SimilarArtist($0) }], of: a.name, limit: 100); next = p.next
+                learn(p.items)
+            } catch { access?.noticed(error) }
+        }
+        if found.isEmpty, may.onlineMetadata {
             var lists: [[SimilarArtist]] = []
-            if let id = musicBrainzId, let l = try? await similarity.similar(to: id) { lists.append(l) }
-            lists.append(lastFm.map { SimilarArtist(name: $0, source: "Last.fm") })
-            let all = SimilarArtist.merge(lists, of: name)
-            if !all.isEmpty { pages[key, default: Page()].similar = all }
+            var id = a.musicBrainzId ?? info?.profile(key)?.musicBrainzId
+            if id == nil { id = await musicBrainzId(a.name) }
+            if let id, let l = try? await similarity.similar(to: id) { lists.append(l) }
+            lists.append((info?.profile(key)?.similar ?? []).map { SimilarArtist(name: $0, source: "Last.fm") })
+            found = SimilarArtist.merge(lists, of: a.name, limit: 18); next = nil
         }
+        if found.isEmpty { found = byGenre(a); next = nil }
+        if Task.isCancelled && found.isEmpty { pages[key]?.similarState = .unasked; return }
+        pages[key]?.similar = found
+        pages[key]?.similarNext = next
+        pages[key]?.similarState = .done
+    }
+
+    /// The next part of Apple's list, when the user has scrolled to its end.
+    @MainActor func moreSimilar(_ a: OnlineArtist) async {
+        let key = a.key
+        guard let p = pages[key], let next = p.similarNext, let id = p.catalogueId, let api = access?.api, p.similarState == .done else { return }
+        pages[key]?.similarNext = nil
+        do {
+            let more = try await api.similarArtists(artistId: id, next: next)
+            pages[key]?.similar = SimilarArtist.merge([p.similar + more.items.map { SimilarArtist($0) }], of: a.name, limit: 100)
+            pages[key]?.similarNext = more.next
+            learn(more.items)
+        } catch { access?.noticed(error) }
+    }
+
+    /// Pictures and identifiers that came with an answer need no lookup of their own.
+    @MainActor private func learn(_ l: [AppleMusicArtist]) {
+        for x in l { let k = PrimaryArtist.key(x.name); if let t = x.artwork, pictures[k] == nil { pictures[k] = t } }
+    }
+
+    @MainActor private func byGenre(_ a: OnlineArtist) -> [SimilarArtist] {
+        let key = a.key, p = pages[key], known = info?.artistGenres ?? [:]
+        func ordered(_ g: [String]) -> [String] {
+            var n: [String: Int] = [:]; g.forEach { n[$0, default: 0] += 1 }
+            return n.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key)
+        }
+        var mine = p?.artist?.genres ?? []
+        if mine.isEmpty { mine = ordered((p?.discography ?? []).compactMap(\.genre)) }
+        if mine.isEmpty { mine = known[key] ?? [] }
+        var all = library.index.artists.values.filter { $0.id.raw != key && !PrimaryArtist.isCompilation($0.name) }.sorted { $0.name < $1.name }.map { x in
+            SimilarArtist.Known(name: x.name, genres: ordered(library.index.tracks(x.trackIds).compactMap(\.genre)) + (known[x.id.raw] ?? []))
+        }
+        for f in library.store.followedArtists where library.index.artists[ArtistID(f.key)] == nil {
+            let g = pages[f.key]?.artist?.genres ?? ordered((pages[f.key]?.discography ?? []).compactMap(\.genre))
+            all.append(.init(name: f.name, genres: g + (known[f.key] ?? []), catalogueId: f.catalogueId))
+        }
+        return SimilarArtist.byGenre(of: a.name, genres: mine, among: all)
+    }
+
+    /// For the playlist suggestions: popular songs of one artist.
+    @MainActor func popularSongs(name: String, key: String, catalogueId: Int?) async -> [CatalogueItem] {
+        if let l = pages[key]?.popular, !l.isEmpty { return l }
+        guard library.settings.onlineDiscovery, let id = (try? await identifier(name, key, catalogueId)) ?? nil else { return [] }
+        return (try? await catalogue.songs(artistIds: [id], perArtist: 25, newest: false)) ?? []
     }
 
     /// The artist's picture for a card: one lookup at a time for each artist, asked once.

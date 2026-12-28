@@ -71,7 +71,7 @@ struct ForYouView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 14) {
                     ForEach(f.discoveredArtists.compactMap { library.index.artists[ArtistID($0)] }) { a in
-                        NavigationLink { ArtistDetailView(artistId: a.id) } label: {
+                        NavigationLink { ArtistPage(artistId: a.id) } label: {
                             VStack(spacing: 6) {
                                 ArtworkImage(trackId: a.artworkTrackId, size: 96, corner: 48)
                                 Text(a.name).font(.caption).lineLimit(1).frame(width: 100)

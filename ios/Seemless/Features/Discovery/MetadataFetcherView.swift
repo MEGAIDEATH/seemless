@@ -241,7 +241,7 @@ struct CatalogueItemView: View {
                 } else if item.kind == .artist, p?.catalogueId != item.artistId {
                     Button("Save to \(local.name)") { artistInfo.attach(item, to: local.id.raw) }
                 }
-                NavigationLink("Show \(local.name) in Your Library") { ArtistDetailView(artistId: local.id) }
+                NavigationLink("Show \(local.name) in Your Library") { ArtistPage(artistId: local.id) }
             } else if item.kind == .artist {
                 Text("This artist is not in your library.").foregroundStyle(Theme.secondaryText)
             }

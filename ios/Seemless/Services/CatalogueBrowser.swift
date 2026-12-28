@@ -5,6 +5,8 @@ import SeemlessCore
 @MainActor final class CatalogueCharts: ObservableObject {
     @Published private(set) var songs: [CatalogueItem] = []
     @Published private(set) var albums: [CatalogueItem] = []
+    /// The charts by genre, for the tiles of Search.
+    @Published private(set) var genres: [CatalogueGenreTiles.Tile] = []
     @Published private(set) var problem: String?
     @Published private(set) var loading = false
     private var loadedAt: Date?
@@ -17,6 +19,7 @@ import SeemlessCore
         do {
             songs = try await service.mostPlayed(.track)
             albums = try await service.mostPlayed(.album)
+            genres = CatalogueGenreTiles.tiles(songs: songs, albums: albums)
             loadedAt = Date()
         } catch { if !Task.isCancelled { problem = "The Apple Music charts could not be loaded. " + error.localizedDescription } }
     }

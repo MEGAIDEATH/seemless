@@ -41,3 +41,37 @@ public enum GenreTiles {
         return TopPicks.unit("\(seed)|\(key)|\(t.id.uuidString)") - bias
     }
 }
+
+/// Genre tiles of Apple Music's catalogue, made from music it lists now (the charts): each is pictured by the
+/// artwork of an entry of that genre and opens exactly those entries.
+public enum CatalogueGenreTiles {
+    public struct Tile: Identifiable, Equatable, Sendable {
+        public let name: String
+        public let songs: [CatalogueItem]
+        public let albums: [CatalogueItem]
+        public let artworkItem: CatalogueItem
+        public var id: String { TextKey.genre(name) ?? name }
+    }
+
+    /// The largest genres first; every picture is used once where that is possible.
+    public static func tiles(songs: [CatalogueItem], albums: [CatalogueItem], limit: Int = 12) -> [Tile] {
+        var names: [String: String] = [:], order: [String] = []
+        var s: [String: [CatalogueItem]] = [:], a: [String: [CatalogueItem]] = [:]
+        for i in albums + songs {
+            guard let g = i.genre, let k = TextKey.genre(g) else { continue }
+            if names[k] == nil { names[k] = g; order.append(k) }
+            if i.kind == .album { a[k, default: []].append(i) } else { s[k, default: []].append(i) }
+        }
+        let size = { (k: String) in (s[k]?.count ?? 0) + (a[k]?.count ?? 0) }
+        let rank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+        var used = Set<String>(), out: [Tile] = []
+        for k in order.sorted(by: { size($0) != size($1) ? size($0) > size($1) : rank[$0]! < rank[$1]! }) {
+            let pictured = ((a[k] ?? []) + (s[k] ?? [])).filter { $0.artworkURL != nil }
+            guard let p = pictured.first(where: { !used.contains($0.artworkURL!) }) ?? pictured.first else { continue }
+            used.insert(p.artworkURL!)
+            out.append(Tile(name: names[k]!, songs: s[k] ?? [], albums: a[k] ?? [], artworkItem: p))
+            if out.count == limit { break }
+        }
+        return out
+    }
+}
