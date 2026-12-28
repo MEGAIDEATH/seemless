@@ -12,7 +12,6 @@ enum NowPlayingSheet: String, Identifiable {
 struct LoopMenu: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
-    @EnvironmentObject var analysis: AnalysisService
     let track: Track
     let open: (NowPlayingSheet) -> Void
 
@@ -58,7 +57,9 @@ struct LoopMenu: View {
             }
             return "\(what): \(formatTime(r.startMs)) – \(formatTime(r.endMs))"
         }
-        switch analysis.status[t.id] {
+        // asked, not observed: the search reports its progress several times a second, and each report would
+        // build an open menu anew
+        switch player.loopSearch(t.id) {
         case .queued?, .running?: return "Finding loop points…"
         case .failed(let m)?: return "Analysis failed: \(m)"
         case nil: return library.loopAvailability(t).label

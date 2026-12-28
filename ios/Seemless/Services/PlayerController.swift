@@ -124,6 +124,14 @@ final class PlayerController: ObservableObject {
                 self?.recover { $0.rebuildAfterMediaServicesReset() }
             }
         ))
+        // who shows the loop search (see loopSearch) hears when it starts, ends or fails, not each progress report
+        analysis.$status
+            .map { $0.mapValues { if case .running = $0 { return AnalysisService.Status.running(0) } else { return $0 } } }
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &bag)
         analysis.onFinished = { [weak self] id in
             guard let self, id == self.current?.id, self.preview == nil else { return }
             self.applyLoop()
@@ -547,6 +555,9 @@ final class PlayerController: ObservableObject {
         library.settings.loopPlayback = on
         applyLoop()
     }
+
+    /// What the automatic loop search is doing for a song.
+    func loopSearch(_ id: UUID) -> AnalysisService.Status? { analysis.status[id] }
 
     /// Resolves the current song's loop again (after a new analysis, a saved loop or a setting change).
     func applyLoop() {

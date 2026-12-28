@@ -21,12 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:5.10-jammy
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: swift test
         working-directory: ios/Packages/SeemlessCore
         run: swift test 2>&1 | tee core-linux.log; exit ${PIPESTATUS[0]}
         shell: bash
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with: { name: core-linux-log, path: ios/Packages/SeemlessCore/core-linux.log }
 
@@ -38,28 +38,32 @@ jobs:
     continue-on-error: true
     container: swift:5.10-jammy
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Ask the real services
         working-directory: ios/Packages/SeemlessCore
         run: SEEMLESS_LIVE=1 swift test --filter LiveSourceTests 2>&1 | tee live.log; exit ${PIPESTATUS[0]}
         shell: bash
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with: { name: download-sources-live, path: ios/Packages/SeemlessCore/live.log }
 
   compile:
-    name: Compile the app and its tests (macOS, Xcode)
+    name: Compile the app and its tests (${{ matrix.mac }}, Xcode)
     if: ${{ contains(github.event.head_commit.message, '[compile only]') }}
-    runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26-intel, macos-26]
+    runs-on: ${{ matrix.mac }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Build for testing
         working-directory: ios
         run: |
           set -o pipefail
           brew install xcodegen
           xcodegen generate
-          xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination 'generic/platform=iOS Simulator' ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO \
+          xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO > "$GITHUB_WORKSPACE/compile.log" 2>&1 || { grep -E "error:" "$GITHUB_WORKSPACE/compile.log" | sort -u | head -80; exit 1; }
           grep -E "warning:" "$GITHUB_WORKSPACE/compile.log" | grep /Seemless | sort -u | head -40; echo COMPILED
       # "[tests: SeemlessTests/Class/testA SeemlessUITests/SeemlessUITests/testB]" in the message runs just those
@@ -73,14 +77,12 @@ jobs:
           WHICH=$(printf '%s' "$MESSAGE" | tr '\n' ' ' | sed -nE 's/.*\[tests: ([A-Za-z0-9_\/ ]+)\].*/\1/p')
           ONLY=(); for t in $WHICH; do ONLY+=("-only-testing:$t"); done
           [ ${#ONLY[@]} -gt 0 ] || { echo "no test names"; exit 1; }
-          UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json,sys
-          d=json.load(sys.stdin)["devices"]
-          c=[(rt,x) for rt,xs in d.items() if "iOS" in rt for x in xs if x["name"].startswith("iPhone")]
-          c.sort(key=lambda p: p[0])
-          print(c[-1][1]["udid"])')
+          read -r UDID NAME <<< "$(scripts/simulator.sh pick)"; echo "Simulator: $NAME"
+          scripts/simulator.sh warm "$UDID"
+          scripts/simulator.sh watch > "$RUNNER_TEMP/watch.log" 2>&1 & WATCH=$!
+          trap 'kill $WATCH; echo "WATCH"; tail -600 "$RUNNER_TEMP/watch.log"' EXIT
           xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" "${ONLY[@]}" CODE_SIGNING_ALLOWED=NO 2>&1 |
-            grep -E "error:|Test Case|Executed|Tap |TEST "
+            grep -E "error:|Test Case|Executed|Tap |Waiting|TEST "
 
   # The Mac work runs side by side; one after the other it took well over an hour.
   core-macos:
@@ -89,13 +91,13 @@ jobs:
     # arm64 Macs (macos-latest) were not to be had three times in a row on 2026-12-27
     runs-on: macos-26-intel
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Core package tests on macOS
         working-directory: ios/Packages/SeemlessCore
         run: |
           set -o pipefail
           swift test 2>&1 | tee "$GITHUB_WORKSPACE/core-macos.log"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: results-core
@@ -108,7 +110,7 @@ jobs:
     if: ${{ !contains(github.event.head_commit.message, '[compile only]') }}
     runs-on: macos-26-intel
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Toolchain
         run: |
           xcodebuild -version
@@ -192,7 +194,7 @@ jobs:
           test -f "$APP/Seemless"
           test -d "$APP/PlugIns/SeemlessWidgets.appex"
           lipo -info "$APP/Seemless" | grep -q arm64
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: Seemless-iOS-unsigned-ipa
@@ -211,7 +213,7 @@ jobs:
           xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
             -only-testing:SeemlessTests/DownloadAppTests/testIOSBackgroundSessionDeliversASong \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- 2>&1 | tee "$GITHUB_WORKSPACE/app-tests-background.log"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: results-app
@@ -233,7 +235,7 @@ jobs:
       matrix:
         part: [lists, screens, rest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Generate the Xcode project
         working-directory: ios
         run: |
@@ -243,13 +245,8 @@ jobs:
         working-directory: ios
         run: |
           set -o pipefail
-          UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json,sys
-          d=json.load(sys.stdin)["devices"]
-          c=[(rt,x) for rt,xs in d.items() if "iOS" in rt for x in xs if x["name"].startswith("iPhone")]
-          c.sort(key=lambda p: p[0])
-          print(c[-1][1]["udid"])')
-          echo "Simulator: $UDID"
+          read -r UDID NAME <<< "$(scripts/simulator.sh pick)"
+          echo "Simulator: $NAME"
           export TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/screenshots"
           mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
           LISTS="testLastItemsReachableWhilePlaying testLastItemsReachablePausedWithLargestText testLastItemsReachableWithoutMiniPlayer"
@@ -261,12 +258,15 @@ jobs:
             rest) WHICH="-only-testing:SeemlessUITests $(pick skip "$LISTS $SCREENS")" ;;
           esac
           # a slow Simulator can time out: a failed test runs once more, and the log keeps both results
-          xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" $WHICH \
+          xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 ||
+            { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40; exit 1; }
+          scripts/simulator.sh warm "$UDID"
+          xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" $WHICH \
             -retry-tests-on-failure -test-iterations 2 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/app-tests-ui-${{ matrix.part }}.log"
       - name: Name the failures
         if: failure()
         run: grep -E "error:" app-tests-ui-${{ matrix.part }}.log | sort -u | head -10 | cut -c1-600 | sed 's/^/::error::/' || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: results-ui-${{ matrix.part }}
@@ -280,7 +280,7 @@ jobs:
     if: ${{ !contains(github.event.head_commit.message, '[compile only]') }}
     runs-on: macos-26-intel
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Generate the Xcode project
         working-directory: ios
         run: |
@@ -290,27 +290,22 @@ jobs:
         working-directory: ios
         run: |
           set -o pipefail
+          xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40; exit 1; }
           for want in small large; do
-            export WANT=$want
-            UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json,os,sys
-          d=json.load(sys.stdin)["devices"]
-          rts=sorted(rt for rt in d if "iOS" in rt)
-          xs=[x for x in d[rts[-1]] if x["name"].startswith("iPhone")] if rts else []
-          prefs={"small":["iPhone SE","e","mini"],"large":["Pro Max","Plus","Air"]}[os.environ["WANT"]]
-          for p in prefs:
-              m=[x for x in xs if (x["name"].endswith(p) if p in ("e",) else p in x["name"])]
-              if m: print(m[0]["udid"] + " " + m[0]["name"]); break')
+            read -r UDID NAME <<< "$(scripts/simulator.sh pick $want)"
             if [ -z "$UDID" ]; then echo "No $want iPhone simulator available"; continue; fi
-            echo "Simulator ($want): $UDID"
+            echo "Simulator ($want): $NAME"
             export TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/screenshots/$want"
             mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
-            xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=${UDID%% *}" \
+            scripts/simulator.sh warm "$UDID"
+            xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
               -only-testing:SeemlessUITests/SeemlessUITests/testLastItemsReachableWhilePlaying \
               -only-testing:SeemlessUITests/SeemlessUITests/testMiniPlayerLeavesEveryTabReachable \
+              -retry-tests-on-failure -test-iterations 2 \
               CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a "$GITHUB_WORKSPACE/app-tests-sizes.log"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: results-sizes
@@ -327,7 +322,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with: { pattern: results-*, merge-multiple: true, path: /tmp/results }
       - name: Publish
         env:
