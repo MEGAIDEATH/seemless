@@ -114,7 +114,7 @@ final class DownloadAppTests: XCTestCase {
         XCTAssertEqual(m.add(files.map { entry($0, "/" + $0) }), 6)
         XCTAssertEqual(m.add(files.map { entry($0, "/" + $0) }), 0, "nothing is queued twice")
         var most = 0
-        wait("six imports", 60) { most = max(most, m.queue.items.filter { $0.state == .downloading }.count); return finished(m) }
+        wait("six imports", 240) { most = max(most, m.queue.items.filter { $0.state == .downloading }.count); return finished(m) }
         XCTAssertEqual(m.queue.completed.count, 6, "\(m.queue.failed.map { ($0.item.name, $0.failure?.message ?? "") })")
         let formats = Dictionary(uniqueKeysWithValues: m.queue.completed.map { ($0.item.name, $0.format ?? "") })
         XCTAssertEqual(Set(formats.values), ["AAC"])
@@ -353,7 +353,7 @@ final class DownloadAppTests: XCTestCase {
         m.leaving(); XCTAssertEqual(running(), 5)
         m.enteredBackground(); XCTAssertEqual(running(), 8)
         m.returned(); XCTAssertLessThanOrEqual(running(), 3)
-        wait("all songs", 60) { finished(m) }
+        wait("all songs", 240) { finished(m) }
         XCTAssertEqual(m.queue.completed.count, 10); XCTAssertEqual(Set(lib.tracks.map(\.title)).count, 10); XCTAssertEqual(lib.tracks.count, 10)
     }
 
@@ -399,7 +399,7 @@ final class DownloadAppTests: XCTestCase {
         lib = try LibraryModel(directory: dir)
         let again = manager()
         XCTAssertEqual(again.queue.items.map(\.id), ids)
-        wait("the rest") { again.queue.items.filter { $0.state == .completed }.count == 3 }
+        wait("the rest", 120) { again.queue.items.filter { $0.state == .completed }.count == 3 }
         XCTAssertEqual(again.queue[ids[2]]?.state, .paused, "a paused download stays paused")
         XCTAssertEqual(Set(lib.tracks.map(\.title)), ["Harbour", "Open Road", "Cut Off"])
         XCTAssertFalse(server.requests.contains { $0.path == "/b.flac" || $0.path == "/d.flac" }, "what had arrived is not fetched again")

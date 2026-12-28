@@ -1,3 +1,4 @@
+import Accelerate
 import AVFoundation
 import SeemlessCore
 
@@ -100,7 +101,10 @@ enum AACDownloadService {
         func read() throws -> Bool {
             let n = try samples.withUnsafeMutableBufferPointer { try src.read(into: $0.baseAddress!, maxFrames: Int(block)) }
             guard n > 0, let d = input.floatChannelData else { return false }
-            for c in 0..<src.channels { for i in 0..<n { d[c][i] = samples[i * src.channels + c] } }
+            samples.withUnsafeBufferPointer { s in
+                var zero: Float = 0
+                for c in 0..<src.channels { vDSP_vsadd(s.baseAddress! + c, vDSP_Stride(src.channels), &zero, d[c], 1, vDSP_Length(n)) }
+            }
             input.frameLength = AVAudioFrameCount(n); frames += Int64(n)
             return true
         }

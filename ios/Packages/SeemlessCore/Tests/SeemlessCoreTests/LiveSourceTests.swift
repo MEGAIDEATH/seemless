@@ -8,6 +8,10 @@ import FoundationNetworking
 /// Only with SEEMLESS_LIVE=1, since results depend on services nobody here controls: the "sources" job
 /// of ios.yml runs it. Lines that start with LIVE are the report.
 final class LiveSourceTests: XCTestCase {
+    #if os(Linux)
+    /// A connection the server closed must not end the whole test program (it does with Linux's URLSession).
+    override class func setUp() { signal(SIGPIPE, SIG_IGN); setvbuf(stdout, nil, _IOLBF, 0) }
+    #endif
     private struct Web: HTTPFetching {
         func get(_ url: URL, headers: [String: String]) async throws -> (Data, Int) {
             var r = URLRequest(url: url, timeoutInterval: 30)
