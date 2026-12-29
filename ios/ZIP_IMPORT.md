@@ -58,4 +58,4 @@ It is the only copy: the app plays this file. That covers imported, received, co
 
 Core `MusicShelfTests`, `SongArchiveTests`, `ReceiverTests` (fixtures: `scripts/make_song_zips.py`); app `ZipImportAppTests` (import, second import, songs in
 Files, refusals, a ZIP sent over a real connection). The page was tried in Chromium on Linux against the core's `ReceiverConnection`.
-Not tried on a physical iPhone.
+Not tried on a physical iPhone, and that goes for receiving with a locked iPhone in particular.
