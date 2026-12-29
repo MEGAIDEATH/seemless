@@ -70,6 +70,20 @@ genre from Apple's public catalogue (`ofGenre`); 4. artists the user has or foll
 Online Information **or** Online Discovery. `SimilarArtistsSection` shows artists who are not in the library first, as
 picture cards that can play one of their songs as a preview.
 
+## Auto Fix Tags (`TagRepair`, `TagFixService`, `TagFixView`)
+Account › Auto Fix Tags. Every song is looked up once: songs with a catalogue number by number, whole albums together, the rest by title and
+artist. A song is only changed when title, artist and length clearly match; what the user typed by hand is never changed. `Track.tagsFixedAt` is the
+label (kept over a restart, not synced), `tagsUnknownAt` means looked up and not found. The file is rewritten where Seemless can write its format, else the change is in the
+library only. `originalTags` allows Put Back. About 20 questions a minute; three failures in a row stop the run for half an hour.
+
+## Animated Artwork (`MotionArtwork`, `VideoPlaylist`, `MotionIndex`, `MotionArtworkService`, `MotionVideo`)
+Source: Apple's **public** album and artist pages (`music.apple.com/<country>/album|artist/<id>`), which name the clip they show. No account, no
+token; Apple's private web token must not be used. Protected streams are refused. The best H.264/HEVC variant near 900 pixels is joined into
+one MP4 (about 5 MB) in `Motion/` beside the library, not in backups. `Motion/index.json` keeps which number belongs to which album or artist, what was
+asked and when; "has none" is asked again after 45 days. Default: off until the user taps Download, Wi-Fi only, 1 GB. Views show the clip over the still
+cover, muted, in a loop, and nothing with Reduce Motion, Low Power Mode, Battery Saver or heat. A cover chosen by the user is never covered.
+The idea for both features came from an app the owner tried (Erhu, GPL-3.0): no code was copied.
+
 ## Previews (`PreviewPlayer`)
 Apple's public catalogue gives a 30-second preview for most songs. Playing one **streams** it (AVPlayer); it is never kept. For
 the Rotation tempo a preview is fetched to a temporary file, over Wi-Fi only, measured and deleted at once; only the

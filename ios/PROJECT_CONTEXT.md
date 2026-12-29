@@ -317,6 +317,7 @@ these need the owner's approval before building.
 | `RECOGNITION_AND_METADATA.md` | Identify Song, online sources and their rules, reconciliation |
 | `ZIP_IMPORT.md` | songs from ZIP files, Receive from Computer (browser over Wi-Fi), songs in Files as Artist/Album (`Track.fileName` may be a path: use `library.fileURL`) |
 | `SHARING.md`, `SYNC.md`, `REPLAY.md`, `MILESTONES.md` | the features of the refinement cycle |
+| `DISCOVERY.md` | releases, artist pages, Auto Fix Tags, Animated Artwork, catalogue rules |
 | `WIDGETS.md` | widgets, Live Activity, controls, Shortcuts, limitations |
 | `PRODUCT_ROADMAP.md` | audience, needs, principles, roadmap, non-goals |
 | `RELEASE_NOTES.md` | per-version notes (1.2.2 on top) |

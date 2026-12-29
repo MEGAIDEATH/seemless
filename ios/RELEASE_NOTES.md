@@ -1,6 +1,8 @@
 **Seemless, version 1.00.** The app is called just Seemless, and Settings shows v1.00. The number starts over: this is newer than every 1.2.x build. The app file is `Seemless.ipa`, for **SideStore**, from the CI results (`refs/ci-results/ios`). No GitHub release has been published.
 
 ### The latest round
+- **Auto Fix Tags** (your profile): Seemless finds every song in Apple's catalogue, corrects its title, artist and album, and adds numbers, genre, year and cover. A fixed song is labelled and not looked up again. Songs it is not sure about stay as they are and are listed; any fix can be put back.
+- **Animated Artwork** (your profile): the moving covers and artist pictures some albums and artists have on Apple Music, saved on the iPhone and played without a connection in the player, on album pages and on artist pages. Wi-Fi only and up to 1 GB unless you change it.
 - **Artists Profile**: every release and song that New and Following find is on the artist's profile too, at once. The profile shows the newest release of any kind, has **Latest Songs**, asks Apple's catalogue again after six hours, and can be pulled down to do it now.
 - **Loops** are in your profile, next to Sync, and saved loops show their song's artwork. The AutoMix message in the player is gone.
 - **Battery Saver** (Settings): one switch that stops everything that costs battery beyond playing music.
