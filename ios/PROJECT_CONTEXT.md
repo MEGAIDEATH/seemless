@@ -138,7 +138,7 @@ There is **no Simulator in the Claude workspace**; the app, widgets and UI tests
 core package can be tested locally in the `swift:5.10-jammy` Docker image (`swift build --build-tests`,
 then `swift test --skip-build`; about a minute), and `swiftc -frontend -parse` finds syntax errors in app code.
 
-- Workflow `.github/workflows/ios.yml`, triggered by pushes to `ios/main` and `claude/**` (those publish to `ci-results-ios-preview`; pushes that change only
+- Workflow `.github/workflows/ios.yml`, triggered by pushes to `ios/main` and `claude/**` (those publish to `refs/ci-results/ios-preview`; pushes that change only
   `**/*.md` do **not** trigger it; a new push cancels the running one).
   - Job "Core package on Linux": `swift test` with Swift 5.10.
   - Four macOS jobs side by side (since 2026-12-27, on `macos-26-intel`): "Core package on macOS"; "App tests
