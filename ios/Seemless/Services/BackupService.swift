@@ -4,7 +4,7 @@ import SeemlessCore
 /// Seemless's folder in the Files app ("On My iPhone › Seemless"), and full backups/restores.
 enum FilesLocations {
     static var documents: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
-    static let folderNames = ["Backups", "Exports", "Playlists", "SavedLoops", "Artwork", "Lyrics", "Metadata"]
+    static let folderNames = ["Music", "Backups", "Exports", "Playlists", "SavedLoops", "Artwork", "Lyrics", "Metadata"]
     static func folder(_ name: String) -> URL { documents.appendingPathComponent(name, isDirectory: true) }
 
     static func ensureFolders() {
@@ -45,7 +45,7 @@ final class BackupService: ObservableObject {
 
     func estimate() -> LibraryBackup.Estimate {
         let historyBytes = UInt64((try? FileManager.default.attributesOfItem(atPath: library.store.directory.appendingPathComponent("history.json").path)[.size] as? NSNumber)?.int64Value ?? 0)
-        return LibraryBackup.estimate(library.store.snapshot, musicDirectory: library.store.musicDirectory, artworkDirectory: library.store.artworkDirectory, historyBytes: historyBytes)
+        return LibraryBackup.estimate(library.store.snapshot, music: library.store.places, artworkDirectory: library.store.artworkDirectory, historyBytes: historyBytes)
     }
 
     // MARK: backup
@@ -57,7 +57,7 @@ final class BackupService: ObservableObject {
         library.saveNow()
         FilesLocations.ensureFolders()
         let snap = library.store.snapshot, records = library.history.records
-        let music = library.store.musicDirectory, art = library.store.artworkDirectory
+        let music = library.store.places, art = library.store.artworkDirectory
         let info = ArtistProfileStore.load(library.store.directory.appendingPathComponent("artist-info.json"))
         let photo = ProfileStore.shared.image == nil ? nil : ProfileStore.shared.url
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
@@ -69,7 +69,7 @@ final class BackupService: ObservableObject {
             guard let self else { return }
             var lastReport = Date.distantPast
             do {
-                let m = try LibraryBackup.export(snapshot: snap, history: records, musicDirectory: music, artworkDirectory: art, includeAudio: includeAudio,
+                let m = try LibraryBackup.export(snapshot: snap, history: records, music: music, artworkDirectory: art, includeAudio: includeAudio,
                                                  appVersion: version, to: plain, artistInfo: info, profilePhoto: photo,
                                                  summary: ProfileSummary(history: records, milestones: Milestones.evaluate(PersonalCollections.inputs(snap.tracks, records, snap.loops), stored: snap.milestones), today: LocalDate.today()), isCancelled: { self.cancelled }) { p in
                     let now = Date()
@@ -161,9 +161,9 @@ final class BackupService: ObservableObject {
     func cancelUnlock() { if let u = lockedFile { try? FileManager.default.removeItem(at: u) }; lockedFile = nil }
 
     func plan(_ i: Inspection, mode: LibraryBackup.Mode, restoreSettings: Bool) -> LibraryBackup.Plan {
-        let music = library.store.musicDirectory
+        let music = library.store.places
         return LibraryBackup.plan(current: library.store.snapshot, currentHistory: library.history.records, backup: i.summary, mode: mode,
-                                  restoreSettings: restoreSettings, hasPhoto: ProfileStore.shared.image != nil, musicFileExists: { FileManager.default.fileExists(atPath: music.appendingPathComponent($0).path) })
+                                  restoreSettings: restoreSettings, hasPhoto: ProfileStore.shared.image != nil, musicFileExists: { FileManager.default.fileExists(atPath: music.url($0).path) })
     }
 
     /// Restores: files are extracted and checked into a staging folder first; then the library is
@@ -246,7 +246,7 @@ final class BackupService: ObservableObject {
         // replace: Seemless's own copies of songs that are not in the backup (the user confirmed this)
         let removedFiles = previous.tracks.filter { plan.removedTrackIds.contains($0.id) && !$0.isFromFolder }
         for t in removedFiles where !plan.snapshot.tracks.contains(where: { $0.fileName == t.fileName }) {
-            try? fm.removeItem(at: library.store.musicDirectory.appendingPathComponent(t.fileName))
+            library.store.discard(t.fileName)
             try? fm.removeItem(at: library.store.artworkURL(for: t.id))
         }
         try? fm.removeItem(at: libBefore); try? fm.removeItem(at: histBefore)

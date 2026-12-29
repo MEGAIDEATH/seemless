@@ -62,16 +62,23 @@ public enum LibraryBackup {
     public struct Estimate: Equatable, Sendable { public var withoutAudio: UInt64; public var audio: UInt64; public var audioFiles: Int }
 
     /// What a backup will take, with and without the audio (songs played from folders are never copied).
-    public static func estimate(_ snap: LibrarySnapshot, musicDirectory: URL, artworkDirectory: URL, historyBytes: UInt64) -> Estimate {
+    public static func estimate(_ snap: LibrarySnapshot, music: MusicPlaces, artworkDirectory: URL, historyBytes: UInt64) -> Estimate {
         let fm = FileManager.default
         func size(_ u: URL) -> UInt64 { (try? fm.attributesOfItem(atPath: u.path)[.size] as? NSNumber)?.uint64Value ?? 0 }
         var audio: UInt64 = 0, n = 0, art: UInt64 = 0
         for t in snap.tracks {
-            if !t.isFromFolder { let s = size(musicDirectory.appendingPathComponent(t.fileName)); if s > 0 { audio += s; n += 1 } }
+            if !t.isFromFolder { let s = size(music.url(t.fileName)); if s > 0 { audio += s; n += 1 } }
         }
         for id in artworkIds(snap) { art += size(artworkDirectory.appendingPathComponent("\(id.uuidString).img")) }
         let doc = UInt64((try? JSONEncoder.seemless.encode(snap).count) ?? 0)
         return Estimate(withoutAudio: doc + art + historyBytes + 4096, audio: audio, audioFiles: n)
+    }
+
+    /// A song's file name inside a backup, whatever folder it is in here.
+    static func flat(_ t: Track) -> String {
+        guard t.fileName.contains("/") else { return t.fileName }
+        let ext = (t.fileName as NSString).pathExtension
+        return t.id.uuidString + (ext.isEmpty ? "" : "." + ext)
     }
 
     /// Every picture the library refers to: songs' artwork and pictures chosen for playlists.
@@ -81,12 +88,14 @@ public enum LibraryBackup {
 
     /// Writes a backup to `url`. Folder bookmarks are removed from the copy of the library document.
     @discardableResult
-    public static func export(snapshot: LibrarySnapshot, history: [ListenRecord], musicDirectory: URL, artworkDirectory: URL,
+    public static func export(snapshot: LibrarySnapshot, history: [ListenRecord], music: MusicPlaces, artworkDirectory: URL,
                               includeAudio: Bool, appVersion: String, platform: String = "iOS", to url: URL, now: Date = Date(),
                               artistInfo: ArtistProfileStore? = nil, profilePhoto: URL? = nil, summary: ProfileSummary? = nil,
                               isCancelled: () -> Bool = { false }, progress: (Progress) -> Void = { _ in }) throws -> Manifest {
         var snap = snapshot
         for i in snap.folders.indices { snap.folders[i].bookmark = Data() }
+        let sources = Dictionary(snapshot.tracks.map { ($0.id, music.url($0.fileName)) }, uniquingKeysWith: { a, _ in a })
+        for i in snap.tracks.indices { snap.tracks[i].fileName = flat(snap.tracks[i]) }
         snap.playback = nil
         let fm = FileManager.default
         let tmp = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).partial")
@@ -96,7 +105,7 @@ public enum LibraryBackup {
         var ok = false
         defer { if !ok { try? fm.removeItem(at: tmp) } }
 
-        let est = estimate(snap, musicDirectory: musicDirectory, artworkDirectory: artworkDirectory, historyBytes: 0)
+        let est = estimate(snapshot, music: music, artworkDirectory: artworkDirectory, historyBytes: 0)
         let total = est.withoutAudio + (includeAudio ? est.audio : 0)
         var done: UInt64 = 0
         func add(_ path: String, data: Data, kind: String) throws {
@@ -123,8 +132,7 @@ public enum LibraryBackup {
         }
         if includeAudio {
             for t in snap.tracks where !t.isFromFolder {
-                let src = musicDirectory.appendingPathComponent(t.fileName)
-                guard fm.fileExists(atPath: src.path) else { continue }
+                guard let src = sources[t.id], fm.fileExists(atPath: src.path) else { continue }
                 let path = "audio/\(t.fileName)"
                 let base = done
                 let h = try zip.add(path, file: src, isCancelled: isCancelled) { progress(Progress(done: base + $0, total: total, step: "audio")) }
@@ -195,6 +203,8 @@ public enum LibraryBackup {
         do { snap = try JSONDecoder.seemless.decode(LibrarySnapshot.self, from: try zip.data("data/library.json")) }
         catch { throw BackupError("The library in the backup cannot be read: \(error.localizedDescription)") }
         if LibraryMigration.needsBackup(snap) { LibraryMigration.migrate(&snap) }
+        // names in a backup have no folders; one that has does not come from Seemless and must not lead out of its folder
+        for i in snap.tracks.indices { snap.tracks[i].fileName = flat(snap.tracks[i]) }
         let history = (try? JSONDecoder.seemless.decode([ListenRecord].self, from: try zip.data("data/history.json"))) ?? []
         let audio = Set(m.files.filter { $0.kind == "audio" }.map { String($0.path.dropFirst("audio/".count)) })
         let ids = Set(snap.tracks.filter { audio.contains($0.fileName) }.map(\.id))
@@ -238,6 +248,9 @@ public enum LibraryBackup {
             let keep = Set(b.tracks.map(\.id))
             removed = current.tracks.filter { !keep.contains($0.id) && !$0.isFromFolder }.map(\.id)
             for t in b.tracks { idMap[t.id] = t.id }
+            // a song whose music is here keeps its file
+            let mine = Dictionary(current.tracks.filter { !$0.isFromFolder }.map { ($0.id, $0.fileName) }, uniquingKeysWith: { a, _ in a })
+            for i in out.tracks.indices where !out.tracks[i].isFromFolder { if let f = mine[out.tracks[i].id], musicFileExists(f) { out.tracks[i].fileName = f } }
             added = b.tracks.count
             if !restoreSettings { out.settings = current.settings }
         case .merge:
@@ -303,10 +316,11 @@ public enum LibraryBackup {
         var withoutAudio = 0
         let kept = Set(out.tracks.map(\.id))
         for t in b.tracks {
-            guard let id = idMap[t.id], kept.contains(id), let here = out.tracks.first(where: { $0.id == id }) else { continue }
+            guard let id = idMap[t.id], kept.contains(id), let i = out.tracks.firstIndex(where: { $0.id == id }) else { continue }
+            let here = out.tracks[i]
             if here.isFromFolder { continue }
             if !musicFileExists(here.fileName) {
-                if s.audioTrackIds.contains(t.id) { audio.append(here.fileName) } else { withoutAudio += 1 }
+                if s.audioTrackIds.contains(t.id) { audio.append(t.fileName); out.tracks[i].fileName = t.fileName } else { withoutAudio += 1 }
             }
             if t.hasArtwork && (mode == .replace || id == t.id) { art.append(t.id) }
         }

@@ -8,13 +8,17 @@ public final class LibraryStore {
     public let directory: URL
     public private(set) var snapshot: LibrarySnapshot
     private var fileURL: URL { directory.appendingPathComponent("library.json") }
-    /// Folder holding the imported audio files.
+    /// Folder where new audio files arrive (see `MusicPlaces`).
     public var musicDirectory: URL { directory.appendingPathComponent("Music", isDirectory: true) }
     /// Folder holding extracted artwork (one JPEG/PNG per track id).
     public var artworkDirectory: URL { directory.appendingPathComponent("Artwork", isDirectory: true) }
 
-    public init(directory: URL) throws {
-        self.directory = directory
+    /// The user's folder in Files for the songs, as Artist/Album/Title. Nil: they stay in `musicDirectory`.
+    public let filesDirectory: URL?
+    public var places: MusicPlaces { MusicPlaces(inbox: musicDirectory, files: filesDirectory) }
+
+    public init(directory: URL, filesDirectory: URL? = nil) throws {
+        self.directory = directory; self.filesDirectory = filesDirectory
         let fm = FileManager.default
         try fm.createDirectory(at: directory, withIntermediateDirectories: true)
         try fm.createDirectory(at: directory.appendingPathComponent("Music", isDirectory: true), withIntermediateDirectories: true)
@@ -86,7 +90,7 @@ public final class LibraryStore {
 
     public var tracks: [Track] { snapshot.tracks }
     public func track(_ id: UUID) -> Track? { snapshot.tracks.first { $0.id == id } }
-    public func fileURL(for track: Track) -> URL { musicDirectory.appendingPathComponent(track.fileName) }
+    public func fileURL(for track: Track) -> URL { places.url(track.fileName) }
     public func artworkURL(for id: UUID) -> URL { artworkDirectory.appendingPathComponent("\(id.uuidString).img") }
     public func isAvailable(_ track: Track) -> Bool { FileManager.default.isReadableFile(atPath: fileURL(for: track).path) }
 
@@ -102,7 +106,7 @@ public final class LibraryStore {
     public func remove(_ id: UUID, deleteLoops: Bool) {
         if let t = track(id) {
             // songs played from a music folder belong to the user: only Seemless's own copies are deleted
-            if !t.isFromFolder { try? FileManager.default.removeItem(at: fileURL(for: t)) }
+            if !t.isFromFolder { discard(t.fileName) }
             try? FileManager.default.removeItem(at: artworkURL(for: id))
         }
         snapshot.tracks.removeAll { $0.id == id }

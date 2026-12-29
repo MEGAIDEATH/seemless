@@ -21,6 +21,7 @@ struct RootView: View {
     var body: some View {
         tabs
             .background(RestoreHost(service: library.backup))
+            .background(ArchiveImportHost(service: library.archives))
             .sheet(item: Binding(get: { library.pendingAlbumEdit.map(AlbumEditItem.init) }, set: { if $0 == nil { library.pendingAlbumEdit = nil } })) {
                 AlbumEditorView(albumId: $0.id)
             }

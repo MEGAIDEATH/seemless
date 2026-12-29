@@ -13,6 +13,7 @@ scrobbling, tag writing and loop export are line-by-line Swift ports of the Kotl
 - [RECOGNITION_AND_METADATA.md](RECOGNITION_AND_METADATA.md): Identify Song (ShazamKit), online information sources, reconciliation, artist profiles.
 - [WIDGETS.md](WIDGETS.md): widgets, Live Activity, Control Center controls, Shortcuts — and their limits.
 - [REPLAY.md](REPLAY.md): Replay, Rotation and shared recaps. [MILESTONES.md](MILESTONES.md): goals and how they count.
+- [ZIP_IMPORT.md](ZIP_IMPORT.md): songs from ZIP files, Receive from Computer, and where songs are kept in Files.
 - [SHARING.md](SHARING.md): sharing songs, albums, artists, playlists and recaps.
 - [SYNC.md](SYNC.md): the same library on two iPhones, and why not CloudKit.
 - [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md): everything a new session needs to continue (decisions, rules, CI, state, open items).

@@ -1,5 +1,10 @@
 **Seemless for iOS — overhaul release candidate (not yet released).** The build still says 1.2.2; the version number is changed only when the release is approved. Unsigned IPA for **SideStore**, from the CI results (`refs/ci-results/ios`). No GitHub release has been published.
 
+### Your own music, more easily
+- **ZIP files with songs**: Import Songs takes ZIP files, and so does opening or sharing a ZIP to Seemless from Files, Mail or Safari. Covers and lyrics files lying beside the songs are used; songs that are already here are not added twice.
+- **Your songs are in Files**: On My iPhone › Seemless › Music, sorted by artist and album. Songs you already had move there when Seemless starts.
+- **Receive from Computer** (Library › menu): open the address shown on the iPhone in any browser on the same Wi-Fi, drop ZIP files, songs or folders. Nothing to install on the computer.
+
 ### Apple Music links
 - **Copy Apple Music Link** for any song, album or artist, in their menus. "Open in Apple Music" is gone.
 - **Links of All Albums and Songs** (artist pages) lists everything an artist released, starting with what is not in your library. Copy the links, or export them as a **CSV** table and send it to your computer; Seemless keeps no copy.

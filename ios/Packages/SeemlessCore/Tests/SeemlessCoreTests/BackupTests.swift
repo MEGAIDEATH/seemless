@@ -50,7 +50,7 @@ final class BackupTests: XCTestCase {
         let src = dir()
         let (store, history) = try makeLibrary(300, in: src)
         let zip = dir().appendingPathComponent("Seemless Backup.zip")
-        let m = try LibraryBackup.export(snapshot: store.snapshot, history: history.records, musicDirectory: store.musicDirectory,
+        let m = try LibraryBackup.export(snapshot: store.snapshot, history: history.records, music: store.places,
                                          artworkDirectory: store.artworkDirectory, includeAudio: true, appVersion: "1.2.1", to: zip)
         XCTAssertEqual(m.media.tracks, 300); XCTAssertEqual(m.media.audioFiles, 300); XCTAssertEqual(m.media.artworkFiles, 100)
         XCTAssertEqual(m.media.historyRecords, 300)
@@ -91,7 +91,7 @@ final class BackupTests: XCTestCase {
         let src = dir()
         let (store, history) = try makeLibrary(40, in: src)
         let zip = dir().appendingPathComponent("b.zip")
-        try LibraryBackup.export(snapshot: store.snapshot, history: history.records, musicDirectory: store.musicDirectory,
+        try LibraryBackup.export(snapshot: store.snapshot, history: history.records, music: store.places,
                                  artworkDirectory: store.artworkDirectory, includeAudio: false, appVersion: "1.2.1", to: zip)
         // here: a different song, plus a re-import of song 0 under a new id (same audio)
         var here = LibrarySnapshot()
@@ -123,7 +123,7 @@ final class BackupTests: XCTestCase {
         let src = dir()
         let (store, history) = try makeLibrary(10, in: src)
         let zip = dir().appendingPathComponent("b.zip")
-        try LibraryBackup.export(snapshot: store.snapshot, history: history.records, musicDirectory: store.musicDirectory,
+        try LibraryBackup.export(snapshot: store.snapshot, history: history.records, music: store.places,
                                  artworkDirectory: store.artworkDirectory, includeAudio: true, appVersion: "1.2.1", to: zip)
         var bytes = try Data(contentsOf: zip)
         // inside the library document; a header field that nothing reads would not count as damage
@@ -154,7 +154,7 @@ final class BackupTests: XCTestCase {
         var snap = store.snapshot
         snap.folders = [MusicFolder(name: "Music", bookmark: Data(repeating: 7, count: 64), displayPath: "On My iPhone/Music")]
         let zip = dir().appendingPathComponent("b.zip")
-        let m = try LibraryBackup.export(snapshot: snap, history: history.records, musicDirectory: store.musicDirectory,
+        let m = try LibraryBackup.export(snapshot: snap, history: history.records, music: store.places,
                                          artworkDirectory: store.artworkDirectory, includeAudio: false, appVersion: "1.2.1", to: zip)
         let r = try StreamingZip.Reader(url: zip)
         let lib = try JSONDecoder.seemless.decode(LibrarySnapshot.self, from: try r.data("data/library.json"))
@@ -178,7 +178,7 @@ final class BackupTests: XCTestCase {
     func testEstimateSeparatesAudio() throws {
         let src = dir()
         let (store, _) = try makeLibrary(5, in: src)
-        let e = LibraryBackup.estimate(store.snapshot, musicDirectory: store.musicDirectory, artworkDirectory: store.artworkDirectory, historyBytes: 0)
+        let e = LibraryBackup.estimate(store.snapshot, music: store.places, artworkDirectory: store.artworkDirectory, historyBytes: 0)
         XCTAssertEqual(e.audioFiles, 5)
         XCTAssertEqual(e.audio, UInt64((0..<5).reduce(0) { $0 + 512 + $1 }))
         XCTAssertGreaterThan(e.withoutAudio, 0)
@@ -195,7 +195,7 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(reloaded.snapshot.playlists.first { $0.name == "Mix" }!.updatedAt, updatedBefore, "favouriting is not an edit of the songs")
 
         let zip = dir().appendingPathComponent("p.zip")
-        try LibraryBackup.export(snapshot: store.snapshot, history: history.records, musicDirectory: store.musicDirectory,
+        try LibraryBackup.export(snapshot: store.snapshot, history: history.records, music: store.places,
                                  artworkDirectory: store.artworkDirectory, includeAudio: false, appVersion: "1.2.2", to: zip)
         let s = try LibraryBackup.inspect(zip)
         let replaced = LibraryBackup.plan(current: LibrarySnapshot(), currentHistory: [], backup: s, mode: .replace, restoreSettings: true, musicFileExists: { _ in true })
@@ -221,7 +221,7 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(summary.allTime.minutes, 40); XCTAssertEqual(summary.artists.count, 13); XCTAssertEqual(summary.months.map(\.period), ["2025-12"]); XCTAssertEqual(summary.years.map(\.period), ["2025"])
         XCTAssertEqual(summary.milestones.first { $0.id == "trk-250" }?.progress, 40); XCTAssertEqual(summary.allTime.numbers.first?.value, "40 min")
         let zip = dir().appendingPathComponent("p.zip")
-        let m = try LibraryBackup.export(snapshot: store.snapshot, history: history.records, musicDirectory: store.musicDirectory, artworkDirectory: store.artworkDirectory,
+        let m = try LibraryBackup.export(snapshot: store.snapshot, history: history.records, music: store.places, artworkDirectory: store.artworkDirectory,
                                          includeAudio: false, appVersion: "1.3", to: zip, profilePhoto: photo, summary: summary)
         XCTAssertTrue(m.sections.contains("profilePhoto")); XCTAssertTrue(m.files.contains { $0.path == "data/statistics.json" })
         let read = try LibraryBackup.inspect(zip)
@@ -243,7 +243,7 @@ final class BackupTests: XCTestCase {
         var there = LibrarySnapshot(); there.tracks = [track("LP", nil), track("Live", nil)]; there.tracks[0].favorite = true
         there.playlists = [Playlist(name: "P", trackIds: there.tracks.map(\.id))]
         let zip = dir().appendingPathComponent("t.zip")
-        try LibraryBackup.export(snapshot: there, history: [], musicDirectory: dir(), artworkDirectory: dir(), includeAudio: false, appVersion: "1", to: zip)
+        try LibraryBackup.export(snapshot: there, history: [], music: MusicPlaces(inbox: dir(), files: nil), artworkDirectory: dir(), includeAudio: false, appVersion: "1", to: zip)
         let p = LibraryBackup.plan(current: here, currentHistory: [], backup: try LibraryBackup.inspect(zip), mode: .merge, restoreSettings: false, musicFileExists: { $0 == here.tracks[0].fileName })
         XCTAssertEqual(p.snapshot.tracks.map(\.album), ["LP", "Live"]); XCTAssertTrue(p.snapshot.tracks[0].favorite); XCTAssertEqual(p.withoutAudio, 1)
         XCTAssertEqual(p.snapshot.playlists.first?.trackIds, p.snapshot.tracks.map(\.id))
