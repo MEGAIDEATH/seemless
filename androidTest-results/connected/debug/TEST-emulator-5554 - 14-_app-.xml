@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.seemless.app.DecodingTest" tests="28" failures="0" errors="0" skipped="0" time="245.271" timestamp="2026-12-29T03:57:53" hostname="localhost">
+  <properties>
+    <property name="device" value="emulator-5554 - 14" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="seekingIsSampleAccurateAcrossDecoders" classname="com.seemless.app.DecodingTest" time="5.269" />
+  <testcase name="decodesEveryFormat" classname="com.seemless.app.DecodingTest" time="11.534" />
+  <testcase name="embeddedLyricsFromFlac" classname="com.seemless.app.DecodingTest" time="0.031" />
+  <testcase name="corruptFilesFailGracefully" classname="com.seemless.app.DecodingTest" time="0.077" />
+  <testcase name="metadataAndTechnicalInfo" classname="com.seemless.app.DecodingTest" time="0.053" />
+  <testcase name="browseTreeAndPlaybackThroughSession" classname="com.seemless.app.MediaSessionTest" time="8.303" />
+  <testcase name="movedFileReconnectsSavedTransition" classname="com.seemless.app.PersistenceTest" time="0.253" />
+  <testcase name="priorityChosenCandidateThenDefaultThenPlainRepeat" classname="com.seemless.app.PersistenceTest" time="4.49" />
+  <testcase name="currentSchemaOpensFromVersionOne" classname="com.seemless.app.PersistenceTest" time="0.078" />
+  <testcase name="automaticTransitionIsStoredAndRestoredAfterRestart" classname="com.seemless.app.PersistenceTest" time="3.89" />
+  <testcase name="skipCountsPersistAndReset" classname="com.seemless.app.PersistenceTest" time="0.027" />
+  <testcase name="modifiedFileInvalidatesTransitionInsteadOfApplyingOldTimestamps" classname="com.seemless.app.PersistenceTest" time="0.254" />
+  <testcase name="manualTransitionIsSavedRestoredAfterRestartAndNeverOverwrittenByAnalysis" classname="com.seemless.app.PersistenceTest" time="4.014" />
+  <testcase name="migrationFromSectionLoopsKeepsThemApartFromTransitions" classname="com.seemless.app.PersistenceTest" time="0.078" />
+  <testcase name="missingFilesAreMarkedNotDeleted" classname="com.seemless.app.PersistenceTest" time="0.028" />
+  <testcase name="touchedButIdenticalFileKeepsTransition" classname="com.seemless.app.PersistenceTest" time="0.156" />
+  <testcase name="lowerConfidenceTransitionsAreNotAppliedWithoutTheUser" classname="com.seemless.app.PersistenceTest" time="3.785" />
+  <testcase name="manualTransitionsMustJoinTheEndToTheBeginning" classname="com.seemless.app.PersistenceTest" time="0.026" />
+  <testcase name="playlistsCreateEditReorder" classname="com.seemless.app.PersistenceTest" time="0.002" />
+  <testcase name="savedTransitionsAreNotReanalysedByADefaultScan" classname="com.seemless.app.ScanWorkerTest" time="3.919" />
+  <testcase name="scansSelectedTracksSkipsValidAnalysisAndClassifiesOutcomes" classname="com.seemless.app.ScanWorkerTest" time="5.244" />
+  <testcase name="pauseResumeCancelAndRecoveryAfterInterruption" classname="com.seemless.app.ScanWorkerTest" time="16.51" />
+  <testcase name="joinsThroughRealDecodersAreContinuousAndTheSongPlaysOn" classname="com.seemless.app.TransitionPipelineTest" time="97.623" />
+  <testcase name="analysisJoinsTheEndingToTheIntroductionOfRealEncodedSongs" classname="com.seemless.app.TransitionPipelineTest" time="0.003" />
+  <testcase name="tooShortSongHasNoTransition" classname="com.seemless.app.TransitionPipelineTest" time="0.075" />
+  <testcase name="decoderOutputIsRepeatable" classname="com.seemless.app.TransitionPipelineTest" time="18.585" />
+  <testcase name="engineStartsAtTheBeginningAndCarriesOnIntoTheIntroduction" classname="com.seemless.app.TransitionPipelineTest" time="17.605" />
+  <testcase name="tourOfMainScreens" classname="com.seemless.app.UiTourTest" time="41.612" />
+</testsuite>

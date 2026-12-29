@@ -1,0 +1,204 @@
+Downloading https://services.gradle.org/distributions/gradle-8.14.3-bin.zip
+.............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%..............100%
+
+Welcome to Gradle 8.14.3!
+
+Here are the highlights of this release:
+ - Java 24 support
+ - GraalVM Native Image toolchain selection
+ - Enhancements to test reporting
+ - Build Authoring improvements
+
+For more details see https://docs.gradle.org/8.14.3/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :loopengine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:processResources NO-SOURCE
+> Task :core:processTestResources NO-SOURCE
+> Task :loopengine:processResources NO-SOURCE
+> Task :loopengine:processTestResources
+> Task :loopengine:compileKotlin
+> Task :loopengine:compileJava NO-SOURCE
+> Task :loopengine:classes UP-TO-DATE
+> Task :loopengine:jar
+> Task :loopengine:compileTestKotlin
+> Task :loopengine:compileTestJava NO-SOURCE
+> Task :loopengine:testClasses
+> Task :core:compileKotlin
+> Task :core:compileJava NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar
+
+> Task :loopengine:test
+
+CrossfadeTest > negativeCorrelationIsClampedToEqualPower PASSED
+
+CrossfadeTest > recommendedLengthShrinksWithCorrelation PASSED
+
+CrossfadeTest > powerIsConstantForAnyCorrelation PASSED
+
+CrossfadeTest > uncorrelatedFadeIsEqualPower PASSED
+
+CrossfadeTest > fullyCorrelatedFadeIsEqualGain PASSED
+
+Mp3FrameIndexTest > indexesFramesAfterId3AndIgnoresTrailingTag PASSED
+
+Mp3FrameIndexTest > rejectsNonMp3 PASSED
+
+OggPageIndexTest > packetsAndGranulesMatchReference PASSED
+
+OggPageIndexTest > readerFromSeekPageStartsAtPacketBoundary PASSED
+
+RawPcmTest > compressedWavIsRejectedNotMisread PASSED
+
+RawPcmTest > garbageIsRejected PASSED
+
+RawPcmTest > aiff24BitBigEndianIsDecoded PASSED
+
+RawPcmTest > wav16RoundTrip PASSED
+
+SeamSignatureTest > seamSignatureDetectsReplacedAudio PASSED
+
+SongRendererTest > playsTheWholeSongFromTheStartThenContinuesThroughTheWholeSongAgain PASSED
+
+SongRendererTest > transitionJustPastTheLastSampleKeepsTheBeatWithSilence PASSED
+
+SongRendererTest > enablingRepeatAfterTheTransitionPointBlendsImmediately PASSED
+
+SongRendererTest > positionJumpsFromTheEndingToTheIntroductionMidway PASSED
+
+SongRendererTest > switchingRepeatOffDuringTheTransitionFinishesItCleanly PASSED
+
+SongRendererTest > withoutATransitionRepeatIsAnOrdinaryRestart PASSED
+
+SongRendererTest > seekRestartsCounting PASSED
+
+SongRendererTest > repeatOffPlaysToTheRealEndAndStops PASSED
+
+SongRendererTest > overlapIsTheMixOfEndingAndIntroduction PASSED
+
+> Task :core:compileTestKotlin
+> Task :core:compileTestJava NO-SOURCE
+> Task :core:testClasses UP-TO-DATE
+
+> Task :core:test
+
+IdentityTest > quickHashChangesWithContentAndIgnoresNothingSampled PASSED
+
+IdentityTest > matcher PASSED
+
+IdentityTest > loopValidityAndPriority PASSED
+
+ListeningPatternTest > singleDayBingeIsNotAHabit PASSED
+
+ListeningPatternTest > detectsLateNightHabit PASSED
+
+ListeningPatternTest > skipsDoNotBuildPatterns PASSED
+
+ListeningPatternTest > coldStartReportsInsufficientData PASSED
+
+LyricsTest > hoursAndThreeDigitMillis PASSED
+
+LyricsTest > parsesLrcWithMultipleTagsOffsetAndMetadata PASSED
+
+LyricsTest > plainTextFallback PASSED
+
+LyricsTest > arabicIsDetectedAsRtlAndPreserved PASSED
+
+LyricsTest > decodesSylt PASSED
+
+LyricsTest > sourcePriority PASSED
+
+PlaybackSessionTrackerTest > previousAndManualSelectionAreNotSkips PASSED
+
+PlaybackSessionTrackerTest > loopedTrackIsNotSkippedWhenAdvancing PASSED
+
+PlaybackSessionTrackerTest > naturalCompletionIsNotSkip PASSED
+
+PlaybackSessionTrackerTest > duplicateCallbacksCountOnce PASSED
+
+PlaybackSessionTrackerTest > startingNextTrackClosesPreviousWithReason PASSED
+
+PlaybackSessionTrackerTest > userNextEarlyIsSkip PASSED
+
+PlaybackSessionTrackerTest > pauseAndInterruptionsAreNotSkipsAndAreExcludedFromListenTime PASSED
+
+ScanPolicyTest > countsAndEstimate PASSED
+
+ScanPolicyTest > throttleRespectsBatteryPlaybackAndPreferences PASSED
+
+ScanPolicyTest > defaultScanSkipsValidAnalysis PASSED
+
+ShuffleEngineTest > producesCompleteUniquePermutation PASSED
+
+ShuffleEngineTest > reshuffleKeepsCurrentTrack PASSED
+
+ShuffleEngineTest > skippedTracksTendToComeLaterButAreNeverExcluded PASSED
+
+ShuffleEngineTest > diversityAvoidsSameArtistBackToBack PASSED
+
+ShuffleEngineTest > isActuallyRandomised PASSED
+
+ShuffleEngineTest > startsWithChosenTrack PASSED
+
+ShuffleEngineTest > recentlyPlayedIsDeprioritised PASSED
+
+ShuffleEngineTest > disablingSkipAwarenessRemovesBias PASSED
+
+TagReaderTest > id3v24Utf8AndLyrics PASSED
+
+TagReaderTest > id3v23Utf16 PASSED
+
+TagReaderTest > id3v1Fallback PASSED
+
+TagReaderTest > mp4Atoms PASSED
+
+TagReaderTest > flacWithLeadingId3 PASSED
+
+TagReaderTest > flacStreamInfoCommentsAndPicture PASSED
+
+TagReaderTest > opusTags PASSED
+
+TagReaderTest > oggVorbisCommentsSpanningPagesWithPicture PASSED
+
+TagReaderTest > corruptDataNeverThrows PASSED
+
+> Task :loopengine:test
+
+TransitionAnalyzerTest > leadingAndTrailingSilenceAreNotPartOfTheJoin PASSED
+
+TransitionAnalyzerTest > everyTransitionGoesFromTheEndingToTheIntroductionNeverInsideTheSong PASSED
+
+TransitionAnalyzerTest > boundariesFindSilenceFadesAndTheEnd PASSED
+
+TransitionAnalyzerTest > difficultSongsAreReportedHonestly PASSED
+
+TransitionAnalyzerTest > renderedJoinsAreContinuousAndThenTheWholeSongPlaysAgain PASSED
+
+TransitionAnalyzerTest > tooShortOrSilentTracksHaveNoTransition PASSED
+
+TransitionAnalyzerTest > analysisCanBeCancelled PASSED
+
+TransitionAnalyzerTest > songsWithNaturalJoinsAreFoundSeamless PASSED
+
+TransitionAnalyzerTest > analysisIsDeterministic PASSED
+
+TransitionAnalyzerTest > beatMatchedWhereBothEndsShareATempo PASSED
+
+TransitionAnalyzerTest > longSongsAreAnalysedAtBothEndsOnly PASSED
+
+TransitionRulesTest > manualTransitionsCannotBecomeInternalLoops PASSED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/jvm-1798515757467.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/seemless/seemless/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 53s
+9 actionable tasks: 9 executed
