@@ -168,13 +168,13 @@ jobs:
           } > ci-out/SUMMARY.txt
           cat ci-out/SUMMARY.txt
 
-      - name: Publish results branch
+      - name: Publish results
         if: always()
         run: |
-          # the debug APK stays in the workflow artifact; the branch keeps the release APK and the reports
+          # the debug APK stays in the workflow artifact; the published results keep the release APK and the reports
           mkdir -p pub && cp -a ci-out/. pub/ && rm -f pub/apk/*-debug.apk
-          BR="ci-results"; [ "$GITHUB_REF_NAME" != main ] && BR="ci-results-$(echo "$GITHUB_REF_NAME" | tr / -)"
-          GH_TOKEN=${{ secrets.GITHUB_TOKEN }} scripts/publish-results.sh pub "$BR" "CI results for $GITHUB_SHA"
+          NAME="android"; [ "$GITHUB_REF_NAME" != main ] && NAME="android-$(echo "$GITHUB_REF_NAME" | tr / -)"
+          GH_TOKEN=${{ secrets.GITHUB_TOKEN }} scripts/publish-results.sh pub "$NAME" "CI results for $GITHUB_SHA"
 
       - name: Upload APK artifact
         if: always()

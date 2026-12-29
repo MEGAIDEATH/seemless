@@ -222,12 +222,12 @@ jobs:
             echo "windows: ${{ needs.windows.result }}"
             find . -maxdepth 2 \( -name '*.AppImage' -o -name '*.msi' -o -name '*.flatpak' -o -name '*.zip' \) | xargs ls -la 2>/dev/null
           } > SUMMARY.txt
-          # packages are not kept in the branch (they are in the workflow artifacts and in releases): checksums only
+          # packages are not kept in the published results (they are in the workflow artifacts and in releases): checksums only
           for f in $(find . -maxdepth 2 \( -name '*.AppImage' -o -name '*.msi' -o -name '*.flatpak' -o -name '*-portable.zip' \)); do
             sha256sum "$f" | sed 's#  \./.*/#  #' >> SHA256SUMS.txt
             rm "$f"
           done
           cat SUMMARY.txt SHA256SUMS.txt
           cd ..
-          BR="ci-results-desktop"; [ "$GITHUB_REF_NAME" != main ] && BR="ci-results-desktop-$(echo "$GITHUB_REF_NAME" | tr / -)"
-          GH_TOKEN=${{ secrets.GITHUB_TOKEN }} repo/scripts/publish-results.sh pub "$BR" "Desktop CI results for $GITHUB_SHA"
+          NAME="desktop"; [ "$GITHUB_REF_NAME" != main ] && NAME="desktop-$(echo "$GITHUB_REF_NAME" | tr / -)"
+          GH_TOKEN=${{ secrets.GITHUB_TOKEN }} repo/scripts/publish-results.sh pub "$NAME" "Desktop CI results for $GITHUB_SHA"

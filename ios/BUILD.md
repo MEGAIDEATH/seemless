@@ -40,7 +40,7 @@ open Seemless.xcodeproj
 | SeemlessCore (engine, logic, Kotlin parity) | Linux and macOS (CI: both) | `cd ios/Packages/SeemlessCore && swift test` |
 | App tests (codecs, import, the real audio engine rendered offline, library features) | iOS Simulator (CI) | `xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGNING_ALLOWED=NO` |
 | Android reference (`core`, `loopengine`) | JVM | `./gradlew :loopengine:test :core:test` (repository root) |
-| UI tests (album identity, grid, theme/accent keep navigation and persist, mini-player clear of the tab bar at default and largest text and with the keyboard, search landing) on a seeded test library | iOS Simulator (CI; screenshots on the `ci-results-ios` branch) | part of the `xcodebuild test` command above |
+| UI tests (album identity, grid, theme/accent keep navigation and persist, mini-player clear of the tab bar at default and largest text and with the keyboard, search landing) on a seeded test library | iOS Simulator (CI; screenshots on the CI results (`refs/ci-results/ios`)) | part of the `xcodebuild test` command above |
 | Device checks (background audio, lock screen, interruptions, Bluetooth, SideStore install) | a physical iPhone | manual; see IOS_MIGRATION_REPORT.md §8 |
 
 ### Regenerating the Kotlin parity goldens
@@ -79,7 +79,7 @@ The workflow `.github/workflows/ios.yml` does the same on every push to `ios/**`
 pass, verifies the bundle (identifier, version, minimum iOS, arm64, background audio, embedded widget
 extension and its minimum iOS, Live Activities key, entitlements), writes
 `SHA256SUMS.txt`, uploads them as a workflow artifact and copies them with the logs to the
-`ci-results-ios` branch.
+CI results (`refs/ci-results/ios`).
 
 ## Signing
 
@@ -92,7 +92,7 @@ certificate, profile or key is committed (`.gitignore` excludes them).
 
 ## Install with SideStore
 
-1. Download `Seemless-iOS-1.2.2-unsigned.ipa` and `SHA256SUMS.txt` (from the `ci-results-ios` branch or
+1. Download `Seemless-iOS-1.2.2-unsigned.ipa` and `SHA256SUMS.txt` (from the CI results (`refs/ci-results/ios`) or
    the workflow artifact; GitHub releases for iOS have not been published), and check the
    checksum (`shasum -a 256 -c SHA256SUMS.txt`).
 2. Put the IPA on the iPhone (AirDrop, Files or Safari).
