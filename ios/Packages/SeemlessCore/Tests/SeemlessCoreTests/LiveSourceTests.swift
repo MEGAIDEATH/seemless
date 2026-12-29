@@ -124,12 +124,10 @@ final class LiveSourceTests: XCTestCase {
 
     /// What Apple's public album and artist pages say about moving artwork (they are the pages a browser shows).
     func testPublicPagesNameTheirMotionArtwork() async throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["SEEMLESS_LIVE"] == "1")
         for path in ["album/1499378108", "album/1649434004", "album/1739659134", "artist/159260351", "artist/479756766"] {
-            var r = URLRequest(url: URL(string: "https://music.apple.com/us/\(path)")!); r.setValue("text/html", forHTTPHeaderField: "Accept")
-            let (d, a) = try await URLSession.shared.data(for: r)
+            let (d, a) = try await Web().get(URL(string: "https://music.apple.com/us/\(path)")!, headers: ["Accept": "text/html"])
             let h = String(decoding: d, as: UTF8.self) as NSString
-            print("MOTION \(path) \((a as? HTTPURLResponse)?.statusCode ?? 0) \(d.count) bytes, m3u8 \((h as String).components(separatedBy: ".m3u8").count - 1), video \((h as String).components(separatedBy: "ideoArtwork").count - 1), motion \((h as String).components(separatedBy: "motion").count - 1), ambient \((h as String).components(separatedBy: "ambient-video").count - 1)")
+            print("MOTION \(path) \(a) \(d.count) bytes, m3u8 \((h as String).components(separatedBy: ".m3u8").count - 1), video \((h as String).components(separatedBy: "ideoArtwork").count - 1), motion \((h as String).components(separatedBy: "motion").count - 1), ambient \((h as String).components(separatedBy: "ambient-video").count - 1)")
             var from = 0, n = 0
             while n < 4 {
                 let x = h.range(of: ".m3u8", range: NSRange(location: from, length: h.length - from)); if x.location == NSNotFound { break }
