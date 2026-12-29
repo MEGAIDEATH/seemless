@@ -51,9 +51,9 @@ public enum MusicShelf {
 
     /// `Artist` when a folder `ARTIST` is there already: both are one folder on a computer.
     static func existing(_ name: String, in folder: URL) -> String {
-        let fm = FileManager.default
-        if fm.fileExists(atPath: folder.appendingPathComponent(name).path) { return name }
-        return ((try? fm.contentsOfDirectory(atPath: folder.path)) ?? []).first { $0.lowercased() == name.lowercased() } ?? name
+        // read from the folder itself: asking for a name finds other spellings too on some file systems
+        let there = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return there.contains(name) ? name : there.first { $0.lowercased() == name.lowercased() } ?? name
     }
 }
 
