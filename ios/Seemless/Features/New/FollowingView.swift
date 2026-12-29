@@ -78,8 +78,7 @@ struct FollowingView: View {
         .padding(.vertical, 16)
         .background {
             GeometryReader { g in
-                ArtistAvatar(name: u.artist.name, catalogueId: artist.catalogueId, size: max(g.size.width, g.size.height), corner: 0)
-                    .frame(width: g.size.width, height: g.size.height).blur(radius: 44, opaque: true).opacity(0.38)
+                SoftLight(size: g.size) { ArtistAvatar(name: u.artist.name, catalogueId: artist.catalogueId, size: $0, corner: 0) }.opacity(0.38)
                     .overlay(LinearGradient(colors: [.clear, themeObserver.palette.background.opacity(0.75)], startPoint: .top, endPoint: .bottom))
             }
             .background(Theme.surface)
@@ -88,6 +87,20 @@ struct FollowingView: View {
             .accessibilityHidden(true)
         }
         .padding(.top, 22)
+    }
+}
+
+/// A picture as light: blurred while it is small and then enlarged, which costs the graphics chip a fraction of blurring
+/// it at full size and looks the same.
+private struct SoftLight<Picture: View>: View {
+    let size: CGSize
+    @ViewBuilder let picture: (CGFloat) -> Picture
+    private let small: CGFloat = 48
+    init(size: CGSize, @ViewBuilder picture: @escaping (CGFloat) -> Picture) { self.size = size; self.picture = picture }
+    var body: some View {
+        picture(small).frame(width: small, height: small).blur(radius: 6, opaque: true).drawingGroup(opaque: true)
+            .scaleEffect(max(size.width, size.height) / small)
+            .frame(width: size.width, height: size.height).clipped()
     }
 }
 
@@ -112,7 +125,7 @@ private struct FollowingOrbit: View {
         VStack(spacing: 6) {
             ZStack {
                 orbitLines
-                TimelineView(.animation(minimumInterval: policy.frameInterval(), paused: !policy.allowsContinuous)) { tl in
+                TimelineView(.animation(minimumInterval: policy.frameInterval(preferred: 20), paused: !policy.allowsContinuous)) { tl in
                     let t = tl.date.timeIntervalSinceReferenceDate
                     ZStack {
                         centre
@@ -137,7 +150,7 @@ private struct FollowingOrbit: View {
     /// The colours of the newest release, fading into the page.
     private var light: some View {
         ZStack {
-            if let u = latest?.item.artwork(pixels: 600) { RemoteArtwork(url: u, size: max(width, 1), corner: 0).blur(radius: 50, opaque: true).opacity(0.7) }
+            if let u = latest?.item.artwork(pixels: 600) { SoftLight(size: CGSize(width: max(width, 1), height: Self.height + 110)) { RemoteArtwork(url: u, size: $0, corner: 0) }.opacity(0.7) }
             else { RadialGradient(colors: [Theme.accent.opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: 240) }
         }
         .frame(width: max(width, 1), height: Self.height + 110).clipped()

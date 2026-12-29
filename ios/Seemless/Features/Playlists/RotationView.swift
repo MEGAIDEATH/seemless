@@ -198,8 +198,8 @@ struct MissingSongRow: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.name).lineLimit(1).foregroundStyle(on ? Theme.accent : .primary)
                         Text(item.artist ?? "").font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
-                        Label(line.isEmpty ? "Not in your library" : line, systemImage: "icloud.slash").font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
-                            .accessibilityLabel("Not in your library. \(line)")
+                        HStack(spacing: 4) { Image(systemName: "icloud.slash"); Text(line.isEmpty ? "Not in your library" : line) }.font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
+                            .accessibilityElement(children: .ignore).accessibilityLabel("Not in your library. \(line)")
                     }
                     Spacer(minLength: 2)
                 }
