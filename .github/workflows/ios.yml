@@ -2,7 +2,8 @@ name: iOS (core tests, app tests, unsigned IPA)
 
 on:
   push:
-    branches: ['ios/**']
+    # claude/**: work that reaches ios/main through a pull request
+    branches: ['ios/**', 'claude/**']
     paths-ignore: ['**/*.md']
   workflow_dispatch:
     inputs:
@@ -319,7 +320,8 @@ jobs:
             screenshots
 
   results:
-    name: Publish results to the ci-results-ios branch
+    # ios/main fills ci-results-ios; any other branch fills ci-results-ios-preview, so it never replaces those results
+    name: Publish results to the ci-results branch
     needs: [core-macos, app-tests, ui-tests, sizes]
     if: ${{ always() && !contains(github.event.head_commit.message, '[compile only]') && !inputs.ui_parts }}
     runs-on: ubuntu-latest
@@ -330,6 +332,7 @@ jobs:
         with: { pattern: results-*, merge-multiple: true, path: /tmp/results }
       - name: Publish
         env:
+          TARGET: ${{ github.ref == 'refs/heads/ios/main' && 'ci-results-ios' || 'ci-results-ios-preview' }}
           JOBS: "core on macOS: ${{ needs.core-macos.result }}, app tests and IPA: ${{ needs.app-tests.result }}, UI tests: ${{ needs.ui-tests.result }}, small and large iPhone: ${{ needs.sizes.result }}"
         run: |
           set -e
@@ -342,7 +345,7 @@ jobs:
             echo "== $f" >> SUMMARY.txt
             grep -hE "AUDIO SERVICE CRASH|Executed [0-9]+ tests|TEST SUCCEEDED|TEST FAILED|BUILD SUCCEEDED|BUILD FAILED" "$f" | tail -4 >> SUMMARY.txt || true
           done
-          git init -q && git checkout -q -b ci-results-ios
+          git init -q && git checkout -q -b "$TARGET"
           git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "iOS results for $GITHUB_SHA"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-results-ios
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "$TARGET"

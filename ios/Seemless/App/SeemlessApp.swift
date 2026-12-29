@@ -54,16 +54,7 @@ struct SeemlessApp: App {
                 guard let lib = app.library else { return }
                 if url.scheme == "seemless" { NotificationCenter.default.post(name: .seemlessDeepLink, object: url); return }
                 if SharePackageType.isShare(url) { lib.pendingShareImport = url; return }
-                if ["zip", ProtectedFile.fileExtension].contains(url.pathExtension.lowercased()) {
-                    lib.backup.inspect(url) { r in
-                        switch r {
-                        case .success(let i): lib.backup.pendingInspection = i
-                        case .failure(let e): lib.importMessages.append(e.localizedDescription + " (To import saved loops, use Settings › Import Loops.)")
-                        }
-                    }
-                } else {
-                    lib.importFiles([url])
-                }
+                if url.pathExtension.lowercased() == ProtectedFile.fileExtension { lib.openBackup(url) } else { lib.importChosen([url]) }
             }
             .onAppear { app.applyTheme(systemDark: Self.systemDark); ThemeState.shared.applyToWindows() }
         }

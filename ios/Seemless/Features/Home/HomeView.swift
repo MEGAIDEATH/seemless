@@ -16,6 +16,7 @@ struct HomeView: View {
     @StateObject private var picks = TopPicksModel()
     @StateObject private var habits = HabitShelfModel()
     @State private var importing = false
+    @State private var receiving = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -34,9 +35,10 @@ struct HomeView: View {
             .pageDestinations()
             .accountDestinations()
             .fileImporter(isPresented: $importing, allowedContentTypes: LibraryView.importTypes, allowsMultipleSelection: true) { r in
-                if case .success(let urls) = r { library.importFiles(urls) }
+                if case .success(let urls) = r { library.importChosen(urls) }
             }
         }
+        .sheet(isPresented: $receiving) { ReceiveView(importer: library.archives) }
         .onAppear { refreshPicks() }
         .onChange(of: library.index.generation) { _ in refreshPicks() }
         .onChange(of: library.historyVersion) { _ in refreshPicks() }
@@ -54,10 +56,11 @@ struct HomeView: View {
         VStack(spacing: 14) {
             Image(systemName: "infinity").font(.system(size: 54)).foregroundStyle(Theme.accent)
             Text("Welcome to Seemless").font(.title3.weight(.semibold))
-            Text("Import your music to see picks, mixes and what you played here.")
+            Text("Import your music, as songs or as a ZIP file, to see picks, mixes and what you played here.")
                 .font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center).padding(.horizontal, 32)
             Button { importing = true } label: { Label("Import Songs", systemImage: "square.and.arrow.down") }
                 .buttonStyle(.borderedProminent)
+            ReceiveButton(receiving: $receiving)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .themedBackground()

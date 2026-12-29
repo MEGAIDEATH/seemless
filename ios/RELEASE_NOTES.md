@@ -1,5 +1,9 @@
 **Seemless for iOS — overhaul release candidate (not yet released).** The build still says 1.2.2; the version number is changed only when the release is approved. Unsigned IPA for **SideStore**, from the `ci-results-ios` branch. No GitHub release has been published.
 
+### Your own music, more easily
+- **ZIP files with songs**: Import Songs takes ZIP files, and so does opening or sharing a ZIP to Seemless from Files, Mail or Safari. Covers and lyrics files lying beside the songs are used; songs that are already here are not added twice.
+- **Receive from Computer** (Library › menu): open the address shown on the iPhone in any browser on the same Wi-Fi, type the code, drop ZIP files, songs or folders. Nothing to install on the computer.
+
 ### Downloads
 - **Download Manager**: a Download button on new songs and releases, albums, artists and in song menus. Choose a song, an album, an artist's whole discography or single releases, see what is available and how large it is, then confirm. Active, waiting, completed and failed downloads, with pause, resume, order and retry; goes on in the background and after a restart.
 - Only full songs from sources that allow downloading (Audius, Internet Archive netlabels and Free Music Archive). **Most chart songs are not available** and are shown as such, with a link to Apple Music.

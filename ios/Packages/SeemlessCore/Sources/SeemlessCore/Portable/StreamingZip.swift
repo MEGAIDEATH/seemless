@@ -2,6 +2,9 @@ import Foundation
 #if canImport(CryptoKit)
 import CryptoKit
 #endif
+#if canImport(Compression)
+import Compression
+#endif
 
 /// ZIP archives written and read through file handles, so backups of any size (audio included) never
 /// have to fit in memory. Entries are stored (audio is already compressed); ZIP64 records are used
@@ -15,6 +18,10 @@ public enum StreamingZip {
         public let size: UInt64
         public let crc32: UInt32
         public let method: UInt16
+        /// Its bytes in the archive (the same as `size` when it is not compressed).
+        public let packedSize: UInt64
+        /// Password-protected.
+        public let encrypted: Bool
         let localHeaderOffset: UInt64
     }
 
@@ -158,7 +165,9 @@ public enum StreamingZip {
         public let entries: [String: Entry]
         public let order: [String]
 
-        public init(url: URL) throws {
+        /// `foreign`: an archive any other program may have made. Entries whose names point outside the archive are
+        /// left out there; in Seemless's own files they are an error.
+        public init(url: URL, foreign: Bool = false) throws {
             handle = try FileHandle(forReadingFrom: url)
             let length = try handle.seekToEnd()
             guard length >= 22 else { throw ZipError.corrupt("too short to be a ZIP archive") }
@@ -176,36 +185,43 @@ public enum StreamingZip {
                 guard z.count == 56, z.u32(0) == 0x0606_4B50 else { throw ZipError.corrupt("bad ZIP64 end record") }
                 total = z.u64(32); cdSize = z.u64(40); cdStart = z.u64(48)
             }
-            guard cdStart + cdSize <= length, cdSize < 512 << 20 else { throw ZipError.corrupt("central directory out of range") }
+            guard cdStart <= length, cdSize <= length - cdStart, cdSize < 512 << 20 else { throw ZipError.corrupt("central directory out of range") }
             try handle.seek(toOffset: cdStart)
             let cd = [UInt8](handle.readData(ofLength: Int(cdSize)))
             var p = 0, list: [String: Entry] = [:], order: [String] = []
             for _ in 0..<total {
                 guard p + 46 <= cd.count, cd.u32(p) == 0x0201_4B50 else { throw ZipError.corrupt("bad central directory") }
-                let method = cd.u16(p + 10), crc = cd.u32(p + 16)
+                let flags = cd.u16(p + 8), method = cd.u16(p + 10), crc = cd.u32(p + 16)
                 var comp = UInt64(cd.u32(p + 20)), size = UInt64(cd.u32(p + 24))
                 let n = Int(cd.u16(p + 28)), x = Int(cd.u16(p + 30)), k = Int(cd.u16(p + 32))
                 var local = UInt64(cd.u32(p + 42))
                 guard p + 46 + n + x + k <= cd.count else { throw ZipError.corrupt("bad central directory") }
-                let name = String(decoding: cd[(p + 46)..<(p + 46 + n)], as: UTF8.self)
+                let name = ZipNames.decode(cd[(p + 46)..<(p + 46 + n)], utf8: flags & 0x800 != 0)
                 var q = p + 46 + n
                 let xEnd = q + x
                 while q + 4 <= xEnd {
                     let id = cd.u16(q), len = Int(cd.u16(q + 2))
                     if id == 1 {
                         var r = q + 4
-                        if size == 0xFFFF_FFFF { size = cd.u64(r); r += 8 }
-                        if comp == 0xFFFF_FFFF { comp = cd.u64(r); r += 8 }
-                        if local == 0xFFFF_FFFF { local = cd.u64(r) }
+                        let end = min(r + len, xEnd)
+                        func next() throws -> UInt64 {
+                            guard r + 8 <= end else { throw ZipError.corrupt("bad ZIP64 record") }
+                            defer { r += 8 }
+                            return cd.u64(r)
+                        }
+                        if size == 0xFFFF_FFFF { size = try next() }
+                        if comp == 0xFFFF_FFFF { comp = try next() }
+                        if local == 0xFFFF_FFFF { local = try next() }
                     }
                     q += 4 + len
                 }
                 guard name.isEmpty == false, !name.hasPrefix("/"), !name.split(separator: "/").contains("..") else {
+                    if foreign { p += 46 + n + x + k; continue }
                     throw ZipError.corrupt("unsafe entry name \(name)")
                 }
-                if method == 0, comp != size { throw ZipError.corrupt("\(name): size mismatch") }
-                list[name] = Entry(name: name, size: size, crc32: crc, method: method, localHeaderOffset: local)
-                order.append(name)
+                let encrypted = flags & 1 != 0
+                if method == 0, comp != size, !(foreign && encrypted) { throw ZipError.corrupt("\(name): size mismatch") }
+                if list.updateValue(Entry(name: name, size: size, crc32: crc, method: method, packedSize: comp, encrypted: encrypted, localHeaderOffset: local), forKey: name) == nil || !foreign { order.append(name) }
                 p += 46 + n + x + k
             }
             entries = list; self.order = order
@@ -241,6 +257,100 @@ public enum StreamingZip {
             return digest.sha256Hex()
         }
 
+        /// Copies an entry of an archive made by any program to `dest`: stored or compressed (Windows compresses
+        /// music, too), in pieces, never more than the archive says it holds, with its CRC-32 checked.
+        public func unpack(_ e: Entry, to dest: URL, isCancelled: () -> Bool = { false }) throws {
+            FileManager.default.createFile(atPath: dest.path, contents: nil)
+            let out = try FileHandle(forWritingTo: dest)
+            defer { try? out.close() }
+            try unpack(e, isCancelled: isCancelled) { try out.write(contentsOf: $0) }
+        }
+
+        /// A small entry of any archive (a cover, a lyrics file).
+        public func unpackedData(_ e: Entry, limit: UInt64) throws -> Data {
+            guard e.size <= limit else { throw ZipError.unsupported("\(e.name) is too large") }
+            var d = Data()
+            try unpack(e) { d.append($0) }
+            return d
+        }
+
+        private func unpack(_ e: Entry, isCancelled: () -> Bool = { false }, emit: (Data) throws -> Void) throws {
+            guard !e.encrypted else { throw ZipError.unsupported("a password") }
+            try handle.seek(toOffset: try dataStart(e))
+            var crc: UInt32 = 0xFFFF_FFFF, made: UInt64 = 0
+            func take(_ d: Data) throws {
+                if isCancelled() { throw CocoaError(.userCancelled) }
+                made += UInt64(d.count)
+                guard made <= e.size else { throw ZipError.corrupt("\(e.name) holds more than it says") }
+                d.withUnsafeBytes { (p: UnsafeRawBufferPointer) in
+                    CRC32.table.withUnsafeBufferPointer { t in
+                        var c = crc
+                        for b in p { c = t[Int((c ^ UInt32(b)) & 0xFF)] ^ (c >> 8) }
+                        crc = c
+                    }
+                }
+                try emit(d)
+            }
+            switch e.method {
+            case 0:
+                var left = e.size
+                while left > 0 {
+                    try pooled {
+                        let d = handle.readData(ofLength: Int(min(UInt64(StreamingZip.chunk), left)))
+                        guard !d.isEmpty else { throw ZipError.corrupt("\(e.name) is cut off") }
+                        left -= UInt64(d.count)
+                        try take(d)
+                    }
+                }
+            case 8: try inflate(e, take)
+            default: throw ZipError.unsupported("compression method \(e.method)")
+            }
+            guard made == e.size, crc ^ 0xFFFF_FFFF == e.crc32 else { throw ZipError.corrupt("\(e.name) does not match its checksum") }
+        }
+
+        #if canImport(Compression)
+        private func inflate(_ e: Entry, _ take: (Data) throws -> Void) throws {
+            let stream = UnsafeMutablePointer<compression_stream>.allocate(capacity: 1)
+            defer { stream.deallocate() }
+            guard compression_stream_init(stream, COMPRESSION_STREAM_DECODE, COMPRESSION_ZLIB) == COMPRESSION_STATUS_OK else { throw ZipError.unsupported("compression") }
+            defer { compression_stream_destroy(stream) }
+            let size = 256 << 10
+            let source = UnsafeMutablePointer<UInt8>.allocate(capacity: size), target = UnsafeMutablePointer<UInt8>.allocate(capacity: size)
+            defer { source.deallocate(); target.deallocate() }
+            stream.pointee.src_ptr = UnsafePointer(source); stream.pointee.src_size = 0
+            var left = e.packedSize, finished = false
+            while !finished {
+                try pooled {
+                    if stream.pointee.src_size == 0, left > 0 {
+                        let d = handle.readData(ofLength: Int(min(UInt64(size), left)))
+                        guard !d.isEmpty else { throw ZipError.corrupt("\(e.name) is cut off") }
+                        d.copyBytes(to: source, count: d.count)
+                        left -= UInt64(d.count)
+                        stream.pointee.src_ptr = UnsafePointer(source); stream.pointee.src_size = d.count
+                    }
+                    stream.pointee.dst_ptr = target; stream.pointee.dst_size = size
+                    let status = compression_stream_process(stream, left == 0 ? Int32(COMPRESSION_STREAM_FINALIZE.rawValue) : 0)
+                    let n = size - stream.pointee.dst_size
+                    if n > 0 { try take(Data(bytes: target, count: n)) }
+                    switch status {
+                    case COMPRESSION_STATUS_END: finished = true
+                    case COMPRESSION_STATUS_OK:
+                        if n == 0, stream.pointee.src_size == 0, left == 0 { throw ZipError.corrupt("\(e.name) is cut off") }
+                    default: throw ZipError.corrupt("\(e.name) cannot be unpacked")
+                    }
+                }
+            }
+        }
+        #else
+        /// Only where Apple's Compression is missing (the Linux tests): all at once, in Swift.
+        private func inflate(_ e: Entry, _ take: (Data) throws -> Void) throws {
+            guard e.size < 1 << 30, e.packedSize < 1 << 30 else { throw ZipError.unsupported("a compressed entry this large") }
+            let packed = handle.readData(ofLength: Int(e.packedSize))
+            guard packed.count == Int(e.packedSize) else { throw ZipError.corrupt("\(e.name) is cut off") }
+            try take(Data(try Inflate.inflate([UInt8](packed), expectedSize: Int(e.size))))
+        }
+        #endif
+
         /// A small entry's bytes (manifest, JSON), CRC-checked.
         public func data(_ name: String, limit: UInt64 = 256 << 20) throws -> Data {
             guard let e = entries[name] else { throw ZipError.corrupt("\(name) is missing") }
@@ -262,6 +372,26 @@ public enum StreamingZip {
             }
             return digest.sha256Hex()
         }
+    }
+}
+
+/// Frees what Foundation's reads leave behind after every piece, so a large file does not pile up in memory.
+private func pooled<T>(_ body: () throws -> T) rethrows -> T {
+    #if canImport(ObjectiveC)
+    return try autoreleasepool(invoking: body)
+    #else
+    return try body()
+    #endif
+}
+
+/// Entry names: UTF-8 where the archive says so or where they are; otherwise the old PC character set, which
+/// Windows and many older programs write.
+enum ZipNames {
+    private static let high = Array("ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u{A0}")
+    static func decode(_ b: ArraySlice<UInt8>, utf8: Bool) -> String {
+        if let s = String(bytes: b, encoding: .utf8) { return s }
+        if utf8 { return String(decoding: b, as: UTF8.self) }
+        return String(b.map { $0 < 128 ? Character(UnicodeScalar($0)) : high[Int($0) - 128] })
     }
 }
 

@@ -17,6 +17,7 @@ final class LibraryModel: ObservableObject {
     let artworkStore: ArtworkStore
     private(set) var folders: MusicFolderService!
     lazy var backup = BackupService(library: self)
+    lazy var archives = ArchiveImportService(library: self)
     @Published private(set) var loops: [SavedLoop] = []
     @Published private(set) var playlists: [Playlist] = []
     @Published private(set) var smartPlaylists: [SmartPlaylist] = []
