@@ -149,10 +149,10 @@ final class PlaybackEngine {
     }
 
     @discardableResult
-    func setNext(token: Int, prepared: PreparedTrack, gain: Float, plan: MixPlan?, beatSec: Double) -> Bool {
+    func setNext(token: Int, prepared: PreparedTrack, gain: Float, plan: MixPlan?, beatSec: Double, live: RenderedMix? = nil) -> Bool {
         let r = prepared.renderer
         stateLock.lock(); defer { stateLock.unlock() }
-        guard let c = chain, c.setNext(token: token, renderer: r, gain: gain, plan: plan, beatSec: beatSec) else { return false }
+        guard let c = chain, c.setNext(token: token, renderer: r, gain: gain, plan: plan, beatSec: beatSec, live: live) else { return false }
         trackInfo[token] = (r.totalFrames, r.decodedFormat)
         if endIndex.value >= 0 { pendingEvents.removeAll { if case .ended = $0 { return true }; return false } }
         endIndex.value = -1

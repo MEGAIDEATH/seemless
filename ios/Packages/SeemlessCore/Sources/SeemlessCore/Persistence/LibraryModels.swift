@@ -37,6 +37,9 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
     public var skipCount: Int = 0
     /// Always play to the end (never loop), like Android's "unloopable".
     public var unloopable: Bool = false
+    /// When the user marked the file as broken (it skips, crackles or stops); nil: it is fine.
+    public var brokenAt: Date?
+    public var broken: Bool { brokenAt != nil }
     /// Lyrics the user imported (.lrc/.txt) or downloaded with permission; preferred over `lyrics` by priority.
     public var userLyrics: String?
     public var userLyricsSource: LyricsSourceType?
@@ -99,7 +102,7 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id, fileName, title, artist, album, albumArtist, genre, trackNumber, discNumber, year, durationMs, format, sampleRate, channels
         case bitDepth, fileSize, hasArtwork, addedAt, lastPlayedAt, playCount, selectedLoopId, lyrics
-        case favorite, disliked, rating, skipCount, unloopable, userLyrics, userLyricsSource, loudness, manualGainDb, mixAnalysis, contentHash
+        case favorite, disliked, rating, skipCount, unloopable, brokenAt, userLyrics, userLyricsSource, loudness, manualGainDb, mixAnalysis, contentHash
         case originalTags, tagsWrittenToFile
         case composer, favoritedAt, folderId, relativePath, artworkEdited, libraryOnlyFields, primaryArtist, provenance, catalogue, download
         case moreGenres, dates, trackTotal, discTotal, tagReader
@@ -120,6 +123,7 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
         selectedLoopId = try c.decodeIfPresent(UUID.self, forKey: .selectedLoopId); lyrics = try c.decodeIfPresent(String.self, forKey: .lyrics)
         favorite = try c.decodeIfPresent(Bool.self, forKey: .favorite) ?? false; disliked = try c.decodeIfPresent(Bool.self, forKey: .disliked) ?? false
         rating = try c.decodeIfPresent(Int.self, forKey: .rating) ?? 0; skipCount = try c.decodeIfPresent(Int.self, forKey: .skipCount) ?? 0
+        brokenAt = try? c.decodeIfPresent(Date.self, forKey: .brokenAt)
         unloopable = try c.decodeIfPresent(Bool.self, forKey: .unloopable) ?? false; userLyrics = try c.decodeIfPresent(String.self, forKey: .userLyrics)
         userLyricsSource = try? c.decodeIfPresent(LyricsSourceType.self, forKey: .userLyricsSource)
         loudness = try? c.decodeIfPresent(LoudnessResult.self, forKey: .loudness); manualGainDb = try c.decodeIfPresent(Double.self, forKey: .manualGainDb) ?? 0
@@ -400,6 +404,8 @@ public struct Playlist: Codable, Identifiable, Equatable, Sendable {
     public var artworkId: UUID?
     /// A few words about the playlist, written by the user.
     public var details: String?
+    /// Set while the playlist follows a mix; nil for an ordinary playlist.
+    public var mix: MixLink?
     public init(id: UUID = UUID(), name: String, trackIds: [UUID] = [], createdAt: Date = Date()) {
         // whole seconds: the library is stored with ISO-8601 dates, which keep no fractions
         let whole = Date(timeIntervalSince1970: createdAt.timeIntervalSince1970.rounded(.down))
@@ -550,13 +556,15 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
     public var followedArtists: [FollowedArtist] = []
     /// The songs in Rotation and what the user took out of it.
     public var rotation = RotationState()
+    /// The other mixes and which of them are on show. Made anew on every iPhone, so it is not synced.
+    public var mixShelf = MixShelf()
     /// Finished monthly and yearly Replays, by id ("2026", "2026-03"): kept as they were when the period ended.
     public var replays: [String: Replay] = [:]
     /// When the user last cleared the listening history (ms): older listens do not come back from another iPhone.
     public var historyClearedAt: Int64?
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, playback, folders, recognitions, mixPreferences, followedArtists, rotation, replays, historyClearedAt
+    enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, playback, folders, recognitions, mixPreferences, followedArtists, rotation, replays, historyClearedAt, mixShelf
         case milestones = "achievements"
     }
     public init(from d: Decoder) throws {
@@ -575,6 +583,7 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
         mixPreferences = (try? c.decodeIfPresent(ForYouPreferences.self, forKey: .mixPreferences)) ?? ForYouPreferences()
         followedArtists = (try? c.decodeIfPresent([FollowedArtist].self, forKey: .followedArtists)) ?? []
         rotation = (try? c.decodeIfPresent(RotationState.self, forKey: .rotation)) ?? RotationState()
+        mixShelf = (try? c.decodeIfPresent(MixShelf.self, forKey: .mixShelf)) ?? MixShelf()
         replays = (try? c.decodeIfPresent([String: Replay].self, forKey: .replays)) ?? [:]
         historyClearedAt = (try? c.decodeIfPresent(Int64.self, forKey: .historyClearedAt)) ?? nil
     }

@@ -31,6 +31,39 @@ final class SoundAnalysisService {
                 run: { try MixAnalyzer.analyze(Decoders.factory($0), cancel: $1) }, store: { $0.mixAnalysis = $1 })
     }
 
+    /// The transition rendered last, so a song on repeat, a seek or a changed setting does not render it again.
+    private var rendered: (key: String, mix: RenderedMix)?
+
+    /// Renders the AutoMix transition between two analysed songs. `done` gets nil when they are better left unmixed.
+    /// Not called when cancelled.
+    func liveMix(from a: Track, _ ma: MixAnalysis, to b: Track, _ mb: MixAnalysis, sameAlbumInOrder: Bool, done: @escaping (RenderedMix?) -> Void) {
+        let key = "sound-live-\(a.id.uuidString)-\(b.id.uuidString)"
+        if let r = rendered, r.key == key { done(r.mix); return }
+        if failed.contains(key) { done(nil); return }
+        let openA = Decoders.factory(library.fileURL(a)), openB = Decoders.factory(library.fileURL(b))
+        let context = LiveMixPlanner.Context(sameAlbumInOrder: sameAlbumInOrder, genreA: a.genre, genreB: b.genre)
+        waiting[key] = [{ [weak self] in done(self?.rendered.flatMap { $0.key == key ? $0.mix : nil }) }]
+        // a job for the same pair that is still running answers the newest caller
+        work.submit(key: key, priority: .next) { [weak self] flag in
+            var mix: RenderedMix?
+            do {
+                let ea = try LiveMix.analyse(openA, ending: true, known: ma, cancel: flag)
+                let sb = try LiveMix.analyse(openB, ending: false, known: mb, cancel: flag)
+                let plan = LiveMixPlanner.plan(ea, sb, context)
+                if plan.kind != .gapless { mix = try LiveMix.render(plan, a: openA, b: openB, cancel: flag) }
+            } catch is AnalysisCancelledError { return false } catch {
+                Diagnostics.shared.log.record(.background, "transition could not be rendered", track: b.id, error: error)
+            }
+            if flag.isCancelled { return false }
+            DispatchQueue.main.async {
+                guard let self, let callers = self.waiting.removeValue(forKey: key) else { return }
+                if let mix { self.rendered = (key, mix) } else { self.failed.insert(key) }
+                for c in callers { c() }
+            }
+            return true
+        }
+    }
+
     /// The playing song or the one after it changed: work for other songs stops.
     func keepOnly(_ ids: Set<UUID>) {
         var gone: [String] = []

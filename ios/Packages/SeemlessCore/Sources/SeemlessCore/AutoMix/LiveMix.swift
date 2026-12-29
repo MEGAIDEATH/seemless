@@ -13,6 +13,26 @@ public struct RenderedMix: Sendable {
     public var checks = Checks()
     public var seconds: Double { Double(samples.count / 2) / Double(rate) }
 
+    /// The course of the mix, so a player can show the right position while tempos are bent: the ending song comes to
+    /// `speedA` within `leadSec`, both overlap for `overlapSec`, the next one (from `inSec`) returns within `returnSec`.
+    public var leadSec = 0.0, overlapSec = 0.0, returnSec = 0.0, speedA = 1.0, speedB = 1.0, inSec = 0.0
+    /// Seconds into `samples` at which the next song takes over.
+    public var swapSec = 0.0
+
+    /// Where in the ending song the sound at `t` seconds of the mix comes from.
+    public func positionA(at t: Double) -> Double {
+        if leadSec > 0, t < leadSec { return aUntilSec + t + (speedA - 1) * t * t / (2 * leadSec) }
+        return aUntilSec + leadSec * (1 + speedA) / 2 + (t - leadSec) * speedA
+    }
+    /// Where in the next song it comes from.
+    public func positionB(at t: Double) -> Double {
+        let o = t - leadSec
+        if o <= 0 { return inSec }
+        if o <= overlapSec || returnSec <= 0 { return min(inSec + o * speedB, returnSec <= 0 ? bFromSec : .infinity) }
+        let r = min(o - overlapSec, returnSec)
+        return inSec + overlapSec * speedB + r * speedB + (1 - speedB) * r * r / (2 * returnSec)
+    }
+
     public struct Lane: Equatable, Sendable, Identifiable {
         public let name: String
         public var ending: [Float], next: [Float]
@@ -125,6 +145,9 @@ public enum LiveMix {
         Level.limit(&out, rate: rate)
 
         var result = RenderedMix(samples: out, rate: rate, aUntilSec: Double(startA) / r, bFromSec: inSec + songB.used)
+        result.leadSec = Double(lead) / r; result.overlapSec = Double(overlap) / r; result.returnSec = Double(back) / r
+        result.speedA = plan.speedA; result.speedB = speedB; result.inSec = inSec
+        result.swapSec = result.leadSec + min(max(script.swap * plan.beatSec, 0), result.overlapSec)
         result.lanes = script.lanes(lead: lead, after: after.count / 2)
         result.checks = Level.check(out, rate: rate, beat: plan.beatSec, from: lead, frames: overlap, a: refA, b: refB)
         result.checks.beatOffsetMs = offset.map { $0 * 1000 }

@@ -125,6 +125,24 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(a.titles(a.list), b.titles(b.list), "both end with the same order")
     }
 
+    /// Every iPhone updates a saved mix itself: the newer list counts, the two are never put together.
+    func testASavedMixStaysAMixAndDoesNotGrow() throws {
+        let (a, b) = try pair()
+        var p = Playlist(name: "Chill Mix", trackIds: [a.id("One"), a.id("Two")]); p.mix = MixLink(id: "chill", given: p.trackIds)
+        a.s.snapshot.playlists.append(p)
+        try settle([a, b], from: 5_000)
+        XCTAssertEqual(b.s.snapshot.playlists.first { $0.id == p.id }?.mix?.id, "chill")
+        XCTAssertEqual(b.s.snapshot.playlists.first { $0.id == p.id }?.mix?.given, [b.id("One"), b.id("Two")])
+        func change(_ x: Phone, _ t: String, _ at: Double) {
+            let i = x.s.snapshot.playlists.firstIndex { $0.id == p.id }!
+            XCTAssertTrue(x.s.snapshot.playlists[i].update(from: [x.id(t)])); x.s.snapshot.playlists[i].updatedAt = Date(timeIntervalSince1970: at)
+        }
+        change(a, "Three", 20); change(b, "Four", 30)
+        try settle([a, b], from: 40_000)
+        XCTAssertEqual(a.titles(a.s.snapshot.playlists.first { $0.id == p.id }).count, 1)
+        XCTAssertEqual(a.titles(a.s.snapshot.playlists.first { $0.id == p.id }), b.titles(b.s.snapshot.playlists.first { $0.id == p.id }))
+    }
+
     func testBothMergingAtTheSameMomentStillSettles() throws {
         let (a, b) = try pair(["One", "Two", "Three", "Four", "Five", "Six"])
         a.list = Playlist(name: "Mix", trackIds: [a.id("One")], createdAt: Date(timeIntervalSince1970: 5)); try settle([a, b], from: 1000)

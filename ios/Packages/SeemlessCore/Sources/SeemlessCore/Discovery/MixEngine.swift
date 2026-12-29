@@ -137,7 +137,7 @@ public enum MixEngine {
         let resolver = PrimaryArtist(tracks: input.tracks)
         let artistKey: (Track) -> String = { t in PrimaryArtist.key(resolver.resolve(t.albumArtist ?? t.artist, explicit: t.primaryArtist) ?? "") }
         let prefs = input.preferences
-        let usable = input.tracks.filter { !$0.disliked && !prefs.excludedTrackIds.contains($0.id) && !prefs.excludedArtistKeys.contains(artistKey($0)) }
+        let usable = input.tracks.filter { !$0.disliked && !$0.broken && !prefs.excludedTrackIds.contains($0.id) && !prefs.excludedArtistKeys.contains(artistKey($0)) }
         guard !usable.isEmpty else { feed.note = "Add songs to your library to get mixes."; return feed }
 
         var f: [UUID: Features] = [:]

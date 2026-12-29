@@ -23,7 +23,9 @@ enum SyncValues {
     static func value<T: Decodable>(_ s: String?, _ t: T.Type = T.self) -> T? { s.flatMap { try? JSONDecoder.seemless.decode(T.self, from: Data($0.utf8)) } }
     static func digest(_ s: String) -> String { var d = StreamingZip.Digest(); d.update(Data(s.utf8)); return String(d.sha256Hex().prefix(24)) }
 
-    struct PlaylistValue: Codable { var name: String; var details: String?; var songs: [String]; var createdAt: Date; var updatedAt: Date; var favoritedAt: Date?; var picture: String? }
+    struct PlaylistValue: Codable { var name: String; var details: String?; var songs: [String]; var createdAt: Date; var updatedAt: Date; var favoritedAt: Date?; var picture: String?; var mix: LinkValue? }
+    /// A playlist that follows a mix.
+    struct LinkValue: Codable { var id: String; var given: [String]; var removed: [String] }
     struct LoopValue: Codable { var song: String; var loop: SavedLoop }
     struct ArtValue: Codable { var picture: String?; var chosen: Bool }
     struct LyricsValue: Codable { var text: String; var source: LyricsSourceType? }
@@ -111,7 +113,8 @@ enum SyncValues {
         }
         for p in snap.playlists {
             out["playlist/\(p.id.uuidString)"] = json(PlaylistValue(name: p.name, details: p.details, songs: p.trackIds.compactMap(key), createdAt: p.createdAt, updatedAt: p.updatedAt,
-                                                                    favoritedAt: p.favoritedAt, picture: p.artworkId.flatMap(picture)))
+                                                                    favoritedAt: p.favoritedAt, picture: p.artworkId.flatMap(picture),
+                                                                    mix: p.mix.map { LinkValue(id: $0.id, given: $0.given.compactMap(key), removed: $0.removed.compactMap(key).sorted()) }))
         }
         for p in snap.smartPlaylists { out["smart/\(p.id)"] = json(p) }
         for l in snap.loops {

@@ -213,6 +213,7 @@ public final class LibraryStore {
         for m in new { snapshot.milestones[m.id] = m.reachedOn }
         return new
     }
+    public var mixShelf: MixShelf { get { snapshot.mixShelf } set { snapshot.mixShelf = newValue } }
     public var rotation: RotationState { get { snapshot.rotation } set { snapshot.rotation = newValue } }
     public var replays: [String: Replay] { get { snapshot.replays } set { snapshot.replays = newValue } }
 
