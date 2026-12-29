@@ -34,8 +34,9 @@ final class AppleMusicAccess: ObservableObject {
         self.http = http
         let d = UserDefaults.standard
         let saved = UITestDownloads.isActive || UITestSeed.isActive ? Way.none : Way(rawValue: d.string(forKey: Self.wayKey) ?? "") ?? .none
-        way = saved == .ownToken && Keychain.get(Self.tokenKey) == nil ? .none : saved
-        status = way == .none ? .off : .ready
+        let usable = saved == .ownToken && Keychain.get(Self.tokenKey) == nil ? Way.none : saved
+        way = usable
+        status = usable == .none ? .off : .ready
         storefront = d.string(forKey: Self.landKey) ?? Locale.current.region?.identifier ?? "US"
         if let c = self.cache { DispatchQueue.global(qos: .utility).async { c.trim(maxBytes: 20_000_000) } }
     }
