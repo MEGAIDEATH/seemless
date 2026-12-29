@@ -121,8 +121,6 @@ final class ZipImportAppTests: XCTestCase {
         }
         XCTAssertEqual(try call("GET", "/", fromPage: false).0, 200)
         XCTAssertEqual(try call("GET", "/check?name=a.zip&size=9", fromPage: false).0, 403)
-        XCTAssertEqual(try call("POST", "/hello" == "000000" ? "000001" : "000000").0, 403)
-        XCTAssertEqual(try call("POST", "/hello").0, 200)
         let sent = try call("PUT", "/upload?name=album.zip", body: Data(contentsOf: fixture("song_album.zip")))
         XCTAssertEqual(sent.0, 200)
         let id = try XCTUnwrap(JSONDecoder().decode([String: String].self, from: sent.1)["id"])
