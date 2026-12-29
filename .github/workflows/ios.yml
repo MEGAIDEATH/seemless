@@ -91,14 +91,14 @@ jobs:
             grep --line-buffered -E "error:|Test Case|Executed|Tap |Waiting|TEST |ROUND|processor"
 
       - uses: actions/upload-artifact@v6
-        if: ${{ always() && contains(github.event.head_commit.message, '[tests: ') }}
+        if: ${{ always() && contains(github.event.head_commit.message, '[tests') }}
         with: { name: screens-named, if-no-files-found: ignore, path: screenshots }
 
   # What the named tests saw: git fetch origin refs/ci-results/ios-screens
   screens:
     name: Publish the screenshots of the named tests
     needs: compile
-    if: ${{ always() && contains(github.event.head_commit.message, '[compile only]') && contains(github.event.head_commit.message, '[tests: ') }}
+    if: ${{ always() && contains(github.event.head_commit.message, '[compile only]') && contains(github.event.head_commit.message, '[tests') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
