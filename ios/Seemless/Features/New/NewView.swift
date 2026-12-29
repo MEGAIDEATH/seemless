@@ -3,7 +3,7 @@ import SeemlessCore
 
 /// New: Apple Music's catalogue to search and browse, music the user does not have yet (Discover), and what the artists they follow have released
 /// (Following). Looked up in Apple's catalogue, with artist names only. Songs of the library play here;
-/// everything else opens its page, where it can be downloaded or found in Apple Music.
+/// everything else opens its page, which gives its Apple Music link.
 struct NewView: View {
     enum Page: String, CaseIterable { case discover = "Discover", following = "Following" }
     @ObservedObject var themeObserver = ThemeState.shared
@@ -35,7 +35,6 @@ struct NewView: View {
             .pageDestinations()
             .navigationTitle("New")
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) { DownloadsLink() }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     NavigationLink { FollowedArtistsView() } label: { Image(systemName: "star.circle") }
                         .accessibilityLabel("Followed Artists")
@@ -55,7 +54,6 @@ struct NewView: View {
         if !library.settings.onlineDiscovery { DiscoveryPermission() }
         else {
             CatalogueSearchLink()
-            FreeMusicLink().padding(.horizontal, 16).padding(.vertical, 6)
             if library.tracks.isEmpty && library.store.followedArtists.isEmpty { NewNote(text: "Import music or follow artists to get recommendations of your own.") } else { recommendations }
             ChartShelves(charts: charts) { shown = $0 }
         }
@@ -160,7 +158,6 @@ private struct FeaturedShelf: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("featured.\(f.item.name)")
                     .contextMenu { CatalogueMenu(item: f.item) }
-                    .overlay(alignment: .bottomTrailing) { DownloadButton(what: f.item.name, onArtwork: true) { DownloadRequest(f.item) }.padding(8) }
                 }
             }
             .padding(.horizontal, 16)
@@ -181,7 +178,7 @@ private struct FeaturedShelf: View {
                     Text(f.reason).font(.subheadline.weight(.semibold))
                     if let r = f.item.released { Text(r).font(.caption) }
                 }
-                .foregroundStyle(.white).lineLimit(2).padding(14).padding(.trailing, 44)
+                .foregroundStyle(.white).lineLimit(2).padding(14)
             }
             .frame(width: w, height: w * 0.78)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -236,7 +233,6 @@ struct FollowedArtistsView: View {
                             Text(f.name).lineLimit(1)
                         }
                     }
-                    DownloadButton(what: f.name) { DownloadRequest(artist: f.name, catalogueId: f.catalogueId) }
                     FollowButton(name: f.name)
                 }
             }

@@ -87,7 +87,6 @@ struct PlaylistTrackRow: View {
             // while the list is being rearranged, iOS puts its handles here
             if !editing {
                 HStack(spacing: 4) {
-                    TrackHeart(track: track)
                     Menu { TrackMenu(track: track, onEditTags: onEdit, onInfo: onInfo) } label: {
                         Image(systemName: "ellipsis").foregroundStyle(Theme.secondaryText).frame(width: 32, height: 32).contentShape(Rectangle())
                     }

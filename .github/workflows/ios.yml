@@ -37,10 +37,10 @@ jobs:
         if: always()
         with: { name: core-linux-log, path: ios/Packages/SeemlessCore/core-linux.log }
 
-  # Real requests to Apple's catalogue, Audius and the Internet Archive, and real downloads. A service
+  # Real requests to Apple's public catalogue and the pages of artist pictures. A service
   # that is down must not fail the build, so this job only reports.
   sources-live:
-    name: Download sources (live)
+    name: Catalogue services (live)
     runs-on: ubuntu-latest
     continue-on-error: true
     container: swift:5.10-jammy
@@ -52,7 +52,7 @@ jobs:
         shell: bash
       - uses: actions/upload-artifact@v6
         if: always()
-        with: { name: download-sources-live, path: ios/Packages/SeemlessCore/live.log }
+        with: { name: catalogue-services-live, path: ios/Packages/SeemlessCore/live.log }
 
   compile:
     name: Compile the app and its tests (macOS, Xcode)
@@ -204,17 +204,6 @@ jobs:
             Seemless-iOS-*-unsigned.ipa
             SHA256SUMS.txt
             ipa-verify.txt
-      # iOS's background download service only serves signed apps, so this one test runs again with an ad-hoc signature
-      - name: Background downloads with a signed app
-        if: always()
-        working-directory: ios
-        run: |
-          set -o pipefail
-          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; xs=[x for k in sorted(d) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")]; print(([x for x in xs if x["state"]=="Booted"] or xs[-1:])[0]["udid"])')
-          export TEST_RUNNER_REQUIRE_BACKGROUND=1
-          xcodebuild test -project Seemless.xcodeproj -scheme Seemless -destination "id=$UDID" \
-            -only-testing:SeemlessTests/DownloadAppTests/testIOSBackgroundSessionDeliversASong \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- 2>&1 | tee "$GITHUB_WORKSPACE/app-tests-background.log"
       - uses: actions/upload-artifact@v6
         if: always()
         with:

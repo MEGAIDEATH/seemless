@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 import SeemlessCore
 
 /// A playlist file from another app (CSV, M3U, XSPF, JSON): which of its songs are in this library, a playlist
-/// made of them, and a look for downloads of the others. Nothing changes until a button is tapped.
+/// made of them, and what is missing. Nothing changes until a button is tapped.
 struct SongListImportView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
@@ -13,7 +13,6 @@ struct SongListImportView: View {
     @State private var problem: String?
     @State private var name = ""
     @State private var done: String?
-    @State private var download: DownloadRequest?
     @State private var matches: [UUID?] = []
 
     static let types: [UTType] = SongList.fileExtensions.compactMap { UTType(filenameExtension: $0) }
@@ -31,9 +30,8 @@ struct SongListImportView: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(done == nil ? "Cancel" : "Done") { dismiss() } } }
         }
         .task { await read() }
-        // songs that were downloaded meanwhile count as found
+        // songs that were added meanwhile count as found
         .onChange(of: library.tracks.count) { _ in if let list { Task { await match(list) } } }
-        .sheet(item: $download) { DownloadSheet(request: $0) }
     }
 
     /// The playlist these songs would join: one with the same name takes them in, so a list can be imported again.
@@ -55,10 +53,6 @@ struct SongListImportView: View {
             }
             if !missing.isEmpty {
                 Section {
-                    if library.settings.onlineDiscovery {
-                        Button { download = DownloadRequest(list: missing.map(\.item), named: name) } label: { Label("Look for Downloads…", systemImage: "arrow.down.circle") }
-                            .accessibilityIdentifier("songList.download")
-                    }
                     ForEach(Array(missing.enumerated()), id: \.offset) { _, r in row(r) }
                 } header: { Text("Not in Your Library · \(missing.count)") } footer: {
                     Text("A song list holds names, not music. When more of these songs are in your library, import the file again to add them.")

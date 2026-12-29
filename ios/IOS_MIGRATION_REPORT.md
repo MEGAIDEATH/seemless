@@ -502,7 +502,9 @@ description and the table of what was and was not ported: `AUTOMIX.md`.
 
 ## 9m. Download Manager (first stage of the refinement cycle)
 
-- Full design, sources, licences and matching rules: DOWNLOADS.md.
+> Removed on 29 December 2026 at the owner's wish, with its open music sources (see DISCOVERY.md, Apple Music links).
+
+- Full design, sources, licences and matching rules: DOWNLOADS.md (in the history before 29 December 2026).
 - New: `SeemlessCore/Downloads` (rules), `DownloadQueueManager`, `MusicFileImporter`, `DownloadLookup`, `DownloadSheet`,
   `DownloadsView`; `Track.download` (optional; older versions ignore it); an app delegate only for iOS's
   background-download call; `NSAllowsLocalNetworking` for tests against a server on the same machine.
@@ -613,8 +615,8 @@ battery, memory over hours, real audio timing or SideStore signing. To check on 
    Aurora Flow: smooth, no flashing, stops in Low Power Mode; note any warmth.
 6. Playlist sharing between the two iPhones by AirDrop, once information only and once with audio.
 7. New with Online Discovery on; Follow from an artist page.
-8. Downloads: an album of a Creative Commons artist (for example Chris Zabriskie, "Preludes"); lock the phone
-   while it runs; airplane mode on and off; pause, close the app, open it, resume; play music meanwhile.
+8. Apple Music links: copy a song's link; an artist's Links page as CSV, sent to a computer by AirDrop.
+   A playlist page in light and dark; Share All Music of an artist.
 
 9. Sync: the same iCloud Drive folder on both iPhones; a playlist changed on each while offline; a song only one has; a
    deleted playlist; what the page says in airplane mode.

@@ -187,7 +187,7 @@ struct RecognitionResultView: View {
                         NavigationLink { MetadataFetcherView(target: .query(title: m.title, artist: m.artist)) } label: { Label("Fetch Metadata", systemImage: "text.magnifyingglass") }.buttonStyle(.bordered)
                     }
                     HStack {
-                        if let u = m.appleMusicURL.flatMap(URL.init(string:)) { Button { openURL(u) } label: { Label("Apple Music", systemImage: "arrow.up.right.square") } }
+                        if let u = AppleMusicLinkList.tidy(m.appleMusicURL) { Button { AppleMusicLinks.copy(u) } label: { Label("Copy Apple Music Link", systemImage: "link") } }
                         if let id = rec?.musicBrainzRecordingId, let u = URL(string: "https://musicbrainz.org/recording/\(id)") { Button { openURL(u) } label: { Label("MusicBrainz", systemImage: "arrow.up.right.square") } }
                     }
                     .font(.footnote)

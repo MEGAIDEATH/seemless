@@ -14,7 +14,17 @@ struct ArtistAboutSection: View {
     var local: ArtistID? = nil
     /// Apple's own text about the artist, where the Apple Music API gave one.
     var notes: String? = nil
-    init(artist: ArtistSummary) { name = artist.name; key = artist.id.raw; local = artist.id }
+    /// "12 songs · 2 albums · 40 plays", and the genres of the user's own songs; empty on the profile of an artist.
+    var counts: String? = nil
+    var genres: [String] = []
+    init(artist: ArtistSummary, tracks: [Track]) {
+        name = artist.name; key = artist.id.raw; local = artist.id
+        let plays = tracks.reduce(0) { $0 + $1.playCount }, songs = tracks.count, albums = artist.albumIds.count
+        var parts = ["\(songs) song\(songs == 1 ? "" : "s")", "\(albums) album\(albums == 1 ? "" : "s")"]
+        if plays > 0 { parts.append("\(plays) play\(plays == 1 ? "" : "s")") }
+        counts = parts.joined(separator: " · ")
+        genres = Array(Set(tracks.compactMap(\.genre)).sorted().prefix(3))
+    }
     init(name: String, key: String, notes: String?) { self.name = name; self.key = key; self.notes = notes }
     @State private var expanded = false
     @State private var showDiscography = false
@@ -34,6 +44,8 @@ struct ArtistAboutSection: View {
                 } label: { Image(systemName: "ellipsis.circle") }
                 .accessibilityLabel("Artist information options")
             }
+            if let counts { Text(counts).font(.subheadline.weight(.semibold)).accessibilityIdentifier("artist.counts") }
+            if !genres.isEmpty, info.profile(key)?.genres.isEmpty != false { Text(genres.joined(separator: ", ")).font(.subheadline).foregroundStyle(Theme.secondaryText) }
             if let notes {
                 Text(notes).font(.subheadline).lineLimit(expanded ? nil : 5)
                 Button(expanded ? "Less" : "More") { withAnimation { expanded.toggle() } }.font(.footnote)
@@ -77,9 +89,10 @@ struct ArtistAboutSection: View {
         if expanded {
             if !p.members.isEmpty { list("Members", p.members.map { $0.name + ($0.begin.map { " (since \($0.prefix(4)))" } ?? "") }) }
             if !p.formerMembers.isEmpty { list("Former Members", p.formerMembers.map { m in m.name + (m.begin.map { " (\($0.prefix(4))" } ?? " (") + "–" + (m.end.map { "\($0.prefix(4)))" } ?? ")") }) }
-            if !p.links.isEmpty {
+            let links = p.links.filter { AppleMusicLinkList.tidy($0.url) == nil }
+            if !links.isEmpty {
                 Text("Links").font(.subheadline.weight(.semibold))
-                ForEach(p.links, id: \.url) { l in Button { if let u = URL(string: l.url) { openURL(u) } } label: { Label(l.kind, systemImage: "link") }.font(.subheadline) }
+                ForEach(links, id: \.url) { l in Button { if let u = URL(string: l.url) { openURL(u) } } label: { Label(l.kind, systemImage: "link") }.font(.subheadline) }
             }
         }
         if !p.discography.isEmpty {
@@ -97,7 +110,7 @@ struct ArtistAboutSection: View {
             }
             .font(.subheadline.weight(.semibold))
         }
-        if let u = p.catalogueURL.flatMap(URL.init(string:)) { Button { openURL(u) } label: { Label("Apple Music", systemImage: "arrow.up.right.square") }.font(.footnote) }
+        if let u = AppleMusicLinkList.tidy(p.catalogueURL) { Button { AppleMusicLinks.copy(u) } label: { Label("Copy Apple Music Link", systemImage: "link") }.font(.footnote) }
         Text("Sources: \(p.sources.joined(separator: ", ")) · downloaded \(p.fetchedAt.formatted(date: .abbreviated, time: .omitted))")
             .font(.caption2).foregroundStyle(Theme.secondaryText)
     }

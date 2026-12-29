@@ -6,11 +6,7 @@ final class AlbumFactsTests: XCTestCase {
         Track(fileName: "x", title: "x", durationMs: ms, format: f, sampleRate: rate, channels: 2, bitDepth: bits, fileSize: 1)
     }
 
-    func testQualityAndTechnicalLines() {
-        XCTAssertEqual(AlbumFacts.quality([t("FLAC", 44_100, 16), t("FLAC", 44_100, 16)]), "Lossless")
-        XCTAssertEqual(AlbumFacts.quality([t("FLAC", 96_000, 24)]), "Hi-Res Lossless")
-        XCTAssertEqual(AlbumFacts.quality([t("MP3", 44_100, nil)]), "MP3")
-        XCTAssertNil(AlbumFacts.quality([t("MP3", 44_100, nil), t("FLAC", 44_100, 16)]), "mixed formats are not labelled")
+    func testTechnicalLine() {
         XCTAssertEqual(AlbumFacts.technical([t("FLAC", 96_000, 24)]), "FLAC · 24-bit / 96 kHz")
         XCTAssertEqual(AlbumFacts.technical([t("AAC", 44_100, nil)]), "AAC · 44.1 kHz")
         XCTAssertNil(AlbumFacts.technical([]))

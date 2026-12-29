@@ -51,10 +51,13 @@ struct ShareSheetView: View {
         .task { await prepare() }
     }
 
+    /// Everything by one artist: the music itself is what is meant.
+    private var isWholeArtist: Bool { if case .artistMusic = subject { return true }; return false }
+
     @MainActor private func prepare() async {
         guard content == nil else { return }
         guard var c = library.shareContent(subject, collections: collections, profile: { info.profile($0) }) else { gone = true; return }
-        form = c.kind == .recap || c.kind == .statistics ? .picture : .file
+        form = c.kind == .recap || c.kind == .statistics ? .picture : isWholeArtist ? .music : .file
         content = c
         if case .artist(let a) = subject {
             // the picture shown on the artist's page, if it is on this iPhone or may be fetched
@@ -118,7 +121,7 @@ struct ShareSheetView: View {
                 }
             }
         }
-        .navigationTitle("Share \(c.kind.label)")
+        .navigationTitle(isWholeArtist ? "Share All Music" : "Share \(c.kind.label)")
     }
 
     /// The card shows the songs' number and length, which the package gets only when it is written.

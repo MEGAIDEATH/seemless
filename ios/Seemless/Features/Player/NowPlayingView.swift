@@ -17,7 +17,6 @@ struct NowPlayingView: View {
     @State private var pane: Pane = .artwork
     @State private var sheet: NowPlayingSheet?
     @State private var share: ShareSubject?
-    @State private var download: DownloadRequest?
     /// How far the screen is pulled down.
     @State private var pull: CGFloat = 0
     /// Height of everything on the artwork view except the artwork, at the text size in use.
@@ -87,7 +86,6 @@ struct NowPlayingView: View {
             case .fetcher: MetadataFetcherSheet(target: .track(t.id))
             }
         }
-        .sheet(item: $download) { DownloadSheet(request: $0) }
         .sheet(item: $share) { ShareSheetView(subject: $0) }
         .accessibilityAction(.escape) { dismiss() }
     }
@@ -157,11 +155,6 @@ struct NowPlayingView: View {
                 Text(t.title).font(.title3.weight(.bold)).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     .accessibilityIdentifier("nowPlaying.title")
                 artistMenu(t)
-                if let album = t.album, !album.isEmpty {
-                    Text(album).font(.subheadline).foregroundStyle(secondary.opacity(0.85)).lineLimit(1)
-                        .accessibilityLabel("Album: \(album)")
-                        .accessibilityIdentifier("nowPlaying.album")
-                }
             }
             Spacer(minLength: 4)
             favouriteButton(t)
@@ -232,7 +225,7 @@ struct NowPlayingView: View {
         Menu {
             if library.settings.loopFeaturesEnabled { LoopMenu(track: t) { sheet = $0 } }
             TrackMenu(track: library.track(t.id) ?? t, onEditTags: { sheet = .tags }, onInfo: { sheet = .info }, onFetch: { sheet = .fetcher },
-                      onDownload: { download = DownloadRequest(track: t) }, onShare: { share = .track(t.id) })
+                      onShare: { share = .track(t.id) })
         } label: { circleLabel("ellipsis") }
         .accessibilityLabel("More")
         .accessibilityIdentifier("nowPlaying.more")

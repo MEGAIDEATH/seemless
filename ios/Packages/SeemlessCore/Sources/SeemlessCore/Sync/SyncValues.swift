@@ -17,7 +17,7 @@ enum SyncValues {
     /// Settings that belong to one iPhone: sign-ins, permissions to go online, and the player's present mode.
     static let localSettings: Set<String> = ["shuffle", "repeatMode", "lastFmEnabled", "listenBrainzEnabled", "onlineLyrics", "onlineArtwork", "onlineMetadata",
                                              "onlineDiscovery", "artistInfoAutoDownload", "artistInfoForNewArtists", "accentFromArtwork",
-                                             "monitorReleases", "notifyReleases", "autoAddToAppleMusic", "autoDownloadReleases", "autoDownloadSingles", "autoDownloadAlbums"]
+                                             "monitorReleases", "notifyReleases", "autoAddToAppleMusic"]
 
     static func json<T: Encodable>(_ v: T) -> String { (try? JSONEncoder.seemless.encode(v)).map { String(decoding: $0, as: UTF8.self) } ?? "null" }
     static func value<T: Decodable>(_ s: String?, _ t: T.Type = T.self) -> T? { s.flatMap { try? JSONDecoder.seemless.decode(T.self, from: Data($0.utf8)) } }

@@ -307,10 +307,6 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var notifyReleases: Bool = false
     /// Add found releases to the user's Apple Music library, through MusicKit and with the user's permission.
     public var autoAddToAppleMusic: Bool = false
-    /// Download found releases without asking when an authorized source offers the full songs.
-    public var autoDownloadReleases: Bool = false
-    public var autoDownloadSingles: Bool = true
-    public var autoDownloadAlbums: Bool = true
 
     public init() {}
 
@@ -324,7 +320,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         case homeItems, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
         case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites, loopFeaturesEnabled, onlineMetadata, artistInfoAutoDownload, artistInfoForNewArtists
         case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind, profileName, onlineDiscovery
-        case monitorReleases, notifyReleases, autoAddToAppleMusic, autoDownloadReleases, autoDownloadSingles, autoDownloadAlbums
+        case monitorReleases, notifyReleases, autoAddToAppleMusic
     }
 
     public init(from d: Decoder) throws {
@@ -354,7 +350,6 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         profileName = (try? c.decodeIfPresent(String.self, forKey: .profileName)) ?? nil
         onlineDiscovery = v(.onlineDiscovery, false)
         monitorReleases = v(.monitorReleases, true); notifyReleases = v(.notifyReleases, false); autoAddToAppleMusic = v(.autoAddToAppleMusic, false)
-        autoDownloadReleases = v(.autoDownloadReleases, false); autoDownloadSingles = v(.autoDownloadSingles, true); autoDownloadAlbums = v(.autoDownloadAlbums, true)
         if let m = (try? c.decodeIfPresent(AccentMode.self, forKey: .accentMode)) ?? nil { accentMode = m }
         // schema 2 kept only "accent from artwork" and a colour: carry them over
         else if accentFromArtwork { accentMode = .nowPlaying }

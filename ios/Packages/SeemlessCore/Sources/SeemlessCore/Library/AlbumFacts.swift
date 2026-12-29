@@ -2,17 +2,6 @@ import Foundation
 
 /// The facts an album page shows beside the songs, worked out from the files themselves.
 public enum AlbumFacts {
-    static let lossless: Set<String> = ["FLAC", "ALAC", "WAV", "AIFF", "AIF", "APE", "WV", "WAVPACK"]
-
-    /// "Lossless", "Hi-Res Lossless" or the codec, for the line under the title; nil when the songs differ.
-    public static func quality(_ tracks: [Track]) -> String? {
-        let formats = Set(tracks.map { $0.format.uppercased() })
-        guard formats.count == 1, let f = formats.first else { return nil }
-        guard lossless.contains(f) else { return f }
-        let hiRes = tracks.allSatisfy { ($0.bitDepth ?? 16) >= 24 || $0.sampleRate > 48_000 }
-        return hiRes ? "Hi-Res Lossless" : "Lossless"
-    }
-
     /// "FLAC · 24-bit / 96 kHz" (the most demanding song when they differ).
     public static func technical(_ tracks: [Track]) -> String? {
         guard !tracks.isEmpty else { return nil }

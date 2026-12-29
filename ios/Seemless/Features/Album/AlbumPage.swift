@@ -1,8 +1,7 @@
 import SwiftUI
 import SeemlessCore
 
-/// An album's page: the artwork large at the top, title, artist, a short line of facts (genre, year,
-/// quality), Shuffle / Play / Add to Playlist, the description when one is known, the numbered songs,
+/// An album's page: the artwork large at the top, title, artist, Shuffle / Play / Add to Playlist, the description when one is known, the numbered songs,
 /// and the album's details below them, apart from the songs.
 struct AlbumDetailView: View {
     @ObservedObject var themeObserver = ThemeState.shared
@@ -81,9 +80,6 @@ struct AlbumDetailView: View {
             // the title stays the navigation bar's name (for VoiceOver and tests) but is not drawn over the artwork
             ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
             ToolbarItem(placement: .navigationBarTrailing) {
-                DownloadButton(what: album.title, onArtwork: true) { DownloadRequest(album: album, tracks: tracks) }
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
                 Menu { AlbumMenu(album: album, onEdit: { editingAlbum = true }) } label: {
                     Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 34, height: 34).background(Circle().fill(.ultraThinMaterial))
                 }
@@ -93,9 +89,7 @@ struct AlbumDetailView: View {
     }
 
     private func header(_ album: AlbumSummary, tracks: [Track]) -> some View {
-        let quality = AlbumFacts.quality(tracks)
-        let meta = [album.genre, album.year.map(String.init), quality].compactMap { $0 }
-        return VStack(spacing: 6) {
+        VStack(spacing: 6) {
             ZStack(alignment: .bottom) {
                 ArtworkBackdrop(trackId: album.artworkTrackId)
                     .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit).clipped()
@@ -109,7 +103,6 @@ struct AlbumDetailView: View {
                 .padding(.horizontal, 20).padding(.top, -40)
             NavigationLink { ArtistPage(artistId: album.artistId) } label: { Text(album.artist).font(.title3).foregroundStyle(accent) }
                 .buttonStyle(.plain)
-            if !meta.isEmpty { Text(meta.joined(separator: " · ")).font(.caption.weight(.semibold)).foregroundStyle(Theme.secondaryText) }
             HStack(spacing: 16) {
                 Button { if !tracks.isEmpty { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } } label: {
                     Image(systemName: "shuffle").font(.body.weight(.semibold)).frame(width: 48, height: 48).background(Circle().fill(Theme.surface))
@@ -133,6 +126,7 @@ struct AlbumDetailView: View {
 
     private func footer(_ album: AlbumSummary, tracks: [Track]) -> some View {
         VStack(alignment: .leading, spacing: 3) {
+            if let g = album.genre { Text(g) }
             // the files' own original date first, then MusicBrainz's
             let original = tracks.lazy.compactMap(\.dates.original).max { $0.count < $1.count } ?? details?.firstReleaseDate
             if let d = SongDates.display(original) { Text("Originally released \(d)") }
@@ -180,8 +174,7 @@ struct AlbumDetailView: View {
     }
 }
 
-/// A song on an album page: its number (or a speaker while it plays), title, a heart only when it is a
-/// favourite, the loop mark, and the actions menu. Artwork and artist show when the album mixes artists.
+/// A song on an album page: its number (or a speaker while it plays), title, the loop mark and the actions menu. Artwork and artist show when the album mixes artists.
 struct AlbumTrackRow: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
@@ -212,7 +205,6 @@ struct AlbumTrackRow: View {
             }
             Spacer(minLength: 6)
             if !library.loops(for: track.id).isEmpty { Image(systemName: "infinity").font(.caption).foregroundStyle(accent).accessibilityLabel("Has saved loops") }
-            TrackHeart(track: track, accent: accent)
             Menu { TrackMenu(track: track, onEditTags: onEdit, onInfo: onInfo) } label: {
                 Image(systemName: "ellipsis").foregroundStyle(Theme.secondaryText).frame(width: 32, height: 32).contentShape(Rectangle())
             }

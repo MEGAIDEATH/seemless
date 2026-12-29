@@ -7,7 +7,6 @@ struct ShareImportView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     let url: URL
     @State private var plan: ShareImportPlan?
     @State private var images: [String: UIImage] = [:]
@@ -159,10 +158,10 @@ struct ShareImportView: View {
                 Text([m.entry.artist, m.entry.album].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
             }
             Spacer(minLength: 4)
-            if let u = m.entry.appleMusicURL.flatMap(URL.init(string:)), u.scheme == "https" {
-                Button { openURL(u) } label: { Image(systemName: "arrow.up.forward.app") }
+            if let u = AppleMusicLinkList.tidy(m.entry.appleMusicURL) {
+                Button { AppleMusicLinks.copy(u) } label: { Image(systemName: "link") }
                     .buttonStyle(.borderless)
-                    .accessibilityLabel("Find \(m.entry.title) in Apple Music")
+                    .accessibilityLabel("Copy the Apple Music link of \(m.entry.title)")
             }
         }
     }
@@ -199,8 +198,9 @@ struct ShareImportView: View {
         if !p.discography.isEmpty {
             Section("Releases") { ForEach(Array(p.discography.prefix(60).enumerated()), id: \.offset) { _, r in LabeledContent(r.title, value: r.year.map(String.init) ?? "") } }
         }
-        let links = p.links.compactMap { l in URL(string: l.url).flatMap { $0.scheme == "https" ? (l.kind, $0) : nil } } + (p.catalogueURL.flatMap(URL.init(string:)).map { [("Apple Music", $0)] } ?? [])
+        let links = p.links.filter { AppleMusicLinkList.tidy($0.url) == nil }.compactMap { l in URL(string: l.url).flatMap { $0.scheme == "https" ? (l.kind, $0) : nil } }
         if !links.isEmpty { Section("Links") { ForEach(Array(links.prefix(12).enumerated()), id: \.offset) { _, l in Link(l.0, destination: l.1) } } }
+        if let u = AppleMusicLinkList.tidy(p.catalogueURL) { Section { Button { AppleMusicLinks.copy(u) } label: { Label("Copy Apple Music Link", systemImage: "link") } } }
     }
 
     private func run(_ plan: ShareImportPlan) {

@@ -164,6 +164,8 @@ struct PlaylistsView: View {
     }
 }
 
+/// A playlist: its artwork from edge to edge under the status bar, the name over it, Play and Shuffle, the songs, and
+/// below them how many there are and how long they last. The page has the artwork's colour.
 struct PlaylistDetailView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
@@ -176,34 +178,61 @@ struct PlaylistDetailView: View {
     @State private var deleting = false
     @State private var editingTrack: Track?
     @State private var trackInfo: Track?
+    @State private var artColor: UIColor?
+    @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
         if let p = library.playlists.first(where: { $0.id == playlistId }) {
             let tracks = library.tracks(of: p)
-            ThemedList {
-                VStack(spacing: 10) {
-                    Button { library.openPlaylistEditor(p.id, .artwork) } label: { PlaylistArtwork(playlist: p, size: 200, corner: 14).shadow(color: .black.opacity(0.2), radius: 12, y: 6) }
-                        .buttonStyle(.plain).accessibilityLabel("Edit artwork of \(p.name)").accessibilityIdentifier("playlist.artwork")
-                    if let d = p.details { Text(d).font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center) }
+            let page = artColor.map { Color(AccentExtraction.page($0, dark: Theme.isDark)) }
+            let tint = artColor.map { ThemeState.shared.readable($0) } ?? Theme.accent
+            List {
+                Group {
+                    hero(p, page ?? Theme.background).listRowInsets(EdgeInsets())
+                    if !tracks.isEmpty {
+                        PlayShuffleButtons(tint: tint, play: { player.play(tracks, startAt: 0, shuffle: false) },
+                                           shuffle: { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) })
+                    }
+                    if let d = p.details { Text(d).font(.subheadline).foregroundStyle(Theme.secondaryText).frame(maxWidth: .infinity, alignment: .leading) }
+                    if tracks.isEmpty {
+                        Text("Add songs with the menu or from any song's “Add to Playlist”.").foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding()
+                    }
                 }
-                .frame(maxWidth: .infinity).listRowSeparator(.hidden)
-                ShuffleHeader(tracks: tracks)
+                .listRowSeparator(.hidden).listRowBackground(Color.clear)
                 ForEach(Array(tracks.enumerated()), id: \.offset) { i, t in
                     PlaylistTrackRow(track: t, onPlay: { player.play(tracks, startAt: i, shuffle: false) }, onEdit: { editingTrack = t }, onInfo: { trackInfo = t })
                         .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 12))
+                        .listRowBackground(Color.clear)
                 }
                 .onDelete { library.removeFromPlaylist(p.id, at: $0) }
                 .onMove { library.movePlaylistItems(p.id, from: $0, to: $1) }
+                if !tracks.isEmpty { ListLength(tracks: tracks).listRowBackground(Color.clear) }
             }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .tint(tint)
+            .background { if let page { page.ignoresSafeArea() } }
+            .themedBackground()
+            .ignoresSafeArea(edges: .top)
+            .task(id: "\(library.playlistArtwork(p).first?.uuidString ?? "-")\(library.artworkRevision)") {
+                guard let id = library.playlistArtwork(p).first else { artColor = nil; return }
+                let store = library.artworkStore
+                artColor = await Task.detached(priority: .userInitiated) { store.accent(id) }.value
+            }
             .navigationTitle(p.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
+                // the name stays the navigation bar's title (for VoiceOver and tests) but is not drawn over the artwork
+                ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    PlaylistHeart(playlist: p)
-                    EditButton()
+                    PlaylistHeart(playlist: p, onArtwork: true)
+                    EditButton().font(.subheadline.weight(.semibold)).tint(.white).padding(.horizontal, 12).frame(height: 34).background(Capsule().fill(.black.opacity(0.45)))
                     Menu {
                         PlaylistMenu(playlist: p, onAddMusic: { adding = true }, onRename: { name = p.name; renaming = true }, onDelete: { deleting = true })
-                    } label: { Image(systemName: "ellipsis.circle") }
+                    } label: {
+                        Image(systemName: "ellipsis").font(.subheadline.weight(.semibold)).foregroundStyle(.white).frame(width: 34, height: 34).background(Circle().fill(.black.opacity(0.45)))
+                    }
                     .accessibilityLabel("Playlist actions")
                     .accessibilityIdentifier("playlist.menu")
                 }
@@ -219,10 +248,28 @@ struct PlaylistDetailView: View {
             .sheet(isPresented: $adding) { AddToPlaylistSheet(playlistId: p.id) }
             .sheet(item: $editingTrack) { TagEditorView(trackId: $0.id) }
             .sheet(item: $trackInfo) { TrackInfoView(trackId: $0.id) }
-            .overlay { if tracks.isEmpty { Text("Add songs with the menu or from any song's “Add to Playlist”.").foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center).padding() } }
         } else {
             Text("This playlist was deleted.").foregroundStyle(Theme.secondaryText)
         }
+    }
+
+    private func hero(_ p: Playlist, _ page: Color) -> some View {
+        Button { library.openPlaylistEditor(p.id, .artwork) } label: {
+            PlaylistArtwork(playlist: p, corner: 0)
+                .overlay {
+                    LinearGradient(stops: [.init(color: .black.opacity(0.3), location: 0), .init(color: .clear, location: 0.2), .init(color: page.opacity(0), location: 0.5),
+                                           .init(color: page.opacity(0.8), location: 0.82), .init(color: page, location: 1)], startPoint: .top, endPoint: .bottom)
+                }
+                .frame(maxWidth: hSize == .regular ? 560 : .infinity)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Edit artwork of \(p.name)").accessibilityIdentifier("playlist.artwork")
+        .overlay(alignment: .bottom) {
+            Text(p.name).font(.largeTitle.weight(.bold)).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+                .padding(.horizontal, 20).padding(.bottom, 10)
+                .allowsHitTesting(false).accessibilityAddTraits(.isHeader).accessibilityIdentifier("playlist.title")
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -267,7 +314,7 @@ struct SmartPlaylistDetailView: View {
 
     var body: some View {
         let current = library.allSmartPlaylists.first { $0.id == playlist.id } ?? playlist
-        TrackListView(title: current.name, tracks: library.evaluate(current))
+        TrackListView(title: current.name, tracks: library.evaluate(current), showsLength: true)
             .toolbar {
                 if !current.builtIn { Button("Edit") { editing = current } }
             }
@@ -343,11 +390,14 @@ struct PlaylistHeart: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     let playlist: Playlist
+    /// White on a dark circle, over a picture.
+    var onArtwork = false
     var body: some View {
         Button { library.togglePlaylistFavorite(playlist.id) } label: {
-            Image(systemName: playlist.favorite ? "heart.fill" : "heart")
-                .foregroundStyle(playlist.favorite ? Theme.accent : Theme.secondaryText)
-                .frame(width: 36, height: 36).contentShape(Rectangle())
+            Image(systemName: playlist.favorite ? "heart.fill" : "heart").font(onArtwork ? .subheadline.weight(.semibold) : .body)
+                .foregroundStyle(onArtwork ? Color.white : playlist.favorite ? Theme.accent : Theme.secondaryText)
+                .frame(width: onArtwork ? 34 : 36, height: onArtwork ? 34 : 36).contentShape(Rectangle())
+                .background { if onArtwork { Circle().fill(.black.opacity(0.45)) } }
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(playlist.favorite ? "Remove \(playlist.name) from favourites" : "Add \(playlist.name) to favourites")

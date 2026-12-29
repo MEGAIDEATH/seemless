@@ -25,7 +25,6 @@ struct LibraryView: View {
             .pageDestinations()
             .navigationTitle("Library")
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) { DownloadsLink() }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
                         Button { editing = true } label: { Label("Edit", systemImage: "slider.horizontal.3") }
@@ -226,6 +225,17 @@ struct ShuffleHeader: View {
     }
 }
 
+/// "12 songs, 48 minutes" at the end of a playlist.
+struct ListLength: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    let tracks: [Track]
+    var body: some View {
+        Text(AlbumFacts.length(count: tracks.count, durationMs: tracks.reduce(0) { $0 + $1.durationMs }))
+            .font(.footnote).foregroundStyle(Theme.secondaryText).frame(maxWidth: .infinity).padding(.vertical, 12)
+            .listRowSeparator(.hidden).accessibilityIdentifier("playlist.length")
+    }
+}
+
 /// Play and Shuffle side by side, or stacked at accessibility text sizes so the labels stay whole.
 struct PlayShuffleButtons: View {
     @ObservedObject var themeObserver = ThemeState.shared
@@ -263,6 +273,8 @@ struct TrackListView: View {
     @EnvironmentObject var player: PlayerController
     let title: String
     let tracks: [Track]
+    /// How many songs and how long, below them.
+    var showsLength = false
     @State private var editing: Track?
     @State private var info: Track?
 
@@ -274,6 +286,7 @@ struct TrackListView: View {
                     .buttonStyle(.plain)
                     .contextMenu { TrackMenu(track: t, onEditTags: { editing = t }, onInfo: { info = t }) }
             }
+            if showsLength, !tracks.isEmpty { ListLength(tracks: tracks) }
         }
         .listStyle(.plain)
         .navigationTitle(title)

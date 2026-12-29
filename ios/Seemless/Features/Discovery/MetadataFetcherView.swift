@@ -199,7 +199,7 @@ struct CatalogueItemView: View {
             row("Disc", item.discNumber.map { n in item.discCount.map { "\(n) of \($0)" } ?? "\(n)" })
             row("Explicit", item.explicit.map { $0 ? "Yes" : "No" })
             row("Catalogue number", item.trackId.map(String.init))
-            link("Open Song in Apple Music", item.trackURL)
+            link("Copy Song Link", item.trackURL)
         }
     }
 
@@ -216,7 +216,7 @@ struct CatalogueItemView: View {
                 row("Copyright", item.copyright)
             }
             row("Catalogue number", item.albumId.map(String.init))
-            link("Open Album in Apple Music", item.albumURL)
+            link("Copy Album Link", item.albumURL)
         }
     }
 
@@ -226,7 +226,7 @@ struct CatalogueItemView: View {
         Section("Artist") {
             if item.kind == .artist { row("Genre", item.genre) }
             row("Catalogue number", item.artistId.map(String.init))
-            link("Open Artist in Apple Music", item.artistURL)
+            link("Copy Artist Link", item.artistURL)
             if let local {
                 let p = artistInfo.profile(local.id.raw)
                 if let s = p?.summary {
@@ -278,7 +278,7 @@ struct CatalogueItemView: View {
         if let value { LabeledContent(label, value: value) }
     }
     @ViewBuilder private func link(_ label: String, _ address: String?) -> some View {
-        if let u = address.flatMap(URL.init(string:)) { Button { openURL(u) } label: { Label(label, systemImage: "arrow.up.right.square") } }
+        if let u = AppleMusicLinkList.tidy(address) { Button { AppleMusicLinks.copy(u) } label: { Label(label, systemImage: "link") } }
     }
 
     /// The calendar day the catalogue gives, whatever the iPhone's time zone.

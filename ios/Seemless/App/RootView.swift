@@ -25,7 +25,7 @@ struct RootView: View {
                 AlbumEditorView(albumId: $0.id)
             }
             .sheet(item: $library.pendingFetch) { MetadataFetcherSheet(target: $0) }
-            .sheet(item: $library.pendingDownload) { DownloadSheet(request: $0) }
+            .sheet(item: $library.pendingLinks) { LinksView(request: $0) }
             .sheet(item: $library.pendingShare) { ShareSheetView(subject: $0) }
             .sheet(item: Binding(get: { library.pendingPlaylistEdit.map(PlaylistEditItem.init) }, set: { if $0 == nil { library.pendingPlaylistEdit = nil } })) {
                 PlaylistEditor(playlistId: $0.id, start: library.playlistEditFocus)

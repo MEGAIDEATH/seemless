@@ -59,7 +59,7 @@ struct TrackInfoView: View {
                             if let d = c.releaseDay { row("Released", CatalogueItemView.day(d)) }
                             if let e = c.explicit { row("Explicit", e ? "Yes" : "No") }
                             if let r = c.copyright { row("Copyright", r) }
-                            if let u = (c.trackURL ?? c.albumURL).flatMap(URL.init(string:)) { Link("Open in Apple Music", destination: u) }
+                            if let u = AppleMusicLinkList.tidy(c.trackURL ?? c.albumURL) { Button { AppleMusicLinks.copy(u) } label: { Label("Copy Apple Music Link", systemImage: "link") } }
                         }
                         ForEach([TagField.title, .artist, .album, .albumArtist].filter { t.provenance[$0.rawValue] != nil }, id: \.self) { f in
                             row("\(RecognitionResultView.fieldName(f)) from", t.provenance[f.rawValue] == Track.manual ? "You" : t.provenance[f.rawValue] ?? "")
