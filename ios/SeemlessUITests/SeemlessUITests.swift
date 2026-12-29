@@ -753,6 +753,40 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(miniPlayer.waitForExistence(timeout: 15))
     }
 
+    func testRotationHasSongsNotInTheLibrary() {
+        launch(extra: ["-uiTestCatalogue"])
+        tab("Library").tap()
+        openFromHome("home.playlists", title: "Playlists")
+        let card = el("playlists.rotation")
+        XCTAssertTrue(card.waitForExistence(timeout: 30)); card.tap()
+        XCTAssertTrue(app.navigationBars["Rotation"].waitForExistence(timeout: 15))
+        sleep(6); shot("rotation-mixed")
+        scrollTo(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'missing.'")).firstMatch, "a song that is not here")
+        shot("rotation-missing")
+        scrollTo(el("rotation.missing"), "Missing Songs"); el("rotation.missing").tap()
+        sleep(2); shot("missing-songs")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'missing.'")).firstMatch.waitForExistence(timeout: 15), "they are listed")
+    }
+
+    func testFollowedAndSimilarArtists() {
+        launch(extra: ["-uiTestCatalogue"])
+        tab("New").tap()
+        let release = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'release.'")).firstMatch
+        scrollTo(release, "a release"); release.tap()
+        XCTAssertTrue(el("release.title").waitForExistence(timeout: 15))
+        let follow = app.buttons["Follow Ada Artist"].firstMatch
+        XCTAssertTrue(follow.waitForExistence(timeout: 15)); follow.tap()
+        app.buttons["Ada Artist"].firstMatch.tap()
+        scrollTo(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'similar.'")).firstMatch, "similar artists")
+        sleep(2); shot("similar-artists")
+        app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
+        app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
+        for _ in 0..<6 where !app.buttons["Following"].firstMatch.isHittable { app.swipeDown() }
+        app.buttons["Following"].firstMatch.tap()
+        XCTAssertTrue(el("following.artist.Ada Artist").waitForExistence(timeout: 15), "the followed artist is in the orbit")
+        sleep(3); shot("following"); app.swipeUp(); sleep(1); shot("following-below")
+    }
+
     func testPlaylistEditorKeepsNameAndDescription() {
         launch()
         tab("Library").tap()

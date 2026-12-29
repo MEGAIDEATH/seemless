@@ -85,9 +85,31 @@ jobs:
           ONLY=(); for t in $WHICH; do ONLY+=("-only-testing:$t"); done
           [ ${#ONLY[@]} -gt 0 ] || { echo "no test names"; exit 1; }
           read -r UDID NAME <<< "$(scripts/simulator.sh pick)"; echo "Simulator: $NAME"
+          export TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/screenshots"; mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
           scripts/simulator.sh warm "$UDID"
           scripts/simulator.sh test "$UDID" "$RUNNER_TEMP/named.log" "${ONLY[@]}" |
             grep --line-buffered -E "error:|Test Case|Executed|Tap |Waiting|TEST |ROUND|processor"
+
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() && contains(github.event.head_commit.message, '[tests: ') }}
+        with: { name: screens-named, if-no-files-found: ignore, path: screenshots }
+
+  # What the named tests saw: git fetch origin refs/ci-results/ios-screens
+  screens:
+    name: Publish the screenshots of the named tests
+    needs: compile
+    if: ${{ always() && contains(github.event.head_commit.message, '[compile only]') && contains(github.event.head_commit.message, '[tests: ') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { name: screens-named, path: /tmp/screens }
+      - run: |
+          cd /tmp/screens && git init -q && git checkout -q -b screens
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Screenshots for $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "HEAD:refs/ci-results/ios-screens"
 
   # The Mac work runs side by side; one after the other it took well over an hour.
   core-macos:

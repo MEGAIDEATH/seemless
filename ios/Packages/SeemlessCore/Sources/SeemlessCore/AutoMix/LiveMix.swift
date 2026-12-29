@@ -275,6 +275,9 @@ enum Attacks {
             for k in (i * size)..<((i + 1) * size) { let v = Double(x[2 * k] + x[2 * k + 1]) / 2; lp += a * (v - lp); e += v * v; l += lp * lp }
             all[i] = e / Double(size); low[i] = l / Double(size)
         }
+        // a bass note swings through zero many times in a beat; held for a moment, only real beginnings rise
+        let fall = exp(-block / 0.02)
+        for i in 1..<max(n, 1) { all[i] = max(all[i], all[i - 1] * fall); low[i] = max(low[i], low[i - 1] * fall) }
         func rise(_ e: [Double], _ i: Int) -> Double {
             guard i >= 5 else { return 0 }
             return min(4, max(0, log((e[i] + 1e-7) / ((e[i - 5] + e[i - 4] + e[i - 3]) / 3 + 1e-7))))

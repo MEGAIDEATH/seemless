@@ -50,6 +50,30 @@ How Seemless joins two songs when AutoMix is on, and what came from the project
    - With no tempo change everything renders bit for bit as before (the Android parity test of the
      rendered transition is unchanged and passes).
 
+## The new engine (`LiveMix`), tried in AutoMix Lab
+
+Asked for by the owner on 29 Dec 2026, to be tested in a **separate app**. Seemless does not use it yet; everything above still
+describes Seemless.
+
+**AutoMix Lab** (`AutoMixLab/`, bundle `io.github.megaideath.automixlab`, own IPA in the CI results): choose songs from Files,
+make the mix, hear only the transition, once by the new engine and once by today's, with a picture of who plays what, the
+reasons and the measured checks. "Copy Details" gives a text to send when a mix sounds wrong. It has no network code.
+
+1. **Plan** (`LiveMixPlanner`): one of four ways. *Matched* (one beat, 4 to 16 bars, both tempos meeting in the middle, also at half or
+   double time), *blend*, *echo out*, or *gapless*. Like Apple Music's AutoMix as Apple describes it, albums in order are
+   not mixed, nor songs that do not go together. Songs whose tempo moves are measured again just where the mix is (`LiveMix.analyse`).
+2. **Beats found by ear** (`Attacks`): the next song is moved until its drums fall on those of the ending one, and the rest is
+   measured. If the music does not say clearly, nothing is moved and nothing is claimed.
+3. **Four roles** (`SoundRoles`): drums, bass, voice/lead and the rest, separated by signal processing (median filters
+   over time and frequency, and what sits in the middle of the stereo picture). An **estimate**, not a trained model; added
+   up again they are the recording.
+4. **Hand-over** (`Script`): the bass changes hands at one beat; the ending voice finishes its line, the next voice waits until
+   then; drums and the rest cross in between.
+5. **One level** (`Level`) from song to song and a limiter. Then the next song glides back to its own tempo and joins its
+   recording at the exact sample.
+
+Before it can replace today's engine it has to render ahead of the transition in Seemless; the Lab renders the whole mix first.
+
 ## What was taken from automix-engine, and what was not
 
 automix-engine is a Python project under the **LGPL-2.1**. It uses Rubber Band (GPL or commercial
@@ -65,7 +89,7 @@ SideStore, and Python cannot run in it.
 | Tempo returned to the song's own gradually (about 6.5 s) | **Reimplemented** |
 | Rejecting beat grids that drift | **Reimplemented** (falls back to a crossfade, with the reason shown) |
 | Tempo correction split between both songs | **Implemented** (automix-engine bends only one) |
-| Stem separation (Demucs) | **Not ported**: too large and slow for a phone, licence unclear |
+| Stem separation (Demucs) | **Not ported**: too large and slow for a phone, licence unclear. The new engine separates four roles by signal processing instead |
 | Learned cue points (CUE-DETR) | **Not ported**: model and data licence not clear, needs a neural runtime |
 | Rubber Band time-stretching | **Not used** (GPL); Seemless keeps its own WSOLA stretcher |
 | Rendering whole mixes offline, caching rendered audio | **Not ported**: Seemless renders live, nothing is written to disk |
