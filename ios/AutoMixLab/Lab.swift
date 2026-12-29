@@ -67,7 +67,19 @@ struct LabMix {
         try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
         try? fm.removeItem(at: scratch)
         try? fm.createDirectory(at: scratch, withIntermediateDirectories: true)
-        Task { await reload() }
+        Task {
+            await reload()
+            #if DEBUG
+            // the check on the Mac (.github/workflows/ios.yml): mixes the first two songs, plays, and writes down what came out
+            if ProcessInfo.processInfo.arguments.contains("-labCheck") {
+                mix()
+                while mixes[.today] == nil && problem == nil { try? await Task.sleep(nanoseconds: 500_000_000) }
+                play(.new, from: (mixes[.new]?.mixAt ?? 0) + 2)
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                try? "\(report())\nplaying: \(playing != nil), at \(position)\nproblem: \(problem ?? "none")".write(to: folder.appendingPathComponent("report.txt"), atomically: true, encoding: .utf8)
+            }
+            #endif
+        }
     }
 
     /// Everything in the app's folder, which is also visible in Files.

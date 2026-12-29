@@ -72,6 +72,21 @@ jobs:
           xcodebuild build -project Seemless.xcodeproj -scheme AutoMixLab -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO > "$GITHUB_WORKSPACE/lab.log" 2>&1 || { grep -E "error:" "$GITHUB_WORKSPACE/lab.log" | sort -u | head -80; exit 1; }
           grep -E "warning:" "$GITHUB_WORKSPACE/compile.log" | grep /Seemless | sort -u | head -40; echo COMPILED
+      # "[lab check]" in the message starts AutoMix Lab in the Simulator with two made-up songs
+      - name: AutoMix Lab mixes two songs
+        if: ${{ contains(github.event.head_commit.message, '[lab check]') }}
+        timeout-minutes: 45
+        working-directory: ios
+        run: |
+          read -r UDID NAME <<< "$(scripts/simulator.sh pick)"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1
+          xcrun simctl install "$UDID" "$(find ~/Library/Developer/Xcode/DerivedData -type d -path '*Debug-iphonesimulator/AutoMixLab.app' | head -1)"
+          DIR="$(xcrun simctl get_app_container "$UDID" io.github.megaideath.automixlab data)/Documents/Songs"; mkdir -p "$DIR"
+          python3 scripts/two_songs.py "$DIR"
+          xcrun simctl launch "$UDID" io.github.megaideath.automixlab -labCheck
+          for i in $(seq 120); do [ -f "$DIR/report.txt" ] && break; sleep 10; done
+          mkdir -p "$GITHUB_WORKSPACE/screenshots"; xcrun simctl io "$UDID" screenshot "$GITHUB_WORKSPACE/screenshots/automix-lab.png"
+          cp "$DIR/report.txt" "$GITHUB_WORKSPACE/screenshots/automix-lab.txt"; cat "$DIR/report.txt"
+          grep -q "playing: true" "$DIR/report.txt"
       # "[tests: SeemlessTests/Class/testA SeemlessUITests/SeemlessUITests/testB]" in the message runs just those
       - name: Only the named tests
         if: ${{ contains(github.event.head_commit.message, '[tests') }}
@@ -91,14 +106,14 @@ jobs:
             grep --line-buffered -E "error:|Test Case|Executed|Tap |Waiting|TEST |ROUND|processor"
 
       - uses: actions/upload-artifact@v6
-        if: ${{ always() && contains(github.event.head_commit.message, '[tests') }}
+        if: ${{ always() && (contains(github.event.head_commit.message, '[tests') || contains(github.event.head_commit.message, '[lab check]')) }}
         with: { name: screens-named, if-no-files-found: ignore, path: screenshots }
 
   # What the named tests saw: git fetch origin refs/ci-results/ios-screens
   screens:
     name: Publish the screenshots of the named tests
     needs: compile
-    if: ${{ always() && contains(github.event.head_commit.message, '[compile only]') && contains(github.event.head_commit.message, '[tests') }}
+    if: ${{ always() && contains(github.event.head_commit.message, '[compile only]') && (contains(github.event.head_commit.message, '[tests') || contains(github.event.head_commit.message, '[lab check]')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
