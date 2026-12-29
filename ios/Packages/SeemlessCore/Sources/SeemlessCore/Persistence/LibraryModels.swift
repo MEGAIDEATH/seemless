@@ -83,6 +83,10 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
     public var discTotal: Int?
     /// Which version of the tag reader has read the file (see `TagRefresh`).
     public var tagReader: Int = 0
+    /// When Auto Fix Tags found the song in the catalogue and put its tags right (see `TagRepair`): not asked for again.
+    public var tagsFixedAt: Date?
+    /// When Auto Fix Tags last looked for it in vain.
+    public var tagsUnknownAt: Date?
 
     /// Bits per second (from size and length; approximate for files with large tags).
     public var bitrate: Int? { durationMs > 0 ? Int(fileSize * 8000 / durationMs) : nil }
@@ -105,7 +109,7 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
         case favorite, disliked, rating, skipCount, unloopable, brokenAt, userLyrics, userLyricsSource, loudness, manualGainDb, mixAnalysis, contentHash
         case originalTags, tagsWrittenToFile
         case composer, favoritedAt, folderId, relativePath, artworkEdited, libraryOnlyFields, primaryArtist, provenance, catalogue, download
-        case moreGenres, dates, trackTotal, discTotal, tagReader
+        case moreGenres, dates, trackTotal, discTotal, tagReader, tagsFixedAt, tagsUnknownAt
     }
 
     /// Schema 1 documents lack the schema 2 fields: they get their defaults (see LibraryMigration).
@@ -144,6 +148,7 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
         dates = (try? c.decodeIfPresent(SongDates.self, forKey: .dates)) ?? SongDates()
         trackTotal = try c.decodeIfPresent(Int.self, forKey: .trackTotal); discTotal = try c.decodeIfPresent(Int.self, forKey: .discTotal)
         tagReader = try c.decodeIfPresent(Int.self, forKey: .tagReader) ?? 0
+        tagsFixedAt = try? c.decodeIfPresent(Date.self, forKey: .tagsFixedAt); tagsUnknownAt = try? c.decodeIfPresent(Date.self, forKey: .tagsUnknownAt)
     }
 
     public var displayArtist: String { artist?.isEmpty == false ? artist! : "Unknown Artist" }

@@ -43,6 +43,7 @@ struct SeemlessApp: App {
                         .environmentObject(app.suggestions!)
                         .environmentObject(app.collections!)
                         .environmentObject(app.sync!)
+                        .environmentObject(app.tagFixer!)
                 }
             }
             .preferredColorScheme(theme.palette.dark ? .dark : .light)
@@ -102,6 +103,7 @@ final class AppModel: ObservableObject {
     let collections: PersonalCollections?
     let sync: SyncService?
     private let tagRefresh: TagRefreshService?
+    let tagFixer: TagFixService?
     let widgets: WidgetBridge?
     let startupError: String?
     private var bag: Set<AnyCancellable> = []
@@ -142,6 +144,9 @@ final class AppModel: ObservableObject {
             sy.settingsArrived = { [weak pl] in pl?.applyLoop(); pl?.applySoundSettings() }
             sync = sy
             tagRefresh = TagRefreshService(library: lib)
+            let fixer = TagFixService(library: lib)
+            fixer.isBusy = { [weak sy] in sy?.isWorking == true }
+            tagFixer = fixer
             let monitor = ReleaseMonitorService(library: lib, access: appleMusic)
             releases = monitor
             widgets = WidgetBridge(library: lib, player: pl, mixes: mx)
@@ -166,7 +171,7 @@ final class AppModel: ObservableObject {
             }.store(in: &bag)
             ls.onListen = { [weak self] _ in self?.scrobbles?.flush(); mine.checkMilestones() }
         } catch {
-            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; artistPages = nil; releases = nil; suggestions = nil; collections = nil; sync = nil; tagRefresh = nil; widgets = nil
+            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; artistPages = nil; releases = nil; suggestions = nil; collections = nil; sync = nil; tagRefresh = nil; tagFixer = nil; widgets = nil
             startupError = "Seemless could not open its library storage: \(error.localizedDescription)"
         }
     }

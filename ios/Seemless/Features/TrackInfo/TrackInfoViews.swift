@@ -44,6 +44,7 @@ struct TrackInfoView: View {
                         row("Duration", formatTime(t.durationMs))
                         row("Size", ByteCountFormatter.string(fromByteCount: t.fileSize, countStyle: .file))
                         row("Tags", !t.libraryOnlyFields.isEmpty ? "Edited in Seemless's library only" : (t.tagsWrittenToFile ? "Edited in the file" : "From the file"))
+                        if let d = t.tagsFixedAt { row("Auto Fix Tags", "Fixed \(d.formatted(date: .abbreviated, time: .omitted))") }
                     }
                     if let k = t.catalogue?.credits { credits(k) }
                     if let d = t.download {

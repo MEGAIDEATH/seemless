@@ -44,7 +44,7 @@ enum SyncValues {
         t.id = noId; t.fileName = ""; t.folderId = nil; t.relativePath = nil
         t.lastPlayedAt = nil; t.playCount = 0; t.skipCount = 0; t.selectedLoopId = nil; t.favorite = false; t.favoritedAt = nil; t.disliked = false; t.rating = 0
         t.unloopable = false; t.brokenAt = nil; t.userLyrics = nil; t.userLyricsSource = nil; t.lyrics = nil; t.loudness = nil; t.manualGainDb = 0; t.mixAnalysis = nil
-        t.primaryArtist = nil; t.hasArtwork = false; t.artworkEdited = false; t.tagsWrittenToFile = false; t.originalTags = nil; t.libraryOnlyFields = []; t.tagReader = 0
+        t.primaryArtist = nil; t.hasArtwork = false; t.artworkEdited = false; t.tagsWrittenToFile = false; t.originalTags = nil; t.libraryOnlyFields = []; t.tagReader = 0; t.tagsFixedAt = nil; t.tagsUnknownAt = nil
         return t
     }
 
