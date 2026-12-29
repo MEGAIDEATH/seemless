@@ -37,7 +37,7 @@ progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--accent
 <main>
 <h1>Send music to Seemless</h1>
 <section>
-  <p>Keep Seemless open on your iPhone until everything is done.</p>
+  <p>You can lock your iPhone or use another app while songs arrive. Do not close Seemless in the app switcher.</p>
   <div id="drop">
     <strong>Drop a ZIP with songs here</strong>
     <p>Songs and whole folders work too.</p>

@@ -223,6 +223,7 @@ struct TrackMenu: View {
                 Label(track.unloopable ? "Allow Looping Again" : "Never Loop This Song", systemImage: track.unloopable ? "infinity" : "arrow.right.to.line")
             }
         }
+        Button { library.setBroken(track.id, !track.broken) } label: { Label(track.broken ? "Not Broken" : "Mark as Broken", systemImage: track.broken ? "checkmark" : "waveform.badge.exclamationmark") }
         if let onEditTags { Button(action: onEditTags) { Label("Edit Song Info…", systemImage: "pencil") } }
         Button { if let onFetch { onFetch() } else { library.pendingFetch = .track(track.id) } } label: { Label("Fetch Metadata…", systemImage: "text.magnifyingglass") }
         Button { AppleMusicLinks.copy(track, library: library) } label: { Label("Copy Apple Music Link", systemImage: "link") }

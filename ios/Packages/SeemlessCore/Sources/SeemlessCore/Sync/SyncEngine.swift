@@ -58,6 +58,13 @@ public enum SyncEngine {
             } }
             stamp = max(Int64(now.timeIntervalSince1970 * 1000), newest + 1)
             reindex()
+            dropSongPictures()
+        }
+        /// Songs' pictures are not synchronized any more (each iPhone gets them from the internet): what earlier
+        /// versions noted about them is forgotten, never published as deleted, so an older Seemless keeps its pictures.
+        private mutating func dropSongPictures() {
+            for n in ledger.entries.keys where Self.song(n)?.attribute == "artwork" { ledger.entries[n] = nil }
+            for id in trackIndex.keys { ledger.pending[id.uuidString] = nil }
         }
         mutating func reindex() { trackIndex = Dictionary(s.snapshot.tracks.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a }) }
 
@@ -262,8 +269,7 @@ public enum SyncEngine {
                 if p.count == 2 { guard applySong(p[1], e, &kept) else { return false } }
                 else {
                     guard let id = id(p[1]), let i = trackIndex[id] else { return false }
-                    if p[2] == "artwork" { applyArtwork(i, gone ? nil : e.value) }
-                    else if let a = SyncValues.attributeByName[p[2]] { a.set(&s.snapshot.tracks[i], gone ? nil : e.value) }
+                    if let a = SyncValues.attributeByName[p[2]] { a.set(&s.snapshot.tracks[i], gone ? nil : e.value) }
                     else { return false }     // from a newer Seemless: left for later
                 }
             case "setting":
@@ -386,16 +392,6 @@ public enum SyncEngine {
             s.snapshot.tracks.append(t); trackIndex[t.id] = s.snapshot.tracks.count - 1
             report.newSongs += 1
             return true
-        }
-
-        private mutating func applyArtwork(_ i: Int, _ value: String?) {
-            guard let v = SyncValues.value(value, SyncValues.ArtValue.self) else { return }
-            let t = s.snapshot.tracks[i], id = t.id.uuidString
-            guard v.chosen || !t.hasArtwork else { return }
-            s.snapshot.tracks[i].artworkEdited = v.chosen
-            guard let d = v.picture else { s.snapshot.tracks[i].hasArtwork = false; ledger.pending[id] = nil; return }
-            s.snapshot.tracks[i].hasArtwork = true
-            if s.pictures[t.id] != d { ledger.pending[id] = d } else { ledger.pending[id] = nil }
         }
 
         // MARK: 4. listens

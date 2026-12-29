@@ -127,6 +127,7 @@ struct SeemlessWidgetBundle: WidgetBundle {
         ListeningStatisticsWidget()
         IdentifyWidget()
         NowPlayingLiveActivity()
+        ReceivingLiveActivity()
         if #available(iOS 18.0, *) {
             PlayPauseControl()
             IdentifyControl()

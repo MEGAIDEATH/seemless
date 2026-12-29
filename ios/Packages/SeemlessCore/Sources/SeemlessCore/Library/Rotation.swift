@@ -388,7 +388,7 @@ public enum Rotation {
 
     /// The Rotations beside the first one: other genres of the library that do not go with it, and the first one's
     /// kind of music only fast or only slow. Each is chosen by the same rules and keeps its own songs. By mix id.
-    public static func more(_ main: RotationState, _ states: [String: RotationState], _ given: Input, genres: Int = 3) -> [String: RotationState] {
+    public static func more(_ main: RotationState, _ states: [String: RotationState], _ given: Input, genres: Int = 3, force: Bool = false) -> [String: RotationState] {
         let listens = given.history.reduce(0) { $0 + ($1.genuine ? 1 : 0) }
         var out: [String: RotationState] = [:]
         func make(_ id: String, direction: String?, range: ClosedRange<Double>? = nil) {
@@ -397,7 +397,7 @@ public enum Rotation {
             let same = s.excludedTrackIds == main.excludedTrackIds && s.refused == main.refused && s.direction == direction
             s.excludedTrackIds = main.excludedTrackIds; s.refused = main.refused
             s.direction = direction; s.directionChosen = direction != nil
-            if !same || isDue(s, listens: listens, now: given.now) {
+            if force || !same || isDue(s, listens: listens, now: given.now) {
                 var i = given; i.tempoRange = range
                 s = update(s, i)
                 // missing songs are tracked in one list

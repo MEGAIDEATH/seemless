@@ -102,6 +102,4 @@ final class MixService: ObservableObject {
     func exclude(artistKey: String) { change { $0.excludedArtistKeys.insert(artistKey) } }
     func clearExclusions() { change { $0.excludedTrackIds = []; $0.excludedArtistKeys = [] } }
     func setEnabled(_ on: Bool) { change { $0.enabled = on } }
-    /// Saves a mix as an ordinary playlist (it stops changing).
-    @discardableResult func save(_ m: Mix) -> Playlist { library.createPlaylist(m.title, trackIds: m.trackIds) }
 }

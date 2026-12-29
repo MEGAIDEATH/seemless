@@ -37,7 +37,9 @@ public struct SyncFolder {
         }.sorted()
     }
 
-    public struct Others { public var documents: [SyncDocument] = []; public var names: [String] = []; public var problems: [String] = [] }
+    public struct Others { public var documents: [SyncDocument] = []; public var names: [String] = []; public var problems: [String] = []
+        /// The pictures the other devices' documents name.
+        public var pictures: Set<String> { SyncFolder.pictures(in: documents) } }
 
     /// What the other devices published. A device with a file that cannot be read is left out as a whole
     /// (half of its documents could look like deletions of the rest) and reported.
@@ -82,6 +84,32 @@ public struct SyncFolder {
         try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
         try write(data, pictures.appendingPathComponent(digest + ".img"))
     }
+    /// Removes the pictures no iPhone's documents name any more (songs' pictures of earlier versions, replaced ones).
+    /// One that was still wanted is put back by the iPhone that has it. Returns how many went.
+    @discardableResult public func removePictures(except used: Set<String>) -> Int {
+        var n = 0
+        for f in names(pictures) where f.hasSuffix(".img") && !used.contains(String(f.dropLast(4))) {
+            for u in [pictures.appendingPathComponent(f), pictures.appendingPathComponent(".\(f).icloud")] where (try? FileManager.default.removeItem(at: u)) != nil { n += 1 }
+        }
+        return n
+    }
+    /// The pictures these documents name: the profile's and those chosen for playlists. An older Seemless names songs' too.
+    public static func pictures(in documents: [SyncDocument]) -> Set<String> {
+        struct Named: Decodable { var picture: String? }
+        var out = Set<String>()
+        for d in documents { for (k, e) in d.entries {
+            if k == "profile/photo" { if let v = SyncValues.value(e.value, String.self) { out.insert(v) } }
+            else if k.hasPrefix("playlist/") || k.hasSuffix("/artwork"), let p = SyncValues.value(e.value, Named.self)?.picture { out.insert(p) }
+        } }
+        return out
+    }
+
+    /// Writes this iPhone's readable list of songs beside the documents, when it changed. Returns the digest to remember.
+    public func writeSongList(_ data: Data, deviceName: String, last: String?) throws -> String {
+        let name = SyncSongList.fileName(deviceName), digest = Self.pictureDigest(data)
+        if last != digest || !names(root).contains(name) { try write(data, root.appendingPathComponent(name)) }
+        return digest
+    }
     public static func pictureDigest(_ data: Data) -> String { var h = StreamingZip.Digest(); h.update(data); return String(h.sha256Hex().prefix(32)) }
 }
 
@@ -103,6 +131,10 @@ public struct SyncMemory: Codable, Equatable, Sendable {
         public init(size: Int, modified: Double, digest: String) { self.size = size; self.modified = modified; self.digest = digest }
     }
     public var pictures: [String: Picture] = [:]
+    /// The digest of the song list written last.
+    public var songList: String?
+    /// Whether missing pictures are looked up on the internet; nil = as it comes: yes.
+    public var findsPictures: Bool?
     public init() {}
     public static func load(_ url: URL) -> SyncMemory { (try? Data(contentsOf: url)).flatMap { try? JSONDecoder.seemless.decode(SyncMemory.self, from: $0) } ?? SyncMemory() }
     public func save(_ url: URL) throws { try JSONEncoder.seemless.encode(self).write(to: url, options: .atomic) }

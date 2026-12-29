@@ -7,11 +7,15 @@ struct PlaylistArtwork: View {
     let playlist: Playlist
     var size: CGFloat? = nil
     var corner: CGFloat = 8
+    /// A mix's cover without its name, where the page writes it.
+    var plain = false
 
     var body: some View {
         let ids = library.playlistArtwork(playlist)
         Group {
-            if ids.count == 4 {
+            if playlist.artworkId == nil, let c = playlist.cover {
+                MixCover(id: c.id, bold: c.bold, light: c.light, corner: 0, plain: plain)
+            } else if ids.count == 4 {
                 VStack(spacing: 0) {
                     HStack(spacing: 0) { tile(ids[0]); tile(ids[1]) }
                     HStack(spacing: 0) { tile(ids[2]); tile(ids[3]) }
@@ -27,6 +31,17 @@ struct PlaylistArtwork: View {
     }
 
     private func tile(_ id: UUID) -> some View { ArtworkImage(trackId: id, corner: 0) }
+}
+
+extension Playlist {
+    /// The cover of the mix it follows.
+    var cover: (id: String, bold: String, light: String)? {
+        guard let id = mix?.id else { return nil }
+        let n = SeemlessMix.name(id)
+        // with the user's own name if they changed it
+        if let n, name == "\(n.bold) \(n.light)" || (id == SeemlessMix.rotation && name == Rotation.name) { return (id, n.bold, n.light) }
+        return (id, name, "")
+    }
 }
 
 /// A cell of the playlist grid.

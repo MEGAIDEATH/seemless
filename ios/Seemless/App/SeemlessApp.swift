@@ -136,7 +136,7 @@ final class AppModel: ObservableObject {
             let pages = ArtistPageService(library: lib, access: appleMusic, info: info)
             artistPages = pages
             suggestions = PlaylistSuggestionService(library: lib, pages: pages, info: info)
-            let mine = PersonalCollections(library: lib, artistInfo: info, pages: pages)
+            let mine = PersonalCollections(library: lib, artistInfo: info, pages: pages, mixes: mx)
             collections = mine
             let sy = SyncService(library: lib)
             sy.settingsArrived = { [weak pl] in pl?.applyLoop(); pl?.applySoundSettings() }

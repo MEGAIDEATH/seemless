@@ -12,8 +12,8 @@ final class RotationFinder {
         var items: [CatalogueItem] = []
         /// Measured from previews, by `CatalogueItem.id`. 0: no steady beat.
         var tempo: [String: Double] = [:]
-        var askedOn = 0
-        var direction: String?
+        /// The day each direction (a genre id, or "" for all) was last asked for.
+        var asked: [String: Int]? = nil
 
         var similarKeys: [String: Set<String>] { similar.mapValues { Set($0.map(PrimaryArtist.key)) } }
         var candidates: [Rotation.Candidate] { items.map { i in .init(item: i, bpm: tempo[i.id].flatMap { $0 > 0 ? $0 : nil }) } }
@@ -34,11 +34,11 @@ final class RotationFinder {
     @MainActor private var may: Bool { library.settings.onlineDiscovery && ResourceGovernor.shared.policy.allowsDeferrable }
 
     @MainActor func isDue(_ s: RotationState, today: LocalDate = .today()) -> Bool {
-        may && !working && pages != nil && !library.tracks.isEmpty && (found.askedOn != today.epochDay || found.direction != s.direction)
+        may && !working && pages != nil && !library.tracks.isEmpty && found.asked?[s.direction ?? ""] != today.epochDay
     }
 
     /// True when there is something new to choose from. `step`: songs are there, their tempos are still being measured.
-    @MainActor func gather(_ given: Rotation.Input, state: RotationState, step: @escaping () -> Void) async -> Bool {
+    @MainActor func gather(_ given: Rotation.Input, state: RotationState, previews: Int = previewsADay, step: @escaping () -> Void) async -> Bool {
         guard !working, let pages else { return false }
         working = true
         defer { working = false }
@@ -66,19 +66,20 @@ final class RotationFinder {
             var items: [CatalogueItem] = [], seen = Set<String>()
             for i in 0..<Self.perArtist { for l in lists where i < l.count { if seen.insert(l[i].id).inserted { items.append(l[i]) } } }
             // of earlier days as many as keep the choice wide without growing for ever
-            found.items = items + earlier.filter { !seen.contains($0.id) && owned.find($0) == nil }.prefix(120)
+            found.items = items + earlier.filter { !seen.contains($0.id) && owned.find($0) == nil }.prefix(300)
             if !Set(items.map(\.id)).isSubset(of: before) { save(); step() }
         }
         // without an answer it is tried again next time
         guard lists.contains(where: { !$0.isEmpty }) else { save(); return false }
-        found.askedOn = LocalDate.today().epochDay; found.direction = state.direction
+        found.asked = (found.asked ?? [:]).filter { $0.value >= LocalDate.today().epochDay - 7 }
+        found.asked?[state.direction ?? ""] = LocalDate.today().epochDay
         let kept = Set(found.items.map(\.id)).union(state.missing.map(\.id))
         found.tempo = found.tempo.filter { kept.contains($0.key) }
         save()
 
         var measured = 0, failures = 0
         for i in found.items where found.tempo[i.id] == nil {
-            guard may, measured < Self.previewsADay, failures < 3 else { break }
+            guard may, measured < previews, failures < 3 else { break }
             do { found.tempo[i.id] = try await Previews.tempo(i); measured += 1 } catch { failures += 1 }
         }
         if measured > 0 { save() }

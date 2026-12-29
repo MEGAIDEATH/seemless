@@ -46,6 +46,7 @@ import SeemlessCore
     }
 
     private func start(_ u: URL) {
+        KeepRunning.shared.stop(playing: true)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
         try? AVAudioSession.sharedInstance().setActive(true)
         let item = AVPlayerItem(url: u), p = AVPlayer(playerItem: item)

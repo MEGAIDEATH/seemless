@@ -94,34 +94,10 @@ struct HomeView: View {
                         .padding(.horizontal, 16)
                     }
                 }
-                if mixes.preferences.enabled && !mixes.feed.mixes.isEmpty {
+                if mixes.preferences.enabled && !collections.shelf.isEmpty {
                     HomeSectionTitle(title: "For You") { ForYouView() }
                         .accessibilityIdentifier("home.forYou")
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(alignment: .top, spacing: 14) {
-                            if !collections.rotationEntries.isEmpty {
-                                NavigationLink { RotationView() } label: {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        RotationArtwork(tracks: collections.rotation, size: 150, corner: 10)
-                                        Text(Rotation.name).font(.subheadline.weight(.medium)).frame(width: 150, alignment: .leading)
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("home.rotation")
-                            }
-                            ForEach(mixes.feed.mixes.prefix(8)) { m in
-                                NavigationLink { MixDetailView(mixId: m.id) } label: {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        MixArtwork(trackIds: m.trackIds, size: 150)
-                                        Text(m.title).font(.subheadline.weight(.medium)).lineLimit(2).frame(width: 150, alignment: .leading)
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .contextMenu { MixMenu(mix: m) }
-                            }
-                        }
-                        .padding(.horizontal, 16)
-                    }
+                    MixShelfRow(prefix: "home.mix")
                 } else if !mixes.preferences.enabled {
                     HomeSectionTitle(title: "For You") { ForYouView() }
                         .accessibilityIdentifier("home.forYou")
@@ -267,7 +243,7 @@ final class TopPicksModel: ObservableObject {
 struct TopPickCard: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
-    @EnvironmentObject var mixes: MixService
+    @EnvironmentObject var collections: PersonalCollections
     let pick: TopPicks.Pick
     @State private var palette: ArtworkPalette?
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -279,7 +255,8 @@ struct TopPickCard: View {
             NavigationLink { item.destination } label: {
                 VStack(alignment: .leading, spacing: 0) {
                     Group {
-                        if let ids = item.mosaic { MixArtwork(trackIds: ids, size: Self.width - 28) }
+                        if let c = item.cover { MixCover(id: c.id, bold: c.bold, light: c.light, size: Self.width - 28, corner: 10) }
+                        else if let ids = item.mosaic { MixArtwork(trackIds: ids, size: Self.width - 28) }
                         else { ArtworkImage(trackId: item.artwork, size: Self.width - 28, corner: pick.kind == .artist ? (Self.width - 28) / 2 : 10) }
                     }
                     .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
@@ -321,6 +298,7 @@ struct TopPickCard: View {
 
     private struct Resolved {
         let title: String, subtitle: String, artwork: UUID?, mosaic: [UUID]?
+        var cover: (id: String, bold: String, light: String)? = nil
         let destination: AnyView
     }
 
@@ -338,12 +316,12 @@ struct TopPickCard: View {
         case .playlist:
             guard let p = library.playlists.first(where: { $0.id.uuidString == pick.itemId }) else { return nil }
             let arts = library.playlistArtwork(p)
-            return Resolved(title: p.name, subtitle: "Playlist · \(PlaylistCard.count(p))", artwork: arts.first, mosaic: arts.count == 4 ? p.trackIds : nil,
+            return Resolved(title: p.name, subtitle: "Playlist · \(PlaylistCard.count(p))", artwork: arts.first, mosaic: arts.count == 4 ? p.trackIds : nil, cover: p.artworkId == nil ? p.cover : nil,
                             destination: AnyView(PlaylistDetailView(playlistId: p.id)))
         case .mix:
-            guard let m = mixes.feed.mixes.first(where: { $0.id == pick.itemId }) else { return nil }
-            return Resolved(title: m.title, subtitle: m.subtitle.isEmpty ? "Mix" : m.subtitle, artwork: m.trackIds.first, mosaic: m.trackIds,
-                            destination: AnyView(MixDetailView(mixId: m.id)))
+            guard let m = collections.mix(pick.itemId) else { return nil }
+            return Resolved(title: m.title, subtitle: m.about.isEmpty ? "Mix" : m.about, artwork: m.trackIds.first, mosaic: m.trackIds, cover: (m.id, m.bold, m.light),
+                            destination: AnyView(MixPage(id: m.id)))
         }
     }
 }

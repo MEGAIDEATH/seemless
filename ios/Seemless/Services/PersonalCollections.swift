@@ -1,11 +1,28 @@
 import Foundation
 import Combine
+import UIKit
 import SeemlessCore
 
 /// What Seemless makes from the user's own listening: Rotation, the monthly and yearly Replays, and
 /// Milestones. Worked out off the main thread after the history or the library changed (at most once a
 /// minute while music plays), and kept until then, so opening a page never recomputes anything.
 final class PersonalCollections: ObservableObject {
+    /// A mix as it is shown, whatever made it.
+    struct MixItem: Identifiable, Equatable {
+        let id: String, title: String, bold: String, light: String, about: String
+        /// The songs that play.
+        var trackIds: [UUID]
+        /// All, with those that are not in the library.
+        var count: Int
+        var isRotation: Bool { id.hasPrefix(SeemlessMix.rotation) }
+    }
+    /// The mixes on show, in order, and those put away because nobody opened them.
+    @Published private(set) var shelf: [MixItem] = []
+    @Published private(set) var resting: [MixItem] = []
+    /// The Rotations beside the first one, with their missing songs.
+    @Published private(set) var moreRotations: [String: [Rotation.Entry]] = [:]
+    private weak var mixes: MixService?
+    private var items: [String: MixItem] = [:]
     /// The songs of Rotation that play.
     @Published private(set) var rotation: [Track] = []
     /// Those and, between them, the songs that are not in the library.
@@ -31,21 +48,30 @@ final class PersonalCollections: ObservableObject {
     private var bag: Set<AnyCancellable> = []
     private var generation = 0, milestoneCheck = false, checkAgain = false
 
-    init(library: LibraryModel, artistInfo: ArtistInfoService? = nil, pages: ArtistPageService? = nil) {
+    init(library: LibraryModel, artistInfo: ArtistInfoService? = nil, pages: ArtistPageService? = nil, mixes: MixService? = nil) {
+        self.mixes = mixes
         self.library = library; self.artistInfo = artistInfo; finder = RotationFinder(library: library, pages: pages)
         let listened = library.$historyVersion.dropFirst().map { _ in () }.throttle(for: .seconds(60), scheduler: DispatchQueue.main, latest: true)
         library.contentChanged.merge(with: listened).debounce(for: .seconds(2), scheduler: DispatchQueue.main)
             .sink { [weak self] in self?.refresh() }.store(in: &bag)
         library.$settings.map(\.onlineDiscovery).removeDuplicates().dropFirst().debounce(for: .seconds(1), scheduler: DispatchQueue.main)
             .sink { [weak self] on in if on { self?.refresh() } }.store(in: &bag)
+        mixes?.$feed.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.showMixes() }.store(in: &bag)
+        // a new day: other songs, and a mix nobody opened may go
+        NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification).sink { [weak self] _ in
+            guard let self else { return }
+            if self.library.store.mixShelf.madeOn != LocalDate.today().epochDay { self.refresh() } else { self.showMixes() }
+        }.store(in: &bag)
         DispatchQueue.main.async { [weak self] in self?.refresh() }
     }
 
-    func refresh(updateRotation force: Bool = false) {
+    /// `remake`: also the other mixes, which otherwise change once a day.
+    func refresh(updateRotation force: Bool = false, remake: Bool = false) {
         generation += 1
         let gen = generation
         let tracks = library.tracks, records = library.history.records, stored = library.store.replays, earned = library.store.milestones
         let state = library.store.rotation, preferences = library.store.mixPreferences
+        let shelf = library.store.mixShelf
         let loops = library.loops, found = finder.found
         let analysed = Dictionary(tracks.compactMap { t in (library.analysis(for: t.id)?.result.tempoBpm).map { (t.id, $0) } }, uniquingKeysWith: { a, _ in a })
         let artistGenres = artistInfo?.artistGenres ?? [:]
@@ -59,11 +85,13 @@ final class PersonalCollections: ObservableObject {
             for t in tracks { if let b = t.mixAnalysis?.bpm, b > 0 { tempo[t.id] = b } }
             var input = Rotation.Input(tracks: tracks, history: records, preferences: preferences, available: [], artistGenres: artistGenres,
                                        similar: found.similarKeys, tempo: tempo, catalogue: found.candidates)
-            if force || Rotation.isDue(state, listens: records.reduce(0) { $0 + ($1.genuine ? 1 : 0) }, now: Date()) {
-                let fm = FileManager.default
-                let here = Set(files.filter { fm.fileExists(atPath: $0.1.path) }.map(\.0))
-                input.available = here
-                next = Rotation.update(state, input)
+            let fm = FileManager.default
+            input.available = Set(files.filter { fm.fileExists(atPath: $0.1.path) }.map(\.0))
+            if force || Rotation.isDue(state, listens: records.reduce(0) { $0 + ($1.genuine ? 1 : 0) }, now: Date()) { next = Rotation.update(state, input) }
+            let more = Rotation.more(next ?? state, shelf.rotations, input, force: force)
+            var made: [String: [UUID]]?
+            if shelf.madeOn != today.epochDay || remake || shelf.songs.isEmpty {
+                made = SeemlessMix.make(.init(tracks: tracks, history: records, preferences: preferences, available: input.available, artistGenres: artistGenres, tempo: tempo))
             }
             let directions = Rotation.directions(tracks: tracks, artistGenres: artistGenres), owned = OwnedSongs(tracks)
             DispatchQueue.main.async {
@@ -73,6 +101,12 @@ final class PersonalCollections: ObservableObject {
                 var save = false
                 if finished != self.library.store.replays { self.library.store.replays = finished; save = true }
                 if let next, next != self.library.store.rotation { self.library.store.rotation = next; save = true }
+                if more != shelf.rotations || made != nil {
+                    self.library.store.mixShelf.rotations = more
+                    if let made { self.library.store.mixShelf.songs = made; self.library.store.mixShelf.madeOn = today.epochDay }
+                    self.library.store.rotation.wanted = Rotation.track(self.library.store.rotation.wanted, adding: more.values.flatMap(\.missing).sorted { $0.id < $1.id }, owned: owned, day: today.epochDay)
+                    save = true
+                }
                 if save { self.library.scheduleSave() }
                 if replays != self.replays { self.replays = replays }
                 if milestones != self.milestones { self.milestones = milestones }
@@ -85,14 +119,16 @@ final class PersonalCollections: ObservableObject {
     /// Once a day: similar artists, their songs and the tempo of all of them. Rotation is made again with what was found.
     private func lookFurther(_ input: Rotation.Input) {
         Task { @MainActor [weak self] in
-            guard let self, self.finder.isDue(self.library.store.rotation) else { return }
+            guard let self else { return }
+            let all = [self.library.store.rotation] + self.library.store.mixShelf.rotations.sorted { $0.key < $1.key }.filter { $0.key.hasPrefix(SeemlessMix.genreRotation) }.map(\.value)
+            guard let state = all.first(where: { self.finder.isDue($0) }) else { return }
+            let main = state.direction == all[0].direction
             self.searching = true
-            let state = self.library.store.rotation
             // songs that are heard now set the tempo to look for; then those that are in Rotation
             let recent = input.history.suffix(60).reversed().compactMap(\.localTrackId)
             var seen = Set<UUID>()
             self.finder.measureOwn(Array((recent + state.trackIds).filter { seen.insert($0).inserted && input.tempo[$0] == nil }.prefix(16)))
-            let better = await self.finder.gather(input, state: state) { [weak self] in self?.refresh(updateRotation: true) }
+            let better = await self.finder.gather(input, state: state, previews: main ? 40 : 20) { [weak self] in self?.refresh(updateRotation: true) }
             self.searching = false
             if better { self.refresh(updateRotation: true) }
         }
@@ -100,7 +136,98 @@ final class PersonalCollections: ObservableObject {
 
     // MARK: Rotation
 
-    private func showRotation() {
+    private func showRotation() { showFirstRotation(); showMixes() }
+
+    /// One of the Rotations with its missing songs between those that play. What was taken out of the first one is out of all.
+    private func entries(_ given: RotationState, artistKey: (Track) -> String) -> [Rotation.Entry] {
+        var s = given
+        s.excludedTrackIds = library.store.rotation.excludedTrackIds; s.refused = library.store.rotation.refused
+        let list = Rotation.current(s, tracks: { library.track($0) }, preferences: library.store.mixPreferences, artistKey: artistKey)
+        let out = Rotation.entries(s, songs: list) { [library, owned] i in
+            owned.find(i).flatMap { library.track($0) }.flatMap { library.isAvailable($0) && !s.excludedTrackIds.contains($0.id) ? $0 : nil }
+        }
+        return out.count >= Rotation.minimum ? out : []
+    }
+    private static func playable(_ l: [Rotation.Entry]) -> [UUID] { l.compactMap { if case .song(let t) = $0 { return t.id }; return nil } }
+
+    /// Gathers all mixes, decides which are on show, and passes new songs on to the playlists that follow a mix.
+    private func showMixes() {
+        let s = library.store.mixShelf, p = library.store.mixPreferences
+        let resolver = PrimaryArtist(tracks: library.tracks), key: (Track) -> String = { PrimaryArtist.key(resolver.resolve($0.albumArtist ?? $0.artist, explicit: $0.primaryArtist) ?? "") }
+        let more = s.rotations.mapValues { entries($0, artistKey: key) }.filter { !$0.value.isEmpty }
+        if more != moreRotations { moreRotations = more }
+        var all: [String: MixItem] = [:]
+        func add(_ id: String, _ name: (bold: String, light: String), _ about: String, _ ids: [UUID], count: Int? = nil) {
+            guard !ids.isEmpty || (count ?? 0) > 0, p.states[id]?.removed != true else { return }
+            let own = p.states[id]?.customTitle
+            all[id] = MixItem(id: id, title: own ?? (id == SeemlessMix.rotation ? Rotation.name : "\(name.bold) \(name.light)"), bold: own ?? name.bold, light: own == nil ? name.light : "", about: about, trackIds: ids, count: count ?? ids.count)
+        }
+        if !rotationEntries.isEmpty { add(SeemlessMix.rotation, SeemlessMix.name(SeemlessMix.rotation)!, "Similar artists, one mood, one tempo. With songs you don’t have yet.", rotation.map(\.id), count: rotationEntries.count) }
+        if p.enabled {
+            for (id, l) in more {
+                let what = id == SeemlessMix.fastRotation ? "The fast side of your Rotation, from 122 BPM." : id == SeemlessMix.slowRotation ? "The slow side of your Rotation, up to 98 BPM." : "A Rotation of its own for this part of your library."
+                if let n = SeemlessMix.name(id) { add(id, n, what + " With songs you don’t have yet.", Self.playable(l), count: l.count) }
+            }
+            for m in SeemlessMix.allCases {
+                let ids = (s.songs[m.rawValue] ?? []).filter { id in library.track(id).map { !$0.broken && !$0.disliked && !p.excludedTrackIds.contains(id) && library.isAvailable($0) } ?? false }
+                add(m.rawValue, m.name, m.about, ids)
+            }
+            for m in mixes?.feed.mixes ?? [] {
+                let light: String
+                switch m.kind { case .daily: light = "Daily Mix"; case .onRepeat: light = "On Repeat"; case .rediscover: light = "Rediscover"; case .artist: light = "Artist Mix"; default: light = "Mix" }
+                all[m.id] = MixItem(id: m.id, title: m.title, bold: p.states[m.id]?.customTitle ?? (m.kind == .artist ? m.title : m.generatedTitle), light: light, about: m.subtitle, trackIds: m.trackIds, count: m.trackIds.count)
+            }
+        }
+        items = all
+        let order = MixShelf.order(rotations: all.keys.filter { $0.hasPrefix(SeemlessMix.rotation) }.sorted(), others: (mixes?.feed.mixes ?? []).filter { $0.kind != .discoveries }.map(\.id),
+                                   season: .init(month: LocalDate.today().month)).filter { all[$0] != nil }
+        var next = s
+        // a day counts only when the app is really open
+        let day = UIApplication.shared.applicationState == .active || next.lastDay == 0 ? LocalDate.today().epochDay : next.lastDay
+        let shown = next.show(order, keep: Set(library.playlists.compactMap { $0.mix?.id }), day: day).compactMap { all[$0] }, away = next.resting(order).compactMap { all[$0] }
+        // before the mixes are made at launch there is nothing to judge
+        if next != s, mixes?.feed.mixes.isEmpty == false || !p.enabled { library.store.mixShelf = next; library.scheduleSave() }
+        if shown != shelf { shelf = shown }
+        if away != resting { resting = away }
+        updateSaved()
+    }
+
+    func mix(_ id: String) -> MixItem? { items[id] }
+    /// The page of a mix was opened: it stays on show.
+    func opened(_ id: String) {
+        var s = library.store.mixShelf
+        s.opened(id)
+        if s != library.store.mixShelf { library.store.mixShelf = s; library.scheduleSave(); showMixes() }
+    }
+
+    /// Other songs now, because the user asked.
+    func renew(_ id: String) {
+        if id.hasPrefix(SeemlessMix.rotation) { refresh(updateRotation: true) } else { mixes?.reshuffle(id); refresh(remake: true) }
+    }
+    func bringBack(_ id: String) {
+        library.store.mixShelf.bringBack(id); library.scheduleSave(); showMixes()
+    }
+
+    // MARK: saved mixes
+
+    func savedPlaylist(_ id: String) -> Playlist? { library.playlists.first { $0.mix?.id == id } }
+    /// Puts the mix among the playlists, where it keeps updating.
+    @discardableResult func save(_ id: String) -> Playlist? {
+        if let p = savedPlaylist(id) { return p }
+        guard let m = items[id] else { return nil }
+        let p = library.createPlaylist(m.title, trackIds: m.trackIds)
+        library.followMix(p.id, MixLink(id: id, given: m.trackIds))
+        return p
+    }
+    private func updateSaved() {
+        for p in library.playlists {
+            var q = p
+            guard let id = p.mix?.id, let m = items[id], q.update(from: m.trackIds) else { continue }
+            library.setSongs(q)
+        }
+    }
+
+    private func showFirstRotation() {
         let resolver = PrimaryArtist(tracks: library.tracks)
         let list = Rotation.current(library.store.rotation, tracks: { library.track($0) }, preferences: library.store.mixPreferences,
                                     artistKey: { PrimaryArtist.key(resolver.resolve($0.albumArtist ?? $0.artist, explicit: $0.primaryArtist) ?? "") })

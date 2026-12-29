@@ -29,10 +29,15 @@ struct LinkRequest: Identifiable {
     }
 
     static func copy(_ t: Track, library: LibraryModel) {
+        copy(item(t), library: library)
+    }
+
+    /// The catalogue's song, as far as the library's song knows it.
+    static func item(_ t: Track) -> CatalogueItem {
         var i = CatalogueItem(kind: .track, name: t.title)
-        i.artist = t.artist ?? t.albumArtist; i.album = t.album; i.durationMs = t.durationMs
+        i.artist = t.artist ?? t.albumArtist; i.album = t.album; i.durationMs = t.durationMs; i.trackNumber = t.trackNumber
         i.trackId = t.catalogue?.trackId; i.trackURL = t.catalogue?.trackURL; i.country = Catalogue.shared.country
-        copy(i, library: library)
+        return i
     }
 
     static func copy(_ a: AlbumSummary, library: LibraryModel) { copy(item(a, library), library: library) }

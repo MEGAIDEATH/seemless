@@ -11,10 +11,12 @@ struct SyncView: View {
     var body: some View {
         ThemedForm {
             if sync.memory.bookmark == nil { start } else { state; details }
+            ArtworkFinderSection(finder: sync.artwork)
             Section("What Is Synchronized") {
                 point("music.note.list", "Playlists with their pictures and order, favourites, followed artists, smart playlists and Rotation preferences")
                 point("chart.bar", "Listens, play counts, Replays and milestones. Statistics are worked out from the listens of all your iPhones.")
-                point("pencil", "Edited song information, artwork and artist information, saved loops, settings, your name and picture")
+                point("pencil", "Edited song information and artist information, saved loops, settings, your name and picture")
+                point("photo", "Not the pictures of songs: they took most of the time and space. Each iPhone gets them from the internet, one lookup per album.")
                 point("iphone", "Not music files: a song whose music is only on the other iPhone is listed as “Not on this iPhone”. Share it with its music to play it here.")
             }
             if !sync.memory.ledger.conflicts.isEmpty { conflicts }
@@ -80,6 +82,7 @@ struct SyncView: View {
             } else if sync.isOn, !sync.isWorking { LabeledContent("iCloud Drive", value: "Folder not available") }
             ForEach(sync.problems, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.orange) }
             LabeledContent("Folder", value: sync.memory.folderName ?? "")
+            if sync.memory.songList != nil { LabeledContent("Song list", value: SyncSongList.fileName(UIDevice.current.name)) }
             Button("Choose Another Folder…") { choosing = true }.disabled(sync.isWorking)
         }
     }

@@ -44,7 +44,7 @@ public enum SeemlessMix: String, CaseIterable, Sendable {
 
     public static func name(_ id: String) -> (bold: String, light: String)? {
         if let m = SeemlessMix(rawValue: id) { return m.name }
-        if id == rotation { return ("Heavy", "Rotation") }
+        if id == rotation { return ("Rotation", "Mix") }
         if id == fastRotation { return ("Fast", "Rotation") }
         if id == slowRotation { return ("Slow", "Rotation") }
         if id.hasPrefix(genreRotation), let g = GenreTaxonomy.genre(id: String(id.dropFirst(genreRotation.count))) { return (g.name, "Rotation") }
@@ -193,6 +193,8 @@ public struct MixShelf: Codable, Equatable, Sendable {
     var countedOn = 0
     var restingUntil: [String: Int] = [:]
     public static let size = 10, patience = 3, rest = 14
+    /// The last day that was counted; 0 before the first.
+    public var lastDay: Int { countedOn }
     public init() {}
 
     enum CodingKeys: String, CodingKey { case songs, madeOn, rotations, shown, missed, countedOn, restingUntil }

@@ -40,6 +40,21 @@ public enum AppleMusicLinkList {
         return items.compactMap(\.appleMusicLink).filter { seen.insert($0).inserted }.joined(separator: "\n")
     }
 
+    /// The songs of an artist that are not in the library, each once: the same song on a single, an album and its deluxe
+    /// edition is one song (the album's is kept). Songs of others on a shared album are left out.
+    public static func missing(_ songs: [CatalogueItem], by artist: String, owned: (CatalogueItem) -> Bool) -> [CatalogueItem] {
+        let key = PrimaryArtist.key(artist)
+        var place: [String: Int] = [:], out: [CatalogueItem] = []
+        for s in songs where s.kind == .track && !owned(s) {
+            guard PrimaryArtist.sameLead(s.artist ?? "", artist) || TextKey.fold(s.artist ?? "").contains(key) else { continue }
+            let k = TextKey.track(PrimaryArtist.withoutFeaturing(s.artist ?? artist), s.name)
+            if let i = place[k] {
+                if (out[i].trackCount ?? 1) <= 1, (s.trackCount ?? 1) > 1 { out[i] = s }
+            } else { place[k] = out.count; out.append(s) }
+        }
+        return out
+    }
+
     /// A table for a spreadsheet or another program. Entries without an address are left out.
     public static func csv(_ items: [CatalogueItem], presence: (CatalogueItem) -> Presence) -> Data {
         func cell(_ s: String) -> String { s.contains { ",\"\n\r".contains($0) } ? "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : s }

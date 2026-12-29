@@ -67,7 +67,11 @@ final class PersonalAppTests: XCTestCase {
         // the song whose music is only on A is listed on B, but never as playable
         let ghost = try XCTUnwrap(b.tracks.first { $0.title == "Three" })
         XCTAssertTrue(ghost.isPlaceholder); XCTAssertFalse(b.isAvailable(ghost))
-        XCTAssertNotNil(UIImage(contentsOfFile: b.store.artworkURL(for: ghost.id).path), "its artwork arrived")
+        XCTAssertFalse(ghost.hasArtwork, "pictures of songs are not synchronized")
+        let there = try FileManager.default.subpathsOfDirectory(atPath: folder.path)
+        XCTAssertFalse(there.contains { $0.hasSuffix(".img") }, "no picture was uploaded")
+        let list = try XCTUnwrap(there.first { $0.split(separator: "/").last?.hasPrefix("Songs on ") == true })
+        XCTAssertEqual(try JSONDecoder().decode(SyncSongList.self, from: Data(contentsOf: folder.appendingPathComponent(list))).count, 3)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: b.store.musicDirectory.path).sorted(), musicBefore, "no music file was touched")
         XCTAssertEqual(a.tracks.count, 3); XCTAssertEqual(b.tracks.count, 3)
         XCTAssertFalse(try FileManager.default.subpathsOfDirectory(atPath: folder.path).contains { $0.hasSuffix(".wav") }, "music files are not uploaded")

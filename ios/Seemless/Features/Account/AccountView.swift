@@ -36,6 +36,9 @@ struct AccountView: View {
                     NavigationLink(value: HomeRoute.settings) { AccountRow(icon: "gearshape", title: "Settings") }
                         .accessibilityIdentifier("account.settings")
                     RowDivider()
+                    NavigationLink { BrokenSongsView() } label: { AccountRow(icon: "waveform.badge.exclamationmark", title: "Broken Songs", value: brokenText) }
+                        .accessibilityIdentifier("account.broken")
+                    RowDivider()
                     NavigationLink { DiagnosticsView() } label: { AccountRow(icon: "stethoscope", title: "Diagnostics") }
                         .accessibilityIdentifier("account.diagnostics")
                 }
@@ -50,6 +53,8 @@ struct AccountView: View {
         .onAppear { stats.refresh(library) }
         .onChange(of: library.historyVersion) { _ in stats.refresh(library) }
     }
+
+    private var brokenText: String? { let n = library.tracks.lazy.filter(\.broken).count; return n == 0 ? nil : "\(n)" }
 
     private var syncText: String {
         if sync.isOn, library.settings.batterySaver { return "Paused" }

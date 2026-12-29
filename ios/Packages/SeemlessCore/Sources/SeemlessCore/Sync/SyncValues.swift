@@ -27,7 +27,6 @@ enum SyncValues {
     /// A playlist that follows a mix.
     struct LinkValue: Codable { var id: String; var given: [String]; var removed: [String] }
     struct LoopValue: Codable { var song: String; var loop: SavedLoop }
-    struct ArtValue: Codable { var picture: String?; var chosen: Bool }
     struct LyricsValue: Codable { var text: String; var source: LyricsSourceType? }
     struct MixValue: Codable { var title: String?; var removed: Bool }
     struct RecognitionValue: Codable { var record: RecognitionRecord; var song: String? }
@@ -44,7 +43,7 @@ enum SyncValues {
         var t = track
         t.id = noId; t.fileName = ""; t.folderId = nil; t.relativePath = nil
         t.lastPlayedAt = nil; t.playCount = 0; t.skipCount = 0; t.selectedLoopId = nil; t.favorite = false; t.favoritedAt = nil; t.disliked = false; t.rating = 0
-        t.unloopable = false; t.userLyrics = nil; t.userLyricsSource = nil; t.lyrics = nil; t.loudness = nil; t.manualGainDb = 0; t.mixAnalysis = nil
+        t.unloopable = false; t.brokenAt = nil; t.userLyrics = nil; t.userLyricsSource = nil; t.lyrics = nil; t.loudness = nil; t.manualGainDb = 0; t.mixAnalysis = nil
         t.primaryArtist = nil; t.hasArtwork = false; t.artworkEdited = false; t.tagsWrittenToFile = false; t.originalTags = nil; t.libraryOnlyFields = []; t.tagReader = 0
         return t
     }
@@ -109,7 +108,6 @@ enum SyncValues {
             guard let k = key(t.id) else { continue }
             out["song/\(k)"] = json(identity(t))
             for a in attributes { if let v = a.get(t) { out["song/\(k)/\(a.name)"] = v } }
-            if t.artworkEdited || (t.hasArtwork && picture(t.id) != nil) { out["song/\(k)/artwork"] = json(ArtValue(picture: t.hasArtwork ? picture(t.id) : nil, chosen: t.artworkEdited)) }
         }
         for p in snap.playlists {
             out["playlist/\(p.id.uuidString)"] = json(PlaylistValue(name: p.name, details: p.details, songs: p.trackIds.compactMap(key), createdAt: p.createdAt, updatedAt: p.updatedAt,

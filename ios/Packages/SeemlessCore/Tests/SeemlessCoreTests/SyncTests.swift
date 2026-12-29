@@ -181,10 +181,11 @@ final class SyncTests: XCTestCase {
     func testASongOnlyOneIPhoneHasIsListedWithoutMusicUntilImported() throws {
         let a = Phone("A"), b = Phone("B")
         a.add("Solo"); a.edit("Solo") { $0.favorite = true }; a.list = Playlist(name: "Mix", trackIds: [a.id("Solo")], createdAt: Date(timeIntervalSince1970: 5))
-        a.edit("Solo") { $0.hasArtwork = true }; a.s.pictures[a.id("Solo")] = "pic"
+        a.edit("Solo") { $0.hasArtwork = true; $0.brokenAt = Date(timeIntervalSince1970: 9) }
         try settle([a, b], from: 1000)
         let t = try XCTUnwrap(b.s.snapshot.tracks.first)
-        XCTAssertTrue(t.isPlaceholder); XCTAssertTrue(t.favorite); XCTAssertEqual(b.titles(b.list), ["Solo"]); XCTAssertEqual(b.ledger.pending[t.id.uuidString], "pic")
+        XCTAssertTrue(t.isPlaceholder); XCTAssertTrue(t.favorite); XCTAssertEqual(b.titles(b.list), ["Solo"])
+        XCTAssertFalse(t.hasArtwork, "songs' pictures are not synchronized"); XCTAssertTrue(b.ledger.pending.isEmpty); XCTAssertFalse(t.broken, "a broken file is this iPhone's matter")
         // the file arrives: the same song, with everything known about it
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("sync-\(UUID().uuidString)"); defer { try? FileManager.default.removeItem(at: dir) }
         let store = try LibraryStore(directory: dir); store.replaceSnapshot(b.s.snapshot)
@@ -200,6 +201,17 @@ final class SyncTests: XCTestCase {
         // removed on A: the entry without music would go from B, but B has the music now
         a.s.snapshot.tracks = []; a.list = nil; try settle([a, b], from: 3000)
         XCTAssertEqual(b.s.snapshot.tracks.count, 1)
+    }
+
+    func testPicturesAnEarlierVersionSynchronizedAreForgottenWithoutDeletingThem() throws {
+        let (a, b) = try pair()
+        try settle([a, b], from: 500)
+        let k = try XCTUnwrap(a.ledger.songKeys[a.id("One").uuidString]), n = "song/\(k)/artwork"
+        a.ledger.entries[n] = .init(v: .init(5, "A"), knows: ["A": 5], digest: "x"); a.ledger.pending[a.id("One").uuidString] = "old"
+        a.list = Playlist(name: "Mix", trackIds: [a.id("One")], createdAt: Date(timeIntervalSince1970: 5)); let art = UUID(); a.list!.artworkId = art; a.s.pictures[art] = "chosen"
+        try settle([a, b], from: 1000)
+        XCTAssertNil(a.ledger.entries[n]); XCTAssertTrue(a.ledger.pending.isEmpty)
+        XCTAssertFalse(b.ledger.entries.keys.contains(n)); XCTAssertEqual(Array(b.ledger.pending.values), ["chosen"], "a playlist's own picture still travels")
     }
 
     func testAnUnavailableSongGoesWhenItsOnlyMusicIsDeleted() throws {
