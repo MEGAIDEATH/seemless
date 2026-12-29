@@ -23,6 +23,8 @@ enum Engine: String, CaseIterable, Identifiable {
 struct LabMix {
     var file: URL
     var kind: String
+    /// Made on one beat; the picture says so when its beats could not be measured.
+    var onOneBeat = false
     var notes: [String]
     var checks: RenderedMix.Checks
     var lanes: [RenderedMix.Lane]
@@ -178,7 +180,9 @@ struct LabMix {
         let ending = try LiveMix.analyse(fa, ending: true, known: ma, cancel: flag), start = try LiveMix.analyse(fb, ending: false, known: mb, cancel: flag)
         let plan = LiveMixPlanner.plan(ending, start, context)
         let m = try LiveMix.render(plan, a: fa, b: fb, cancel: flag)
-        return try finish(m, fa, fb, kind: plan.kind.label, notes: plan.notes, folder)
+        var r = try finish(m, fa, fb, kind: plan.kind.label, notes: plan.notes, folder)
+        r.onOneBeat = plan.kind == .matched
+        return r
     }
 
     nonisolated private static func today(_ a: LabSong, _ b: LabSong, _ ma: MixAnalysis, _ mb: MixAnalysis, _ album: Bool, _ folder: URL) throws -> LabMix {
@@ -241,6 +245,7 @@ struct LabMix {
         for e in Engine.allCases {
             guard let m = mixes[e] else { continue }
             l.append("\(e.title): \(m.kind). " + String(format: "Leaves at %.1f s, next song from %.1f s, mix %.1f s. ", m.outSec, m.inSec, m.mixEnd - m.mixAt) + m.notes.joined(separator: " "))
+            if m.onOneBeat, m.checks.beatOffsetMs == nil { l.append("The beats were too unclear to compare by ear.") }
             l.append(m.checks.lines.map { "\($0.name): \($0.value)" }.joined(separator: ", "))
         }
         return l.joined(separator: "\n")

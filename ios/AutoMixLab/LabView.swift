@@ -153,6 +153,7 @@ private struct MixCard: View {
             .frame(height: mix.lanes.isEmpty ? 64 : 172)
             .accessibilityHidden(true)
             ForEach(mix.notes, id: \.self) { Text($0).font(.footnote).foregroundStyle(.secondary) }
+            if mix.onOneBeat, mix.checks.beatOffsetMs == nil { Text("The drums were too unclear to check by ear, so the measured tempo was trusted.").font(.footnote).foregroundStyle(.orange) }
             if mix.mixEnd > mix.mixAt {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), alignment: .leading)], alignment: .leading, spacing: 6) {
                     ForEach(mix.checks.lines, id: \.name) { l in
