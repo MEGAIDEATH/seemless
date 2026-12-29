@@ -1,6 +1,6 @@
 # Feature parity: Seemless for Android (reference) → Seemless for iOS
 
-The Android app on `dev/1.2.0` (the code released as 1.2.1) is the reference. Every feature below was
+The Android app 1.2.1 (tag `v1.2.1`) is the reference. Every feature below was
 looked up in the Android source (`app/`, `core/`, `loopengine/`) and compared with the iOS app on
 `ios/main`.
 

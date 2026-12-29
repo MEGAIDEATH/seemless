@@ -1,28 +1,66 @@
 # Seemless
 
+## Start here
+
+Read this first if you are new to the project, Claude sessions included. The rest of the page describes the shared engine and the Android and desktop apps.
+
+**Two branches, nothing else.**
+
+| Branch | What it holds |
+|---|---|
+| **`ios/main`** (this one) | **The current work**: the iPhone app in `ios/`, and the newest Android, Windows and Linux code (1.2.1, the same as tag `v1.2.1`) |
+| `main` | Android 2.0.0, withdrawn by the owner. Kept, but never a starting point for new work. Do not merge `ios/main` into it unless the owner asks |
+
+A working branch may exist while something is being built. Merge it into `ios/main`, then delete it. The source of every old version is its tag (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.2.1`, `v2.0.0`).
+
+**What to read, in order**
+
+1. This section.
+2. [ios/PROJECT_CONTEXT.md](ios/PROJECT_CONTEXT.md): the owner's decisions and hard rules, the code map, how to build and test, what is still open.
+3. The document of the feature you are changing: they are listed in [ios/README.md](ios/README.md).
+
+**Getting the app**
+
+- iPhone: the unsigned IPA, installed with SideStore. The IPA of the last full build is in the CI results (below).
+- Android, Windows, Linux: [Releases](https://github.com/MEGAIDEATH/seemless/releases), version 1.2.1.
+
+**CI results are not branches.** GitHub Actions stores logs, test results and the IPA under `refs/ci-results/…`, so they never clutter the branch list:
+
+```bash
+git fetch origin refs/ci-results/ios && git show FETCH_HEAD:SUMMARY.txt          # last full run of ios/main
+git show FETCH_HEAD:FAILURES.txt                                                 # what failed, if anything
+git show FETCH_HEAD:Seemless-iOS-1.2.2-unsigned.ipa > Seemless.ipa               # the app
+```
+
+Others: `ios-preview` (working branches), `android`, `desktop`, `reference`.
+
+**Next platform: Android, as an exact copy of the iPhone app.** The owner has said this will come once they have an Android phone; do not start before they ask. When they do: work from `ios/main`, take the design, screens and behaviour from `ios/`, and build on the Kotlin code already here (`app/`, `core/`, `loopengine/`), whose engine the iPhone app was ported from. [ios/FEATURE_PARITY.md](ios/FEATURE_PARITY.md) maps the features between the two.
+
+## About Seemless
+
 A local music player for Android, iOS, Windows and Linux built around an **intelligent seamless loop engine**: it finds sections of a song whose end flows naturally back into its beginning, remembers the loop you choose forever, and can analyse your whole library in advance.
 
 - Package: `com.seemless.app` · Version 1.2.1 (versionCode 5) · minSdk 26 (Android 8.0) · targetSdk 35
 - Desktop: Windows (MSI) and Linux (AppImage, Flatpak `io.github.megaideath.Seemless`), same engine and data format
-- iOS: native SwiftUI + AVAudioEngine app in [`ios/`](ios/README.md) (branch `ios/main`), iOS 16+, unsigned IPA for SideStore (release `ios-v1.2.1`, pending); the engine and logic are Swift ports checked against this Kotlin code. Not on the App Store.
+- iOS: native SwiftUI + AVAudioEngine app in [`ios/`](ios/README.md) (branch `ios/main`), iOS 16+, unsigned IPA for SideStore (see *Start here*); the engine and logic are Swift ports checked against this Kotlin code. Not on the App Store.
 - Kotlin · Jetpack Compose (Material 3, custom design) · Media3 session · Room · DataStore · WorkManager · Coroutines/Flow · Compose Multiplatform on desktop
 - Everything runs on the device. No account, no cloud, no uploads. Network access happens only for the optional artwork lookup, song identification when you ask for it, and the scrobbling services you connect.
 
 ## Version history
 
-- **1.0.0** (`release/1.0.0`, commit `94e064c`): the loop engine described below.
-- **2.0.0** (`backup/2.0.0`, withdrawn): replaced section loops with whole-song repetition. Not continued.
-- **1.2.1** (this branch): the 1.0 loop detector back, no infinity progress indicator; otherwise 1.2.0.
+- **1.0.0** (tag `v1.0.0`, commit `94e064c`): the loop engine described below.
+- **2.0.0** (tag `v2.0.0` and branch `main`, withdrawn): replaced section loops with whole-song repetition. Not continued.
+- **1.2.1** (tag `v1.2.1`; the Android and desktop code on this branch): the 1.0 loop detector back, no infinity progress indicator; otherwise 1.2.0.
 - **1.2.0**: new Home screen, AutoMix, and the additions under *What is new in 1.2.0*. Every earlier release is kept; see `RELEASE_HISTORY.md` and `release-history.bat`.
 - **1.1.0**: 1.0's loop engine and loop behaviour, unchanged, plus the additions listed under *What is new in 1.1.0*. Loops saved in 1.0 keep playing after the update (the loop tables are not changed); from 2.0, its section loops are kept and its whole-song data is dropped. versionCode 3 is higher than both published builds, so 1.1.0 installs over either.
 
 ## Repository layout
 
-| Path | What | Branch |
-|---|---|---|
-| `app/`, `core/`, `loopengine/`, `desktop/` | Android app, shared Kotlin logic, loop engine, desktop app | `main` / `dev/*` (Android releases) |
-| `ios/` | iOS app and its Swift engine package — see [ios/README.md](ios/README.md), [ios/BUILD.md](ios/BUILD.md), [ios/FEATURE_PARITY.md](ios/FEATURE_PARITY.md) | `ios/main` |
-| `.github/workflows/` | Android, desktop and iOS (`ios.yml`) builds | |
+| Path | What |
+|---|---|
+| `app/`, `core/`, `loopengine/`, `desktop/` | Android app, shared Kotlin logic, loop engine, desktop app |
+| `ios/` | iOS app and its Swift engine package — see [ios/README.md](ios/README.md), [ios/BUILD.md](ios/BUILD.md), [ios/FEATURE_PARITY.md](ios/FEATURE_PARITY.md) |
+| `.github/workflows/` | Android, desktop and iOS (`ios.yml`) builds. `release.yml` publishes Android and desktop when a temporary branch `publish/vX.Y.Z` is pushed; delete that branch afterwards |
 
 ## Building (Android and desktop)
 
@@ -39,7 +77,7 @@ Requirements: JDK 17, Android SDK with platform 35 (Android Studio Ladybug or ne
 ./gradlew :desktop:createDistributable    # Linux app image (AppImage/Flatpak are built from it in CI)
 ```
 
-CI runs all of the above on every push. `.github/workflows/android.yml` builds and tests Android (instrumented suite on an API 34 emulator) and publishes logs, reports, screenshots and the APK to `ci-results-*`. `.github/workflows/desktop.yml` builds Linux (distributable, AppImage, Flatpak) and Windows (MSI), installs each package, runs the packaged app's `--self-test` (every feature, then again after a restart) and opens the real window for a screenshot, publishing everything to `ci-results-desktop-*`.
+CI runs all of the above on every push to `main` and `dev/**`. `.github/workflows/android.yml` builds and tests Android (instrumented suite on an API 34 emulator) and publishes logs, reports, screenshots and the APK to `refs/ci-results/android`. `.github/workflows/desktop.yml` builds Linux (distributable, AppImage, Flatpak) and Windows (MSI), installs each package, runs the packaged app's `--self-test` (every feature, then again after a restart) and opens the real window for a screenshot, publishing everything to `refs/ci-results/desktop`.
 
 Last.fm needs an API key and secret. They are never in the repository: add them as repository secrets `LASTFM_API_KEY` and `LASTFM_API_SECRET` (CI passes them into the build), or enter your own key in Settings › Scrobbling. ListenBrainz needs only your user token.
 
@@ -96,7 +134,7 @@ Smart Loop uses the loop detector of Seemless 1.0 (restored in 1.2.0): it finds 
 6. **Sample-level seam alignment**: A is shifted by up to one hop to maximise the normalised cross-correlation of the waveforms around A and B (re-decoded from the file); the correlation also selects the crossfade curve and length.
 7. **Top three** distinct candidates with a 0–100 % score and a plain-language explanation. Below 55 % Seemless says no suitable loop was found and offers manual selection.
 
-A CI job compares Smart Loop with [PyMusicLooper](https://github.com/arkrow/PyMusicLooper) on nine real recordings, each with its own defaults ([results](https://github.com/MEGAIDEATH/seemless/blob/ci-results-reference/comparison.md)).
+A CI job compares Smart Loop with [PyMusicLooper](https://github.com/arkrow/PyMusicLooper) on nine real recordings, each with its own defaults ([a result from December 2026](docs/loop-comparison.md), measured with the 1.2.0 detector).
 
 ### Playback
 `LoopRenderer` uses **two decoders**: the primary plays forward; ~2 s before B a second decoder is positioned sample-accurately just before A. Across the crossfade both are decoded in lock-step and mixed with a **correlation-adaptive constant-power curve** (equal-gain for phase-aligned material, equal-power for uncorrelated textures — no dip, no +3 dB bump), then the second decoder becomes the primary. No seek ever happens in the audible path. The intro plays once; disabling the loop lets the song continue to its real end; enabling it past B fades back into the loop. Both sides of a seam must agree on frame numbering to the sample, so every decoder path numbers its output exactly: WAV/AIFF are read directly; MP3 is fed frame by frame from Seemless's own frame index and counted (Android's MP3 seeking is approximate); Ogg Vorbis is fed packet by packet from an Ogg page index and numbered from the pages' granule positions (Android's Ogg extractor mislabels audio after a seek by up to 1024 samples depending on block sizes); for AAC and others a per-file post-seek correction is measured once by comparing a seek against linear decoding.

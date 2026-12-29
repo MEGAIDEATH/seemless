@@ -42,6 +42,8 @@ device is an **iPhone 12 Pro Max**; they install with **SideStore** and do not u
 - **Refinement cycle (27 Dec 2026):** a second long brief (Download Manager, Now Playing, New/Following, artist pages, song
   information, Rotation, Replay, Milestones, Account, sharing, sync, profile export). "Milestones" replaces "Achievements"
   everywhere. The owner asked to build everything and then test it together.
+- **Android (owner, 29 Dec 2026):** when they have an Android phone they will ask for an Android version that is an exact
+  copy of the iPhone app. Do not start before they ask.
 - App icon: the owner's uploaded infinity/waveform image.
 - Prefers short answers with no unnecessary text.
 - Wants honest reports: never claim something works without real verification.
@@ -77,11 +79,12 @@ device is an **iPhone 12 Pro Max**; they install with **SideStore** and do not u
 ## 4. Repository map
 
 Branches:
-- `main` — Android/desktop line (head `7ca35056`; releases live on `publish/v1.x.x`,
-  `release/1.0.0`, `archive/*`, `dev/*` branches and tags `v1.0.0 v1.1.0 v1.2.0 v1.2.1 v2.0.0`).
+- `main` — Android 2.0.0 (withdrawn). The released versions are the tags `v1.0.0 v1.1.0 v1.2.0 v1.2.1 v2.0.0`;
+  the newest Android and desktop code (1.2.1) is on `ios/main`.
 - **`ios/main`** — all iOS work. Never merge it into `main` without the owner asking.
-- `ci-results-*` — CI writes test logs and build outputs to these (force-pushed by the workflow only).
-  The iOS results go to **`ci-results-ios`**.
+- Only these two (owner, 29 Dec 2026). A working branch is merged into `ios/main` and then deleted.
+- `refs/ci-results/*` — CI writes test logs and build outputs to these refs, which are not branches. The iOS
+  results go to **`refs/ci-results/ios`**, those of a working branch to `refs/ci-results/ios-preview`.
 
 Top level (Android/desktop): `app/` (Android app), `loopengine/` (loop engine), `core/`,
 `desktop/` (+ `packaging/`), `scripts/`, `release-archive/` (per-version archives +
@@ -143,7 +146,7 @@ then `swift test --skip-build`; about a minute), and `swiftc -frontend -parse` f
     checksums); "UI tests" in three parts (lists, screens, rest; what has not passed runs once more in a
     restarted Simulator, see `scripts/simulator.sh`); "Small and large iPhone"
     (last items reachable).
-  - Job "Publish results": collects their logs, screenshots and the IPA into `ci-results-ios`, whatever failed.
+  - Job "Publish results": collects their logs, screenshots and the IPA into `refs/ci-results/ios`, whatever failed.
     `SUMMARY.txt` names the result of each job.
 - With `[compile only]`, `[tests: Target/Class/test …]` in the message also runs just the named tests.
 - `[no ui tests]` in the message leaves out the UI tests and the small/large iPhone job; everything else runs, IPA included.
@@ -153,11 +156,11 @@ then `swift test --skip-build`; about a minute), and `swiftc -frontend -parse` f
   - status: `gh run list -b ios/main -L 1 --json databaseId,status,conclusion,headSha`
   - steps: `gh api repos/MEGAIDEATH/seemless/actions/runs/<id>/jobs`
   - re-run a cancelled macOS job: `gh api -X POST repos/MEGAIDEATH/seemless/actions/runs/<id>/rerun-failed-jobs`
-  - results: `git fetch origin ci-results-ios && git show FETCH_HEAD:SUMMARY.txt` (also `FAILURES.txt`,
+  - results: `git fetch origin refs/ci-results/ios && git show FETCH_HEAD:SUMMARY.txt` (also `FAILURES.txt`,
     `app-tests.log`, `app-tests-ui-<part>.log`, `app-tests-background.log`, `app-tests-sizes.log`, `ipa-verify.txt`, `SHA256SUMS.txt`, `screenshots/`, the IPA).
 - Repeat only UI parts (and the small and large iPhone), here on an Apple chip Mac, which is several times faster but not always free:
   `gh api -X POST repos/MEGAIDEATH/seemless/actions/workflows/ios.yml/dispatches -f ref=ios/main -f 'inputs[ui_parts]=["lists"]' -f 'inputs[mac]=macos-15'`.
-  Partial runs do not publish to `ci-results-ios`.
+  Partial runs do not publish to `refs/ci-results/ios`.
 - The Intel Macs draw the Simulator without a graphics chip. The tests therefore run without the debugger (`project.yml`),
   after the app has been opened once, with time limits; read many elements with one `app.snapshot()`, never one by one.
 - One run took 45–75 minutes when the macOS work was a single job. arm64 runners (`macos-latest`) are often
@@ -266,7 +269,7 @@ App bundle id `io.github.megaideath.seemless`, minimum iOS 16.0, arm64, backgrou
 
 ## 7. Current state (27 Dec 2026, overhaul)
 
-- The overhaul (report §9c to §9l) and the refinement cycle (§9m, §9n) are on `ios/main`. Read `ci-results-ios` (SUMMARY.txt,
+- The overhaul (report §9c to §9l) and the refinement cycle (§9m, §9n) are on `ios/main`. Read `refs/ci-results/ios` (SUMMARY.txt,
   FAILURES.txt) for the latest full run before anything else; do not push while a full macOS run is executing.
 - Verified on 28 Dec 2026 as listed in report §9n. Nothing from either has been tested on a physical iPhone.
 
@@ -313,7 +316,7 @@ these need the owner's approval before building.
 
 1. Clone/fetch `MEGAIDEATH/seemless`, check out `ios/main` (`git fetch origin ios/main`).
 2. Read this file, then the doc relevant to the task.
-3. Check the latest CI (`gh run list -b ios/main -L 1`) and `ci-results-ios`.
+3. Check the latest CI (`gh run list -b ios/main -L 1`) and `refs/ci-results/ios`.
 4. Make changes on `ios/main`, commit in small steps, push, wait for CI, read `FAILURES.txt`.
 5. Report results separated by kind: core unit, Simulator app/UI, CI build, physical device (only what
    the owner actually tested).

@@ -4,11 +4,11 @@ Every release is kept: its source commit, its original build, its notes and chec
 
 | Version | Date | Platforms | Source | Build | Tests (CI) |
 |---|---|---|---|---|---|
-| 1.0.0 | 2026-12-07 | Android | `94e064c` (branch `release/1.0.0`) | APK, debug key | 72 JVM, 22 instrumented: all pass |
-| 2.0.0 | 2026-12-08 | Android | `7ca3505` (branches `backup/2.0.0`, `main`) | APK, debug key | 77 JVM, 28 instrumented: all pass |
-| 1.1.0 | 2026-12-08 | Android, Windows, Linux | `71add82` (branch `dev/1.1.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 113 JVM, 40 instrumented, 42 desktop checks on each platform: all pass |
-| 1.2.0 | 2026-12-10 | Android, Windows, Linux | `3f6713a` (branch `dev/1.2.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 134 JVM, 42 instrumented, 53–54 desktop checks on each platform: all pass |
-| 1.2.1 | 2026-12-10 | Android, Windows, Linux | `31551a9` (branch `dev/1.2.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 127 JVM, 42 instrumented, 53–54 desktop checks on each platform: all pass |
+| 1.0.0 | 2026-12-07 | Android | `94e064c` (tag `v1.0.0`) | APK, debug key | 72 JVM, 22 instrumented: all pass |
+| 2.0.0 | 2026-12-08 | Android | `7ca3505` (tag `v2.0.0`, branch `main`) | APK, debug key | 77 JVM, 28 instrumented: all pass |
+| 1.1.0 | 2026-12-08 | Android, Windows, Linux | `71add82` (tag `v1.1.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 113 JVM, 40 instrumented, 42 desktop checks on each platform: all pass |
+| 1.2.0 | 2026-12-10 | Android, Windows, Linux | `3f6713a` (tag `v1.2.0`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 134 JVM, 42 instrumented, 53–54 desktop checks on each platform: all pass |
+| 1.2.1 | 2026-12-10 | Android, Windows, Linux | `31551a9` (tag `v1.2.1`) | APK (release key), MSI, portable ZIP, AppImage, Flatpak | 127 JVM, 42 instrumented, 53–54 desktop checks on each platform: all pass |
 
 The APKs of 1.0.0 and 2.0.0 are the original CI builds of those commits, published unchanged as GitHub Release assets. Nothing was rebuilt.
 

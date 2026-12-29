@@ -36,7 +36,7 @@ goto menu
 :v100
 cls
 echo VERSION 1.0.0  -  first release  -  Android
-echo Source commit 94e064c (branch release/1.0.0). APK: original CI build, debug key.
+echo Source commit 94e064c (tag v1.0.0). APK: original CI build, debug key.
 echo.
 echo INTRODUCED
 echo   - Section loop engine: finds a section A to B inside a song that repeats
@@ -59,7 +59,7 @@ goto menu
 :v120
 cls
 echo VERSION 1.2.0  -  Android, Windows, Linux
-echo Source commit 3f6713a (branch dev/1.2.0). Android APK signed with the release key.
+echo Source commit 3f6713a (tag v1.2.0). Android APK signed with the release key.
 echo Files: APK, MSI, portable ZIP, AppImage, Flatpak (GitHub Release v1.2.0).
 echo.
 echo   - Smart Loop rebuilt: the longest loop that repeats seamlessly comes first.
@@ -82,7 +82,7 @@ goto menu
 :v121
 cls
 echo VERSION 1.2.1  -  Android, Windows, Linux
-echo Source commit 31551a9 (branch dev/1.2.0). Android APK signed with the release key.
+echo Source commit 31551a9 (tag v1.2.1). Android APK signed with the release key.
 echo Files: APK, MSI, portable ZIP, AppImage, Flatpak (GitHub Release v1.2.1).
 echo.
 echo   - The Seemless 1.0 loop detector is back: best-scoring seamless section first.
@@ -98,7 +98,7 @@ goto menu
 :v200
 cls
 echo VERSION 2.0.0  -  Android
-echo Source commit 7ca3505 (branch backup/2.0.0). APK: original CI build, debug key.
+echo Source commit 7ca3505 (tag v2.0.0). APK: original CI build, debug key.
 echo.
 echo   - Whole-song repetition: the ending blends into the song's own introduction.
 echo   - Section loops removed (saved 1.0 loops kept as legacy data, not played).
@@ -116,7 +116,7 @@ goto menu
 :v110
 cls
 echo VERSION 1.1.0  -  Android, Windows, Linux
-echo Source commit 71add82 (branch dev/1.1.0). Android APK signed with the release key.
+echo Source commit 71add82 (tag v1.1.0). Android APK signed with the release key.
 echo Files: APK, MSI, portable ZIP, AppImage, Flatpak (GitHub Release v1.1.0).
 echo.
 echo   - 1.0 section loops restored; whole-song transitions removed.

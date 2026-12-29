@@ -1,4 +1,4 @@
-**Seemless for iOS — overhaul release candidate (not yet released).** The build still says 1.2.2; the version number is changed only when the release is approved. Unsigned IPA for **SideStore**, from the `ci-results-ios` branch. No GitHub release has been published.
+**Seemless for iOS — overhaul release candidate (not yet released).** The build still says 1.2.2; the version number is changed only when the release is approved. Unsigned IPA for **SideStore**, from the CI results (`refs/ci-results/ios`). No GitHub release has been published.
 
 ### Apple Music links
 - **Copy Apple Music Link** for any song, album or artist, in their menus. "Open in Apple Music" is gone.
@@ -56,7 +56,7 @@
 
 ---
 
-**Seemless for iOS 1.2.2 — the personalised music experience.** Unsigned IPA for **SideStore**; not on the App Store. No GitHub release has been published; the IPA and its checksum are on the `ci-results-ios` branch.
+**Seemless for iOS 1.2.2 — the personalised music experience.** Unsigned IPA for **SideStore**; not on the App Store. No GitHub release has been published; the IPA and its checksum are in the CI results (`refs/ci-results/ios`).
 
 ### Fixed
 - The mini-player no longer covers the last song, album, playlist or Recap item: the space it needs is reserved in every tab, on every iOS version, at every text size, and it hides while the keyboard is up.

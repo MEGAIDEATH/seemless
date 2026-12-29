@@ -576,7 +576,7 @@ The UI tests compile but were not run, as the owner asked. Nothing was tried on 
   `io.github.megaideath.seemless`, version 1.2.1 (1), minimum iOS 16.0, `UIBackgroundModes = audio`,
   `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` on, arm64 executable, not code-signed
   (SideStore signs it at install).
-- The IPA, `SHA256SUMS.txt`, logs and UI-test screenshots are on the `ci-results-ios` branch and in the
+- The IPA, `SHA256SUMS.txt`, logs and UI-test screenshots are in the CI results (`refs/ci-results/ios`) and in the
   workflow artifact. **The GitHub release `ios-v1.2.1` has not been created**: this session is not
   allowed to create releases. Its notes are ready in `RELEASE_NOTES.md`.
 
