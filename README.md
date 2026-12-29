@@ -1,5 +1,23 @@
 # Seemless
 
+## Start here
+
+This repository has two branches. Read this before working on it.
+
+| Branch | What it holds |
+|---|---|
+| **`ios/main`** | **The current work.** The iPhone app (`ios/`), and beside it the newest Android, Windows and Linux code (version 1.2.1). Its [README](https://github.com/MEGAIDEATH/seemless/blob/ios/main/README.md) is the up-to-date one; [ios/PROJECT_CONTEXT.md](https://github.com/MEGAIDEATH/seemless/blob/ios/main/ios/PROJECT_CONTEXT.md) holds the owner's rules and decisions. |
+| `main` | Android 2.0.0 (whole-song repetition). This version was **withdrawn**: the owner prefers the section loops of 1.0 and 1.2.1. The code is kept, but do not build new work on it. |
+
+- **Downloads:** every published version is on the [Releases page](https://github.com/MEGAIDEATH/seemless/releases). The newest Android and desktop version is 1.2.1.
+- **Old versions:** the source of each release is its tag (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.2.1`, `v2.0.0`), so no old branches are needed.
+- **Test results from GitHub Actions** are stored outside the branch list: `git fetch origin refs/ci-results/android && git show FETCH_HEAD:SUMMARY.txt`.
+- **Planned:** an Android version that copies the iPhone app exactly. The owner will say when to start. Begin from `ios/main`, not from this branch.
+
+The rest of this page describes Android 2.0.0.
+
+## Android 2.0.0
+
 A local Android music player built around **seamless whole-song repetition**: the complete song plays from its first note to its ending, and the ending flows straight into the song's own introduction — no pause, no abrupt restart — so the song can repeat indefinitely as one continuous piece. Seemless finds the most natural way to join the end to the beginning, remembers the transition you choose forever, and can analyse your whole library in advance.
 
 - Package: `com.seemless.app` · Version 2.0.0 (versionCode 2) · minSdk 26 (Android 8.0) · targetSdk 35
@@ -18,7 +36,7 @@ Requirements: JDK 17, Android SDK with platform 35 (Android Studio Ladybug or ne
 ./gradlew :app:connectedDebugAndroidTest  # emulator/device: decoding, full-song transitions, DB, scan worker, session, UI tour
 ```
 
-CI (`.github/workflows/android.yml`) runs all of the above on every push, including the instrumented suite on an API 34 emulator, and publishes logs, test reports, screenshots, the APK and **listenable recordings of every tested transition** (`transitions/`, MP3) to the `ci-results` branch.
+CI (`.github/workflows/android.yml`) runs all of the above on every push, including the instrumented suite on an API 34 emulator, and publishes logs, test reports, screenshots, the APK and **listenable recordings of every tested transition** (`transitions/`, MP3) to `refs/ci-results/android` (not a branch, so it does not appear in the branch list).
 
 ## Architecture
 
@@ -135,7 +153,7 @@ Build, Android lint (no errors), 77 JVM tests and 28 instrumented tests on an An
 | tempo + key clash (FLAC) | best available, 55 %, low confidence | 0:38.81 → 0:00.10, 9.8 s | 1.1 / 0.3 dB |
 | spoken ending (MP3) | best available, 53 %, low confidence | 0:50.04 → 0:00.12, 5.0 s | 2.0 / 1.3 dB |
 
-For each: the first pass equals linear decoding of the file from its first sample; after the join the song continues exactly (lossless) or with correlation ≥ 0.995 (lossy); no silence the song does not have, no click. Two decodes of the same file are identical for every format. The real engine on `AudioTrack` starts at 0:00, joins the ending into the introduction and plays on; with repeat off it reaches the end. All 13 joins are published as MP3 recordings (6 s before to 6 s after each join) in `ci-results/transitions/` with a description of each.
+For each: the first pass equals linear decoding of the file from its first sample; after the join the song continues exactly (lossless) or with correlation ≥ 0.995 (lossy); no silence the song does not have, no click. Two decodes of the same file are identical for every format. The real engine on `AudioTrack` starts at 0:00, joins the ending into the introduction and plays on; with repeat off it reaches the end. All 13 joins are published as MP3 recordings (6 s before to 6 s after each join) in `transitions/` of the CI results with a description of each.
 
 **Persistence and scanning** (instrumented): manual and automatic transitions survive an app restart (new database connection) and are applied without new analysis; a manual transition is never overwritten by analysis; priority chosen → automatic → plain repeat; lower-confidence transitions wait for the user; manual section loops are refused; modified files invalidate the saved transition, touched/moved files keep it; migration from 1.0 keeps old section loops apart and marks old analyses for reanalysis; library scanning finds end → beginning transitions, skips valid analyses and saved transitions, pauses/resumes/cancels and recovers after an interruption. Also: decoding of every format and sample-accurate seeking, metadata, corrupt files, media session and Android Auto tree, and a UI tour with screenshots (transition sheet, editor, Now Playing with the two marked regions).
 
