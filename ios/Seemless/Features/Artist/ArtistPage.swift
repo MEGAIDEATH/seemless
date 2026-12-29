@@ -2,15 +2,16 @@ import SwiftUI
 import SeemlessCore
 
 /// The **Artist Page**: the user's own music by one artist. A large picture with the name set over it, Shuffle /
-/// Play / Follow, then their most played songs, albums, favourites and About. Nothing here comes from Apple
-/// Music's catalogue; that is the `ArtistsProfileView`, which this page links to. The picture is the artist's photograph when their Wikipedia
-/// article has a free one (see `ArtistImageStore`); otherwise the artwork of their most played album,
+/// Play / Follow, then their most played songs, albums, favourites and About. What Apple's
+/// catalogue lists is on the `ArtistsProfileView`, which this page links to. The picture is the same as there (see
+/// `ArtistPhoto`); otherwise the artwork of their most played album,
 /// shown blurred as a backdrop so it is never mistaken for a photo of the artist.
 struct ArtistPage: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var info: ArtistInfoService
+    @EnvironmentObject var pages: ArtistPageService
     @Environment(\.openURL) private var openURL
     let artistId: ArtistID
     @State private var editing: Track?
@@ -38,10 +39,10 @@ struct ArtistPage: View {
         let backdropId = LibrarySorter.albums(albums, SortPreference(key: .playCount, ascending: false)).first?.artworkTrackId ?? a.artworkTrackId
         let profile = info.profile(a.id.raw)
         let photoURL = profile.flatMap { $0.uncertain ? nil : $0.summary?.imageURL }
+        let appleURL = pages.pictureURL(a.id.raw, pixels: 1200), who = online(a, profile)
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 hero(a, tracks: tracks, backdropId: backdropId, profile: profile)
-                summaryCard(a, albums: albums, tracks: tracks, profile: profile)
                 if !top.isEmpty {
                     sectionLink("Top Songs") { TrackListView(title: "\(a.name): Most Played", tracks: LibrarySorter.songs(tracks, SortPreference(key: .playCount, ascending: false))) }
                     ForEach(top) { t in songRow(t, in: top) }
@@ -62,8 +63,10 @@ struct ArtistPage: View {
                     ForEach(favs.prefix(10)) { t in songRow(t, in: favs) }
                 }
                 if a.id.raw != "unknown-artist" { profileLink(a, profile) }
-                ArtistAboutSection(artist: a)
-                if let p = profile, photoURL != nil, photo != nil, let page = p.summary?.imagePageURL.flatMap(URL.init(string:)) {
+                ArtistAboutSection(artist: a, tracks: tracks)
+                if photo != nil, appleURL != nil {
+                    Text("Picture: Apple Music").font(.caption2).foregroundStyle(Theme.secondaryText).padding(.horizontal, 16).padding(.top, 10)
+                } else if let p = profile, photoURL != nil, photo != nil, let page = p.summary?.imagePageURL.flatMap(URL.init(string:)) {
                     Button { openURL(page) } label: { Text("Photo: Wikimedia Commons (author and licence)").font(.caption2) }
                         .foregroundStyle(Theme.secondaryText).padding(.horizontal, 16).padding(.top, 10)
                 }
@@ -78,22 +81,27 @@ struct ArtistPage: View {
             // the name stays the navigation bar's title (for VoiceOver and tests) but is not drawn over the picture
             ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
             ToolbarItemGroup(placement: .navigationBarTrailing) {
-                Button { library.pendingShare = .artist(OnlineArtist(name: a.name, catalogueId: profile?.catalogueId, musicBrainzId: profile?.musicBrainzId)) } label: { bar("square.and.arrow.up") }
+                Menu {
+                    Button { library.pendingShare = .artistMusic(a.id) } label: { Label("Share All Music…", systemImage: "music.note") }.accessibilityIdentifier("artist.share.music")
+                    Button { library.pendingShare = .artist(who) } label: { Label("Share Artist…", systemImage: "person.crop.circle") }.accessibilityIdentifier("artist.share.artist")
+                } label: { bar("square.and.arrow.up") }
                     .accessibilityLabel("Share \(a.name)").accessibilityIdentifier("artist.share")
                 Menu {
                     Button { player.playNext(a.trackIds) } label: { Label("Play Next", systemImage: "text.insert") }
                     Button { player.addToQueue(a.trackIds) } label: { Label("Add to Queue", systemImage: "text.append") }
                     AddToPlaylistMenu(title: "Add to Playlist", systemImage: "music.note.list", newName: a.name) { a.trackIds }
-                    Button { library.pendingPage = .catalogue(online(a, profile)) } label: { Label("Show in Apple Music’s Catalogue", systemImage: "globe") }
-                    Button { library.pendingDownload = DownloadRequest(artist: a.name, catalogueId: profile?.catalogueId, artworkTrackId: a.artworkTrackId) } label: { Label("Download…", systemImage: "arrow.down.circle") }
+                    Button { library.pendingPage = .catalogue(who) } label: { Label("Show in Apple Music’s Catalogue", systemImage: "globe") }
+                    ArtistLinkButtons(artist: who)
                 } label: { bar("ellipsis") }
                 .accessibilityLabel("Actions for \(a.name)").accessibilityIdentifier("artist.menu")
             }
         }
         .tint(accent)
-        .task(id: "\(photoURL ?? "-")\(library.settings.onlineMetadata)") {
-            guard let u = photoURL else { photo = nil; return }
-            photo = await ArtistImageStore.shared.image(u, allowDownload: library.settings.onlineMetadata)
+        .task(id: "\(a.id.raw)\(library.settings.onlineDiscovery)") {
+            if a.id.raw != "unknown-artist" { await pages.picture(name: a.name, key: a.id.raw, catalogueId: who.catalogueId) }
+        }
+        .task(id: "\(appleURL?.absoluteString ?? "-")\(photoURL ?? "-")\(library.settings.onlineMetadata)") {
+            photo = await ArtistPhoto.load(apple: appleURL, wikipedia: photoURL, allowDownload: library.settings.onlineMetadata)
         }
         .task(id: "\(backdropId?.uuidString ?? "-")\(library.artworkRevision)") {
             guard let id = backdropId else { tint = nil; return }
@@ -189,26 +197,6 @@ struct ArtistPage: View {
     }
 
     // MARK: sections
-
-    private func summaryCard(_ a: ArtistSummary, albums: [AlbumSummary], tracks: [Track], profile: ArtistProfile?) -> some View {
-        let plays = tracks.reduce(0) { $0 + $1.playCount }
-        let counts = "\(tracks.count) song\(tracks.count == 1 ? "" : "s") · \(albums.count) album\(albums.count == 1 ? "" : "s")" + (plays > 0 ? " · \(plays) play\(plays == 1 ? "" : "s")" : "")
-        let facts = profile.map { p in [p.type, p.area ?? p.country, p.activeYears].compactMap { $0 } } ?? []
-        let genres = profile?.genres.prefix(3).map(\.capitalized) ?? Array(Set(tracks.compactMap(\.genre))).sorted().prefix(3).map { $0 }
-        return HStack(spacing: 14) {
-            ArtworkImage(trackId: a.artworkTrackId, size: 64, corner: 32)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(counts).font(.subheadline.weight(.semibold))
-                if !facts.isEmpty { Text(facts.joined(separator: " · ")).font(.footnote).foregroundStyle(Theme.secondaryText).lineLimit(1) }
-                if !genres.isEmpty { Text(genres.joined(separator: ", ")).font(.footnote).foregroundStyle(Theme.secondaryText).lineLimit(1) }
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.surface))
-        .padding(.horizontal, 16).padding(.top, 14)
-        .accessibilityElement(children: .combine)
-    }
 
     private func sectionHeader(_ s: String) -> some View {
         Text(s).font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader)

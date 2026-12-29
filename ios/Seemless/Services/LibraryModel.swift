@@ -35,8 +35,8 @@ final class LibraryModel: ObservableObject {
     @Published var pendingAlbumEdit: AlbumID?
     /// Asks the root view to open the Metadata Fetcher (menus cannot own a sheet).
     @Published var pendingFetch: FetchTarget?
-    /// Asks the root view for the download choices (menus cannot own a sheet).
-    @Published var pendingDownload: DownloadRequest?
+    /// Asks the root view for the Apple Music links of an artist or an album (menus cannot own a sheet).
+    @Published var pendingLinks: LinkRequest?
     /// Asks the root view to open a page on the selected tab (Now Playing closes itself first).
     @Published var pendingPage: PageRoute?
     /// Something to share, a playlist to edit, and a shared file to import (asked for by menus or by opening a file).
@@ -257,17 +257,6 @@ final class LibraryModel: ObservableObject {
     func setAnalysis(_ record: AnalysisRecord) { store.setAnalysis(record); refresh(); scheduleSave() }
 
     // MARK: import
-
-    /// Adds a downloaded song whose file and artwork are in place. `saved` is called on the main thread once
-    /// the library with the song is on disk.
-    func addDownloaded(_ t: Track, saved: @escaping () -> Void) {
-        if store.track(t.id) == nil { store.add(t); shelve(t.id); refresh() }
-        let job = store.saveJob()
-        saveQueue.async { [weak self] in
-            self?.perform(job)
-            DispatchQueue.main.async(execute: saved)
-        }
-    }
 
     /// Imports files chosen in the document picker (or opened from Files).
     /// Adds an imported song. When the library knows the song but had no music for it (synced from the other

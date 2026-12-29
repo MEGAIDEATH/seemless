@@ -16,8 +16,6 @@ struct ArtistHero: View {
     let fallbackURL: String?
     /// The user's songs of this artist.
     let tracks: [Track]
-    let appleMusic: URL?
-    @Environment(\.openURL) private var openURL
     @State private var drift = false
     @ScaledMetric(relativeTo: .largeTitle) private var nameSize: CGFloat = 42
     private let height: CGFloat = 440
@@ -81,14 +79,15 @@ struct ArtistHero: View {
                 }
             }
             Spacer(minLength: 0)
-            // the user's own songs of the artist play here; without any, Apple Music plays the artist
-            Button { if tracks.isEmpty { if let appleMusic { openURL(appleMusic) } } else { player.play(tracks, startAt: 0, shuffle: false) } } label: {
-                Image(systemName: "play.fill").font(.system(size: 22, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 56, height: 56).background(Circle().fill(Color(red: 0.98, green: 0.05, blue: 0.25)))
+            // plays the user's own songs of the artist
+            if !tracks.isEmpty {
+                Button { player.play(tracks, startAt: 0, shuffle: false) } label: {
+                    Image(systemName: "play.fill").font(.system(size: 22, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 56, height: 56).background(Circle().fill(Color(red: 0.98, green: 0.05, blue: 0.25)))
+                }
+                .accessibilityLabel("Play your songs by \(name)")
+                .accessibilityIdentifier("artistsProfile.play")
             }
-            .disabled(tracks.isEmpty && appleMusic == nil)
-            .accessibilityLabel(tracks.isEmpty ? "Play \(name) in Apple Music" : "Play your songs by \(name)")
-            .accessibilityIdentifier("artistsProfile.play")
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 16).padding(.bottom, 18)

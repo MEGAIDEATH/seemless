@@ -31,13 +31,6 @@ struct ReleaseSettingsView: View {
                         if !access.ready { NavigationLink("Connect Apple Music") { AppleMusicSettingsView() } }
                     } footer: { Text(access.ready ? "They can then be played in the Apple Music app. No file comes to Seemless." : "This needs a connection to Apple Music.") }
                     Section {
-                        Toggle("Download Releases Automatically", isOn: setting(\.autoDownloadReleases)).accessibilityIdentifier("releases.download")
-                        if s.autoDownloadReleases {
-                            Toggle("Singles", isOn: setting(\.autoDownloadSingles))
-                            Toggle("Albums and EPs", isOn: setting(\.autoDownloadAlbums))
-                        }
-                    } footer: { Text("Full songs are saved when a source that is allowed to give them away offers the release. Most releases of large labels are not offered; they stay in Following.") }
-                    Section {
                         LabeledContent("Followed artists", value: "\(library.store.followedArtists.count)")
                         LabeledContent("Last checked", value: releases.monitor.lastRun.map { $0.formatted(.relative(presentation: .named)) } ?? "Not yet")
                         Button { Task { await releases.check(all: true) } } label: {

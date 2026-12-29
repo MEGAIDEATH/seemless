@@ -38,7 +38,7 @@ final class NewMusicService: ObservableObject {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Seemless/New", isDirectory: true)
         let cache = ResponseCache(directory: dir)
         DispatchQueue.global(qos: .utility).async { cache.trim(maxBytes: 20_000_000) }
-        client = ITunesDiscoveryClient(http: UITestDownloads.isActive ? UITestDownloads.http : URLSessionFetcher(), cache: UITestDownloads.isActive ? nil : cache, country: Locale.current.region?.identifier ?? "US")
+        client = ITunesDiscoveryClient(http: UITestCatalogue.isActive ? UITestCatalogue.http : URLSessionFetcher(), cache: UITestCatalogue.isActive ? nil : cache, country: Locale.current.region?.identifier ?? "US")
         files = library.store.directory
         featureLog = Self.read(files, "featured.json") ?? NewMusic.FeatureLog()
         followingLog = Self.read(files, "following-seen.json") ?? FollowingLog()
@@ -161,12 +161,15 @@ final class NewMusicService: ObservableObject {
 struct OwnedCatalogue {
     private var songs = OwnedSongs()
     private var albums: [String: AlbumID] = [:]
+    private var counts: [AlbumID: Int] = [:]
     init() {}
     init(_ index: LibraryIndex) {
         songs = OwnedSongs(Array(index.tracks.values))
-        for a in index.albums.values where !a.isUnknownAlbum { albums[Self.key(a.title, a.artist)] = a.id }
+        for a in index.albums.values where !a.isUnknownAlbum { albums[Self.key(a.title, a.artist)] = a.id; counts[a.id] = a.trackCount }
     }
     private static func key(_ title: String, _ artist: String) -> String { TextKey.fold(title) + "|" + PrimaryArtist.key(PrimaryArtist.withoutFeaturing(artist)) }
     func song(_ i: CatalogueItem) -> UUID? { songs.find(i) }
     func album(_ i: CatalogueItem) -> AlbumID? { albums[Self.key(i.name, i.albumArtist ?? i.artist ?? "")] }
+    /// How many songs of the release are there.
+    func songCount(_ i: CatalogueItem) -> Int { album(i).flatMap { counts[$0] } ?? 0 }
 }

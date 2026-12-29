@@ -97,7 +97,6 @@ ios/
       Audio/        DSP, decoding helpers, spectrum analyser
       AutoMix/      AutoMix analysis, planning (TransitionPlanner, see AUTOMIX.md) and rendering
                     (has its own MixPreferences type!). MixPlanner.plan stays as Android parity.
-      Downloads/    matching, sources (Audius, Internet Archive), plan, queue, file checks (DOWNLOADS.md)
       Discovery/    OnlineSources (MusicBrainz, iTunes Search, Wikipedia, rate limiter, cache),
                     MetadataFetcher (Apify Actor client, limits, matching), ArtistProfile,
                     Recognition (records, reconciliation), MixEngine (For You)
@@ -121,7 +120,6 @@ ios/
     Services/       LibraryModel, PlayerController, ArtworkStore (+ArtworkLoader), RecognitionService,
                     DiscoveryServices (OnlineSources, MixService), ArtistInfoService,
                     MetadataFetcherService (the user's Apify token in the Keychain), WidgetBridge, AppShortcuts, …
-    Services/Downloads, Features/Downloads   DownloadQueueManager, AAC conversion, import, choices, Downloads screen
     Shared/         Components (themes, ThemedList), Visuals (CosmicSky, backdrops, animation)
   WidgetShared/                  compiled into app AND widget extension:
                     WidgetSnapshot (+WidgetStore, App Group), SeemlessIntents, NowPlayingActivity
@@ -142,7 +140,7 @@ then `swift test --skip-build`; about a minute), and `swiftc -frontend -parse` f
   - Job "Core package on Linux": `swift test` with Swift 5.10.
   - Four macOS jobs side by side (since 2026-12-27, on `macos-26-intel`): "Core package on macOS"; "App tests
     and unsigned IPA" (`xcodegen`, `SeemlessTests`, release build, ad-hoc entitlement signing, IPA verification,
-    checksums, then the background download test once more in a signed app); "UI tests" in three parts (lists, screens, rest; what has not passed runs once more in a
+    checksums); "UI tests" in three parts (lists, screens, rest; what has not passed runs once more in a
     restarted Simulator, see `scripts/simulator.sh`); "Small and large iPhone"
     (last items reachable).
   - Job "Publish results": collects their logs, screenshots and the IPA into `ci-results-ios`, whatever failed.
@@ -180,14 +178,11 @@ Playback rules (stability stage of the overhaul; keep to them):
 - Following songs are opened off the main thread (`PlaybackEngine.prepare`), then handed over with `setNext`.
 - Continuous animation asks `MotionEnvironment.policy(…)` for permission and its `frameInterval()`.
 
-Download rules (DOWNLOADS.md):
-- Only sources whose rights holders allow downloading; no YouTube, stream ripping or borrowed tokens. When a
-  recording cannot be confirmed it is "unavailable", never replaced by something similar.
-- Downloads end as AAC in M4A; AAC is never encoded again, a conversion is named in Song Info. Catalogue: Apple's public
-  API and feeds only, never the web player's token.
-- Sources get the artist's name only. Percentages are published by `DownloadMeter`, state changes by `DownloadQueueManager`.
-- `-uiTestDownloads` answers the catalogue and the sources from inside the app (UI tests only). Results from it are
-  never to be reported as results of the real services; those come from the CI job "Download sources (live)".
+Catalogue rules (DISCOVERY.md):
+- No download manager and no open music sources: the owner had them removed (29 Dec 2026). No "Open in Apple Music" either; copy the link.
+- Apple's public API and feeds only, never the web player's token. `Track.download` stays, so that songs downloaded earlier keep their origin.
+- `-uiTestCatalogue` answers the catalogue from inside the app (UI tests only). Results from it are
+  never to be reported as results of the real services; those come from the CI job "Catalogue services (live)".
 
 Sync and data rules (SYNC.md):
 - Anything new in the library that belongs to the user must get a name in `SyncValues` (or be listed there as local only),
@@ -309,7 +304,7 @@ these need the owner's approval before building.
 | `DATA_BACKUP_FORMAT.md` | backup ZIP, manifest, schema 4 additions, what is never exported |
 | `RECOGNITION_AND_METADATA.md` | Identify Song, online sources and their rules, reconciliation |
 | `ZIP_IMPORT.md` | songs from ZIP files, Receive from Computer (browser over Wi-Fi), songs in Files as Artist/Album (`Track.fileName` may be a path: use `library.fileURL`) |
-| `DOWNLOADS.md`, `SHARING.md`, `SYNC.md`, `REPLAY.md`, `MILESTONES.md` | the features of the refinement cycle |
+| `SHARING.md`, `SYNC.md`, `REPLAY.md`, `MILESTONES.md` | the features of the refinement cycle |
 | `WIDGETS.md` | widgets, Live Activity, controls, Shortcuts, limitations |
 | `PRODUCT_ROADMAP.md` | audience, needs, principles, roadmap, non-goals |
 | `RELEASE_NOTES.md` | per-version notes (1.2.2 on top) |

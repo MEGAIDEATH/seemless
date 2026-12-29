@@ -37,12 +37,10 @@ struct SeemlessApp: App {
                         .environmentObject(app.recognition!)
                         .environmentObject(app.fetcher!)
                         .environmentObject(app.newMusic!)
-                        .environmentObject(app.downloads!)
                         .environmentObject(app.artistPages!)
                         .environmentObject(app.appleMusic)
                         .environmentObject(app.releases!)
                         .environmentObject(app.suggestions!)
-                        .environmentObject(DownloadAvailability.shared)
                         .environmentObject(app.collections!)
                         .environmentObject(app.sync!)
                 }
@@ -97,7 +95,6 @@ final class AppModel: ObservableObject {
     let recognition: RecognitionService?
     let fetcher: MetadataFetcherService?
     let newMusic: NewMusicService?
-    let downloads: DownloadQueueManager?
     let artistPages: ArtistPageService?
     let appleMusic = AppleMusicAccess()
     let releases: ReleaseMonitorService?
@@ -119,6 +116,7 @@ final class AppModel: ObservableObject {
             let an = AnalysisService(library: lib)
             let ls = ListeningService(library: lib)
             library = lib
+            OldDownloads.clear(library: dir)
             analysis = an
             listening = ls
             scrobbles = ScrobbleController(library: lib)
@@ -142,10 +140,7 @@ final class AppModel: ObservableObject {
             sy.settingsArrived = { [weak pl] in pl?.applyLoop(); pl?.applySoundSettings() }
             sync = sy
             tagRefresh = TagRefreshService(library: lib)
-            let dl = DownloadQueueManager(library: lib, configuration: UITestDownloads.isActive ? UITestDownloads.configuration : nil,
-                                             credits: { DownloadServices.shared.waitForCredits($0) })
-            downloads = dl
-            let monitor = ReleaseMonitorService(library: lib, access: appleMusic, downloads: dl)
+            let monitor = ReleaseMonitorService(library: lib, access: appleMusic)
             releases = monitor
             widgets = WidgetBridge(library: lib, player: pl, mixes: mx)
             startupError = nil
@@ -166,7 +161,7 @@ final class AppModel: ObservableObject {
             }.store(in: &bag)
             ls.onListen = { [weak self] _ in self?.scrobbles?.flush(); mine.checkMilestones() }
         } catch {
-            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; downloads = nil; artistPages = nil; releases = nil; suggestions = nil; collections = nil; sync = nil; tagRefresh = nil; widgets = nil
+            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; artistPages = nil; releases = nil; suggestions = nil; collections = nil; sync = nil; tagRefresh = nil; widgets = nil
             startupError = "Seemless could not open its library storage: \(error.localizedDescription)"
         }
     }

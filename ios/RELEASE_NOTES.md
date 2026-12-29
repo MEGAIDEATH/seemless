@@ -5,22 +5,24 @@
 - **Your songs are in Files**: On My iPhone › Seemless › Music, sorted by artist and album. Songs you already had move there when Seemless starts.
 - **Receive from Computer** (Library › menu): open the address shown on the iPhone in any browser on the same Wi-Fi, drop ZIP files, songs or folders. Nothing to install on the computer.
 
-### Downloads
-- **Download Manager**: a Download button on new songs and releases, albums, artists and in song menus. Choose a song, an album, an artist's whole discography or single releases, see what is available and how large it is, then confirm. Active, waiting, completed and failed downloads, with pause, resume, order and retry; goes on in the background and after a restart.
-- Only full songs from sources that allow downloading (Audius, Internet Archive netlabels and Free Music Archive). **Most chart songs are not available** and are shown as such, with a link to Apple Music.
-- Every file is checked (type, completeness, length against the catalogue) before it joins the library with metadata and artwork.
+### Apple Music links
+- **Copy Apple Music Link** for any song, album or artist, in their menus. "Open in Apple Music" is gone.
+- **Links of All Albums and Songs** (artist pages) lists everything an artist released, starting with what is not in your library. Copy the links, or export them as a **CSV** table and send it to your computer; Seemless keeps no copy.
+- The download manager and its open music sources were removed. Songs downloaded earlier stay in the library.
 
-- **Ready to Download**: music that really can be downloaded now. Songs show before the tap whether a source offers them; if none does, the menu offers Apple Music instead.
+### Your pages
+- **Artist Page**: the artist's picture as on the Artists Profile; songs, albums and plays are in About; **Share All Music** sends everything by an artist with the music.
+- **Playlists**: the artwork fills the width, the page takes its colour, and the number of songs and total length are at the end.
+- **Favourites** are in a song's menu instead of a heart on every row. Album pages keep genre, year and quality at the bottom; the player shows only title and artist.
 
 ### Discovery
-- **New releases by themselves**: Seemless checks the artists you follow, shows what is new in Following and, if you switch it on, notifies you, downloads what a source offers and adds it to your Apple Music library (needs a connection to Apple Music, which SideStore installs normally cannot have).
+- **New releases by themselves**: Seemless checks the artists you follow, shows what is new in Following and, if you switch it on, notifies you and adds it to your Apple Music library (needs a connection to Apple Music, which SideStore installs normally cannot have).
 - **Two artist pages**: the Artist Page has your own songs; the new **Artists Profile** has everything on Apple Music, with similar artists that work.
 - **Rotation** keeps to music that goes together; you can choose the genre.
 - **You Might Also Like** while you add songs to a playlist: your own songs first.
-- **Playlists**: rows like on album pages with heart and menu; Edit Playlist, Change Artwork, Rename and Edit Description in the menu.
+- **Playlists**: rows like on album pages with a menu; Edit Playlist, Change Artwork, Rename and Edit Description in the menu.
 - **Search** opens on picture tiles, for your library and for Apple Music. Pasted Apple Music links, also several at once, open their pages.
-- **Playlist files**: Import Playlist reads CSV, M3U, XSPF and JSON from other apps, finds your songs and looks for downloads of the others. Export Song List writes the same formats.
-- **Download history**: Downloads › menu › History, also for songs you removed later.
+- **Playlist files**: Import Playlist reads CSV, M3U, XSPF and JSON from other apps, finds your songs and lists the others. Export Song List writes the same formats.
 
 ### Your music life
 - **Account** is now your profile: picture and name, the artists you follow, your **Replays**, **Milestones** and listening statistics.

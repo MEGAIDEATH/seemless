@@ -27,12 +27,11 @@ struct ArtistsProfileView: View {
         let profile = info.profile(key)
         let catalogueId = live.catalogueId ?? artist.catalogueId ?? profile?.catalogueId
         let all = ArtistCatalogue.profile(albums: (local?.albumIds ?? []).compactMap { library.index.albums[$0] }, tracks: mine, discography: live.discography, popular: live.popular)
-        let link = appleMusic(live, catalogueId)
         let appleURL = pages.pictureURL(key, pixels: 1200)
         let wikiURL = profile.flatMap { $0.uncertain ? nil : $0.summary?.imageURL }
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                ArtistHero(name: name, catalogueId: catalogueId, photo: photo, backdropId: nil, fallbackURL: all.newest?.item?.artwork(pixels: 600), tracks: mine, appleMusic: link)
+                ArtistHero(name: name, catalogueId: catalogueId, photo: photo, backdropId: nil, fallbackURL: all.newest?.item?.artwork(pixels: 600), tracks: mine)
                 if let local { localLink(local) }
                 if let n = all.newest { newest(n) }
                 if !all.topSongs.isEmpty { topSongs(name, all.topSongs) }
@@ -53,7 +52,7 @@ struct ArtistsProfileView: View {
             // the name stays the navigation bar's title (for VoiceOver and tests) but is not drawn over the picture
             ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
             ToolbarItem(placement: .navigationBarTrailing) {
-                Menu { menu(catalogueId, link, local, profile) } label: {
+                Menu { menu(catalogueId, local, profile) } label: {
                     Image(systemName: "ellipsis").font(.subheadline.weight(.semibold)).foregroundStyle(.white).frame(width: 34, height: 34).background(Circle().fill(.black.opacity(0.45)))
                 }
                 .accessibilityLabel("Actions for \(name)").accessibilityIdentifier("artistsProfile.menu")
@@ -62,25 +61,17 @@ struct ArtistsProfileView: View {
         .sheet(item: $shown) { CatalogueDetailSheet(item: $0) }
         .task(id: "\(key)\(library.settings.onlineDiscovery)\(library.settings.onlineMetadata)") { await pages.load(artist) }
         .task(id: "\(appleURL?.absoluteString ?? "-")\(wikiURL ?? "-")\(library.settings.onlineMetadata)") {
-            if let u = appleURL, let i = await RemoteImages.shared.image(u, maxPixel: 1400) { photo = i; return }
-            guard let u = wikiURL else { photo = nil; return }
-            photo = await ArtistImageStore.shared.image(u, allowDownload: library.settings.onlineMetadata)
+            photo = await ArtistPhoto.load(apple: appleURL, wikipedia: wikiURL, allowDownload: library.settings.onlineMetadata)
         }
     }
 
     private func full(_ p: ArtistPageService.Page) -> OnlineArtist { var a = artist; a.catalogueId = p.catalogueId ?? a.catalogueId; return a }
 
-    private func appleMusic(_ p: ArtistPageService.Page, _ id: Int?) -> URL? {
-        if let u = p.artist?.url ?? p.discography.lazy.compactMap(\.artistURL).first { return URL(string: u) }
-        return id.flatMap { URL(string: "https://music.apple.com/\((Locale.current.region?.identifier ?? "US").lowercased())/artist/\($0)") }
-    }
-
-    @ViewBuilder private func menu(_ id: Int?, _ link: URL?, _ local: ArtistSummary?, _ profile: ArtistProfile?) -> some View {
+    @ViewBuilder private func menu(_ id: Int?, _ local: ArtistSummary?, _ profile: ArtistProfile?) -> some View {
         let on = library.isFollowing(artist.name)
         Button { library.setFollowing(artist.name, !on, catalogueId: id) } label: { Label(on ? "Unfollow" : "Follow", systemImage: on ? "star.slash" : "star") }
         if let local { Button { library.pendingPage = .artist(local.id) } label: { Label("Show in Your Library", systemImage: "music.note.house") } }
-        if let link { Button { openURL(link) } label: { Label("Open in Apple Music", systemImage: "arrow.up.forward.app") } }
-        Button { library.pendingDownload = DownloadRequest(artist: artist.name, catalogueId: id, artworkTrackId: local?.artworkTrackId) } label: { Label("Download…", systemImage: "arrow.down.circle") }
+        ArtistLinkButtons(artist: OnlineArtist(name: artist.name, catalogueId: id))
         Button { library.pendingShare = .artist(OnlineArtist(name: artist.name, catalogueId: id, musicBrainzId: artist.musicBrainzId ?? profile?.musicBrainzId)) } label: { Label("Share Artist…", systemImage: "square.and.arrow.up") }
     }
 

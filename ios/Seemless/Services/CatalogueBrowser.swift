@@ -10,7 +10,7 @@ import SeemlessCore
     @Published private(set) var problem: String?
     @Published private(set) var loading = false
     private var loadedAt: Date?
-    private let service = DownloadServices.shared.catalogue.charts
+    private let service = Catalogue.shared.charts
 
     func load(force: Bool = false) async {
         if loading || (!force && loadedAt.map { Date().timeIntervalSince($0) < 6 * 3_600 } == true) { return }
@@ -34,7 +34,7 @@ import SeemlessCore
     /// The question the results answer.
     @Published private(set) var answered = ""
     private var task: Task<Void, Never>?
-    private let service = DownloadServices.shared.catalogue.search
+    private let service = Catalogue.shared.search
 
     /// `pause`: while the user types, so that not every letter becomes a question.
     func run(_ term: String, _ kind: CatalogueItem.Kind, full: Bool = false, pause: Bool = false) {

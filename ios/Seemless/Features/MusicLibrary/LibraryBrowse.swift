@@ -162,7 +162,8 @@ struct AlbumMenu: View {
         if let onEdit { Button(action: onEdit) { Label("Edit Album Info…", systemImage: "pencil") } }
         else { AlbumEditLink(album: album) }
         Button { library.pendingFetch = .album(album.id) } label: { Label("Fetch Metadata…", systemImage: "text.magnifyingglass") }
-        Button { library.pendingDownload = DownloadRequest(album: album, tracks: tracks) } label: { Label("Download…", systemImage: "arrow.down.circle") }
+        Button { AppleMusicLinks.copy(album, library: library) } label: { Label("Copy Apple Music Link", systemImage: "link") }
+        Button { library.pendingLinks = LinkRequest(subject: .album(AppleMusicLinks.item(album, library))) } label: { Label("Links of Its Songs…", systemImage: "list.bullet") }
         Button { library.pendingShare = .album(album.id) } label: { Label("Share Album…", systemImage: "square.and.arrow.up") }
     }
 }

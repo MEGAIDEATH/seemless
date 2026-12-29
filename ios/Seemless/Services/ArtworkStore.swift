@@ -278,6 +278,13 @@ enum AccentExtraction {
         return best
     }
 
+    /// The colour as the background of a page of text: dark or pale, as the theme is, keeping its hue.
+    static func page(_ c: UIColor, dark: Bool) -> UIColor {
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        c.getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        return dark ? UIColor(hue: h, saturation: min(s, 0.75), brightness: 0.24, alpha: 1) : UIColor(hue: h, saturation: min(s * 0.35, 0.22), brightness: 0.95, alpha: 1)
+    }
+
     /// Black or white text on top of the colour, whichever reads better.
     static func foreground(on c: UIColor) -> UIColor { contrast(luminance(c), 1) > contrast(luminance(c), 0) ? .white : .black }
 

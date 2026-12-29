@@ -4,7 +4,7 @@ import SeemlessCore
 
 /// Something the user can share from any screen.
 enum ShareSubject: Identifiable, Hashable {
-    case track(UUID), album(AlbumID), artist(OnlineArtist), playlist(UUID), replay(String), recap(RecapPeriod, LocalDate), statistics
+    case track(UUID), album(AlbumID), artist(OnlineArtist), artistMusic(ArtistID), playlist(UUID), replay(String), recap(RecapPeriod, LocalDate), statistics
     var id: Self { self }
 }
 
@@ -47,6 +47,14 @@ extension LibraryModel {
             var m = SharePackage.Manifest(kind: .playlist, title: p.name)
             m.details = p.details; m.createdAt = p.createdAt; m.customCover = p.artworkId != nil ? true : nil
             return ShareContent(manifest: m, sources: ts.map(source), cover: p.artworkId.map { artworkStore.url($0) }, coverTrackId: p.artworkId ?? ts.first(where: \.hasArtwork)?.id)
+        case .artistMusic(let id):
+            // travels as a playlist, which every version of Seemless can import; the songs are in album order
+            guard let a = index.artists[id] else { return nil }
+            let albums = LibrarySorter.albums(a.albumIds.compactMap { index.albums[$0] }, SortPreference(key: .year, ascending: false))
+            let ts = albums.flatMap { index.tracks($0.trackIds) }
+            var m = SharePackage.Manifest(kind: .playlist, title: a.name)
+            m.details = "All music by \(a.name)"
+            return ShareContent(manifest: m, sources: ts.map(source), coverTrackId: a.artworkTrackId)
         case .artist(let a):
             let known = profile(a.key), local = index.artists[ArtistID(a.key)]
             var p = known ?? ArtistProfile(key: a.key, name: a.name)

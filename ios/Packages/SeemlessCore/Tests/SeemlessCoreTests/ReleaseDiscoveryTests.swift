@@ -176,19 +176,12 @@ final class ReleaseMonitorTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder.seemless.decode(ReleaseMonitor.self, from: JSONEncoder.seemless.encode(m)), m)
     }
 
-    func testAutomaticAcquisitionKeepsToThePermissions() {
+    func testReleasesAreAddedOnce() {
         var m = ReleaseMonitor()
         m.record(ada, catalogueId: 42, releases: [album(5, "Sea", 0), album(6, "Wave - Single", 0)], now: now)
-        XCTAssertTrue(m.toAdd(.init()).isEmpty); XCTAssertTrue(m.toDownload(.init(), now: now).isEmpty, "nothing without permission")
-        XCTAssertEqual(m.toDownload(.init(download: true, singles: false), now: now).map(\.type), [.album])
-        XCTAssertEqual(m.toDownload(.init(download: true, albums: false), now: now).map(\.type), [.single])
-        XCTAssertEqual(m.toAdd(.init(appleMusic: true)).count, 2)
-        let id = m.found.first { $0.type == .album }!.id
-        m.update(id) { $0.download = .unavailable; $0.attempts = 1; $0.lastAttempt = now }
-        XCTAssertEqual(m.toDownload(.init(download: true), now: now).count, 1)
-        XCTAssertEqual(m.toDownload(.init(download: true), now: now.addingTimeInterval(4 * 86_400)).count, 2, "asked again after some days")
-        m.update(id) { $0.download = .queued }
-        XCTAssertEqual(m.toDownload(.init(download: true), now: now.addingTimeInterval(4 * 86_400)).count, 1)
+        XCTAssertEqual(m.toAdd.count, 2)
+        m.update(m.found[0].id) { $0.addedToAppleMusic = true }
+        XCTAssertEqual(m.toAdd.count, 1)
     }
 }
 
@@ -234,33 +227,6 @@ final class PlaylistSuggestionTests: XCTestCase {
                                                item(5, "Far", "Dee", "Drone"), item(6, "New", "Ada", "Ambient")], input())
         XCTAssertEqual(l.map(\.item.trackId), [2, 5], "nothing owned, of another genre, by unrelated artists, or twice")
         XCTAssertEqual(l.map(\.reason), ["More by Ada", "Similar to Ada"])
-    }
-}
-
-final class FreeMusicTests: XCTestCase {
-    func testPopularSongsAreOnlyThoseThatCanBeDownloaded() async throws {
-        func row(_ id: String, _ title: String, downloadable: Bool = true, verified: Bool = true, seconds: Int = 200) -> [String: Any] {
-            ["id": id, "title": title, "duration": seconds, "genre": "Electronic", "is_downloadable": downloadable, "user": ["name": "Ada", "is_verified": verified]]
-        }
-        let w = FakeWeb { u in u.contains("allTime") ? (["data": [row("1", "Song"), row("5", "Older")]], 200) : (["data": [row("1", "Song"), row("2", "Stream", downloadable: false), row("3", "Fake", verified: false), row("4", "Jingle", seconds: 9)]], 200) }
-        let g = PoliteGetter(name: "Audius", http: w, cache: nil, limiter: nil, headers: [:], retries: 0)
-        let s = try await FreeMusicService(audius: AudiusSource(getter: g), archive: InternetArchiveSource(getter: g)).popularSongs()
-        XCTAssertEqual(s.map(\.item.name), ["Song", "Older"])
-        let plan = DownloadPlan(scope: .song, title: "Song", entries: [s[0].entry], unreachable: [])
-        XCTAssertEqual(plan.available.count, 1); XCTAssertEqual(s[0].candidate.source, "audius")
-    }
-
-    func testAReleaseWithSeveralFilesOfASong() async throws {
-        let meta: [String: Any] = ["identifier": "rel", "title": "Sea", "creator": "Ada", "licenseurl": "https://creativecommons.org/licenses/by/4.0/", "collection": ["netlabels"], "subject": "ambient; my cat; drone", "year": "2012"]
-        let files: [[String: Any]] = [["name": "01.flac", "source": "original", "format": "Flac", "title": "Tide", "length": "200", "size": "9000000"],
-                                      ["name": "01.mp3", "source": "derivative", "original": "01.flac", "format": "VBR MP3", "length": "200", "size": "4000000"],
-                                      ["name": "02.flac", "source": "original", "format": "Flac", "title": "Foam", "length": "100", "size": "5000000"]]
-        let w = FakeWeb { u in u.contains("/metadata/") ? (["metadata": meta, "files": files], 200) : (["response": ["docs": [meta, ["identifier": "no", "title": "X", "creator": "Y", "collection": ["netlabels"]]]]], 200) }
-        let g = PoliteGetter(name: "Archive", http: w, cache: nil, limiter: nil, headers: [:], retries: 0), f = FreeMusicService(audius: AudiusSource(getter: g), archive: InternetArchiveSource(getter: g))
-        let r = try await f.releases(matching: "ambient")
-        XCTAssertEqual(r.map(\.id), ["rel"], "without a free licence it is not listed"); XCTAssertEqual(r[0].genres, ["Ambient", "Drone"])
-        let s = try await f.songs(of: r[0])
-        XCTAssertEqual(s.map(\.item.name), ["Tide", "Foam"]); XCTAssertEqual(s.map(\.item.trackNumber), [1, 2]); XCTAssertEqual(s[0].candidate.kind, .flac); XCTAssertEqual(s[0].item.album, "Sea")
     }
 }
 

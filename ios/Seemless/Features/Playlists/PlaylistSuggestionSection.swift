@@ -8,7 +8,6 @@ struct PlaylistSuggestionSection: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var service: PlaylistSuggestionService
     @EnvironmentObject var access: AppleMusicAccess
-    @Environment(\.openURL) private var openURL
     let playlistId: UUID
     let onAdd: ([UUID]) -> Void
     let onOpen: (PageRoute) -> Void
@@ -99,12 +98,11 @@ struct PlaylistSuggestionSection: View {
                 Menu {
                     if let a = i.artist { Button { onOpen(.catalogue(OnlineArtist(name: PrimaryArtist.withoutFeaturing(a), catalogueId: i.artistId))) } label: { Label("Artists Profile", systemImage: "music.mic") } }
                     if let r = i.releaseOfSong { Button { onOpen(.release(r)) } label: { Label("Go to Album", systemImage: "square.stack") } }
-                    if let u = i.appleMusicURL { Button { openURL(u) } label: { Label("Play in Apple Music", systemImage: "arrow.up.forward.app") } }
+                    CopyLinkButton(item: i)
                     if access.ready { AddToAppleMusicButton(item: i) }
                     Button { withAnimation { service.ignore(i, for: playlistId) } } label: { Label("Not Interested", systemImage: "hand.thumbsdown") }
                 } label: { dots }
                 .accessibilityLabel("Actions for \(i.name)")
-                GetSongButton(item: i)
             }
             .buttonStyle(.borderless)
         }

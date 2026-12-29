@@ -15,17 +15,7 @@ private final class FakeWeb: HTTPFetching, @unchecked Sendable {
         return (try o.map { try JSONSerialization.data(withJSONObject: $0) } ?? Data(), code)
     }
 }
-private struct FakeSource: DownloadSource {
-    let id = "fake", name = "Fake"
-    let titles: Set<String>
-    var broken = false
-    func recordings(artist: String, wanted: [CatalogueItem]) async throws -> [SourceCandidate] {
-        if broken { throw URLError(.timedOut) }
-        return titles.map { SourceCandidate(source: id, sourceName: name, itemId: $0, title: $0, artist: artist, durationMs: 200_000, url: "https://example.com/\($0).mp3", license: "CC BY 4.0") }
-    }
-}
-
-/// Artist pages, release monitoring, similar artists, download marks and playlist suggestions: the logic behind the
+/// Artist pages, release monitoring, similar artists, Apple Music links and playlist suggestions: the logic behind the
 /// screens, with answers made up by the tests. No service on the internet is asked.
 @MainActor final class DiscoveryAppTests: XCTestCase {
     private var dir: URL!
@@ -80,13 +70,12 @@ private struct FakeSource: DownloadSource {
 
     private final class Outside {
         var releases: [CatalogueItem] = [], broken = false, active = false
-        var asked = 0, added: [Int] = [], downloaded: [String] = [], notices: [ReleaseMonitor.Notice] = []
-        var offered = 0, complete = true
+        var asked = 0, added: [Int] = [], notices: [ReleaseMonitor.Notice] = []
     }
     private func monitor(_ o: Outside) -> ReleaseMonitorService {
         ReleaseMonitorService(library: lib, sources: .init(
             releases: { ids in o.asked += 1; if o.broken { throw URLError(.notConnectedToInternet) }; return Dictionary(uniqueKeysWithValues: ids.map { ($0, o.releases) }) },
-            identifier: { _ in 42 }, addToAppleMusic: { o.added.append($0) }, download: { o.downloaded.append($0.name); return (o.offered, o.complete) },
+            identifier: { _ in 42 }, addToAppleMusic: { o.added.append($0) },
             notify: { o.notices.append($0); return true }, active: { o.active }))
     }
 
@@ -101,7 +90,7 @@ private struct FakeSource: DownloadSource {
 
         o.releases.append(release(2, "Sea", days: 0)); await m.check(all: true); await m.check(all: true)
         XCTAssertEqual(m.monitor.found.map(\.item.name), ["Sea"], "once"); XCTAssertTrue(o.notices.isEmpty, "notices are off")
-        XCTAssertTrue(o.added.isEmpty && o.downloaded.isEmpty, "nothing is acquired unless it was switched on")
+        XCTAssertTrue(o.added.isEmpty, "nothing is acquired unless it was switched on")
 
         lib.settings.notifyReleases = true
         o.releases += [release(3, "Wave", days: 0, single: true), release(4, "Sky", days: 0)]
@@ -114,18 +103,17 @@ private struct FakeSource: DownloadSource {
         XCTAssertEqual(again.monitor, m.monitor, "remembered between starts")
     }
 
-    func testAutomaticAcquisitionFollowsTheSwitches() async throws {
+    func testReleasesAreAddedToAppleMusicWhenSwitchedOn() async throws {
         lib.setFollowing("Ada", true)
         let o = Outside(), m = monitor(o)
         await m.check()
-        lib.settings.autoAddToAppleMusic = true; lib.settings.autoDownloadReleases = true; lib.settings.autoDownloadSingles = false
+        lib.settings.autoAddToAppleMusic = true
         o.releases = [release(2, "Sea", days: 0), release(3, "Wave", days: 0, single: true)]
         await m.check(all: true)
-        XCTAssertEqual(Set(o.added), [2, 3]); XCTAssertEqual(o.downloaded, ["Sea"], "singles were switched off")
-        XCTAssertEqual(m.monitor.found.first { $0.item.albumId == 2 }?.download, .unavailable, "no source has it: it stays a catalogue entry")
+        XCTAssertEqual(Set(o.added), [2, 3])
         XCTAssertTrue(lib.tracks.isEmpty, "a catalogue entry never becomes a song of the library")
         await m.check(all: true)
-        XCTAssertEqual(o.added.count, 2, "added once"); XCTAssertEqual(o.downloaded.count, 1, "not looked for again at once")
+        XCTAssertEqual(o.added.count, 2, "added once")
     }
 
     func testAFailedCheckKeepsWhatWasKnownAndSwitchedOffAsksNobody() async throws {
@@ -183,17 +171,45 @@ private struct FakeSource: DownloadSource {
         XCTAssertTrue(known.allSatisfy { $0.basis == .genre }); XCTAssertEqual(q.pages["ada"]?.similarState, .done)
     }
 
-    // MARK: downloads that can be had
+    // MARK: Apple Music links and sharing an artist
 
-    func testSongsAreMarkedBeforeTheTap() async throws {
-        func song(_ id: Int, _ n: String) -> CatalogueItem { var i = CatalogueItem(kind: .track, name: n); i.trackId = id; i.artist = "Ada"; i.durationMs = 200_000; return i }
-        let a = DownloadAvailability(resolver: { AudioSourceResolver([FakeSource(titles: ["Tide"])]) })
-        a.check([song(1, "Tide"), song(2, "Gone")])
-        await until("both are answered") { a[song(1, "Tide")] != nil && a[song(2, "Gone")] != nil }
-        XCTAssertEqual(a[song(1, "Tide")], .available); XCTAssertEqual(a[song(2, "Gone")], .unavailable)
-        let b = DownloadAvailability(resolver: { AudioSourceResolver([FakeSource(titles: [], broken: true)]) })
-        b.check([song(3, "Tide")]); try await Task.sleep(nanoseconds: 800_000_000)
-        XCTAssertNil(b[song(3, "Tide")], "a source that did not answer is not a no")
+    func testLinksKnowWhatIsInTheLibrary() throws {
+        try add("Tide", "Ada", "Ambient")
+        let album = try XCTUnwrap(lib.index.albums.values.first), owned = OwnedCatalogue(lib.index)
+        var i = CatalogueItem(kind: .album, name: "Ada Album"); i.artist = "Ada"; i.trackCount = 3
+        XCTAssertEqual(AppleMusicLinkList.Presence(have: owned.songCount(i), total: i.trackCount), .part(1), "an incomplete album still counts as missing")
+        i.trackCount = 1; XCTAssertEqual(AppleMusicLinkList.Presence(have: owned.songCount(i), total: i.trackCount), .whole)
+        i.name = "Other"; XCTAssertEqual(owned.songCount(i), 0)
+        var known = CatalogueItem(kind: .track, name: "Tide"); known.trackId = 5; known.albumId = 9
+        lib.update(album.trackIds[0]) { $0.catalogue = CatalogueInfo(known) }
+        XCTAssertEqual(AppleMusicLinks.item(try XCTUnwrap(lib.index.albums.values.first), lib).albumId, 9)
+    }
+
+    func testCopyingALinkThatIsKnownAsksNobody() throws {
+        lib.settings.onlineDiscovery = false
+        var i = CatalogueItem(kind: .album, name: "Sea"); i.albumURL = "https://music.apple.com/us/album/sea/9?uo=4"
+        AppleMusicLinks.copy(i, library: lib)
+        XCTAssertNil(lib.notice)
+        i.albumURL = nil; AppleMusicLinks.copy(i, library: lib)
+        XCTAssertNotNil(lib.notice, "without permission it says what to turn on")
+    }
+
+    func testAllMusicOfAnArtistIsShared() throws {
+        try add("One", "Ada", "Ambient"); try add("Two", "Ada", "Ambient"); try add("Other", "Bo", "Ambient")
+        let id = try XCTUnwrap(lib.index.artists.values.first { $0.name == "Ada" }?.id)
+        let c = try XCTUnwrap(lib.shareContent(.artistMusic(id), collections: PersonalCollections(library: lib), profile: { _ in nil }))
+        XCTAssertEqual(Set(c.sources.map(\.track.title)), ["One", "Two"]); XCTAssertTrue(c.sources.allSatisfy { $0.audio != nil }, "with the music")
+        XCTAssertEqual(c.manifest.title, "Ada"); XCTAssertTrue(c.kind.holdsSongs)
+    }
+
+    // MARK: an earlier version's downloads
+
+    func testTheOldDownloadQueueIsClearedAndTheMusicStays() throws {
+        let t = try add("One", "Ada", "Ambient"), old = dir.appendingPathComponent("Downloads")
+        try FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: old.appendingPathComponent("queue.json"))
+        OldDownloads.clear(library: dir)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: old.path)); XCTAssertTrue(lib.isAvailable(t))
     }
 
     // MARK: You Might Also Like

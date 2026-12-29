@@ -145,7 +145,7 @@ final class PersonalAppTests: XCTestCase {
         for i in 0..<30 { listen(a, a.tracks[i % 2], at: Int64(Date().timeIntervalSince1970 * 1000) - Int64(i + 1) * 120_000) }
         let mine = PersonalCollections(library: a), p = a.createPlaylist("Road", trackIds: a.tracks.map(\.id))
         let album = try XCTUnwrap(a.index.albums.keys.first)
-        for s in [ShareSubject.track(a.tracks[0].id), .album(album), .artist(OnlineArtist(name: "Band")), .playlist(p.id), .recap(.month, .today()), .recap(.year, .today()), .statistics] {
+        for s in [ShareSubject.track(a.tracks[0].id), .album(album), .artist(OnlineArtist(name: "Band")), .artistMusic(try XCTUnwrap(a.index.artists.keys.first)), .playlist(p.id), .recap(.month, .today()), .recap(.year, .today()), .statistics] {
             let c = try XCTUnwrap(a.shareContent(s, collections: mine, profile: { _ in nil }), "\(s)")
             let image = try XCTUnwrap(ShareCard.render(c.manifest, images: [:], tint: .red), "\(s)")
             XCTAssertEqual(image.size.width * image.scale, 1080); XCTAssertEqual(image.size.height * image.scale, 1350)

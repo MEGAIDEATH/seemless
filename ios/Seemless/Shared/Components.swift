@@ -165,13 +165,10 @@ struct TrackRow: View {
         HStack(spacing: 12) {
             ArtworkImage(trackId: track.id, size: 48)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
-                    Text(track.title)
-                        .font(.body)
-                        .foregroundStyle(player.current?.id == track.id ? Theme.accent : .primary)
-                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                    if track.favorite { Image(systemName: "heart.fill").font(.caption2).foregroundStyle(Theme.accent).accessibilityLabel("Favourite") }
-                }
+                Text(track.title)
+                    .font(.body)
+                    .foregroundStyle(player.current?.id == track.id ? Theme.accent : .primary)
+                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 Text([track.displayArtist, track.album].compactMap { $0 }.joined(separator: " · "))
                     .font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
             }
@@ -196,23 +193,6 @@ struct TrackRow: View {
     }
 }
 
-/// The heart of a song row: filled when it is a favourite; a tap changes that.
-struct TrackHeart: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    @EnvironmentObject var library: LibraryModel
-    let track: Track
-    var accent: Color = Theme.accent
-    var body: some View {
-        Button { library.toggleFavorite(track.id) } label: {
-            Image(systemName: track.favorite ? "heart.fill" : "heart").font(.subheadline)
-                .foregroundStyle(track.favorite ? accent : Theme.secondaryText)
-                .frame(width: 32, height: 32).contentShape(Rectangle())
-        }
-        .buttonStyle(.borderless)
-        .accessibilityLabel(track.favorite ? "Remove \(track.title) from Favourites" : "Add \(track.title) to Favourites")
-    }
-}
-
 /// The context menu shared by every song list.
 struct TrackMenu: View {
     @ObservedObject var themeObserver = ThemeState.shared
@@ -223,13 +203,14 @@ struct TrackMenu: View {
     var onInfo: (() -> Void)?
     /// Where the menu is inside a sheet, that sheet opens the Metadata Fetcher; elsewhere the root view does.
     var onFetch: (() -> Void)?
-    /// The same for the download choices.
-    var onDownload: (() -> Void)?
     /// The same for sharing.
     var onShare: (() -> Void)?
     @State private var newPlaylist = false
 
     var body: some View {
+        Button { library.toggleFavorite(track.id) } label: {
+            Label(track.favorite ? "Remove from Favourites" : "Add to Favourites", systemImage: track.favorite ? "heart.slash" : "heart")
+        }
         AddToPlaylistMenu(title: "Add to Playlist", systemImage: "music.note.list", newName: track.title) { [track.id] }
         Menu {
             ForEach(0...5, id: \.self) { n in Button(n == 0 ? "No rating" : String(repeating: "★", count: n)) { library.setRating(track.id, n) } }
@@ -244,7 +225,7 @@ struct TrackMenu: View {
         }
         if let onEditTags { Button(action: onEditTags) { Label("Edit Song Info…", systemImage: "pencil") } }
         Button { if let onFetch { onFetch() } else { library.pendingFetch = .track(track.id) } } label: { Label("Fetch Metadata…", systemImage: "text.magnifyingglass") }
-        Button { if let onDownload { onDownload() } else { library.pendingDownload = DownloadRequest(track: track) } } label: { Label("Download Album or Artist…", systemImage: "arrow.down.circle") }
+        Button { AppleMusicLinks.copy(track, library: library) } label: { Label("Copy Apple Music Link", systemImage: "link") }
         Button { if let onShare { onShare() } else { library.pendingShare = .track(track.id) } } label: { Label("Share Song…", systemImage: "square.and.arrow.up") }
         if let onInfo { Button(action: onInfo) { Label("Song Info", systemImage: "info.circle") } }
     }

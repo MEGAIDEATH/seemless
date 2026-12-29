@@ -43,19 +43,6 @@ final class SongListTests: XCTestCase {
         XCTAssertEqual(l.matches(in: [live]), [nil, live.id])
     }
 
-    func testHistoryOutlivesTheQueue() throws {
-        let c = SourceCandidate(source: "audius", sourceName: "Audius", itemId: "1", title: "T", artist: "A", kind: .mp3, url: "https://x/1")
-        var h = DownloadHistory()
-        var ids: [UUID] = []
-        for n in 0..<(DownloadHistory.limit + 5) { let i = DownloadItem(item: CatalogueItem(kind: .track, name: "S\(n)"), candidate: c); ids.append(i.id); h.add(i) }
-        XCTAssertEqual(h.entries.count, DownloadHistory.limit); XCTAssertEqual(h.entries.first?.id, ids.last)
-        let u = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: u) }
-        try h.save(to: u)
-        XCTAssertEqual(DownloadHistory.load(u), h)
-        try Data("no".utf8).write(to: u); XCTAssertEqual(DownloadHistory.load(u), DownloadHistory())
-    }
-
     func testSeveralLinksInOneText() {
         let l = AppleMusicLink.all(in: "See https://music.apple.com/us/album/x/123?i=456, https://example.com/album/1\n<https://music.apple.com/de/artist/y/789> https://music.apple.com/us/album/x/123?i=456")
         XCTAssertEqual(l.map(\.target), [.song(456, album: 123), .artist(789)])

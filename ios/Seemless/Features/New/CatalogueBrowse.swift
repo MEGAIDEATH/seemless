@@ -9,7 +9,7 @@ extension SongEntry {
     }
 }
 
-/// The charts in New, each song and album with its Download button.
+/// The charts in New, songs and albums.
 struct ChartShelves: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
@@ -157,7 +157,6 @@ struct CatalogueSearchView: View {
                 }
                 .buttonStyle(.plain)
                 .contextMenu { CatalogueMenu(item: i) }
-                DownloadButton(what: i.name) { DownloadRequest(i) }
             }
             .padding(.vertical, 6)
         case .artist:
@@ -174,7 +173,6 @@ struct CatalogueSearchView: View {
                     }
                     .contentShape(Rectangle())
                 }
-                DownloadButton(what: i.name) { DownloadRequest(i) }
             }
             .padding(.vertical, 6)
         }
@@ -219,7 +217,7 @@ struct AppleMusicLinkRow: View {
         loading = true; problem = nil
         Task { @MainActor in
             defer { loading = false }
-            let c = DownloadServices.shared.catalogue
+            let c = Catalogue.shared
             do {
                 var page: PageRoute?
                 switch link.target {

@@ -62,3 +62,13 @@ final class ArtistImageStore: @unchecked Sendable {
         return img
     }
 }
+
+/// The picture at the top of both artist pages: the artist's own from Apple Music, else the free photograph of
+/// their Wikipedia article.
+enum ArtistPhoto {
+    static func load(apple: URL?, wikipedia: String?, allowDownload: Bool) async -> UIImage? {
+        if let apple, let i = await RemoteImages.shared.image(apple, maxPixel: 1400) { return i }
+        guard let wikipedia else { return nil }
+        return await ArtistImageStore.shared.image(wikipedia, allowDownload: allowDownload)
+    }
+}

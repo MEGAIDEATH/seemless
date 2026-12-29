@@ -9,16 +9,6 @@ public struct FoundRelease: Codable, Equatable, Sendable, Identifiable {
     public var notified = false
     /// Added to the user's Apple Music library (streaming; no file on this iPhone).
     public var addedToAppleMusic = false
-    /// What the search for authorized files gave.
-    public var download: Download?
-    public enum Download: String, Codable, Sendable {
-        /// Songs were put into the download queue. Not a promise that they arrived.
-        case queued
-        /// No source offers it; asked again a few times.
-        case unavailable
-    }
-    public var attempts = 0
-    public var lastAttempt: Date?
     public var id: String { item.id }
     public var type: ReleaseType { item.releaseType }
 
@@ -162,21 +152,6 @@ public struct ReleaseMonitor: Codable, Equatable, Sendable {
 
     // MARK: getting it
 
-    /// What the user allowed to happen without being asked.
-    public struct Permissions: Equatable, Sendable {
-        public var appleMusic: Bool, download: Bool, singles: Bool, albums: Bool
-        public init(appleMusic: Bool = false, download: Bool = false, singles: Bool = true, albums: Bool = true) {
-            self.appleMusic = appleMusic; self.download = download; self.singles = singles; self.albums = albums
-        }
-    }
-    /// Releases to add to the user's Apple Music library.
-    public func toAdd(_ p: Permissions) -> [FoundRelease] { p.appleMusic ? found.filter { !$0.addedToAppleMusic && $0.item.albumId != nil } : [] }
-    /// Releases to look for at the authorized sources: each at once, then again after 3 days, four times in all.
-    public func toDownload(_ p: Permissions, now: Date = Date()) -> [FoundRelease] {
-        guard p.download else { return [] }
-        return found.filter { f in
-            guard f.download != .queued, f.item.albumId != nil, f.attempts < 4, f.type == .single ? p.singles : p.albums else { return false }
-            return f.lastAttempt.map { now.timeIntervalSince($0) >= 3 * Self.day } ?? true
-        }
-    }
+    /// Releases to add to the user's Apple Music library, once they allowed it.
+    public var toAdd: [FoundRelease] { found.filter { !$0.addedToAppleMusic && $0.item.albumId != nil } }
 }

@@ -1,7 +1,7 @@
 # Releases, artist pages, suggestions and Search (28 December 2026)
 
 What the brief of 28 December ("REBUILD ANTRA INSIDE SEEMLESS" and "FINAL CORRECTIONS AND MUSIC DISCOVERY
-IMPROVEMENTS") asked for, and how it is built. Downloads themselves: `DOWNLOADS.md`.
+IMPROVEMENTS") asked for, and how it is built.
 
 ## Antra
 A desktop program (Go, Wails, Svelte) under the Elastic License 2.0. It was read and used as a reference; no code was copied.
@@ -13,10 +13,8 @@ Its flow: link, search or playlist file → list of songs → queue → a source
 | `links`: pasted links | `AppleMusicLink`: Apple Music only, several at once |
 | `playlistfile`, `export` | `SongList` (core), `SongListImportView`, playlist menu › Export Song List |
 | `match`, `enrich` | `TrackMatchingService`, `MusicMetadataResolver` (stricter: a recording must agree in length and version) |
-| `queue`, `job` | `DownloadQueue`, `DownloadQueueManager` |
-| `history` | `DownloadHistory`, `DownloadHistoryView` |
-| `direct`, `freelane` | **not taken over**; `AudioSourceResolver` with Audius and the Internet Archive |
-| `tag`, `format`, `lyrics`, `loudness` | `TagWriter`, `MusicFileImporter` (always AAC in M4A), `OnlineLyrics`, the loudness analysis |
+| `queue`, `job`, `history`, `direct`, `freelane` | none: the owner had the download manager and its open sources removed on 29 December 2026 |
+| `tag`, `format`, `lyrics`, `loudness` | `TagWriter`, `OnlineLyrics`, the loudness analysis |
 | `library`, `locallib`, `orphans` | the Seemless library (`LibraryStore`, `OwnedSongs`) |
 | `sidecar` | Settings › Export to Files: playlists, song information, lyrics, covers |
 | `autosync` | `ReleaseMonitor` for followed artists; following a playlist is not possible without its private access |
@@ -27,8 +25,17 @@ after a download, self-update, network check. **Not built, would need the owner'
 
 ## Song lists (`SongList`)
 Reads CSV/TSV (Exportify and similar, any usual separator), M3U, XSPF, JSON/JSPF; up to 16 MB and 5,000 songs. Library songs are found by
-ISRC, else by title, version, artist and length. The others are listed; Look for Downloads asks the sources first and Apple's catalogue
-only about songs a source may have. Importing the file again adds what has arrived to the playlist of the same name.
+ISRC, else by title, version, artist and length. The others are listed. Importing the file again adds what has arrived to the playlist of the same name.
+
+## Apple Music links (`AppleMusicLinkList`, `AppleMusicLinks`, `LinksView`)
+Seemless copies Apple Music addresses instead of opening the app. What the song or release already knows is used; else Apple's public
+catalogue is asked (only with Online Discovery on). `LinksView` lists an artist's releases or an album's songs, first those not (completely) in
+the library, and gives the addresses as text or as CSV through the share sheet from a temporary file. At most the newest 200 or so releases are listed by Apple.
+
+## The catalogue (`SeemlessCore/AppleMusic`)
+`AppleMusicCatalogService` is the door to search, songs, albums, artists, discographies and charts: Apple's public Search and Lookup API and
+chart feeds, no key, no token, one cache and one limit (about 20 requests a minute). `Catalogue.shared` in the app. `MusicMetadataResolver` adds ISRC,
+writers and label from MusicBrainz.
 
 ## Two artist pages (`App/PageRoute.swift`)
 | | **Artist Page** (`ArtistPage`) | **Artists Profile** (`ArtistsProfileView`) |
@@ -45,9 +52,9 @@ asks. State: `release-monitor.json`.
   most every 12 hours (24 when nothing came out for two years); failures wait longer each time. iOS decides whether and when
   the background task runs.
 - The first look only takes stock. New = released since the artist was followed (60 days at most), once for all editions.
-- Settings › New Releases: monitor, notify, add to the Apple Music library, download (singles / albums). All but monitoring are
+- Settings › New Releases: monitor, notify, add to the Apple Music library. All but monitoring are
   off at first; once on, nothing asks again per song. Several releases make one notification.
-- A release no source offers stays an entry in Following. It never becomes a song of the library.
+- A release stays an entry in Following. It never becomes a song of the library.
 
 ## Apple Music access (`AppleMusicAccess`, `AppleMusicAPI`)
 The official API needs a developer token: from MusicKit (app signed by a **paid** developer account with the MusicKit service;
@@ -70,7 +77,7 @@ not added as if they were files). Same genre rules as Rotation. Taking and ignor
 `playlist-suggestions.json`, on the device only.
 
 ## Playlists
-Rows are the album page's rows without the number: artwork, title, artist and album, heart, menu, a tap plays. The gap on the
+Rows are the album page's rows without the number: artwork, title, artist and album, menu, a tap plays. The gap on the
 right was the empty space left when the heart and length were removed earlier.
 
 ## Search

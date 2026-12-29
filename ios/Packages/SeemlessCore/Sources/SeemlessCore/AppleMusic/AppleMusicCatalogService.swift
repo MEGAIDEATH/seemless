@@ -9,8 +9,7 @@ import Foundation
 // Apple's website. What the public service leaves out (ISRC, label, credits) is added by
 // `MusicMetadataResolver`.
 //
-// The catalogue only describes music. Audio is found by `AudioSourceResolver`, never here: the
-// catalogue's 30-second previews are not read.
+// The catalogue only describes music: it brings no audio, and its 30-second previews are not read.
 
 /// How long an answer stays good.
 enum CatalogueAge {

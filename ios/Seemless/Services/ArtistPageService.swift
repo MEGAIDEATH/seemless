@@ -44,11 +44,11 @@ final class ArtistPageService: ObservableObject {
             let l = (try? await OnlineSources.shared.musicBrainz.searchArtists(name)) ?? []
             return l.first { $0.score >= 90 && TextKey.fold($0.name) == TextKey.fold(name) }?.id
         }
-        let test = UITestDownloads.isActive || given != nil
+        let test = UITestCatalogue.isActive || given != nil
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Seemless/Artists", isDirectory: true)
         let cache = ResponseCache(directory: dir)
         DispatchQueue.global(qos: .utility).async { cache.trim(maxBytes: 30_000_000) }
-        let http: HTTPFetching = given ?? (test ? UITestDownloads.http : URLSessionFetcher()), country = Locale.current.region?.identifier ?? "US"
+        let http: HTTPFetching = given ?? (test ? UITestCatalogue.http : URLSessionFetcher()), country = Locale.current.region?.identifier ?? "US"
         catalogue = ITunesDiscoveryClient(http: http, cache: test ? nil : cache, country: country)
         appleMusic = AppleArtistPictures(http: http, cache: test ? nil : cache, country: country)
         similarity = ListenBrainzSimilar(http: http, cache: test ? nil : cache, version: OnlineSources.version)

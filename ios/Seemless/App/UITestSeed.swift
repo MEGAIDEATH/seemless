@@ -81,7 +81,7 @@ enum UITestSeed {
         }
         var s = store.settings
         s.analyzeOnPlay = false
-        if UITestDownloads.isActive { s.onlineDiscovery = true }
+        if UITestCatalogue.isActive { s.onlineDiscovery = true }
         store.settings = s
         try? store.save()
     }

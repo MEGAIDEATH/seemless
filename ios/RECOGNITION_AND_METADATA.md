@@ -218,9 +218,9 @@ editable: track and disc with totals, all genres, and four separate dates: **ori
 original date comes from TDOR/TORY, ORIGINALDATE/ORIGINALYEAR or the MP4 original-date atoms. A catalogue's release date never
 replaces an original date, and nothing replaces what was entered by hand.
 
-## Metadata of downloaded songs
+## Metadata of songs downloaded by earlier versions
 
-Downloads take their metadata from Apple's catalogue, checked against the file (DOWNLOADS.md). The file's own tags are
+Their metadata came from Apple's catalogue, checked against the file. The file's own tags are
 kept in `originalTags`, and Song Info names the source of every field.
 
 ## Tests

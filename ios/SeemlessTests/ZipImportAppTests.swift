@@ -5,6 +5,20 @@ import SeemlessCore
 
 private func fixture(_ name: String) -> URL { Bundle(for: ZipImportAppTests.self).url(forResource: name, withExtension: nil, subdirectory: "Fixtures")! }
 
+/// Decodes a little in the middle and just before the end: a cut-off file opens fine but has no sound there.
+private func playsThrough(_ url: URL) -> Bool {
+    guard let src = try? Decoders.open(url) else { return false }
+    defer { src.close() }
+    let total = src.totalFrames, rate = Int64(max(src.sampleRate, 1))
+    guard total > 0 else { return true }   // counted by decoding all of it already
+    var buffer = [Float](repeating: 0, count: 1024 * max(src.channels, 1))
+    for at in [total / 2, max(0, total - rate * 2)] {
+        guard (try? src.seek(to: at)) != nil,
+              let n = try? buffer.withUnsafeMutableBufferPointer({ try src.read(into: $0.baseAddress!, maxFrames: 1024) }), n > 0 else { return false }
+    }
+    return true
+}
+
 /// Songs from ZIP files, opened on the iPhone and sent from a computer.
 final class ZipImportAppTests: XCTestCase {
     private var dir: URL!
@@ -33,7 +47,7 @@ final class ZipImportAppTests: XCTestCase {
         XCTAssertEqual(o.problems.count, 1, "the WMA file is named")
         XCTAssertTrue(FileManager.default.fileExists(atPath: copy.path), "kept, because not everything in it was added")
         XCTAssertEqual(lib.tracks.count, 3)
-        for t in lib.tracks { XCTAssertTrue(lib.isAvailable(t)); XCTAssertTrue(MusicFileImporter.playsThrough(lib.fileURL(t)), t.title) }
+        for t in lib.tracks { XCTAssertTrue(lib.isAvailable(t)); XCTAssertTrue(playsThrough(lib.fileURL(t)), t.title) }
         let wav = try XCTUnwrap(lib.tracks.first { $0.format.hasPrefix("WAV") || $0.fileName.hasSuffix(".wav") })
         XCTAssertEqual(wav.title, "1 Über", "a song without tags is called what its file was")
         XCTAssertTrue(wav.hasArtwork, "cover.png beside it")
@@ -64,7 +78,7 @@ final class ZipImportAppTests: XCTestCase {
         let now = try LibraryModel(directory: old, files: files)
         XCTAssertEqual(now.track(t.id)?.fileName, "AC-DC/Live/02 Groove.flac")
         XCTAssertEqual(try Data(contentsOf: files.appendingPathComponent("AC-DC/Live/02 Groove.flac")), bytes)
-        for x in now.tracks { XCTAssertTrue(now.isAvailable(x)); XCTAssertTrue(MusicFileImporter.playsThrough(now.fileURL(x)), x.fileName) }
+        for x in now.tracks { XCTAssertTrue(now.isAvailable(x)); XCTAssertTrue(playsThrough(now.fileURL(x)), x.fileName) }
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: now.store.musicDirectory.path), [])
         XCTAssertEqual(try LibraryModel(directory: old, files: files).tracks, now.tracks, "saved, and nothing moves twice")
 

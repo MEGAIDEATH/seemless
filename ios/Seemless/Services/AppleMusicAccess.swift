@@ -33,7 +33,7 @@ final class AppleMusicAccess: ObservableObject {
         self.cache = cache ?? ResponseCache(directory: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Seemless/AppleMusic", isDirectory: true))
         self.http = http
         let d = UserDefaults.standard
-        let saved = UITestDownloads.isActive || UITestSeed.isActive ? Way.none : Way(rawValue: d.string(forKey: Self.wayKey) ?? "") ?? .none
+        let saved = UITestCatalogue.isActive || UITestSeed.isActive ? Way.none : Way(rawValue: d.string(forKey: Self.wayKey) ?? "") ?? .none
         let usable = saved == .ownToken && Keychain.get(Self.tokenKey) == nil ? Way.none : saved
         way = usable
         status = usable == .none ? .off : .ready

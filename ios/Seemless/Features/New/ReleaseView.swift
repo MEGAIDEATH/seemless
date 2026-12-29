@@ -2,16 +2,14 @@ import SwiftUI
 import SeemlessCore
 
 /// The complete page of a release in the catalogue: its songs in order, those in the library playable,
-/// the others marked and downloadable.
+/// the others with their Apple Music links.
 struct ReleaseView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var pages: ArtistPageService
     @EnvironmentObject var news: NewMusicService
-    @EnvironmentObject var availability: DownloadAvailability
     @EnvironmentObject var access: AppleMusicAccess
-    @Environment(\.openURL) private var openURL
     let release: CatalogueItem
     @State private var songs: [CatalogueItem] = []
     @State private var problem: String?
@@ -59,21 +57,18 @@ struct ReleaseView: View {
             if let a = release.artist {
                 ArtistLink(artist: OnlineArtist(name: PrimaryArtist.withoutFeaturing(a), catalogueId: release.artistId)) { Text(a).font(.title3).foregroundStyle(Theme.accent) }
             }
-            Text([release.releaseFormat, release.genre, release.released].compactMap { $0 }.joined(separator: " · "))
-                .font(.caption.weight(.semibold)).foregroundStyle(Theme.secondaryText)
             HStack(spacing: 14) {
                 if !mine.isEmpty {
                     Button { player.play(mine, startAt: 0, shuffle: false) } label: { pill("Play", "play.fill", filled: true) }
                         .accessibilityLabel(mine.count == songs.count ? "Play" : "Play the \(mine.count) songs in your library")
                 }
                 if mine.count < max(songs.count, 1) {
-                    Button { library.pendingDownload = DownloadRequest(release) } label: { pill("Download", "arrow.down", filled: mine.isEmpty) }
-                        .accessibilityIdentifier("release.download")
+                    Button { library.pendingLinks = LinkRequest(subject: .album(release)) } label: { pill("Song Links", "list.bullet", filled: false) }
+                        .accessibilityIdentifier("release.links")
                 }
             }
             .padding(.top, 6)
-            if let t = offer(mine) { Text(t).font(.footnote).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center).accessibilityIdentifier("release.offer") }
-            if let u = release.appleMusicURL { Button { openURL(u) } label: { Label("Play in Apple Music", systemImage: "arrow.up.forward.app").font(.subheadline) } }
+            CopyLinkButton(item: release).font(.subheadline)
             if access.ready { AddToAppleMusicButton(item: release).font(.subheadline) }
             if let a = release.artist { FollowButton(name: PrimaryArtist.withoutFeaturing(a), catalogueId: release.artistId, compact: false) }
             if let id = news.owned.album(release) {
@@ -82,14 +77,6 @@ struct ReleaseView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 20).padding(.vertical, 16)
-    }
-
-    /// Says before the tap how much of the release can be downloaded, once every song has been looked up.
-    private func offer(_ mine: [Track]) -> String? {
-        let open = songs.filter { news.owned.song($0) == nil }, states = open.map { availability[$0] }
-        guard !open.isEmpty, !states.contains(where: { $0 == nil }) else { return nil }
-        let n = states.filter { $0 == .available }.count
-        return n == 0 ? "Not offered as a download. You can play it in Apple Music." : n == open.count ? "Every song is ready to download." : "\(n) of \(open.count) songs are ready to download."
     }
 
     private func pill(_ text: String, _ symbol: String, filled: Bool) -> some View {
@@ -143,7 +130,10 @@ struct ReleaseView: View {
             .buttonStyle(.plain)
             if local != nil {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent).frame(width: 44, height: 44).accessibilityLabel("In your library")
-            } else { GetSongButton(item: s) }
+            } else {
+                Menu { CatalogueMenu(item: s, details: { shown = s }) } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle()) }
+                    .tint(Theme.secondaryText).accessibilityLabel("Actions for \(s.name)")
+            }
         }
         .padding(.horizontal, 16).padding(.vertical, 4)
         .contextMenu { if local == nil { CatalogueMenu(item: s) } }
@@ -152,6 +142,7 @@ struct ReleaseView: View {
     private var footer: some View {
         let ms = songs.compactMap(\.durationMs).reduce(0, +)
         return VStack(alignment: .leading, spacing: 4) {
+            Text([release.releaseFormat, release.genre].compactMap { $0 }.joined(separator: " · "))
             if let d = NewMusic.date(release.releaseDate) { Text(d.formatted(date: .long, time: .omitted)) }
             if !songs.isEmpty { Text(AlbumFacts.length(count: songs.count, durationMs: ms)) }
             if let c = release.copyright { Text(c) }
