@@ -761,6 +761,13 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 15))
         first.tap()
         XCTAssertTrue(app.buttons["playlist.menu"].firstMatch.waitForExistence(timeout: 15))
+        // the artwork goes from edge to edge, under the status bar; the length is at the end of the list
+        let art = el("playlist.artwork").frame, screen = app.frame
+        XCTAssertEqual(art.width, screen.width, accuracy: 1); XCTAssertEqual(art.minY, 0, accuracy: 1)
+        XCTAssertTrue(art.contains(el("playlist.title").frame), "the name \(el("playlist.title").frame) is over the artwork \(art)")
+        sleep(1); shot("playlist-page")
+        scrollTo(el("playlist.length"), "number of songs and length")
+        XCTAssertTrue(el("playlist.length").label.contains("song"), el("playlist.length").label)
         app.buttons["playlist.menu"].firstMatch.tap()
         app.buttons["playlist.edit"].firstMatch.tap()
         let name = app.textFields["playlistEditor.name"].firstMatch
@@ -815,6 +822,11 @@ final class SeemlessUITests: XCTestCase {
         release.tap()
         XCTAssertTrue(el("release.title").waitForExistence(timeout: 15), "the release page opened")
         sleep(1); shot("release-page")
+        XCTAssertTrue(el("release.links").waitForExistence(timeout: 15)); el("release.links").tap()
+        XCTAssertTrue(el("links.export").waitForExistence(timeout: 20), "its links can be exported")
+        shot("links-page")
+        el("links.export").tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 30), "the table reaches the share sheet")
     }
 
     func testSongInformation() {
