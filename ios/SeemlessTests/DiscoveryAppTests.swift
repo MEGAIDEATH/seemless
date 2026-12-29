@@ -171,6 +171,35 @@ private final class FakeWeb: HTTPFetching, @unchecked Sendable {
         XCTAssertTrue(known.allSatisfy { $0.basis == .genre }); XCTAssertEqual(q.pages["ada"]?.similarState, .done)
     }
 
+    // MARK: what New found is on the profile
+
+    func testTheProfileHasWhatNewFoundAndIsNotKeptForever() async throws {
+        let day = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-86_400))
+        let w = FakeWeb { u in
+            func album(_ id: Int, _ n: String) -> [String: Any] { ["wrapperType": "collection", "collectionType": "Album", "collectionId": id, "artistId": 42, "artistName": "Ada", "collectionName": n, "releaseDate": "2024-01-01T07:00:00Z", "trackCount": 9] }
+            if u.contains("entity=album") { return (["results": [album(1, "Sea")]], 200) }
+            if u.contains("entity=song") { return (["results": [Any]()], 200) }
+            return (nil, 404)
+        }
+        let p = pages(w, connected: false), ada = OnlineArtist(name: "Ada", catalogueId: 42)
+        await p.load(ada)
+        XCTAssertEqual(p.discography(of: ada).map(\.name), ["Sea"]); XCTAssertNotNil(p.pages["ada"]?.loadedAt)
+
+        var song = CatalogueItem(kind: .track, name: "Dew"); song.trackId = 9; song.artist = "Ada"; song.artistId = 42; song.releaseDate = day
+        p.learned(CatalogueNews(releases: [release(2, "Dew", days: -1, single: true)], songs: [song]))
+        XCTAssertEqual(p.discography(of: ada).map(\.name), ["Sea", "Dew - Single"], "at once, without asking again")
+        XCTAssertEqual(p.latestSongs(of: ada).map(\.name), ["Dew"]); XCTAssertTrue(p.popularSongs(of: ada).isEmpty)
+        XCTAssertEqual(p.discography(of: OnlineArtist(name: "Ada")).map(\.name), ["Sea", "Dew - Single"], "opened by name only")
+
+        let n = w.asked.filter { $0.contains("entity=album") }.count
+        await p.load(ada)
+        XCTAssertEqual(w.asked.filter { $0.contains("entity=album") }.count, n, "not asked again right away")
+    }
+
+    func testTheVersionIsShownAsOne() {
+        XCTAssertEqual(OnlineSources.version, "1.00")
+    }
+
     // MARK: Apple Music links and sharing an artist
 
     func testLinksKnowWhatIsInTheLibrary() throws {

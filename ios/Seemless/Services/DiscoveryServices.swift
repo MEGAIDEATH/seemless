@@ -34,7 +34,7 @@ final class OnlineSources: @unchecked Sendable {
     let fetcherBudget: RunBudget
     /// Apart from the other cache: these results count against the user's Apify usage.
     let fetcherCache: ResponseCache
-    static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.2" }
+    static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.00" }
 
     private init() {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Seemless/Metadata", isDirectory: true)

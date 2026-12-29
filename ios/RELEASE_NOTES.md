@@ -1,6 +1,7 @@
-**Seemless for iOS — overhaul release candidate (not yet released).** The build still says 1.2.2; the version number is changed only when the release is approved. Unsigned IPA for **SideStore**, from the CI results (`refs/ci-results/ios`). No GitHub release has been published.
+**Seemless, version 1.00.** The app is called just Seemless, and Settings shows v1.00. The number starts over: this is newer than every 1.2.x build. The app file is `Seemless.ipa`, for **SideStore**, from the CI results (`refs/ci-results/ios`). No GitHub release has been published.
 
 ### The latest round
+- **Artists Profile**: every release and song that New and Following find is on the artist's profile too, at once. The profile shows the newest release of any kind, has **Latest Songs**, asks Apple's catalogue again after six hours, and can be pulled down to do it now.
 - **Loops** are in your profile, next to Sync, and saved loops show their song's artwork. The AutoMix message in the player is gone.
 - **Battery Saver** (Settings): one switch that stops everything that costs battery beyond playing music.
 - **Rotation** follows similar artists, similar genre and tempo, and nothing else. About half of it are songs you do not have: hear a preview, and find them again under **Missing Songs**.

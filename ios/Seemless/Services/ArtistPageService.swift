@@ -14,6 +14,10 @@ final class ArtistPageService: ObservableObject {
         var artist: AppleMusicArtist?
         var discography: [CatalogueItem] = []
         var popular: [CatalogueItem] = []
+        /// The newest songs first.
+        var recent: [CatalogueItem] = []
+        /// When everything above was answered; nil until then.
+        var loadedAt: Date?
         var loading = false
         var problem: String?
         /// All of one kind (see `SimilarArtist.Basis`): Apple's own list, else other listeners', else the same genre.
@@ -25,6 +29,8 @@ final class ArtistPageService: ObservableObject {
     }
     /// By artist key.
     @Published private(set) var pages: [String: Page] = [:]
+    /// What New, Following and release monitoring found. It belongs on the profiles as well (see `discography(of:)`).
+    @Published private(set) var news = CatalogueNews()
     /// Picture addresses by artist key ("" when Apple has none).
     @Published private(set) var pictures: [String: String] = [:]
 
@@ -71,9 +77,35 @@ final class ArtistPageService: ObservableObject {
         await loadSimilar(a)
     }
 
-    @MainActor private func loadCatalogue(_ a: OnlineArtist) async {
+    /// The user pulled the profile down: releases and songs are asked for again.
+    @MainActor func reload(_ a: OnlineArtist) async { await loadCatalogue(a, maxAge: 300) }
+
+    /// New releases must be on the profile the day they are out: it is asked for again when it is older than this.
+    private static let profileAge: TimeInterval = 6 * 3_600
+
+    @MainActor func learned(_ n: CatalogueNews) { if n != news { news = n } }
+
+    /// The releases of a profile: Apple's list and whatever New or release monitoring found beyond it.
+    @MainActor func discography(of a: OnlineArtist) -> [CatalogueItem] {
+        let p = pages[a.key]
+        return CatalogueNews.merge(p?.discography ?? [], news.releases(by: a.name, id: p?.catalogueId ?? a.catalogueId))
+    }
+    /// The newest songs of a profile, in the same way. Those of its popular songs count too.
+    @MainActor func latestSongs(of a: OnlineArtist) -> [CatalogueItem] {
+        let p = pages[a.key]
+        return CatalogueNews.merge(CatalogueNews.merge(p?.recent ?? [], news.songs(by: a.name, id: p?.catalogueId ?? a.catalogueId)), p?.popular ?? [])
+    }
+    /// The popular songs of a profile, followed by songs that New suggested and the list does not have. Those of the
+    /// last year are among the latest songs.
+    @MainActor func popularSongs(of a: OnlineArtist) -> [CatalogueItem] {
+        let p = pages[a.key]
+        return CatalogueNews.merge(p?.popular ?? [], news.songs(by: a.name, id: p?.catalogueId ?? a.catalogueId).filter { !ArtistCatalogue.isLatest($0) })
+    }
+
+    @MainActor private func loadCatalogue(_ a: OnlineArtist, maxAge: TimeInterval = ArtistPageService.profileAge) async {
         let key = a.key
-        guard library.settings.onlineDiscovery, pages[key]?.discography.isEmpty != false, pages[key]?.loading != true else { return }
+        guard library.settings.onlineDiscovery, pages[key]?.loading != true else { return }
+        if let at = pages[key]?.loadedAt, Date().timeIntervalSince(at) < maxAge { return }
         pages[key, default: Page()].loading = true
         pages[key]?.problem = nil
         defer { pages[key]?.loading = false }
@@ -82,13 +114,15 @@ final class ArtistPageService: ObservableObject {
                 pages[key]?.problem = "Apple’s catalogue does not know \(a.name)."; return
             }
             pages[key]?.catalogueId = id
-            if let api = access?.api, await official(api, id, key) {
+            if let api = access?.api, await official(api, id, key, maxAge) {
                 if pictures[key] == nil { await picture(name: a.name, key: key, catalogueId: id) }
             } else {
-                pages[key]?.discography = try await catalogue.discography(id)
+                pages[key]?.discography = try await catalogue.discography(id, maxAge: maxAge)
                 if pictures[key] == nil { await picture(name: a.name, key: key, catalogueId: id) }
+                pages[key]?.recent = try await catalogue.songs(artistIds: [id], perArtist: 25, maxAge: maxAge)
                 pages[key]?.popular = try await catalogue.songs(artistIds: [id], perArtist: 25, newest: false)
             }
+            pages[key]?.loadedAt = Date()
             library.fillFromCatalogue(pages[key]?.popular ?? [])
         } catch {
             if !Task.isCancelled { pages[key]?.problem = error.localizedDescription }
@@ -96,11 +130,13 @@ final class ArtistPageService: ObservableObject {
     }
 
     /// The same from the Apple Music API. False: it did not answer, so the public catalogue is asked.
-    @MainActor private func official(_ api: AppleMusicAPI, _ id: Int, _ key: String) async -> Bool {
+    @MainActor private func official(_ api: AppleMusicAPI, _ id: Int, _ key: String, _ maxAge: TimeInterval) async -> Bool {
         do {
             let d = try await api.discography(artistId: id)
             guard !d.releases.isEmpty else { return false }
-            pages[key]?.discography = d.releases
+            // the long list may be a kept answer; the newest releases never are
+            pages[key]?.discography = CatalogueNews.merge((try? await api.recentReleases(artistId: id)) ?? [], d.releases)
+            pages[key]?.recent = (try? await catalogue.songs(artistIds: [id], perArtist: 25, maxAge: maxAge)) ?? []
             pages[key]?.popular = (try? await api.topSongs(artistId: id).items) ?? []
             if pages[key]?.popular.isEmpty != false { pages[key]?.popular = (try? await catalogue.songs(artistIds: [id], perArtist: 25, newest: false)) ?? [] }
             if let x = try? await api.artist(id) {

@@ -116,6 +116,13 @@ struct ArtistPage: View {
         OnlineArtist(name: a.name, catalogueId: p?.catalogueId ?? library.index.tracks(a.trackIds).lazy.compactMap { $0.catalogue?.artistId }.first, musicBrainzId: p?.musicBrainzId)
     }
 
+    /// The newest release of the last two months that New or release monitoring found.
+    private func newestFind(_ a: OnlineArtist) -> String? {
+        let now = Date()
+        return pages.news.releases(by: a.name, id: a.catalogueId).compactMap { i in NewMusic.date(i.releaseDate).map { (i, $0) } }
+            .filter { $0.1 <= now && now.timeIntervalSince($0.1) < 60 * 86_400 }.max { $0.1 < $1.1 }?.0.name
+    }
+
     /// The way to the other page, for what is not in the library.
     private func profileLink(_ a: ArtistSummary, _ p: ArtistProfile?) -> some View {
         NavigationLink { ArtistsProfileView(artist: online(a, p)) } label: {
@@ -123,7 +130,7 @@ struct ArtistPage: View {
                 Image(systemName: "globe").font(.title3).foregroundStyle(accent).frame(width: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Artists Profile").font(.body.weight(.semibold))
-                    Text("Newest album, all releases and similar artists from Apple’s catalogue").font(.footnote).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.leading)
+                    Text(newestFind(online(a, p)).map { "New: \($0)" } ?? "Newest album, all releases and similar artists from Apple’s catalogue").font(.footnote).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondaryText)

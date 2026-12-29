@@ -66,8 +66,8 @@ mkdir -p build/ipa/Payload && cp -R build/dd/Build/Products/Release-iphoneos/See
 P=build/ipa/Payload/Seemless.app
 codesign --force --sign - --entitlements SeemlessWidgets/SeemlessWidgets.entitlements "$P/PlugIns/SeemlessWidgets.appex"
 codesign --force --sign - --entitlements Seemless/Resources/Seemless.entitlements "$P"
-(cd build/ipa && zip -qry ../Seemless-iOS-1.2.2-unsigned.ipa Payload)
-shasum -a 256 build/Seemless-iOS-1.2.2-unsigned.ipa
+(cd build/ipa && zip -qry ../Seemless.ipa Payload)
+shasum -a 256 build/Seemless.ipa
 ```
 
 The two `codesign --sign -` lines add an **ad-hoc** signature (no certificate, no identity): its only
@@ -92,7 +92,7 @@ certificate, profile or key is committed (`.gitignore` excludes them).
 
 ## Install with SideStore
 
-1. Download `Seemless-iOS-1.2.2-unsigned.ipa` and `SHA256SUMS.txt` (from the CI results (`refs/ci-results/ios`) or
+1. Download `Seemless.ipa` and `SHA256SUMS.txt` (from the CI results (`refs/ci-results/ios`) or
    the workflow artifact; GitHub releases for iOS have not been published), and check the
    checksum (`shasum -a 256 -c SHA256SUMS.txt`).
 2. Put the IPA on the iPhone (AirDrop, Files or Safari).

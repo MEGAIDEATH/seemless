@@ -148,6 +148,8 @@ final class AppModel: ObservableObject {
             startupError = nil
             // what monitoring finds is in Following at once
             monitor.$monitor.map(\.found).removeDuplicates().receive(on: DispatchQueue.main).sink { [weak news] l in Task { @MainActor in news?.found(l) } }.store(in: &bag)
+            // and everything New comes across is on the artist's profile too
+            news.$news.receive(on: DispatchQueue.main).sink { [weak pages] n in Task { @MainActor in pages?.learned(n) } }.store(in: &bag)
             Diagnostics.shared.start { [weak pl] in pl?.diagnosticState ?? DiagnosticState(at: Date()) }
             // For You follows the library soon after a change, and listening at most once a minute: it is
             // computed (off the main thread) from every song and every listen

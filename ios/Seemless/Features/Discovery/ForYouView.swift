@@ -169,7 +169,7 @@ struct MixDetailView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     VStack(spacing: 10) {
-                        MixCover(m, size: 230, corner: 18).shadow(color: .black.opacity(0.25), radius: 14, y: 8).padding(.top, 8)
+                        MixCover(m, size: 230, corner: 18).background(CoverShadow(corner: 18)).padding(.top, 8)
                         Text(m.title).font(.title2.weight(.bold)).multilineTextAlignment(.center)
                         Text(m.about).font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
                         PlayShuffleButtons(play: { player.play(ts, startAt: 0, shuffle: false) },

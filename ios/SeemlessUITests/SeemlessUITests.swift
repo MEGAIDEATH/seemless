@@ -830,6 +830,22 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No Broken Songs"].firstMatch.waitForExistence(timeout: 10))
     }
 
+    /// A release and a song that New shows are on the artist's profile, also when the profile's own answer lacks them.
+    func testWhatNewFoundIsOnTheArtistsProfile() {
+        launch(extra: ["-uiTestCatalogue"])
+        tab("New").tap()
+        let release = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'release.'")).firstMatch
+        _ = release.waitForExistence(timeout: 60)
+        scrollTo(release, "a release"); release.tap()
+        XCTAssertTrue(app.buttons["Ada Artist"].firstMatch.waitForExistence(timeout: 15)); app.buttons["Ada Artist"].firstMatch.tap()
+        let newest = el("artistsProfile.newest")
+        XCTAssertTrue(newest.waitForExistence(timeout: 60)); sleep(3); shot("profile-newest")
+        XCTAssertTrue(newest.label.contains("Fresh Paint"), "the newest release is the one New found: \(newest.label)")
+        scrollTo(app.staticTexts["Latest Songs"].firstMatch, "Latest Songs")
+        app.swipeUp(); sleep(1); shot("profile-latest-songs")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Fresh Paint'")).firstMatch.exists)
+    }
+
     func testFollowedAndSimilarArtists() {
         launch(extra: ["-uiTestCatalogue"])
         tab("New").tap()

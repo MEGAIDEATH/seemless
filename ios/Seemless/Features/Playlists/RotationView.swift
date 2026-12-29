@@ -44,7 +44,7 @@ struct RotationView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 VStack(spacing: 10) {
-                    MixCover(id: id, bold: mix?.bold ?? Rotation.name, light: mix?.light ?? "Mix", size: 230, corner: 18).shadow(color: .black.opacity(0.25), radius: 14, y: 8).padding(.top, 8)
+                    MixCover(id: id, bold: mix?.bold ?? Rotation.name, light: mix?.light ?? "Mix", size: 230, corner: 18).background(CoverShadow(corner: 18)).padding(.top, 8)
                     Text(title).font(.title.weight(.bold)).multilineTextAlignment(.center)
                     Text(first ? "Chosen by three things only: artists similar to those you listen to, the same genre and a matching tempo." : mix?.about ?? "")
                         .font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)

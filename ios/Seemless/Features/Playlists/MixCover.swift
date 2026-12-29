@@ -109,6 +109,25 @@ extension MixCover {
     init(_ m: PersonalCollections.MixItem, size: CGFloat? = nil, corner: CGFloat = 12) { self.init(id: m.id, bold: m.bold, light: m.light, size: size, corner: corner) }
 }
 
+/// The shadow under a large cover. It belongs to a plain shape, so it is not worked out again from the picture and
+/// the words whenever something on the page moves.
+struct CoverShadow: UIViewRepresentable {
+    let corner: CGFloat
+    final class Shape: UIView {
+        var corner: CGFloat = 0
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: corner).cgPath
+        }
+    }
+    func makeUIView(context: Context) -> Shape {
+        let v = Shape(); v.corner = corner; v.isUserInteractionEnabled = false; v.backgroundColor = .clear
+        v.layer.shadowColor = UIColor.black.cgColor; v.layer.shadowOpacity = 0.25; v.layer.shadowRadius = 14; v.layer.shadowOffset = CGSize(width: 0, height: 8)
+        return v
+    }
+    func updateUIView(_ v: Shape, context: Context) { v.corner = corner; v.setNeedsLayout() }
+}
+
 /// The page of a mix, whichever kind it is.
 struct MixPage: View {
     let id: String

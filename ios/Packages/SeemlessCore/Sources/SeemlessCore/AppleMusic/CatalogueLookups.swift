@@ -38,10 +38,12 @@ extension ITunesDiscoveryClient {
     }
 
     /// Albums, EPs and singles listed under one artist, newest first (at most 200, the catalogue's limit).
-    public func discography(_ artistId: Int) async throws -> [CatalogueItem] {
+    /// `maxAge`: how old a kept answer may be.
+    public func discography(_ artistId: Int, maxAge: TimeInterval? = nil) async throws -> [CatalogueItem] {
         let u = URL(string: "https://itunes.apple.com/lookup?id=\(artistId)&entity=album&limit=200&sort=recent&country=\(country)")!
-        var seen = Set<String>()
-        return try await items(u, .album).filter { $0.artistId == nil || $0.artistId == artistId }.filter { seen.insert($0.id).inserted }
+        var seen = Set<String>(), g = get
+        if let maxAge { g.maxAge = maxAge }
+        return try await rows(u, .album, g).items.filter { $0.artistId == nil || $0.artistId == artistId }.filter { seen.insert($0.id).inserted }
     }
 
     /// The catalogue's entry for a song that is known by name only.

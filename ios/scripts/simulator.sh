@@ -61,13 +61,15 @@ test)
   run() { limit 6000 xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination "id=$U" "$@" \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 1800 -maximum-test-execution-time-allowance 1800 \
     CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a "$LOG" "$LOG.round"; return "${PIPESTATUS[0]}"; }
-  # what a busy app is doing, beside the screenshots: tells a slow drawing from an endless loop
+  # what the app and the Mac are doing, beside the screenshots: tells a slow drawing from an endless loop
   if [ -n "${TEST_RUNNER_SCREENSHOT_DIR:-}" ]; then
-    ( n=0; busy=0
-      while [ $n -lt 5 ] && sleep 15 && kill -0 $$ 2>/dev/null; do
-        P=$(pgrep -x Seemless | head -1); [ -n "$P" ] || { busy=0; continue; }
-        C=$(ps -o %cpu= -p "$P" | cut -d. -f1); [ "${C:-0}" -gt 70 ] && busy=$((busy + 1)) || busy=0
-        [ $busy -ge 3 ] && { n=$((n + 1)); busy=0; sample "$P" 3 -mayDie -file "$TEST_RUNNER_SCREENSHOT_DIR/busy-$n.txt" > /dev/null 2>&1; }
+    ( n=0
+      while [ $n -lt 24 ] && sleep 15 && kill -0 $$ 2>/dev/null; do
+        # it looks through the Simulator's photos on all cores for many minutes
+        sudo pkill -STOP -x mediaanalysisd
+        { date; ps -A -r -o '%cpu=,comm=' | head -6 | sed -E 's|^ *([0-9.]+) .*/|  \1 % |'; } >> "$TEST_RUNNER_SCREENSHOT_DIR/processes.txt"
+        P=$(pgrep -x Seemless | head -1); [ -n "$P" ] || continue
+        n=$((n + 1)); sample "$P" 2 -mayDie -file "$TEST_RUNNER_SCREENSHOT_DIR/app-$n.txt" > /dev/null 2>&1
       done ) &
   fi
   : > "$LOG.round"

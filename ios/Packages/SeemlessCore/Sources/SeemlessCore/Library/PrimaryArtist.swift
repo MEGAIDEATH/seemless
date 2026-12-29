@@ -72,6 +72,19 @@ public struct PrimaryArtist: Sendable {
         return leads(x, y) || leads(y, x)
     }
 
+    /// Every name (as a key) that leads this credit: "A, B & C" is led by "A", by "A, B" and by itself.
+    /// A name whose key is among them is the `sameLead` as the credit.
+    static func leadKeys(_ credit: String) -> Set<String> {
+        let x = ordered(withoutFeaturing(credit))[0]
+        var out: Set<String> = [key(x)]
+        for sep in collaboration {
+            var from = x.startIndex
+            while let r = x.range(of: sep, options: .caseInsensitive, range: from..<x.endIndex) { out.insert(key(String(x[..<r.lowerBound]))); from = r.upperBound }
+        }
+        out.remove("")
+        return out
+    }
+
     /// The name the credit is listed under.
     public func resolve(_ credit: String?, explicit: String? = nil) -> String? {
         if let e = explicit?.trimmingCharacters(in: .whitespaces), !e.isEmpty { return e }

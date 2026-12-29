@@ -47,8 +47,8 @@ public struct ITunesDiscoveryClient: Sendable {
     }
     /// Songs of up to 10 artists in one request.
     /// The newest first, or in the catalogue's own order, which puts an artist's most popular songs first.
-    public func songs(artistIds: [Int], perArtist: Int = 20, newest: Bool = true) async throws -> [CatalogueItem] {
-        try await lookup(artistIds, entity: "song", kind: .track, limit: perArtist, newest: newest)
+    public func songs(artistIds: [Int], perArtist: Int = 20, newest: Bool = true, maxAge: TimeInterval? = nil) async throws -> [CatalogueItem] {
+        try await lookup(artistIds, entity: "song", kind: .track, limit: perArtist, newest: newest, maxAge: maxAge)
     }
 
     /// Songs the catalogue lists under a genre, in its own order (popular ones first).

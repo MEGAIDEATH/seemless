@@ -15,7 +15,7 @@ with no click or gap, detected automatically or set by hand, remembered permanen
 Platforms:
 - **Android** (Kotlin) — the reference implementation; released up to **v1.2.1**.
 - **Windows and Linux desktop** — released with 1.1.0, 1.2.0 and 1.2.1.
-- **iOS** (Swift/SwiftUI, native port) — **1.2.2** is the current version, delivered as an **unsigned IPA
+- **iOS** (Swift/SwiftUI, native port) — **1.00** is the current version (the owner restarted the number on 29 December 2026: it follows 1.2.2, and the app file is just `Seemless.ipa`), delivered as an **unsigned IPA
   for SideStore**. It is not on the App Store.
 
 Owner: GitHub user **MEGAIDEATH**. Repository: **`MEGAIDEATH/seemless`**. The owner's primary
@@ -102,7 +102,7 @@ Top level (Android/desktop): `app/` (Android app), `loopengine/` (loop engine), 
 iOS (`ios/` on `ios/main`):
 ```
 ios/
-  project.yml                    XcodeGen spec (targets below). MARKETING_VERSION 1.2.2
+  project.yml                    XcodeGen spec (targets below). MARKETING_VERSION 1.00; raise CURRENT_PROJECT_VERSION with each delivery
   Packages/SeemlessCore/         Swift package, platform-independent (tested on Linux too)
     Sources/SeemlessCore/
       Audio/        DSP, decoding helpers, spectrum analyser

@@ -168,7 +168,7 @@ extension LibraryModel {
                                             crossfadeMs: l.crossfadeMs, correlation: l.correlation, score: nil, algorithmVersion: loopAlgorithmVersion) },
                 normalization: t.loudness.map { .init(integratedLufs: $0.integratedLufs, truePeakDb: $0.truePeakDb, version: LoudnessNormalization.version) }))
         }
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.1"
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.00"
         let data = LoopArchive.writeZip(.init(exportedAt: Date(), appVersion: version, scope: scope, entries: entries))
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Seemless loops \(f.string(from: Date())).zip")
