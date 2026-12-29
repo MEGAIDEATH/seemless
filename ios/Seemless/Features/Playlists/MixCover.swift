@@ -60,7 +60,11 @@ struct MixCover: View {
             ZStack(alignment: .topLeading) {
                 Color(uiColor: MixCoverCache.color(id))
                 if let i = image ?? MixCoverCache.shared.cached(id) { Image(uiImage: i).resizable().interpolation(.high).frame(width: s, height: s) }
-                if !plain { words(s) }
+                if !plain {
+                    // the light covers need a little shade behind the name
+                    LinearGradient(colors: [.black.opacity(0.26), .clear], startPoint: .topLeading, endPoint: .center)
+                    words(s)
+                }
             }
             .frame(width: s, height: s)
         }

@@ -775,7 +775,7 @@ final class SeemlessUITests: XCTestCase {
         launch()
         tab("Library").tap()
         openFromHome("home.playlists", title: "Playlists")
-        let mix = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'playlists.' AND NOT identifier BEGINSWITH 'playlists.rotation'")).firstMatch
+        let mix = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'playlists.' AND label ENDSWITH ' songs' AND NOT identifier BEGINSWITH 'playlists.rotation'")).firstMatch
         XCTAssertTrue(el("playlists.rotation").waitForExistence(timeout: 30))
         sleep(3); shot("mixes-row")
         for _ in 0..<6 where !mix.isHittable { app.swipeLeft() }
