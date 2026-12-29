@@ -30,6 +30,8 @@ enum Keychain {
 struct URLSessionTransport: HttpTransport {
     func request(method: String, url: String, headers: [String: String], body: Data?, contentType: String?) throws -> HttpResult {
         guard let u = URL(string: url), u.scheme == "https" else { throw NetworkError("Only HTTPS is allowed") }
+        // scrobbles wait in their queue
+        if BatterySaver.isOn { throw NetworkError("Battery Saver is on") }
         var req = URLRequest(url: u, timeoutInterval: 15)
         req.httpMethod = method
         req.setValue("Seemless/1.2.1 (iOS)", forHTTPHeaderField: "User-Agent")

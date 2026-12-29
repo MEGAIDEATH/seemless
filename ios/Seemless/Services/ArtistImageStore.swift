@@ -32,7 +32,7 @@ final class ArtistImageStore: @unchecked Sendable {
     /// The picture, downloading it when `allowDownload` (Online Information on) and it is not cached.
     func image(_ url: String, allowDownload: Bool) async -> UIImage? {
         if let c = cached(url) { return c }
-        guard allowDownload, let remote = URL(string: url), remote.host?.hasSuffix("wikimedia.org") == true else { return nil }
+        guard allowDownload, !BatterySaver.isOn, let remote = URL(string: url), remote.host?.hasSuffix("wikimedia.org") == true else { return nil }
         let target = file(url)
         let task: Task<UIImage?, Never> = lock.withLock {
             if let t = inFlight[url] { return t }

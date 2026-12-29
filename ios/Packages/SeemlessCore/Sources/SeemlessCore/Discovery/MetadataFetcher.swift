@@ -40,6 +40,8 @@ public struct CatalogueItem: Codable, Hashable, Sendable, Identifiable {
     public var collectionType: String?
     /// When this edition of a song's album came out; `releaseDate` of a song can be an earlier, original release.
     public var albumReleaseDate: String?
+    /// Apple's 30-second preview of a song.
+    public var previewURL: String?
 
     public init(kind: Kind, name: String) { self.kind = kind; self.name = name }
 
@@ -123,6 +125,7 @@ public struct CatalogueItem: Codable, Hashable, Sendable, Identifiable {
             i.album = text("collectionname", "albumname", "album")
             i.trackId = number("trackid")
             i.trackURL = link("trackviewurl", "trackurl")
+            i.previewURL = link("previewurl")
             i.durationMs = number("tracktimemillis", "durationms").map(Int64.init)
             i.trackNumber = number("tracknumber")
             i.discNumber = number("discnumber")

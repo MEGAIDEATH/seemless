@@ -307,6 +307,8 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var notifyReleases: Bool = false
     /// Add found releases to the user's Apple Music library, through MusicKit and with the user's permission.
     public var autoAddToAppleMusic: Bool = false
+    /// Everything that costs battery beyond playing music is paused (this iPhone only).
+    public var batterySaver: Bool = false
 
     public init() {}
 
@@ -320,7 +322,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         case homeItems, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
         case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites, loopFeaturesEnabled, onlineMetadata, artistInfoAutoDownload, artistInfoForNewArtists
         case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind, profileName, onlineDiscovery
-        case monitorReleases, notifyReleases, autoAddToAppleMusic
+        case monitorReleases, notifyReleases, autoAddToAppleMusic, batterySaver
     }
 
     public init(from d: Decoder) throws {
@@ -350,6 +352,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         profileName = (try? c.decodeIfPresent(String.self, forKey: .profileName)) ?? nil
         onlineDiscovery = v(.onlineDiscovery, false)
         monitorReleases = v(.monitorReleases, true); notifyReleases = v(.notifyReleases, false); autoAddToAppleMusic = v(.autoAddToAppleMusic, false)
+        batterySaver = v(.batterySaver, false)
         if let m = (try? c.decodeIfPresent(AccentMode.self, forKey: .accentMode)) ?? nil { accentMode = m }
         // schema 2 kept only "accent from artwork" and a colour: carry them over
         else if accentFromArtwork { accentMode = .nowPlaying }

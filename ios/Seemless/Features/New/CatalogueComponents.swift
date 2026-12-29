@@ -25,20 +25,21 @@ struct FollowButton: View {
     }
 }
 
-/// An artist's round picture: from Apple Music (Online Discovery), else artwork from the library.
+/// An artist's picture, round unless `corner` says otherwise: from Apple Music (Online Discovery), else artwork from the library.
 struct ArtistAvatar: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var pages: ArtistPageService
     let name: String
     var catalogueId: Int? = nil
     let size: CGFloat
+    var corner: CGFloat? = nil
 
     var body: some View {
-        let key = PrimaryArtist.key(name)
+        let key = PrimaryArtist.key(name), corner = corner ?? size / 2
         Group {
-            if let u = pages.pictureURL(key, pixels: 400) { RemoteArtwork(url: u.absoluteString, size: size, corner: size / 2, placeholder: "person.fill") }
-            else if let id = library.index.artists[ArtistID(key)]?.artworkTrackId { ArtworkImage(trackId: id, size: size, corner: size / 2) }
-            else { RemoteArtwork(url: nil, size: size, corner: size / 2, placeholder: "person.fill") }
+            if let u = pages.pictureURL(key, pixels: 400) { RemoteArtwork(url: u.absoluteString, size: size, corner: corner, placeholder: "person.fill") }
+            else if let id = library.index.artists[ArtistID(key)]?.artworkTrackId { ArtworkImage(trackId: id, size: size, corner: corner) }
+            else { RemoteArtwork(url: nil, size: size, corner: corner, placeholder: "person.fill") }
         }
         .accessibilityHidden(true)
         .task(id: "\(key)\(library.settings.onlineDiscovery)") { await pages.picture(name: name, key: key, catalogueId: catalogueId) }

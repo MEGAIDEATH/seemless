@@ -3,8 +3,8 @@ import SeemlessCore
 
 /// What an Artists Profile shows: the discography, the most popular songs, Apple's words about the artist, their
 /// picture on Apple Music and similar artists. Asked for one artist at a time, when their profile (or card) is
-/// opened, and cached. Apple's catalogue needs Online Discovery; ListenBrainz, Last.fm and MusicBrainz need
-/// Online Information.
+/// opened, and cached. Apple's catalogue needs Online Discovery; Similar artists come with either of the
+/// two switches: an artist's name goes to MusicBrainz and its public identifier to ListenBrainz. Last.fm needs Online Information.
 ///
 /// The official Apple Music API answers when Seemless is connected to it (`AppleMusicAccess`); otherwise, and
 /// when it fails, the public catalogue does.
@@ -39,11 +39,11 @@ final class ArtistPageService: ObservableObject {
 
     init(library: LibraryModel, access: AppleMusicAccess? = nil, info: ArtistInfoService? = nil, http given: HTTPFetching? = nil, musicBrainzId: ((String) async -> String?)? = nil) {
         self.library = library; self.access = access; self.info = info
-        self.musicBrainzId = musicBrainzId ?? { name in
+        self.musicBrainzId = musicBrainzId ?? (UITestCatalogue.isActive ? { _ in UITestCatalogue.listener } : { name in
             // only an exact name: another artist's neighbours would be worse than none
             let l = (try? await OnlineSources.shared.musicBrainz.searchArtists(name)) ?? []
             return l.first { $0.score >= 90 && TextKey.fold($0.name) == TextKey.fold(name) }?.id
-        }
+        })
         let test = UITestCatalogue.isActive || given != nil
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Seemless/Artists", isDirectory: true)
         let cache = ResponseCache(directory: dir)
@@ -114,8 +114,8 @@ final class ArtistPageService: ObservableObject {
     // MARK: similar artists
 
     /// Apple's similar artists; when Apple names none (or cannot be asked), artists that other listeners play as
-    /// well; when nobody knows any, artists of the same genre whom the user has or follows. One kind at a time, so
-    /// the page can say where they come from. Nothing is made up when all three are empty.
+    /// well. When those are few, artists follow whose songs the catalogue lists under the same genre, and only then
+    /// artists of that genre whom the user has. Nothing is made up when nobody knows any.
     @MainActor func loadSimilar(_ a: OnlineArtist) async {
         let key = a.key, may = library.settings
         guard may.onlineDiscovery || may.onlineMetadata, pages[key]?.similar.isEmpty != false, pages[key]?.similarState != .loading else { return }
@@ -128,13 +128,19 @@ final class ArtistPageService: ObservableObject {
                 learn(p.items)
             } catch { access?.noticed(error) }
         }
-        if found.isEmpty, may.onlineMetadata {
+        if found.isEmpty {
             var lists: [[SimilarArtist]] = []
             var id = a.musicBrainzId ?? info?.profile(key)?.musicBrainzId
             if id == nil { id = await musicBrainzId(a.name) }
-            if let id, let l = try? await similarity.similar(to: id) { lists.append(l) }
+            if let id, let l = try? await similarity.similar(to: id, limit: 40) { lists.append(l) }
             lists.append((info?.profile(key)?.similar ?? []).map { SimilarArtist(name: $0, source: "Last.fm") })
-            found = SimilarArtist.merge(lists, of: a.name, limit: 18); next = nil
+            found = SimilarArtist.merge(lists, of: a.name, limit: 40); next = nil
+        }
+        if found.count < Self.enough, may.onlineDiscovery {
+            let genres = genres(of: a)
+            if let g = genres.first(where: { GenreProfile(own: [$0])?.primary.broad == false }), let s = try? await catalogue.songs(genre: g) {
+                found = SimilarArtist.merge([found + SimilarArtist.ofGenre(s, of: a.name, genres: genres)], of: a.name, limit: 24)
+            }
         }
         if found.isEmpty { found = byGenre(a); next = nil }
         if Task.isCancelled && found.isEmpty { pages[key]?.similarState = .unasked; return }
@@ -142,6 +148,9 @@ final class ArtistPageService: ObservableObject {
         pages[key]?.similarNext = next
         pages[key]?.similarState = .done
     }
+
+    /// With fewer similar artists than this, artists of the same genre are added.
+    private static let enough = 10
 
     /// The next part of Apple's list, when the user has scrolled to its end.
     @MainActor func moreSimilar(_ a: OnlineArtist) async {
@@ -161,15 +170,24 @@ final class ArtistPageService: ObservableObject {
         for x in l { let k = PrimaryArtist.key(x.name); if let t = x.artwork, pictures[k] == nil { pictures[k] = t } }
     }
 
+    /// Most frequent first.
+    private static func ordered(_ g: [String]) -> [String] {
+        var n: [String: Int] = [:]; g.forEach { n[$0, default: 0] += 1 }
+        return n.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key)
+    }
+    /// The artist's genres: Apple's, those of their releases, of their profile, or of the user's own songs.
+    @MainActor private func genres(of a: OnlineArtist) -> [String] {
+        let p = pages[a.key]
+        if let g = p?.artist?.genres, !g.isEmpty { return g }
+        let released = Self.ordered((p?.discography ?? []).compactMap(\.genre))
+        if !released.isEmpty { return released }
+        if let g = info?.artistGenres[a.key], !g.isEmpty { return g }
+        return library.index.artists[ArtistID(a.key)].map { Self.ordered(library.index.tracks($0.trackIds).compactMap(\.genre)) } ?? []
+    }
+
     @MainActor private func byGenre(_ a: OnlineArtist) -> [SimilarArtist] {
-        let key = a.key, p = pages[key], known = info?.artistGenres ?? [:]
-        func ordered(_ g: [String]) -> [String] {
-            var n: [String: Int] = [:]; g.forEach { n[$0, default: 0] += 1 }
-            return n.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key)
-        }
-        var mine = p?.artist?.genres ?? []
-        if mine.isEmpty { mine = ordered((p?.discography ?? []).compactMap(\.genre)) }
-        if mine.isEmpty { mine = known[key] ?? [] }
+        let key = a.key, known = info?.artistGenres ?? [:], ordered = Self.ordered
+        let mine = genres(of: a)
         var all = library.index.artists.values.filter { $0.id.raw != key && !PrimaryArtist.isCompilation($0.name) }.sorted { $0.name < $1.name }.map { x in
             SimilarArtist.Known(name: x.name, genres: ordered(library.index.tracks(x.trackIds).compactMap(\.genre)) + (known[x.id.raw] ?? []))
         }

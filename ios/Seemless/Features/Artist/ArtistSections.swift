@@ -42,7 +42,7 @@ struct ArtistHero: View {
         .frame(height: height)
         .onAppear {
             // XCTest waits for animations to end, so there is none under test
-            guard !reduceMotion, !ProcessInfo.processInfo.isLowPowerModeEnabled, !UITestSeed.isActive else { return }
+            guard !reduceMotion, !MotionEnvironment.shared.lowPower, !UITestSeed.isActive else { return }
             withAnimation(.easeInOut(duration: 26).repeatForever(autoreverses: true)) { drift = true }
         }
     }
@@ -168,63 +168,128 @@ struct SimilarArtistsSection: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var pages: ArtistPageService
     let artist: OnlineArtist
+    @State private var newOnly = false
+
+    private func isNew(_ a: SimilarArtist) -> Bool { library.index.artists[ArtistID(a.id)] == nil }
 
     var body: some View {
         let page = pages.pages[artist.key]
-        let list = page?.similar ?? []
+        let all = page?.similar ?? [], new = all.filter(isNew)
+        let list = newOnly ? new : all
         VStack(alignment: .leading, spacing: 10) {
-            if !list.isEmpty {
-                title
+            if !all.isEmpty {
+                HStack(alignment: .firstTextBaseline) {
+                    title
+                    Spacer(minLength: 0)
+                    if !new.isEmpty, new.count < all.count {
+                        Button { withAnimation { newOnly.toggle() } } label: {
+                            Label("\(new.count) new to you", systemImage: "sparkles").font(.footnote.weight(.semibold))
+                                .padding(.horizontal, 12).padding(.vertical, 7)
+                                .background(Capsule().fill(newOnly ? Theme.accent : Theme.surface)).foregroundStyle(newOnly ? Color.white : Theme.accent)
+                        }
+                        .buttonStyle(.plain).padding(.trailing, 16)
+                        .accessibilityAddTraits(newOnly ? .isSelected : []).accessibilityHint("Shows only artists who are not in your library")
+                        .accessibilityIdentifier("similar.new")
+                    }
+                }
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 14) {
                         ForEach(list) { a in
-                            cell(a).onAppear { if a.id == list.last?.id { Task { await pages.moreSimilar(artist) } } }
+                            SimilarArtistCard(artist: a, isNew: isNew(a)).onAppear { if a.id == all.last?.id { Task { await pages.moreSimilar(artist) } } }
                         }
-                        if page?.similarNext != nil { ProgressView().frame(width: 60, height: 120) }
+                        if page?.similarNext != nil { ProgressView().frame(width: 60, height: 200) }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 16).padding(.vertical, 4)
                 }
-                Text(source(list)).font(.caption2).foregroundStyle(Theme.secondaryText).padding(.horizontal, 16)
+                Text(source(all)).font(.caption2).foregroundStyle(Theme.secondaryText).padding(.horizontal, 16)
             } else if page?.similarState == .loading {
                 title
                 HStack(spacing: 10) { ProgressView(); Text("Looking for similar artists…").font(.footnote).foregroundStyle(Theme.secondaryText) }.padding(.horizontal, 16)
             } else if page?.similarState == .done {
                 title
-                Text(library.settings.onlineMetadata ? "No source names artists similar to \(artist.name) yet."
-                     : "Turn on Online Information to find artists that listeners of \(artist.name) also play. Only the artist’s name is sent, to MusicBrainz and ListenBrainz.")
-                    .font(.footnote).foregroundStyle(Theme.secondaryText).padding(.horizontal, 16)
-                if !library.settings.onlineMetadata {
-                    Button("Turn On Online Information") { library.settings.onlineMetadata = true }.font(.footnote.weight(.semibold)).padding(.horizontal, 16)
-                }
+                Text("No source names artists similar to \(artist.name) yet.").font(.footnote).foregroundStyle(Theme.secondaryText).padding(.horizontal, 16)
             }
         }
         .padding(.top, 28)
+        .previewProblems()
+        .onDisappear { PreviewPlayer.shared.end(resume: true) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("artistsProfile.similar")
     }
 
     private var title: some View { Text("Similar Artists").font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader).padding(.horizontal, 16) }
 
-    private func cell(_ a: SimilarArtist) -> some View {
-        ArtistLink(artist: OnlineArtist(name: a.name, catalogueId: a.catalogueId, musicBrainzId: a.musicBrainzId)) {
-            VStack(spacing: 6) {
-                ArtistAvatar(name: a.name, catalogueId: a.catalogueId, size: 120)
-                Text(a.name).font(.subheadline.weight(.medium)).lineLimit(2).multilineTextAlignment(.center)
+    private func source(_ l: [SimilarArtist]) -> String {
+        let genre = l.contains { $0.basis == .catalogue }, heard = Set(l.filter { $0.basis == .listeners }.map(\.source)).sorted()
+        if l.first?.basis == .genre { return "Artists of the same genre whom you have or follow. No service names artists similar to \(artist.name)." }
+        var parts: [String] = []
+        if l.contains(where: { $0.basis == .appleMusic }) { parts.append("From Apple Music.") }
+        if !heard.isEmpty { parts.append("What other listeners also play, from \(ListFormatter.localizedString(byJoining: heard)).") }
+        if genre { parts.append(heard.isEmpty ? "Artists of the same genre in Apple’s catalogue." : "Then artists of the same genre in Apple’s catalogue.") }
+        return parts.joined(separator: " ")
+    }
+}
+
+/// A similar artist as a poster: their picture, a mark for those the user does not have yet, and a taste of their
+/// best-known song.
+struct SimilarArtistCard: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    @ObservedObject private var preview = PreviewPlayer.shared
+    @EnvironmentObject var library: LibraryModel
+    @EnvironmentObject var pages: ArtistPageService
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let artist: SimilarArtist
+    let isNew: Bool
+    @State private var song: CatalogueItem?
+    @State private var asking = false
+    @State private var there = false
+    private static let width: CGFloat = 164, height: CGFloat = 214
+
+    var body: some View {
+        let on = song.map { preview.current == $0.id } ?? false
+        ArtistLink(artist: OnlineArtist(name: artist.name, catalogueId: artist.catalogueId, musicBrainzId: artist.musicBrainzId)) {
+            ZStack(alignment: .bottomLeading) {
+                ArtistAvatar(name: artist.name, catalogueId: artist.catalogueId, size: Self.height, corner: 0).frame(width: Self.width, height: Self.height)
+                LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: UnitPoint(x: 0.5, y: 0.4), endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(artist.name).font(.headline).lineLimit(2)
+                    Text(on ? (song?.name ?? "") : isNew ? "New to you" : "In your library").font(.caption).opacity(0.85).lineLimit(1)
+                }
+                .foregroundStyle(.white).padding(12).padding(.trailing, 36)
             }
-            .frame(width: 130)
-            .accessibilityElement(children: .combine)
+            .frame(width: Self.width, height: Self.height)
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(on ? Theme.accent : .white.opacity(0.14), lineWidth: on ? 3 : 1) }
+            .overlay(alignment: .topLeading) {
+                if isNew { Image(systemName: "sparkles").font(.footnote.weight(.bold)).foregroundStyle(.white).padding(7).background(Circle().fill(Theme.accent)).padding(10) }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(artist.name), \(isNew ? "new to you" : "in your library")")
         }
+        .accessibilityIdentifier("similar.\(artist.name)")
+        .overlay(alignment: .bottomTrailing) {
+            Button { listen() } label: { PreviewMark(on: on, loading: asking || (on && preview.loading), progress: on ? preview.progress : 0, size: 36).frame(width: 48, height: 48).contentShape(Rectangle()) }
+                .buttonStyle(.plain).padding(2)
+                .accessibilityLabel(on ? "Stop the preview" : "Preview \(artist.name)")
+        }
+        .scaleEffect(there ? 1 : 0.86).opacity(there ? 1 : 0)
+        .onAppear { withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.75)) { there = true } }
         .contextMenu {
-            let on = library.isFollowing(a.name)
-            Button { library.setFollowing(a.name, !on, catalogueId: a.catalogueId) } label: { Label(on ? "Unfollow Artist" : "Follow Artist", systemImage: on ? "star.slash" : "star") }
+            let on = library.isFollowing(artist.name)
+            Button { library.setFollowing(artist.name, !on, catalogueId: artist.catalogueId) } label: { Label(on ? "Unfollow Artist" : "Follow Artist", systemImage: on ? "star.slash" : "star") }
         }
     }
 
-    private func source(_ l: [SimilarArtist]) -> String {
-        switch l.first?.basis {
-        case .genre: return "Artists of the same genre whom you have or follow. No service names artists similar to \(artist.name)."
-        case .appleMusic: return "From Apple Music."
-        default: return "What other listeners also play, from \(ListFormatter.localizedString(byJoining: Array(Set(l.map(\.source))).sorted()))."
+    /// Their most popular song, asked for when it is wanted.
+    private func listen() {
+        if let song { preview.toggle(song); return }
+        guard !asking else { return }
+        asking = true
+        Task {
+            let l = await pages.popularSongs(name: artist.name, key: artist.id, catalogueId: artist.catalogueId)
+            asking = false
+            if let s = l.first(where: { $0.previewURL != nil }) ?? l.first { song = s; preview.toggle(s) }
+            else { preview.problem = BatterySaver.isOn ? BatterySaver.Offline().errorDescription : "Apple’s catalogue has no song of \(artist.name) to play." }
         }
     }
 }

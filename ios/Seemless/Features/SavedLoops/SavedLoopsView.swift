@@ -28,9 +28,9 @@ struct SavedLoopsView: View {
                 } else {
                     ThemedList(grouped: true) {
                         ForEach(groups, id: \.trackId) { g in
-                            Section(g.title) {
+                            Section {
                                 ForEach(g.loops) { l in row(l) }
-                            }
+                            } header: { header(g) }
                         }
                     }
                 }
@@ -50,7 +50,7 @@ struct SavedLoopsView: View {
             }
     }
 
-    private struct LoopGroup { let trackId: UUID; let title: String; let loops: [SavedLoop] }
+    private struct LoopGroup { let trackId: UUID; let title: String; let artist: String; let loops: [SavedLoop] }
 
     /// Loops in the chosen order, grouped by song in the order their first loop appears.
     private var groups: [LoopGroup] {
@@ -60,9 +60,29 @@ struct SavedLoopsView: View {
         return order.map { id in
             let loops = byTrack[id]!
             let t = library.track(id)
-            let title = t.map { "\($0.title) — \($0.displayArtist)" } ?? "\(loops[0].trackTitle) (removed from library)"
-            return LoopGroup(trackId: id, title: title, loops: loops)
+            return LoopGroup(trackId: id, title: t?.title ?? loops[0].trackTitle, artist: t?.displayArtist ?? "Removed from library", loops: loops)
         }
+    }
+
+    /// The song the loops below belong to, with its artwork.
+    private func header(_ g: LoopGroup) -> some View {
+        HStack(spacing: 12) {
+            ArtworkImage(trackId: g.trackId, size: 56, corner: 8)
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "infinity").font(.system(size: 10, weight: .bold)).foregroundStyle(themeObserver.palette.onAccent)
+                        .padding(4).background(Circle().fill(Theme.accent)).offset(x: 5, y: 5)
+                }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(g.title).font(.headline).foregroundStyle(.primary).lineLimit(1)
+                Text(g.artist).font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .textCase(nil)
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("loops.song.\(g.title)")
     }
 
     private func row(_ l: SavedLoop) -> some View {

@@ -124,7 +124,7 @@ struct NowPlayingView: View {
     /// the rest leaves (up to the full width) and the space between the parts grows with the screen. With
     /// the accessibility text sizes the parts scroll instead.
     @ViewBuilder private func artworkPane(_ t: Track, size: CGSize) -> some View {
-        let extra: CGFloat = (library.settings.visualizer ? 60 : 0) + (player.upcomingMix != nil ? 52 : 0) + (player.preview != nil ? 52 : 0)
+        let extra: CGFloat = (showsVisualizer ? 60 : 0) + (player.preview != nil ? 52 : 0)
         let side = max(150, min(size.width - 52, size.height - textHeight - 268 - extra))
         if typeSize.isAccessibilitySize {
             ScrollView(showsIndicators: false) {
@@ -270,18 +270,15 @@ struct NowPlayingView: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    /// What is only sometimes there: the visualiser, the loop being previewed and the upcoming AutoMix.
+    private var showsVisualizer: Bool { library.settings.visualizer && !library.settings.batterySaver }
+
+    /// What is only sometimes there: the visualiser and the loop being previewed.
     @ViewBuilder private var notices: some View {
-        if library.settings.visualizer {
+        if showsVisualizer {
             VisualizerView(style: library.settings.visualizerStyle).frame(height: 48).padding(.bottom, 12)
         }
         if let p = player.preview {
             notice("ear", "Previewing \(p.label)", button: "Stop Preview") { player.endPreview() }
-        }
-        if let m = player.upcomingMix, let nt = library.track(m.trackId) {
-            // one quiet line: AutoMix goes on by itself
-            Label(player.mixing ? "Mixing into “\(nt.title)”" : "AutoMix into “\(nt.title)”: \(m.plan.style.label)", systemImage: player.mixing ? "waveform.path" : "arrow.triangle.merge")
-                .font(.caption).foregroundStyle(secondary).lineLimit(1).padding(.bottom, 8)
         }
     }
 

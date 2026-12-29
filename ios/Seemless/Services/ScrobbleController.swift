@@ -22,7 +22,7 @@ final class ScrobbleController: ObservableObject {
     init(library: LibraryModel, http: HttpTransport = URLSessionTransport()) {
         self.library = library
         self.http = http
-        timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.flush() }
+        timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in if !BatterySaver.isOn { self?.flush() } }
     }
 
     var hasLastFmApp: Bool { Keychain.get(K.apiKey) != nil && Keychain.get(K.apiSecret) != nil }

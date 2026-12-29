@@ -277,7 +277,7 @@ final class SeemlessUITests: XCTestCase {
         launch()
         startPlaying()
         assertMiniPlayerClearOfTabBar("default")
-        for (name, nav) in [("Home", "Home"), ("New", "New"), ("Loops", nil), ("Search", "Search"), ("Library", nil)] as [(String, String?)] {
+        for (name, nav) in [("Home", "Home"), ("New", "New"), ("Search", "Search"), ("Library", nil)] as [(String, String?)] {
             let t = tab(name)
             XCTAssertTrue(t.isHittable, "\(name) tab can be tapped")
             t.tap()

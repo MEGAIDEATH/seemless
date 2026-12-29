@@ -5,6 +5,7 @@ import SeemlessCore
 /// URLSession for the online metadata clients (core code is network-agnostic).
 struct URLSessionFetcher: HTTPFetching {
     func get(_ url: URL, headers: [String: String]) async throws -> (Data, Int) {
+        if BatterySaver.isOn { throw BatterySaver.Offline() }
         var req = URLRequest(url: url, timeoutInterval: 15)
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
         let log = Diagnostics.shared.log
@@ -64,11 +65,11 @@ final class MixService: ObservableObject {
     var preferences: ForYouPreferences { library.store.mixPreferences }
 
     private var waitingForCool: AnyCancellable?
-    /// Automatic updates wait while the device is hot; what the user asks for (`refresh`) does not.
+    /// Automatic updates wait while the device is hot or saves battery; what the user asks for (`refresh`) does not.
     func refreshWhenCool() {
         if ResourceGovernor.shared.policy.allowsDeferrable { waitingForCool = nil; refresh(); return }
         guard waitingForCool == nil else { return }
-        waitingForCool = ResourceGovernor.shared.$thermal.filter { ResourcePolicy(thermal: $0).allowsDeferrable }.first()
+        waitingForCool = ResourceGovernor.shared.$thermal.combineLatest(ResourceGovernor.shared.$batterySaver).filter { ResourcePolicy(thermal: $0, batterySaver: $1).allowsDeferrable }.first()
             .receive(on: DispatchQueue.main).sink { [weak self] _ in self?.waitingForCool = nil; self?.refresh() }
     }
 

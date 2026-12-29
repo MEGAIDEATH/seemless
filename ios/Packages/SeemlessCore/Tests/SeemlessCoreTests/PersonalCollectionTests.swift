@@ -41,7 +41,7 @@ final class RotationTests: XCTestCase {
         let ts = s.trackIds.map { byId[$0]! }
         XCTAssertLessThanOrEqual(Dictionary(grouping: ts, by: { $0.artist! }).values.map(\.count).max()!, 3)
         XCTAssertLessThanOrEqual(Dictionary(grouping: ts, by: { $0.album! }).values.map(\.count).max()!, 2)
-        XCTAssertEqual(ts.filter { $0.artist == "Artist 0" }.count, 3, "the artist played most is there")
+        XCTAssertTrue(ts.allSatisfy { Int($0.artist!.dropFirst(7))! < 15 }, "only artists that are heard, as nobody named others")
         XCTAssertFalse(zip(ts, ts.dropFirst()).contains { $0.artist == $1.artist }, "no artist twice in a row")
         XCTAssertEqual(s, Rotation.update(.init(), input(library, history().reversed())), "the same listening gives the same Rotation")
     }
@@ -75,12 +75,75 @@ final class RotationTests: XCTestCase {
         XCTAssertEqual(shown.map(\.id), Array(s.trackIds.dropFirst()))
     }
 
-    func testRecentSkipsAndRediscoveryCount() {
-        var h = history()
-        for k in 0..<6 { h.append(listen(library[60], at: nowMs - Int64(k) * 3_600_000, heard: 4_000, skipped: true)) }
-        h.append(listen(library[355], at: nowMs - 200 * dayMs)); h.append(listen(library[355], at: nowMs - 2 * dayMs))
-        let s = Rotation.update(.init(), input(library, h))
-        XCTAssertFalse(s.trackIds.contains(library[60].id)); XCTAssertTrue(s.trackIds.contains(library[355].id))
+    /// The user's rule: only artist, genre and tempo. Plays, skips and favourites change nothing.
+    func testPlaysSkipsAndFavouritesDoNotCount() {
+        var other = library; for i in other.indices { other[i].favorite = i % 2 == 0 }
+        let h = history()
+        let a = Rotation.update(.init(), input(library, h))
+        XCTAssertEqual(a.trackIds, Rotation.update(.init(), input(other, h)).trackIds, "favourites")
+        var skips = h
+        for k in 0..<6 { skips.append(listen(library[60], at: nowMs - Int64(k) * 3_600_000, heard: 4_000, skipped: true)) }
+        XCTAssertEqual(a.trackIds, Rotation.update(.init(), input(library, skips)).trackIds, "skips")
+    }
+
+    func testTempoDecidesBetweenSongsOfTheSameArtists() {
+        var i = input(library, history())
+        // everything heard runs at 120, odd songs are far from it, every fourth is half time of it
+        for (n, t) in library.enumerated() { i.tempo[t.id] = n % 2 == 1 ? 97 : n % 4 == 0 ? 60 : 121 }
+        var heard: [ListenRecord] = []
+        for n in stride(from: 0, to: 180, by: 2) { heard.append(listen(library[n], at: nowMs - Int64(n + 1) * 600_000)) }
+        i.history = heard
+        let s = Rotation.update(.init(), i), odd = Set(library.enumerated().filter { $0.offset % 2 == 1 }.map(\.element.id))
+        XCTAssertEqual(s.trackIds.count, Rotation.size); XCTAssertTrue(odd.isDisjoint(with: s.trackIds))
+        XCTAssertEqual(Rotation.tempoFit(140, 70), 1, accuracy: 1e-9); XCTAssertLessThan(Rotation.tempoFit(100, 115), 0.2)
+    }
+
+    private func catalogue(_ artist: String, _ n: Int, genre: String? = nil, id: Int) -> [Rotation.Candidate] {
+        (0..<n).map { k in
+            var c = CatalogueItem(kind: .track, name: "\(artist) tune \(k)")
+            c.artist = artist; c.album = "\(artist) record \(k)"; c.trackId = id + k; c.genre = genre; c.durationMs = 180_000
+            return .init(item: c, bpm: 120)
+        }
+    }
+
+    func testHalfIsMissingFromSimilarArtistsAndIsTracked() throws {
+        var i = input(library, history())
+        i.similar = Dictionary(uniqueKeysWithValues: (0..<15).map { (PrimaryArtist.key("Artist \($0)"), [PrimaryArtist.key("Near \($0)")]) })
+        i.catalogue = (0..<15).flatMap { catalogue("Near \($0)", 4, id: 1000 + $0 * 10) } + catalogue("Stranger", 9, id: 9000)
+        var s = Rotation.update(.init(), i)
+        XCTAssertEqual(s.missing.count, Rotation.missingSize); XCTAssertEqual(s.trackIds.count, Rotation.size - Rotation.missingSize)
+        XCTAssertFalse(s.missing.contains { $0.item.artist == "Stranger" }, "nobody named them as similar")
+        XCTAssertLessThanOrEqual(Dictionary(grouping: s.missing, by: { $0.item.artist! }).values.map(\.count).max()!, 2)
+        XCTAssertTrue(s.missing.allSatisfy { $0.reason.hasPrefix("Similar to Artist") })
+        XCTAssertEqual(try JSONDecoder.seemless.decode(RotationState.self, from: JSONEncoder.seemless.encode(s)), s)
+        // spread between the songs that play, the first of which starts
+        let byId = Dictionary(uniqueKeysWithValues: library.map { ($0.id, $0) })
+        var shown = Rotation.entries(s, songs: s.trackIds.map { byId[$0]! }, find: { _ in nil })
+        XCTAssertEqual(shown.count, Rotation.size)
+        if case .missing = shown[0] { XCTFail("starts with a song that plays") }
+        let kinds = shown.map { if case .missing = $0 { return true }; return false }
+        XCTAssertFalse(kinds.indices.dropFirst(3).contains { kinds[$0] && kinds[$0 - 1] && kinds[$0 - 2] })
+        XCTAssertEqual(s.wanted.count, Rotation.missingSize); XCTAssertTrue(s.wanted.allSatisfy { $0.foundOn == nil })
+
+        // one of them is imported: it plays in its place at once, and is ticked off with the next update
+        let m = s.missing[3].item
+        let got = Track(fileName: "x.mp3", title: m.name, artist: m.artist, album: m.album, durationMs: 180_500, format: "MP3", sampleRate: 44_100, channels: 2, fileSize: 1)
+        shown = Rotation.entries(s, songs: s.trackIds.map { byId[$0]! }, find: { $0.id == m.id ? got : nil })
+        XCTAssertTrue(shown.contains(.song(got))); XCTAssertEqual(shown.count, Rotation.size)
+        s.refused = [s.missing[0].id]
+        let refused = s.missing[0].id
+        i.tracks.append(got); i.available.insert(got.id); i.catalogue = []
+        let t = Rotation.update(s, i)
+        XCTAssertNotNil(t.wanted.first { $0.id == m.id }?.foundOn); XCTAssertFalse(t.missing.contains { $0.id == m.id || $0.id == refused })
+        XCTAssertGreaterThan(t.missing.count, 10, "without the catalogue the others stay")
+    }
+
+    func testArtistsToAskAreNeighboursInTurn() {
+        var i = input(library, history())
+        i.similar = [PrimaryArtist.key("Artist 0"): Set((0..<30).map { "n\($0)" }), PrimaryArtist.key("Artist 3"): ["m1", "artist 5"]]
+        let a = Rotation.artistsToAsk(i, state: .init())
+        XCTAssertEqual(a.similar.count, 14); XCTAssertTrue(a.similar.contains("m1")); XCTAssertFalse(a.similar.contains("artist 5"), "heard already")
+        XCTAssertEqual(a.heard.first, PrimaryArtist.key("Artist 0"))
     }
 
     func testUpdatedOnlyWhenThereIsSomethingNew() {

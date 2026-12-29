@@ -165,8 +165,9 @@ final class PlayerController: ObservableObject {
     /// the timer only lets the app notice.
     private func startClock() {
         timer?.invalidate()
-        let t = Timer(timeInterval: foreground ? 0.1 : 0.25, repeats: true) { [weak self] _ in self?.tick() }
-        t.tolerance = foreground ? 0.02 : 0.05
+        let saving = library.settings.batterySaver
+        let t = Timer(timeInterval: foreground ? (saving ? 0.25 : 0.1) : (saving ? 1 : 0.25), repeats: true) { [weak self] _ in self?.tick() }
+        t.tolerance = saving ? 0.1 : foreground ? 0.02 : 0.05
         RunLoop.main.add(t, forMode: .common)   // also while a list is being scrolled
         timer = t
     }
@@ -398,8 +399,8 @@ final class PlayerController: ObservableObject {
         library.markStarted(id)
         guard let track = library.track(id) else { return }
         let s = library.settings
-        if s.loopFeaturesEnabled && s.analyzeOnPlay && resolved == nil && !track.unloopable { analysis.analyzeAutomatically(track) }
-        if s.normalizationEnabled && track.loudness == nil {
+        if s.loopFeaturesEnabled && s.analyzeOnPlay && !s.batterySaver && resolved == nil && !track.unloopable { analysis.analyzeAutomatically(track) }
+        if s.normalizationEnabled && !s.batterySaver && track.loudness == nil {
             let token = currentToken
             sound.loudness(for: track) { [weak self] _ in
                 guard let self, let t = self.library.track(id) else { return }
@@ -425,7 +426,8 @@ final class PlayerController: ObservableObject {
         let r = resolve(nt, rate: nt.sampleRate)
         let loopOn = library.settings.loopPlayback && r != nil
         let start: Int64 = (loopOn && !library.settings.playIntroOnce) ? r!.region.startFrame : 0
-        let prefs = library.settings.autoMix
+        var prefs = library.settings.autoMix
+        if library.settings.batterySaver { prefs.enabled = false }
         let request = NextRequest(trackId: nt.id, index: ni, region: r?.region, loopOn: loopOn, start: start, mix: prefs.enabled && ni != index ? prefs : nil)
         if request == requestedNext {
             if let o = offeredNext { engine.setGain(token: o.token, sound.gain(for: nt)) }
@@ -475,15 +477,6 @@ final class PlayerController: ObservableObject {
                 self.offerNext(nt, request, plan: plan, beatSec: mb.beatSec) {}
             }
         }
-    }
-
-    /// Plays the next song in without the planned mix (gaplessly), for this transition only.
-    func skipUpcomingMix() { engine.dropNextMix(); upcomingMix = nil }
-
-    /// Jumps to 5 s before the planned mix so it can be heard.
-    func previewUpcomingMix() {
-        guard let m = upcomingMix else { return }
-        seek(toMs: Int64(max(m.plan.mixStartSec - 5, 0) * 1000))
     }
 
     // MARK: transport
@@ -541,8 +534,9 @@ final class PlayerController: ObservableObject {
 
     // MARK: sound settings
 
-    /// Applies equalizer and normalisation settings to the running engine.
+    /// Applies equalizer, normalisation, AutoMix and Battery Saver to the running engine.
     func applySoundSettings() {
+        if isPlaying { startClock() }
         let s = library.settings
         engine.setEqualizer(s.eqEnabled ? s.eqProfile : nil)
         if let t = current.flatMap({ library.track($0.id) }) { engine.setGain(token: currentToken, sound.gain(for: t)) }

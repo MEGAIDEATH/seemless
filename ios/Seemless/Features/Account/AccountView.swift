@@ -2,7 +2,7 @@ import SwiftUI
 import SeemlessCore
 
 /// Account: the user's musical identity. Picture and name, followed artists, Replays, milestones and listening
-/// statistics, then Sync, the profile export, Settings and Diagnostics. There is no online account.
+/// statistics, then Battery Saver, Loops, Sync, the profile export, Settings and Diagnostics. There is no online account.
 struct AccountView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
@@ -22,7 +22,11 @@ struct AccountView: View {
                 MilestoneShelf()
                 listening(s)
                 HomeSectionTitle(title: "Seemless")
+                BatterySaverCard()
                 RowGroup {
+                    NavigationLink(value: HomeRoute.loops) { AccountRow(icon: "infinity", title: "Loops", value: library.loops.isEmpty ? nil : "\(library.loops.count)") }
+                        .accessibilityIdentifier("account.loops")
+                    RowDivider()
                     NavigationLink { SyncView() } label: { AccountRow(icon: "arrow.triangle.2.circlepath.icloud", title: "Sync", value: syncText) }
                         .accessibilityIdentifier("account.sync")
                     RowDivider()
@@ -48,6 +52,7 @@ struct AccountView: View {
     }
 
     private var syncText: String {
+        if sync.isOn, library.settings.batterySaver { return "Paused" }
         switch sync.status {
         case .off: return "Off"
         case .idle: return "On"
@@ -205,6 +210,32 @@ private struct StatTile: View {
         .padding(14)
         .background(themeObserver.palette.tile, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// One switch for everything that costs battery beyond playing music.
+struct BatterySaverCard: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    @EnvironmentObject var library: LibraryModel
+    @EnvironmentObject var player: PlayerController
+    var body: some View {
+        let on = library.settings.batterySaver
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle(isOn: Binding(get: { on }, set: { v in withAnimation { library.settings.batterySaver = v }; player.applySoundSettings() })) {
+                HStack(spacing: 14) {
+                    Image(systemName: on ? "leaf.fill" : "leaf").font(.body).foregroundStyle(on ? Color.green : Theme.accent).frame(width: 24)
+                    Text("Battery Saver")
+                }
+            }
+            .tint(.green).frame(minHeight: 34)
+            .accessibilityIdentifier("account.batterySaver")
+            Text(on ? "Paused: AutoMix, song analysis, moving visuals, everything online, sync and the Live Activity. Your music, playlists and saved loops play as always."
+                    : "For a long day away from a charger: only your music keeps running.")
+                .font(.footnote).foregroundStyle(Theme.secondaryText)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(themeObserver.palette.tile, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(.horizontal, 16).padding(.bottom, 12)
     }
 }
 

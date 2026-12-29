@@ -280,7 +280,7 @@ final class WidgetBridge {
     private func updateLiveActivity(_ np: WidgetNowPlaying?) {
         #if canImport(ActivityKit)
         guard #available(iOS 16.2, *) else { return }
-        let enabled = library.settings.liveActivity && ActivityAuthorizationInfo().areActivitiesEnabled
+        let enabled = library.settings.liveActivity && !library.settings.batterySaver && ActivityAuthorizationInfo().areActivitiesEnabled
         let activities = Activity<NowPlayingAttributes>.activities
         guard enabled, let np else {
             for a in activities { Task { await a.end(nil, dismissalPolicy: .immediate) } }
