@@ -132,7 +132,7 @@ struct PlaylistsView: View {
 
     /// Rotation is Seemless's own: above the user's playlists, never among them.
     @ViewBuilder private var rotation: some View {
-        if !library.settings.playlistFilterFavorites, !collections.rotation.isEmpty {
+        if !library.settings.playlistFilterFavorites, !collections.rotationEntries.isEmpty {
             // a link of its own: in a list row the whole row would get a second chevron
             Button { showRotation = true } label: { RotationCard() }
                 .buttonStyle(.plain).accessibilityIdentifier("playlists.rotation")

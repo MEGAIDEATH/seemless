@@ -41,7 +41,7 @@ enum OnlineArtwork {
     private static func enc(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? s }
 
     private static func get(_ url: String) -> Data? {
-        guard let u = URL(string: url) else { return nil }
+        guard !BatterySaver.isOn, let u = URL(string: url) else { return nil }
         var req = URLRequest(url: u, timeoutInterval: 10)
         req.setValue("Seemless/1.2.1 (iOS music player; local artwork lookup; https://github.com/MEGAIDEATH/seemless)", forHTTPHeaderField: "User-Agent")
         let sem = DispatchSemaphore(value: 0)

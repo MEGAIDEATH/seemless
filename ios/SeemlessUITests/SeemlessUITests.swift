@@ -277,7 +277,7 @@ final class SeemlessUITests: XCTestCase {
         launch()
         startPlaying()
         assertMiniPlayerClearOfTabBar("default")
-        for (name, nav) in [("Home", "Home"), ("New", "New"), ("Loops", nil), ("Search", "Search"), ("Library", nil)] as [(String, String?)] {
+        for (name, nav) in [("Home", "Home"), ("New", "New"), ("Search", "Search"), ("Library", nil)] as [(String, String?)] {
             let t = tab(name)
             XCTAssertTrue(t.isHittable, "\(name) tab can be tapped")
             t.tap()
@@ -751,6 +751,43 @@ final class SeemlessUITests: XCTestCase {
         shot("rotation")
         app.buttons["Play"].firstMatch.tap()
         XCTAssertTrue(miniPlayer.waitForExistence(timeout: 15))
+    }
+
+    func testRotationHasSongsNotInTheLibrary() {
+        launch(extra: ["-uiTestCatalogue"])
+        tab("Library").tap()
+        openFromHome("home.playlists", title: "Playlists")
+        let card = el("playlists.rotation")
+        XCTAssertTrue(card.waitForExistence(timeout: 30)); card.tap()
+        XCTAssertTrue(app.navigationBars["Rotation"].waitForExistence(timeout: 15))
+        XCTAssertTrue(el("rotation.missing").waitForExistence(timeout: 240), "songs from outside arrive while the page is open")
+        sleep(2); shot("rotation-mixed")
+        scrollTo(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'missing.'")).firstMatch, "a song that is not here")
+        shot("rotation-missing")
+        for _ in 0..<12 where !el("rotation.missing").isHittable { app.swipeDown() }
+        el("rotation.missing").tap()
+        sleep(2); shot("missing-songs")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'missing.'")).firstMatch.waitForExistence(timeout: 15), "they are listed")
+    }
+
+    func testFollowedAndSimilarArtists() {
+        launch(extra: ["-uiTestCatalogue"])
+        tab("New").tap()
+        let release = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'release.'")).firstMatch
+        _ = release.waitForExistence(timeout: 60)  // a restarted Simulator is slow
+        scrollTo(release, "a release"); release.tap()
+        XCTAssertTrue(el("release.title").waitForExistence(timeout: 15))
+        let follow = app.buttons["Follow Ada Artist"].firstMatch
+        XCTAssertTrue(follow.waitForExistence(timeout: 15)); follow.tap()
+        app.buttons["Ada Artist"].firstMatch.tap()
+        scrollTo(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'similar.'")).firstMatch, "similar artists")
+        sleep(2); shot("similar-artists")
+        app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
+        app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
+        for _ in 0..<6 where !app.buttons["Following"].firstMatch.isHittable { app.swipeDown() }
+        app.buttons["Following"].firstMatch.tap()
+        XCTAssertTrue(el("following.artist.Ada Artist").waitForExistence(timeout: 15), "the followed artist is in the orbit")
+        sleep(3); shot("following"); app.swipeUp(); sleep(1); shot("following-below")
     }
 
     func testPlaylistEditorKeepsNameAndDescription() {

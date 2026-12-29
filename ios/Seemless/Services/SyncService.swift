@@ -45,10 +45,10 @@ final class SyncService: ObservableObject {
         let changes = library.contentChanged.merge(with: library.$historyVersion.dropFirst().map { _ in () }, library.$settings.dropFirst().removeDuplicates().map { _ in () },
                                                    ProfileStore.shared.$image.dropFirst().map { _ in () })
         changes.filter { [weak self] in self?.applying == false && self?.isOn == true }
-            .debounce(for: .seconds(20), scheduler: DispatchQueue.main).sink { [weak self] in self?.sync() }.store(in: &bag)
+            .debounce(for: .seconds(20), scheduler: DispatchQueue.main).sink { [weak self] in self?.syncByItself() }.store(in: &bag)
         // the other iPhone's changes arrive in the folder without a notice Seemless could rely on
         Timer.publish(every: 300, on: .main, in: .common).autoconnect()
-            .sink { [weak self] _ in if UIApplication.shared.applicationState == .active { self?.sync() } }.store(in: &bag)
+            .sink { [weak self] _ in if UIApplication.shared.applicationState == .active { self?.syncByItself() } }.store(in: &bag)
     }
 
     // MARK: choosing the folder
@@ -96,6 +96,9 @@ final class SyncService: ObservableObject {
     }
 
     // MARK: one sync
+
+    /// A sync nobody asked for: not with Battery Saver.
+    func syncByItself() { if !library.settings.batterySaver { sync() } }
 
     func sync(allowDeletions: Bool = false, done: (() -> Void)? = nil) {
         if let done { finished.append(done) }

@@ -63,17 +63,24 @@ public catalogue (iTunes Search/Lookup, chart feeds) is used: releases, songs an
 biographies and adding to the Apple Music library do not.
 
 ## Similar artists
-1. `artists/{id}/view/similar-artists` of the Apple Music API, with paging; 2. ListenBrainz and Last.fm; 3. artists the user has
-or follows with the same genre. `SimilarArtist.Basis` keeps them apart and the page says which it is. If all are empty, it says so.
-Before this, artists from the catalogue never had any, because their MusicBrainz identifier was not looked up.
+In this order, each marked by `SimilarArtist.Basis`: 1. `artists/{id}/view/similar-artists` of the Apple Music API, with paging;
+2. ListenBrainz (needs the artist's MusicBrainz identifier) and Last.fm; 3. when those give fewer than ten, artists of the same
+genre from Apple's public catalogue (`ofGenre`); 4. artists the user has or follows with the same genre. Both online kinds run with
+Online Information **or** Online Discovery. `SimilarArtistsSection` shows artists who are not in the library first, as
+picture cards that can play one of their songs as a preview.
+
+## Previews (`PreviewPlayer`)
+Apple's public catalogue gives a 30-second preview for most songs. Playing one **streams** it (AVPlayer); it is never kept. For
+the Rotation tempo a preview is fetched to a temporary file, over Wi-Fi only, measured and deleted at once; only the
+number is stored. The owner allowed both on 29 Dec 2026.
 
 ## Rotation
-`GenreTaxonomy` places genres in families with degrees of relation. Rotation keeps to one direction, found in the listening or
-chosen in its menu, holds it while it still fits, and says so when the library has too few matching songs instead of filling up.
+Rules in `REPLAY.md`. The songs that are not in the library come from `RotationFinder`: once a day, songs of similar artists and of
+the same genres from Apple's catalogue, stored in `rotation-found.json`.
 
 ## You Might Also Like (`PlaylistSuggestions`, `PlaylistSuggestionService`)
 In Add to Playlist: up to 8 of the user's own songs, then up to 4 of the catalogue (marked with a cloud; they can be got or opened,
-not added as if they were files). Same genre rules as Rotation. Taking and ignoring is learned in
+not added as if they were files). `GenreTaxonomy` says which genres go together. Taking and ignoring is learned in
 `playlist-suggestions.json`, on the device only.
 
 ## Playlists

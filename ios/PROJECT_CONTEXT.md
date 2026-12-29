@@ -33,8 +33,8 @@ device is an **iPhone 12 Pro Max**; they install with **SideStore** and do not u
   Albums / Songs; then "Recently Added" (new albums and playlists).
 - **Overhaul (27 Dec 2026):** the owner's 26-part brief "Final product overhaul and release
   candidate" is the specification for the current work; its design references are visual targets to
-  reproduce, not images to embed. Tabs are Home, New, Library, Loops, Search; Settings, Recap and
-  Diagnostics live in Account (avatar on Home).
+  reproduce, not images to embed. Tabs are Home, New, Library, Search; Loops, Settings, Recap and
+  Diagnostics live in Account (avatar on Home); Loops moved there on 29 Dec 2026.
 - **Apify token (owner's choice, 27 Dec 2026):** typed in the app by the owner on each iPhone and
   kept in the Keychain; no server, never in the IPA, backups or diagnostics.
 - **New** uses Apple's free iTunes Search/Lookup behind the opt-in Online Discovery setting (the paid
@@ -42,6 +42,10 @@ device is an **iPhone 12 Pro Max**; they install with **SideStore** and do not u
 - **Refinement cycle (27 Dec 2026):** a second long brief (Download Manager, Now Playing, New/Following, artist pages, song
   information, Rotation, Replay, Milestones, Account, sharing, sync, profile export). "Milestones" replaces "Achievements"
   everywhere. The owner asked to build everything and then test it together.
+- **AutoMix (owner, 29 Dec 2026):** a rebuilt engine (`LiveMix`, AUTOMIX.md) is tried in a **separate app**, AutoMix Lab
+  (`AutoMixLab/`, own target and IPA). Seemless keeps its present AutoMix until the owner says otherwise. No AutoMix message in the player.
+- **Rotation (owner, 29 Dec 2026):** similar artists, similar genre and BPM **only**; about half of it songs that are not in the library,
+  tracked in Missing Songs. Apple's previews may be played and used to measure BPM.
 - **Android (owner, 29 Dec 2026):** when they have an Android phone they will ask for an Android version that is an exact
   copy of the iPhone app. Do not start before they ask.
 - App icon: the owner's uploaded infinity/waveform image.
@@ -98,7 +102,7 @@ ios/
   Packages/SeemlessCore/         Swift package, platform-independent (tested on Linux too)
     Sources/SeemlessCore/
       Audio/        DSP, decoding helpers, spectrum analyser
-      AutoMix/      AutoMix analysis, planning (TransitionPlanner, see AUTOMIX.md) and rendering
+      AutoMix/      LiveMix* and SoundRoles = the new engine, used by AutoMix Lab only; AutoMix analysis, planning (TransitionPlanner, see AUTOMIX.md) and rendering
                     (has its own MixPreferences type!). MixPlanner.plan stays as Android parity.
       Discovery/    OnlineSources (MusicBrainz, iTunes Search, Wikipedia, rate limiter, cache),
                     MetadataFetcher (Apify Actor client, limits, matching), ArtistProfile,
@@ -113,7 +117,7 @@ ios/
       Visuals/      ArtworkPalette, Starfield, MotionPolicy
     Tests/SeemlessCoreTests/  19 files
   Seemless/                      the app (SwiftUI)
-    App/            SeemlessApp (AppModel), RootView (tabs Home/New/Library/Loops/Search, mini-player,
+    App/            SeemlessApp (AppModel), RootView (tabs Home/New/Library/Search, mini-player,
                     deep links), UITestSeed
     Core/AudioEngine/
     Features/       Home (HomeView, Top Picks cards), Account (profile, statistics, Settings and
@@ -127,6 +131,7 @@ ios/
   WidgetShared/                  compiled into app AND widget extension:
                     WidgetSnapshot (+WidgetStore, App Group), SeemlessIntents, NowPlayingActivity
   SeemlessWidgets/               WidgetKit extension (iOS 17+): widgets, Live Activity, controls
+  AutoMixLab/                    separate app to try the new AutoMix engine
   SeemlessTests/                 app tests (Simulator)
   SeemlessUITests/               UI tests (seeded library via -uiTestSeed)
   *.md                           docs (section 9)

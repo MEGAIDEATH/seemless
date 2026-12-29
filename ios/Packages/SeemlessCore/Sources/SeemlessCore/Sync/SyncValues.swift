@@ -15,7 +15,7 @@ import Foundation
 /// `<song>` is "h" + the fingerprint of the audio file, or "t" + a digest of title, artist, album and length.
 enum SyncValues {
     /// Settings that belong to one iPhone: sign-ins, permissions to go online, and the player's present mode.
-    static let localSettings: Set<String> = ["shuffle", "repeatMode", "lastFmEnabled", "listenBrainzEnabled", "onlineLyrics", "onlineArtwork", "onlineMetadata",
+    static let localSettings: Set<String> = ["batterySaver", "shuffle", "repeatMode", "lastFmEnabled", "listenBrainzEnabled", "onlineLyrics", "onlineArtwork", "onlineMetadata",
                                              "onlineDiscovery", "artistInfoAutoDownload", "artistInfoForNewArtists", "accentFromArtwork",
                                              "monitorReleases", "notifyReleases", "autoAddToAppleMusic"]
 

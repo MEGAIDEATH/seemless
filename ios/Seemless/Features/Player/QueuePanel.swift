@@ -14,17 +14,6 @@ struct QueuePanel: View {
         VStack(alignment: .leading, spacing: 12) {
             pills
             List {
-                if let m = player.upcomingMix, let nt = library.track(m.trackId) {
-                    Section {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("AutoMix into “\(nt.title)”: \(m.plan.style.label)").font(.subheadline.weight(.semibold))
-                            Text(m.plan.explanation).font(.caption).foregroundStyle(secondary).lineLimit(3)
-                            Button("Hear It") { player.previewUpcomingMix() }
-                            .buttonStyle(.borderless).font(.subheadline.weight(.semibold)).padding(.top, 4)
-                        }
-                        .listRowBackground(Color.white.opacity(0.08))
-                    }
-                }
                 Section {
                     // rows are identified by song and occurrence (not position), so moves and removals
                     // animate the right row; in edit mode only the drag handles show (no red delete

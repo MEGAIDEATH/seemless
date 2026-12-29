@@ -40,6 +40,18 @@ final class LiveSourceTests: XCTestCase {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["SEEMLESS_LIVE"] == "1", "asks real services")
     }
 
+    /// New artists by genre, and Apple's 30-second previews with the tempo measured from their first bytes.
+    func testGenreArtistsAndPreviews() async throws {
+        let apple = ITunesDiscoveryClient(http: Web(), cache: nil, country: "US")
+        for g in ["R&B/Soul", "Hip-Hop/Rap", "Ambient"] {
+            do {
+                let s = try await apple.songs(genre: g)
+                say("genre \(g): \(s.count) songs, \(s.filter { $0.previewURL != nil }.count) previews, genres \(Set(s.compactMap(\.genre)).sorted().prefix(6)); artists: " + SimilarArtist.ofGenre(s, of: "Nobody", genres: [g], limit: 12).map(\.name).joined(separator: ", "))
+                if let p = s.compactMap(\.previewURL).first { let (d, r) = try await fetch(p); say("  preview \(r.statusCode) \(r.mimeType ?? "?") \(d.count) bytes") }
+            } catch { say("genre \(g) failed: \(error)") }
+        }
+    }
+
     /// The artist page's sources: picture on Apple Music, popular songs, similar artists.
     func testArtistPageSources() async throws {
         let apple = ITunesDiscoveryClient(http: Web(), cache: nil, country: "US")

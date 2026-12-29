@@ -99,6 +99,10 @@ final class AppleMusicAPITests: XCTestCase {
         XCTAssertEqual(l.map(\.name), ["Cy", "Bo"]); XCTAssertTrue(l.allSatisfy { $0.basis == .genre }); XCTAssertEqual(l[0].catalogueId, 5)
         XCTAssertTrue(SimilarArtist.byGenre(of: "Ada", genres: ["Electronic"], among: known).isEmpty, "a broad genre proves nothing")
         XCTAssertTrue(SimilarArtist.byGenre(of: "Ada", genres: [], among: known).isEmpty)
+        // new artists from songs of the genre
+        func song(_ a: String, _ g: String, _ id: Int) -> CatalogueItem { var i = CatalogueItem(kind: .track, name: "S"); i.artist = a; i.genre = g; i.artistId = id; return i }
+        let found = SimilarArtist.ofGenre([song("Ada", "Ambient", 1), song("Neu", "Ambient", 2), song("Dee", "Dark Ambient", 3), song("Dee feat. Neu", "Ambient", 3), song("MC", "Hip-Hop/Rap", 4)], of: "Ada", genres: ["Ambient"])
+        XCTAssertEqual(found.map(\.name), ["Dee", "Neu"]); XCTAssertEqual(found.first?.catalogueId, 3); XCTAssertEqual(found.first?.basis, .catalogue)
     }
 
     func testLinks() {

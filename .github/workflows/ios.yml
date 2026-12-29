@@ -69,7 +69,24 @@ jobs:
           xcodegen generate
           xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO > "$GITHUB_WORKSPACE/compile.log" 2>&1 || { grep -E "error:" "$GITHUB_WORKSPACE/compile.log" | sort -u | head -80; exit 1; }
+          xcodebuild build -project Seemless.xcodeproj -scheme AutoMixLab -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO > "$GITHUB_WORKSPACE/lab.log" 2>&1 || { grep -E "error:" "$GITHUB_WORKSPACE/lab.log" | sort -u | head -80; exit 1; }
           grep -E "warning:" "$GITHUB_WORKSPACE/compile.log" | grep /Seemless | sort -u | head -40; echo COMPILED
+      # "[lab check]" in the message starts AutoMix Lab in the Simulator with two made-up songs
+      - name: AutoMix Lab mixes two songs
+        if: ${{ contains(github.event.head_commit.message, '[lab check]') }}
+        timeout-minutes: 45
+        working-directory: ios
+        run: |
+          read -r UDID NAME <<< "$(scripts/simulator.sh pick)"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1
+          xcrun simctl install "$UDID" "$(find ~/Library/Developer/Xcode/DerivedData -type d -path '*Debug-iphonesimulator/AutoMixLab.app' | head -1)"
+          DIR="$(xcrun simctl get_app_container "$UDID" io.github.megaideath.automixlab data)/Documents/Songs"; mkdir -p "$DIR"
+          python3 scripts/two_songs.py "$DIR"
+          xcrun simctl launch "$UDID" io.github.megaideath.automixlab -labCheck
+          for i in $(seq 120); do [ -f "$DIR/report.txt" ] && break; sleep 10; done
+          mkdir -p "$GITHUB_WORKSPACE/screenshots"; xcrun simctl io "$UDID" screenshot "$GITHUB_WORKSPACE/screenshots/automix-lab.png"
+          cp "$DIR/report.txt" "$GITHUB_WORKSPACE/screenshots/automix-lab.txt"; cat "$DIR/report.txt"
+          grep -q "playing: true" "$DIR/report.txt"
       # "[tests: SeemlessTests/Class/testA SeemlessUITests/SeemlessUITests/testB]" in the message runs just those
       - name: Only the named tests
         if: ${{ contains(github.event.head_commit.message, '[tests') }}
@@ -83,9 +100,31 @@ jobs:
           ONLY=(); for t in $WHICH; do ONLY+=("-only-testing:$t"); done
           [ ${#ONLY[@]} -gt 0 ] || { echo "no test names"; exit 1; }
           read -r UDID NAME <<< "$(scripts/simulator.sh pick)"; echo "Simulator: $NAME"
+          export TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/screenshots"; mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
           scripts/simulator.sh warm "$UDID"
           scripts/simulator.sh test "$UDID" "$RUNNER_TEMP/named.log" "${ONLY[@]}" |
             grep --line-buffered -E "error:|Test Case|Executed|Tap |Waiting|TEST |ROUND|processor"
+
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() && (contains(github.event.head_commit.message, '[tests') || contains(github.event.head_commit.message, '[lab check]')) }}
+        with: { name: screens-named, if-no-files-found: ignore, path: screenshots }
+
+  # What the named tests saw: git fetch origin refs/ci-results/ios-screens
+  screens:
+    name: Publish the screenshots of the named tests
+    needs: compile
+    if: ${{ always() && contains(github.event.head_commit.message, '[compile only]') && (contains(github.event.head_commit.message, '[tests') || contains(github.event.head_commit.message, '[lab check]')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { name: screens-named, path: /tmp/screens }
+      - run: |
+          cd /tmp/screens && git init -q && git checkout -q -b screens
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Screenshots for $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "HEAD:refs/ci-results/ios-screens"
 
   # The Mac work runs side by side; one after the other it took well over an hour.
   core-macos:
@@ -169,7 +208,14 @@ jobs:
           codesign --force --sign - --entitlements Seemless/Resources/Seemless.entitlements "$P"
           VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
           (cd build/ipa && zip -qry "$GITHUB_WORKSPACE/Seemless-iOS-$VERSION-unsigned.ipa" Payload)
-          (cd "$GITHUB_WORKSPACE" && shasum -a 256 "Seemless-iOS-$VERSION-unsigned.ipa" > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          # the app that tries the new AutoMix, on its own: one bundle, no extension, no entitlements
+          xcodebuild -project Seemless.xcodeproj -scheme AutoMixLab -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee "$GITHUB_WORKSPACE/lab-build.log"
+          rm -rf build/lab && mkdir -p build/lab/Payload && cp -R build/dd/Build/Products/Release-iphoneos/AutoMixLab.app build/lab/Payload/
+          codesign --force --sign - build/lab/Payload/AutoMixLab.app
+          (cd build/lab && zip -qry "$GITHUB_WORKSPACE/AutoMixLab-iOS-unsigned.ipa" Payload)
+          (cd "$GITHUB_WORKSPACE" && shasum -a 256 "Seemless-iOS-$VERSION-unsigned.ipa" AutoMixLab-iOS-unsigned.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)
       - name: Verify the IPA
         if: always()
         run: |
@@ -197,12 +243,17 @@ jobs:
           test -f "$APP/Seemless"
           test -d "$APP/PlugIns/SeemlessWidgets.appex"
           lipo -info "$APP/Seemless" | grep -q arm64
+          rm -rf /tmp/l && mkdir /tmp/l && unzip -q AutoMixLab-iOS-unsigned.ipa -d /tmp/l
+          LAB=/tmp/l/Payload/AutoMixLab.app
+          { echo "AutoMix Lab: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$LAB/Info.plist"), minimum iOS $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$LAB/Info.plist"), $(lipo -info "$LAB/AutoMixLab")"; } | tee -a ipa-verify.txt
+          lipo -info "$LAB/AutoMixLab" | grep -q arm64
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: Seemless-iOS-unsigned-ipa
           path: |
             Seemless-iOS-*-unsigned.ipa
+            AutoMixLab-iOS-unsigned.ipa
             SHA256SUMS.txt
             ipa-verify.txt
       - uses: actions/upload-artifact@v6
@@ -214,6 +265,7 @@ jobs:
             *.log
             *.json
             Seemless-iOS-*-unsigned.ipa
+            AutoMixLab-iOS-unsigned.ipa
             SHA256SUMS.txt
             ipa-verify.txt
 

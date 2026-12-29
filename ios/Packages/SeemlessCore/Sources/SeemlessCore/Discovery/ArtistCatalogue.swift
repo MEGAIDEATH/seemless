@@ -156,6 +156,8 @@ public struct SimilarArtist: Codable, Equatable, Sendable, Identifiable {
         case appleMusic
         /// A service that compares what people listen to (ListenBrainz, Last.fm).
         case listeners
+        /// Artists of the catalogue whose songs are listed under the same exact genre.
+        case catalogue
         /// No service named anybody: artists the user has or follows whose own genre is the same.
         case genre
     }
@@ -191,6 +193,23 @@ public struct SimilarArtist: Codable, Equatable, Sendable, Identifiable {
         }
         scored.sort { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.name < $1.0.name }
         return scored.prefix(limit).map { SimilarArtist(name: $0.0.name, source: "Genre", basis: .genre, catalogueId: $0.0.catalogueId) }
+    }
+
+    /// Artists of catalogue songs that were searched for by genre. Only those listed under the same or a closely
+    /// related exact genre count; who has more songs among the answers comes first.
+    public static func ofGenre(_ songs: [CatalogueItem], of name: String, genres: [String], limit: Int = 24) -> [SimilarArtist] {
+        var by: [String: (name: String, id: Int?, genre: [String], songs: Int, first: Int)] = [:]
+        for (i, s) in songs.enumerated() {
+            guard let a = s.artist, !PrimaryArtist.isCompilation(a) else { continue }
+            let n = PrimaryArtist.withoutFeaturing(a), k = PrimaryArtist.key(n)
+            guard !k.isEmpty else { continue }
+            var e = by[k] ?? (n, s.artistId, [], 0, i)
+            e.songs += 1; if let g = s.genre, !e.genre.contains(g) { e.genre.append(g) }
+            by[k] = e
+        }
+        let known = by.values.sorted { $0.songs != $1.songs ? $0.songs > $1.songs : $0.first < $1.first }
+        let fitting = Set(byGenre(of: name, genres: genres, among: known.map { Known(name: $0.name, genres: $0.genre, catalogueId: $0.id) }, limit: .max).map(\.id))
+        return known.filter { fitting.contains(PrimaryArtist.key($0.name)) }.prefix(limit).map { SimilarArtist(name: $0.name, source: "Apple Music", basis: .catalogue, catalogueId: $0.id) }
     }
 
     /// Both lists in their own order, taken in turn; each artist once and never the artist themself.

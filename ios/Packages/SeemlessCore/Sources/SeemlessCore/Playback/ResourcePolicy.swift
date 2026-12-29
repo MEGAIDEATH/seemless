@@ -9,14 +9,16 @@ public enum ThermalLevel: Int, Comparable, CaseIterable, Sendable {
 /// What optional work may do at a thermal level. Playback itself is never part of this.
 public struct ResourcePolicy: Equatable, Sendable {
     public var thermal: ThermalLevel
-    public init(thermal: ThermalLevel) { self.thermal = thermal }
+    /// The user's Battery Saver: only what they ask for themselves is done.
+    public var batterySaver: Bool
+    public init(thermal: ThermalLevel, batterySaver: Bool = false) { self.thermal = thermal; self.batterySaver = batterySaver }
 
     /// Automatic analysis: held back when serious, stopped when critical.
     public var backgroundWork: BackgroundWorkQueue.Mode {
-        switch thermal { case .nominal, .fair: return .normal; case .serious: return .deferred; case .critical: return .stopped }
+        switch thermal { case .nominal, .fair: return batterySaver ? .deferred : .normal; case .serious: return .deferred; case .critical: return .stopped }
     }
     /// Recomputing mixes, downloading artist information.
-    public var allowsDeferrable: Bool { thermal < .serious }
+    public var allowsDeferrable: Bool { thermal < .serious && !batterySaver }
 }
 
 /// How an animated artwork file is decoded so that its frames fit a fixed amount of memory.

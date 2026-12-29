@@ -51,6 +51,14 @@ public struct ITunesDiscoveryClient: Sendable {
         try await lookup(artistIds, entity: "song", kind: .track, limit: perArtist, newest: newest)
     }
 
+    /// Songs the catalogue lists under a genre, in its own order (popular ones first).
+    public func songs(genre: String, limit: Int = 200) async throws -> [CatalogueItem] {
+        var g = get; g.maxAge = 14 * 86_400
+        let u = URL(string: "https://itunes.apple.com/search?media=music&entity=song&attribute=genreIndex&limit=\(limit)&country=\(country)&term=" + enc(genre))!
+        guard let o = try await g.json(u) as? [String: Any] else { throw OnlineError.badResponse("Apple iTunes Search") }
+        return ((o["results"] as? [[String: Any]]) ?? []).compactMap { CatalogueItem.parse($0, requested: .track) }
+    }
+
     private func lookup(_ ids: [Int], entity: String, kind: CatalogueItem.Kind, limit: Int, newest: Bool = true, maxAge: TimeInterval? = nil) async throws -> [CatalogueItem] {
         guard !ids.isEmpty else { return [] }
         let list = ids.prefix(10).map(String.init).joined(separator: ",")

@@ -3,6 +3,18 @@ import UIKit
 import Combine
 import SeemlessCore
 
+/// Whether Battery Saver is on, for code on any thread. Every online request of Seemless asks here first.
+enum BatterySaver {
+    private static let lock = NSLock()
+    private static var on = false
+    static var isOn: Bool { lock.lock(); defer { lock.unlock() }; return on }
+    fileprivate static func set(_ v: Bool) { lock.lock(); on = v; lock.unlock() }
+
+    struct Offline: LocalizedError {
+        var errorDescription: String? { "Battery Saver is on, so Seemless stays offline. Turn it off in your profile." }
+    }
+}
+
 /// Watches the device's temperature and memory, and holds optional work back when it has to.
 /// Playback never depends on it: the music goes on whatever the level is.
 final class ResourceGovernor: ObservableObject {
@@ -11,11 +23,13 @@ final class ResourceGovernor: ObservableObject {
     /// The one queue for everything that decodes whole files (loop detection, loudness, AutoMix analysis).
     let work: BackgroundWorkQueue
     @Published private(set) var thermal: ThermalLevel
+    /// Battery Saver, as set in Account (see `BatterySaver`).
+    @Published private(set) var batterySaver = false
     /// iOS asked for memory back: caches and decoded animations are released.
     let memoryWarning = PassthroughSubject<Void, Never>()
     private var observers: [NSObjectProtocol] = []
 
-    var policy: ResourcePolicy { ResourcePolicy(thermal: thermal) }
+    var policy: ResourcePolicy { ResourcePolicy(thermal: thermal, batterySaver: batterySaver) }
 
     init(work: BackgroundWorkQueue = BackgroundWorkQueue()) {
         self.work = work
@@ -36,6 +50,13 @@ final class ResourceGovernor: ObservableObject {
     func apply(_ level: ThermalLevel) {
         guard level != thermal else { return }
         thermal = level
+        work.setMode(policy.backgroundWork)
+    }
+
+    func setBatterySaver(_ on: Bool) {
+        BatterySaver.set(on)
+        guard on != batterySaver else { return }
+        batterySaver = on
         work.setMode(policy.backgroundWork)
     }
 

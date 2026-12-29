@@ -64,12 +64,12 @@ struct SeemlessApp: App {
                 if let w = app.widgets { w.update { UIApplication.shared.endBackgroundTask(task) } } else { UIApplication.shared.endBackgroundTask(task) }
             }
             if p == .background { app.releases?.schedule() }
-            if p == .background, let s = app.sync, s.isOn {
+            if p == .background, let s = app.sync, s.isOn, !BatterySaver.isOn {
                 let task = UIApplication.shared.beginBackgroundTask(withName: "Sync")
                 s.sync { UIApplication.shared.endBackgroundTask(task) }
             }
             if p == .active {
-                app.sync?.sync()
+                app.sync?.syncByItself()
                 app.scrobbles?.flush()
                 app.releases?.becameActive()
                 app.applyTheme(systemDark: Self.systemDark)
@@ -116,6 +116,7 @@ final class AppModel: ObservableObject {
             let an = AnalysisService(library: lib)
             let ls = ListeningService(library: lib)
             library = lib
+            ResourceGovernor.shared.setBatterySaver(lib.settings.batterySaver)
             OldDownloads.clear(library: dir)
             analysis = an
             listening = ls
@@ -128,13 +129,14 @@ final class AppModel: ObservableObject {
             artistInfo = info
             let mx = MixService(library: lib, artistInfo: info)
             mixes = mx
+            Task { @MainActor in PreviewPlayer.shared.player = pl }
             recognition = RecognitionService(library: lib, player: pl, fetcher: mf)
             let news = NewMusicService(library: lib)
             newMusic = news
             let pages = ArtistPageService(library: lib, access: appleMusic, info: info)
             artistPages = pages
             suggestions = PlaylistSuggestionService(library: lib, pages: pages, info: info)
-            let mine = PersonalCollections(library: lib, artistInfo: info)
+            let mine = PersonalCollections(library: lib, artistInfo: info, pages: pages)
             collections = mine
             let sy = SyncService(library: lib)
             sy.settingsArrived = { [weak pl] in pl?.applyLoop(); pl?.applySoundSettings() }
@@ -155,6 +157,7 @@ final class AppModel: ObservableObject {
             ResourceGovernor.shared.memoryWarning.sink { [weak lib] in lib?.artworkStore.releaseMemory(); PaletteCache.shared.clear(); RemoteImages.shared.releaseMemory() }.store(in: &bag)
             DispatchQueue.main.async { info.startAutomaticDownloads() }
             lib.$settings.removeDuplicates().sink { [weak self] s in self?.applyTheme(s) }.store(in: &bag)
+            lib.$settings.map(\.batterySaver).removeDuplicates().sink { on in ResourceGovernor.shared.setBatterySaver(on) }.store(in: &bag)
             player?.$current.removeDuplicates { $0?.id == $1?.id }.sink { [weak self] t in
                 self?.updateArtworkAccent(t)
                 if let t { self?.scrobbles?.nowPlaying(t) }

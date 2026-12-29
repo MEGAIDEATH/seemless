@@ -2,27 +2,25 @@ import SwiftUI
 import Charts
 import SeemlessCore
 
-/// The Loops tab: statistics about looping (from recorded listens only) and the saved loops.
-struct LoopsTabView: View {
+/// Loops, opened from Account: the saved loops, and statistics about looping (from recorded listens only).
+struct LoopsView: View {
     @ObservedObject var themeObserver = ThemeState.shared
-    enum Page: String, CaseIterable { case insights = "Insights", saved = "Saved Loops" }
-    @Binding var path: NavigationPath
-    @State private var page: Page = .insights
+    enum Page: String, CaseIterable { case saved = "Saved Loops", insights = "Insights" }
+    @State private var page: Page = .saved
 
     var body: some View {
-        NavigationStack(path: $path) {
-            VStack(spacing: 0) {
-                Picker("Show", selection: $page) { ForEach(Page.allCases, id: \.self) { Text($0.rawValue) } }
-                    .pickerStyle(.segmented).padding(.horizontal, 16).padding(.vertical, 8)
-                switch page {
-                case .insights: LoopInsightsView()
-                case .saved: SavedLoopsView(embedded: true)
-                }
+        VStack(spacing: 0) {
+            Picker("Show", selection: $page) { ForEach(Page.allCases, id: \.self) { Text($0.rawValue) } }
+                .pickerStyle(.segmented).padding(.horizontal, 16).padding(.vertical, 8)
+                .accessibilityIdentifier("loops.page")
+            switch page {
+            case .insights: LoopInsightsView()
+            case .saved: SavedLoopsView(embedded: true)
             }
-            .pageDestinations()
-            .navigationTitle(page == .insights ? "Loops" : "Saved Loops")
-            .themedBackground()
         }
+        .navigationTitle(page == .insights ? "Loops" : "Saved Loops")
+        .navigationBarTitleDisplayMode(.inline)
+        .themedBackground()
     }
 }
 

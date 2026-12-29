@@ -2,7 +2,7 @@ import SwiftUI
 import SeemlessCore
 
 /// Where Home can lead: the Account page, and from there Recap and Settings (deep links use these).
-enum HomeRoute: Hashable { case account, recap, milestones, settings }
+enum HomeRoute: Hashable { case account, recap, milestones, settings, loops }
 
 /// Home: Top Picks for You, Recently Played, For You and what this time of day usually sounds like.
 /// The avatar at the top right opens Account.
@@ -99,7 +99,7 @@ struct HomeView: View {
                         .accessibilityIdentifier("home.forYou")
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(alignment: .top, spacing: 14) {
-                            if !collections.rotation.isEmpty {
+                            if !collections.rotationEntries.isEmpty {
                                 NavigationLink { RotationView() } label: {
                                     VStack(alignment: .leading, spacing: 6) {
                                         RotationArtwork(tracks: collections.rotation, size: 150, corner: 10)
@@ -357,6 +357,7 @@ extension View {
             case .recap: RecapView(embedded: true)
             case .milestones: MilestonesView()
             case .settings: SettingsView()
+            case .loops: LoopsView()
             }
         }
     }

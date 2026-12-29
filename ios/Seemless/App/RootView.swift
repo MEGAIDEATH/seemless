@@ -76,13 +76,11 @@ struct RootView: View {
                 .tabItem { Label("New", systemImage: "square.grid.2x2") }.tag("new")
             LibraryView(path: path("library"))
                 .tabItem { Label("Library", systemImage: "music.note.house") }.tag("library")
-            LoopsTabView(path: path("loops"))
-                .tabItem { Label("Loops", systemImage: "infinity") }.tag("loops")
             SearchView(path: path("search"))
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag("search")
         }
-        // tabs saved by an older version (Recap and Settings now live in Account, on Home)
-        .onAppear { if !["home", "new", "library", "loops", "search"].contains(tab) { tab = "home" } }
+        // tabs saved by an older version (Recap, Settings and Loops now live in Account, on Home)
+        .onAppear { if !["home", "new", "library", "search"].contains(tab) { tab = "home" } }
         .background(MiniPlayerSpace(inset: showsMini ? miniHeight : 0, tabBarTop: $tabBarTop))
         .overlay(alignment: .bottom) {
             GeometryReader { geo in
@@ -112,7 +110,7 @@ struct RootView: View {
         case "identify":
             tab = "search"
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .seemlessOpenRecognition, object: nil) }
-        case "loops": tab = "loops"
+        case "loops": tab = "home"; paths["home"] = NavigationPath([HomeRoute.account, .loops])
         case "recap": tab = "home"; paths["home"] = NavigationPath([HomeRoute.account, .recap])
         case "milestones": tab = "home"; paths["home"] = NavigationPath([HomeRoute.account, .milestones])
         case "nowplaying": if player.current != nil { showNowPlaying = true }

@@ -56,6 +56,7 @@ final class NewMusicService: ObservableObject {
     /// answers are still used).
     @MainActor func refresh(force: Bool = false) {
         guard allowed else { phase = .idle; return }
+        if BatterySaver.isOn { if force { phase = .failed(BatterySaver.Offline().errorDescription ?? "") }; return }
         if case .working = phase, !force { return }
         if !force, let u = updatedAt, Date().timeIntervalSince(u) < 86_400, !newReleases.isEmpty || !songs.isEmpty || !following.updates.isEmpty { return }
         let tracks = library.tracks, history = library.history.records, followed = library.store.followedArtists

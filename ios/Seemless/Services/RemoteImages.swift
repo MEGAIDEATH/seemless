@@ -24,7 +24,10 @@ final class RemoteImages: @unchecked Sendable {
 
     func image(_ url: URL, maxPixel: Int) async -> UIImage? {
         if let c = cached(url, maxPixel: maxPixel) { return c }
-        guard url.scheme == "https", let (data, resp) = try? await session.data(from: url), (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        var req = URLRequest(url: url)
+        // with Battery Saver only pictures that are on this iPhone already
+        if BatterySaver.isOn { req.cachePolicy = .returnCacheDataDontLoad }
+        guard url.scheme == "https", let (data, resp) = try? await session.data(for: req), (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         let img = await Task.detached(priority: .userInitiated) { Self.decode(data, maxPixel: maxPixel) }.value
         if let img { memory.setObject(img, forKey: "\(maxPixel)|\(url.absoluteString)" as NSString) }
         return img

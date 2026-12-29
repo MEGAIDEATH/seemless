@@ -5,22 +5,24 @@ import SeemlessCore
 
 extension RGB { var color: Color { Color(red: r, green: g, blue: b) } }
 
-/// Is continuous animation allowed right now? Combines Reduce Motion, Low Power Mode, the device's
+/// Is continuous animation allowed right now? Combines Reduce Motion, Low Power Mode, Battery Saver, the device's
 /// temperature and whether the app is in the foreground; views add their own visibility (they stop when
 /// they disappear).
 final class MotionEnvironment: ObservableObject {
     static let shared = MotionEnvironment()
-    @Published private(set) var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @Published private(set) var lowPower = MotionEnvironment.saving
     @Published private(set) var active = true
     @Published private(set) var thermal = ResourceGovernor.shared.thermal
-    private var heat: AnyCancellable?
+    private var heat: AnyCancellable?, saver: AnyCancellable?
+    private static var saving: Bool { ProcessInfo.processInfo.isLowPowerModeEnabled || BatterySaver.isOn }
     private var observers: [NSObjectProtocol] = []
 
     private init() {
         heat = ResourceGovernor.shared.$thermal.receive(on: DispatchQueue.main).sink { [weak self] t in if self?.thermal != t { self?.thermal = t } }
+        saver = ResourceGovernor.shared.$batterySaver.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.lowPower = Self.saving }
         let nc = NotificationCenter.default
         observers.append(nc.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
-            self?.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            self?.lowPower = Self.saving
         })
         observers.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.active = false })
         observers.append(nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.active = true })

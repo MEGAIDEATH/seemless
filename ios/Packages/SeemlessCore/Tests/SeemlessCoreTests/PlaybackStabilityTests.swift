@@ -121,6 +121,9 @@ final class ResourcePolicyTests: XCTestCase {
         XCTAssertEqual(p(.critical).artwork(.cinematic), .subtle)
         XCTAssertFalse(p(.critical).background(.nebula).animated)
         XCTAssertTrue(ResourcePolicy(thermal: .fair).allowsDeferrable)
+        XCTAssertFalse(ResourcePolicy(thermal: .nominal, batterySaver: true).allowsDeferrable)
+        XCTAssertEqual(ResourcePolicy(thermal: .nominal, batterySaver: true).backgroundWork, .deferred, "Battery Saver: only what the user asks for")
+        XCTAssertEqual(ResourcePolicy(thermal: .critical, batterySaver: true).backgroundWork, .stopped)
         XCTAssertFalse(ResourcePolicy(thermal: .serious).allowsDeferrable)
     }
 

@@ -22,6 +22,10 @@ enum UITestCatalogue {
     }()
     static let seconds = 8.0
 
+    /// Stands for any artist at the services that compare what people listen to, which then name these.
+    static let listener = "22222222-2222-4222-8222-222222222222"
+    static let neighbours = ["Nora Near", "Otto Orbit", "Pia Parallel", "Quinn Quartz", "Rae River", "Sol Satellite", "Tess Tandem", "Uma Umbra"]
+
     static let http: HTTPFetching = Answers()
     private struct Answers: HTTPFetching {
         func get(_ url: URL, headers: [String: String]) async throws -> (Data, Int) {
@@ -30,6 +34,20 @@ enum UITestCatalogue {
             let ids = Set((q["id"] ?? "").split(separator: ",").compactMap { Int($0) })
             let o: [String: Any]
             let person: [String: Any] = ["wrapperType": "artist", "artistId": 1, "artistName": artist]
+            if s.contains("similar-artists") {
+                let l = neighbours.enumerated().map { ["name": $0.element, "artist_mbid": String(format: "11111111-1111-4111-8111-%012d", $0.offset), "score": 100 - $0.offset] as [String: Any] }
+                return (try JSONSerialization.data(withJSONObject: l), 200)
+            }
+            if let term = q["term"], let n = neighbours.firstIndex(of: term), s.contains("entity=musicArtist") {
+                return (try JSONSerialization.data(withJSONObject: ["results": [["wrapperType": "artist", "artistId": 500 + n, "artistName": term] as [String: Any]]]), 200)
+            }
+            if s.contains("entity=song"), let id = ids.first, neighbours.indices.contains(id - 500) {
+                let rows = ["Afterglow", "Longitude", "Paper Moon", "Second Sun"].enumerated().map { k, name -> [String: Any] in
+                    ["wrapperType": "track", "kind": "song", "trackId": id * 10 + k, "trackName": name, "collectionId": id * 10 + k, "collectionName": name + " - Single", "artistId": id,
+                     "artistName": neighbours[id - 500], "trackTimeMillis": 200_000, "releaseDate": albums[0].date, "primaryGenreName": "Test"]
+                }
+                return (try JSONSerialization.data(withJSONObject: ["results": rows]), 200)
+            }
             if s.contains("entity=musicArtist") { o = ["results": [person]] }
             else if s.contains("entity=album") { o = ["results": albums.map(row)] }
             else if s.contains("entity=song") { o = ["results": songs.filter { ids.contains($0.album) || ids.contains(1) || ids.isEmpty }.map(row)] }

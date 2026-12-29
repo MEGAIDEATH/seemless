@@ -23,12 +23,16 @@ more listens for it turn up (from a backup or the other iPhone). `Replays.algori
 
 ## Rotation
 
-One playlist of up to 40 songs that follows current listening: songs of now and favourites, songs worth hearing again,
-and songs never played by artists you listen to or follow, or added in the last 30 days. Skips, dislikes and excluded songs or artists count against a song.
-The same library, history and day always give the same songs.
+One playlist of up to 40 songs. The owner decided on 29 Dec 2026 that **only three things count** (rules 3, `Rotation.score`):
+similar artists (0.4), similar genre (0.35) and tempo (0.25). They are compared with what is listened to now. How often a song
+was played and whether it is a favourite count for nothing, neither for nor against it.
 
-- Updated after five more genuine listens on a new day, 25 on the same day, or a week. An update replaces at most a third.
-- A song stays 21 days at most and then rests 14 days.
+- **Songs that are not in the library** take about half of the places (`MissingSong`). They sit between the library's songs,
+  carry a mark, are skipped in playback and are never shown as playable; a tap plays Apple's preview. Those that came up are kept in
+  **Missing Songs** (`WantedSong`) with the day they first appeared, and are ticked off when the song arrives in the library.
+  This needs Online Discovery; without it, Rotation has library songs only.
+- Songs follow each other by tempo, and no artist comes twice in a row where that is possible.
+- An update replaces at most a third. A song stays 21 days at most and then rests 14 days.
 - "Remove from Rotation" is remembered; it can be undone for all songs in Rotation's menu.
 - Fewer than five suitable songs: no Rotation is shown.
 

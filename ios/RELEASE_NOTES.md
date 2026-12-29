@@ -1,5 +1,13 @@
 **Seemless for iOS — overhaul release candidate (not yet released).** The build still says 1.2.2; the version number is changed only when the release is approved. Unsigned IPA for **SideStore**, from the CI results (`refs/ci-results/ios`). No GitHub release has been published.
 
+### The latest round
+- **Loops** are in your profile, next to Sync, and saved loops show their song's artwork. The AutoMix message in the player is gone.
+- **Battery Saver** (Settings): one switch that stops everything that costs battery beyond playing music.
+- **Rotation** follows similar artists, similar genre and tempo, and nothing else. About half of it are songs you do not have: hear a preview, and find them again under **Missing Songs**.
+- **Similar Artists** brings artists you do not have yet, as picture cards with a preview.
+- **Following** has a new look: the artists you follow in an orbit, their releases below.
+- **AutoMix Lab**: a separate app to try the rebuilt AutoMix. Seemless itself still mixes as before.
+
 ### Your own music, more easily
 - **ZIP files with songs**: Import Songs takes ZIP files, and so does opening or sharing a ZIP to Seemless from Files, Mail or Safari. Covers and lyrics files lying beside the songs are used; songs that are already here are not added twice.
 - **Your songs are in Files**: On My iPhone › Seemless › Music, sorted by artist and album. Songs you already had move there when Seemless starts.
@@ -18,7 +26,6 @@
 ### Discovery
 - **New releases by themselves**: Seemless checks the artists you follow, shows what is new in Following and, if you switch it on, notifies you and adds it to your Apple Music library (needs a connection to Apple Music, which SideStore installs normally cannot have).
 - **Two artist pages**: the Artist Page has your own songs; the new **Artists Profile** has everything on Apple Music, with similar artists that work.
-- **Rotation** keeps to music that goes together; you can choose the genre.
 - **You Might Also Like** while you add songs to a playlist: your own songs first.
 - **Playlists**: rows like on album pages with a menu; Edit Playlist, Change Artwork, Rename and Edit Description in the menu.
 - **Search** opens on picture tiles, for your library and for Apple Music. Pasted Apple Music links, also several at once, open their pages.
@@ -27,7 +34,6 @@
 ### Your music life
 - **Account** is now your profile: picture and name, the artists you follow, your **Replays**, **Milestones** and listening statistics.
 - **Replay**: your top songs, artists and albums of every month and year, with their own covers.
-- **Rotation**: a playlist that follows what you listen to and keeps moving on.
 - **Milestones** (before: Achievements): long-term goals with badges, progress and the day you reached them. Everything earned stays.
 - **Playlists** can have a description and a picture from Photos or Files, cropped as you like. The original picture is not changed.
 

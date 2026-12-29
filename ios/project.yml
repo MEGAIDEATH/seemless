@@ -130,6 +130,35 @@ targets:
         SKIP_INSTALL: YES
         ENABLE_PREVIEWS: NO
         APPLICATION_EXTENSION_API_ONLY: YES
+  # A separate app to try the new AutoMix engine on real songs (AUTOMIX.md); nothing of it is in Seemless
+  AutoMixLab:
+    type: application
+    platform: iOS
+    sources:
+      - path: AutoMixLab
+      - path: Seemless/Core/AudioEngine/AVFileSource.swift
+    dependencies:
+      - package: SeemlessCore
+    info:
+      path: AutoMixLab/Info.plist
+      properties:
+        CFBundleDisplayName: AutoMix Lab
+        CFBundleShortVersionString: "0.1"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+        UIRequiredDeviceCapabilities: [arm64]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.megaideath.automixlab
+        PRODUCT_NAME: AutoMixLab
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_PREVIEWS: NO
   SeemlessTests:
     type: bundle.unit-test
     platform: iOS
@@ -172,3 +201,7 @@ schemes:
       targets: [SeemlessTests, SeemlessUITests]
       # Without the debugger the app starts and answers faster in a slow Simulator, and a stuck app can be ended
       debugEnabled: false
+  AutoMixLab:
+    build:
+      targets:
+        AutoMixLab: all

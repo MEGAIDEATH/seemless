@@ -41,7 +41,7 @@ final class ReleaseMonitorService: ObservableObject {
         self.sources = sources ?? live(access)
     }
 
-    var isOn: Bool { library.settings.onlineDiscovery && library.settings.monitorReleases }
+    var isOn: Bool { library.settings.onlineDiscovery && library.settings.monitorReleases && !library.settings.batterySaver }
 
     // MARK: checking
 
