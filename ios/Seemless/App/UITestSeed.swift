@@ -25,6 +25,7 @@ enum UITestSeed {
         guard isActive else { return }
         let fm = FileManager.default
         try? fm.removeItem(at: directory)
+        try? fm.removeItem(at: LibraryModel.filesDirectory())
         guard let store = try? LibraryStore(directory: directory) else { return }
         try? fm.createDirectory(at: store.musicDirectory, withIntermediateDirectories: true)
         try? fm.createDirectory(at: store.artworkDirectory, withIntermediateDirectories: true)

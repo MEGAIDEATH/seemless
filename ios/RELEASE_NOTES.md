@@ -2,7 +2,8 @@
 
 ### Your own music, more easily
 - **ZIP files with songs**: Import Songs takes ZIP files, and so does opening or sharing a ZIP to Seemless from Files, Mail or Safari. Covers and lyrics files lying beside the songs are used; songs that are already here are not added twice.
-- **Receive from Computer** (Library › menu): open the address shown on the iPhone in any browser on the same Wi-Fi, type the code, drop ZIP files, songs or folders. Nothing to install on the computer.
+- **Your songs are in Files**: On My iPhone › Seemless › Music, sorted by artist and album. Songs you already had move there when Seemless starts.
+- **Receive from Computer** (Library › menu): open the address shown on the iPhone in any browser on the same Wi-Fi, drop ZIP files, songs or folders. Nothing to install on the computer.
 
 ### Downloads
 - **Download Manager**: a Download button on new songs and releases, albums, artists and in song menus. Choose a song, an album, an artist's whole discography or single releases, see what is available and how large it is, then confirm. Active, waiting, completed and failed downloads, with pause, resume, order and retry; goes on in the background and after a restart.

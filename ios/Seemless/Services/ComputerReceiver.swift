@@ -3,7 +3,7 @@ import Network
 import SeemlessCore
 
 /// "Receive from Computer": while its page is open, Seemless answers a browser on the same Wi-Fi and takes ZIP files
-/// and songs from it (`ReceiverConnection` has the rules: only with the code shown here). Nothing goes over the
+/// and songs from it (`ReceiverConnection` has the rules). Nothing goes over the
 /// internet, and nothing listens once the page is closed or Seemless is left.
 final class ComputerReceiver: ObservableObject {
     struct Item: Identifiable {
@@ -15,8 +15,6 @@ final class ComputerReceiver: ObservableObject {
 
     /// What to type into the browser; nil without Wi-Fi.
     @Published private(set) var address: String?
-    @Published private(set) var code: String
-    @Published private(set) var locked = false
     @Published private(set) var arriving: Arriving?
     @Published private(set) var items: [Item] = []
     @Published private(set) var problem: String?
@@ -25,7 +23,6 @@ final class ComputerReceiver: ObservableObject {
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("SeemlessReceived", isDirectory: true)
     private let queue = DispatchQueue(label: "Seemless receiver")
     // the rest is used on the queue only
-    private var gate: ReceiverGate
     private var listener: NWListener?
     private var open: [ObjectIdentifier: (connection: NWConnection, state: ReceiverConnection)] = [:]
     private var statuses: [String: ReceiverConnection.Status] = [:]
@@ -34,8 +31,6 @@ final class ComputerReceiver: ObservableObject {
 
     init(importer: ArchiveImportService) {
         self.importer = importer
-        let g = ReceiverGate()
-        gate = g; code = g.code
         // what an earlier session could not finish (nothing of it is being imported any more)
         if importer.progress == nil { try? FileManager.default.removeItem(at: folder) }
     }
@@ -45,14 +40,6 @@ final class ComputerReceiver: ObservableObject {
     func start() { queue.async { if self.listener == nil { self.listen([8080, 8090, 0]) } } }
 
     func stop() { queue.async { self.close() } }
-
-    func renewCode() {
-        queue.async {
-            self.gate = ReceiverGate()
-            let c = self.gate.code
-            DispatchQueue.main.async { self.code = c; self.locked = false }
-        }
-    }
 
     private func close() {
         listener?.stateUpdateHandler = nil
@@ -97,7 +84,7 @@ final class ComputerReceiver: ObservableObject {
     private func accept(_ c: NWConnection) {
         guard open.count < 12 else { c.cancel(); return }
         let key = ObjectIdentifier(c)
-        let s = ReceiverConnection(gate: gate, folder: folder, freeSpace: { ArchiveImportService.freeSpace() })
+        let s = ReceiverConnection(folder: folder, freeSpace: { ArchiveImportService.freeSpace() })
         open[key] = (c, s)
         c.stateUpdateHandler = { [weak self] st in
             switch st { case .failed, .cancelled: self?.forget(key); default: break }
@@ -123,7 +110,7 @@ final class ComputerReceiver: ObservableObject {
                 self.showArriving(s)
                 switch step {
                 case .more: break
-                case .answer(let a): self.noteLock(); self.answer(c, a); return
+                case .answer(let a): self.answer(c, a); return
                 case .question(let id): self.answer(c, ReceiverConnection.status(self.statuses[id] ?? .init(.unknown))); return
                 case .file(let f): self.answer(c, ReceiverConnection.accepted(self.take(f))); return
                 }
@@ -138,8 +125,6 @@ final class ComputerReceiver: ObservableObject {
             self?.queue.asyncAfter(deadline: .now() + 1) { c.cancel() }
         })
     }
-
-    private func noteLock() { if gate.isLocked { DispatchQueue.main.async { self.locked = true } } }
 
     private func showArriving(_ s: ReceiverConnection) {
         guard let n = s.arriving, Date().timeIntervalSince(lastShown) > 0.2 else { return }

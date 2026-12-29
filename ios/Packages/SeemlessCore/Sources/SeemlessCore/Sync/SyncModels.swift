@@ -122,7 +122,7 @@ public enum SyncOutcome {
 extension Track {
     /// A song known from another iPhone whose music is not on this one.
     public static let placeholderPrefix = "unavailable-"
-    public var isPlaceholder: Bool { fileName.hasPrefix(Track.placeholderPrefix) }
+    public var isPlaceholder: Bool { fileName.hasPrefix(Track.placeholderPrefix) && !fileName.contains("/") }
 }
 
 extension LibraryStore {

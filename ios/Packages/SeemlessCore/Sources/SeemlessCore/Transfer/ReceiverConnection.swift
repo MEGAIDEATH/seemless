@@ -2,23 +2,8 @@ import Foundation
 
 /// "Receive from Computer": the iPhone shows an address, a browser on the same Wi-Fi opens it and sends ZIP files or
 /// songs. This is the part that speaks HTTP, without any networking of its own, so it is tested on Linux.
-/// Everything except the page itself needs the code shown on the iPhone.
-public final class ReceiverGate {
-    public let code: String
-    public private(set) var wrongTries = 0
-    /// Too many wrong codes: nothing is accepted until a new code is made.
-    public var isLocked: Bool { wrongTries >= 10 }
-    public init(code: String = ReceiverGate.newCode()) { self.code = code }
-    public static func newCode() -> String { String(format: "%06d", Int.random(in: 0...999_999)) }
-
-    enum Check { case right, wrong, locked }
-    func check(_ given: String?) -> Check {
-        if isLocked { return .locked }
-        if given == code { return .right }
-        if given != nil { wrongTries += 1 }
-        return isLocked ? .locked : .wrong
-    }
-}
+/// No code is asked for: the user opens the page on the iPhone, and only their own network reaches it. What stays is that
+/// other websites open in the same browser cannot send anything here (see `isFromThePage`).
 
 /// One browser connection. Feed it what arrives, do what it says; every answer closes the connection.
 public final class ReceiverConnection {
@@ -36,7 +21,6 @@ public final class ReceiverConnection {
         case question(id: String)
     }
 
-    private let gate: ReceiverGate
     private let folder: URL
     private let freeSpace: () -> Int64
     private var head = Data()
@@ -52,8 +36,8 @@ public final class ReceiverConnection {
     /// Kept free on the iPhone.
     static let reserve: Int64 = 200 << 20
 
-    public init(gate: ReceiverGate, folder: URL, freeSpace: @escaping () -> Int64) {
-        self.gate = gate; self.folder = folder; self.freeSpace = freeSpace
+    public init(folder: URL, freeSpace: @escaping () -> Int64) {
+        self.folder = folder; self.freeSpace = freeSpace
     }
     deinit { abandon() }
 
@@ -94,21 +78,24 @@ public final class ReceiverConnection {
             if kv.count == 2 { query[kv[0]] = kv[1].removingPercentEncoding }
         }
         if first[0] == "GET", path == "/" { return finish(Self.page()) }
-        guard ["/hello", "/check", "/upload", "/status"].contains(path) else { return finish(Self.reply(404, "Not found")) }
-        // a header other websites cannot send here, so only this page can use the code
-        switch gate.check(fields["x-seemless-code"]) {
-        case .wrong: return finish(Self.reply(403, "That is not the code on your iPhone."))
-        case .locked: return finish(Self.reply(423, "Too many wrong codes. Tap New Code on your iPhone."))
-        case .right: break
-        }
+        guard ["/check", "/upload", "/status"].contains(path) else { return finish(Self.reply(404, "Not found")) }
+        guard Self.isFromThePage(fields) else { return finish(Self.reply(403, "Open the address shown on your iPhone.")) }
         switch (first[0], path) {
-        case ("POST", "/hello"): return finish(Self.reply(200, "OK"))
         // asked before sending: a refusal in the middle of an upload does not reach every browser
         case ("GET", "/check"): return finish(refusal(Self.clean(query["name"] ?? ""), query["size"].flatMap { Int64($0) }) ?? Self.reply(200, "OK"))
         case ("GET", "/status"): finished = true; return .question(id: query["id"] ?? "")
         case ("PUT", "/upload"): return begin(query["name"] ?? "", fields["content-length"].flatMap { Int64($0) }, rest)
         default: return finish(Self.reply(405, "Not allowed"))
         }
+    }
+
+    /// A website cannot send this header to another address without being allowed to (this never allows it), and one whose name
+    /// was pointed at the iPhone's address shows by that name.
+    static func isFromThePage(_ fields: [String: String]) -> Bool {
+        guard fields["x-seemless"] == "1", let host = fields["host"]?.lowercased() else { return false }
+        if host.hasPrefix("[") { return true }
+        let name = host.split(separator: ":").first ?? ""
+        return name == "localhost" || (!name.isEmpty && name.allSatisfy { $0 == "." || ("0"..."9").contains($0) })
     }
 
     private func refusal(_ name: String, _ length: Int64?) -> Data? {

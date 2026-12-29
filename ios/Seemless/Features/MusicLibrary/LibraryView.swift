@@ -70,7 +70,7 @@ struct LibraryView: View {
         VStack(spacing: 14) {
             Image(systemName: "infinity").font(.system(size: 54)).foregroundStyle(Theme.accent)
             Text("Your library is empty").font(.title3.weight(.semibold))
-            Text("Import songs or a ZIP file with songs from Files. Seemless copies them into its own storage, so loops keep working even if the originals move.\nFLAC, WAV, AIFF, ALAC, AAC/M4A, MP3 and Ogg Vorbis are supported. Songs from Apple Music cannot be imported (they are protected).")
+            Text("Import songs or a ZIP file with songs from Files. Seemless copies them to Files › On My iPhone › Seemless › Music, by artist and album, so loops keep working even if the originals move.\nFLAC, WAV, AIFF, ALAC, AAC/M4A, MP3 and Ogg Vorbis are supported. Songs from Apple Music cannot be imported (they are protected).")
                 .font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center).padding(.horizontal, 32)
             Button { importing = true } label: { Label("Import Songs", systemImage: "square.and.arrow.down") }
                 .buttonStyle(.borderedProminent)

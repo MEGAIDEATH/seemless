@@ -8,10 +8,12 @@ private func fixture(_ name: String) -> URL { Bundle(for: ZipImportAppTests.self
 /// Songs from ZIP files, opened on the iPhone and sent from a computer.
 final class ZipImportAppTests: XCTestCase {
     private var dir: URL!
+    private var files: URL!
     private var lib: LibraryModel!
     override func setUpWithError() throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("zip-\(UUID())")
-        lib = try LibraryModel(directory: dir)
+        files = dir.appendingPathComponent("Files/Music")
+        lib = try LibraryModel(directory: dir, files: files)
     }
     override func tearDown() { lib = nil; try? FileManager.default.removeItem(at: dir) }
 
@@ -41,7 +43,38 @@ final class ZipImportAppTests: XCTestCase {
         let again = try add(copy)
         XCTAssertEqual(again.added, 0); XCTAssertEqual(again.known, 3)
         XCTAssertEqual(lib.tracks.count, 3, "opening it twice adds nothing twice")
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: lib.store.musicDirectory.path).count, 3)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: lib.store.musicDirectory.path), [], "every song is in Files, once")
+        XCTAssertEqual(songFiles().count, 3)
+    }
+
+    private func songFiles() -> [String] { ((try? FileManager.default.subpathsOfDirectory(atPath: files.path)) ?? []).filter { !($0 as NSString).pathExtension.isEmpty }.sorted() }
+
+    /// Artist/Album/Title in Files, for new songs, for those of earlier versions, and through a backup.
+    func testSongsAreInFiles() throws {
+        // a library as earlier versions left it
+        let old = dir.appendingPathComponent("old"), before = try LibraryModel(directory: old)
+        let exp = expectation(description: "import")
+        before.archives.add(fixture("song_album.zip"), named: "a.zip", removeAfter: false) { _ in exp.fulfill() }
+        wait(for: [exp], timeout: 120)
+        let t = try XCTUnwrap(before.tracks.first { $0.format == "FLAC" })
+        before.update(t.id) { $0.artist = "AC/DC"; $0.albumArtist = nil; $0.album = "Live?"; $0.title = "Groove"; $0.trackNumber = 2; $0.discNumber = nil; $0.discTotal = nil }
+        before.saveNow()
+        let bytes = try Data(contentsOf: before.fileURL(t))
+
+        let now = try LibraryModel(directory: old, files: files)
+        XCTAssertEqual(now.track(t.id)?.fileName, "AC-DC/Live/02 Groove.flac")
+        XCTAssertEqual(try Data(contentsOf: files.appendingPathComponent("AC-DC/Live/02 Groove.flac")), bytes)
+        for x in now.tracks { XCTAssertTrue(now.isAvailable(x)); XCTAssertTrue(MusicFileImporter.playsThrough(now.fileURL(x)), x.fileName) }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: now.store.musicDirectory.path), [])
+        XCTAssertEqual(try LibraryModel(directory: old, files: files).tracks, now.tracks, "saved, and nothing moves twice")
+
+        // renamed in Files: found again
+        try FileManager.default.moveItem(at: files.appendingPathComponent("AC-DC"), to: files.appendingPathComponent("Mine"))
+        let again = try LibraryModel(directory: old, files: files)
+        XCTAssertTrue(again.isAvailable(try XCTUnwrap(again.track(t.id))))
+
+        again.remove(again.tracks.map(\.id))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: files.path), [], "no empty folders stay")
     }
 
     func testRefusedZipsSayWhy() throws {
@@ -53,7 +86,7 @@ final class ZipImportAppTests: XCTestCase {
         XCTAssertTrue(lib.tracks.isEmpty)
     }
 
-    /// The whole way over a real connection: code, ZIP, question how far it is, songs in the library.
+    /// The whole way over a real connection: ZIP, question how far it is, songs in the library.
     func testReceivingFromAComputer() throws {
         let r = ComputerReceiver(importer: lib.archives)
         r.start()
@@ -61,10 +94,10 @@ final class ZipImportAppTests: XCTestCase {
         let ready = expectation(for: NSPredicate { _, _ in r.localPort != 0 }, evaluatedWith: nil)
         wait(for: [ready], timeout: 20)
         let base = "http://localhost:\(r.localPort)"
-        func call(_ method: String, _ path: String, code: String?, body: Data? = nil) throws -> (Int, Data) {
+        func call(_ method: String, _ path: String, fromPage: Bool = true, body: Data? = nil) throws -> (Int, Data) {
             var q = URLRequest(url: try XCTUnwrap(URL(string: base + path)))
             q.httpMethod = method
-            if let code { q.setValue(code, forHTTPHeaderField: "X-Seemless-Code") }
+            if fromPage { q.setValue("1", forHTTPHeaderField: "X-Seemless") }
             let exp = expectation(description: path)
             var out: (Int, Data) = (0, Data())
             let done: (Data?, URLResponse?, Error?) -> Void = { d, h, _ in out = ((h as? HTTPURLResponse)?.statusCode ?? 0, d ?? Data()); exp.fulfill() }
@@ -72,15 +105,16 @@ final class ZipImportAppTests: XCTestCase {
             wait(for: [exp], timeout: 60)
             return out
         }
-        XCTAssertEqual(try call("GET", "/", code: nil).0, 200)
-        XCTAssertEqual(try call("POST", "/hello", code: r.code == "000000" ? "000001" : "000000").0, 403)
-        XCTAssertEqual(try call("POST", "/hello", code: r.code).0, 200)
-        let sent = try call("PUT", "/upload?name=album.zip", code: r.code, body: Data(contentsOf: fixture("song_album.zip")))
+        XCTAssertEqual(try call("GET", "/", fromPage: false).0, 200)
+        XCTAssertEqual(try call("GET", "/check?name=a.zip&size=9", fromPage: false).0, 403)
+        XCTAssertEqual(try call("POST", "/hello" == "000000" ? "000001" : "000000").0, 403)
+        XCTAssertEqual(try call("POST", "/hello").0, 200)
+        let sent = try call("PUT", "/upload?name=album.zip", body: Data(contentsOf: fixture("song_album.zip")))
         XCTAssertEqual(sent.0, 200)
         let id = try XCTUnwrap(JSONDecoder().decode([String: String].self, from: sent.1)["id"])
         var last: ReceiverConnection.Status?
         for _ in 0..<120 {
-            last = try JSONDecoder().decode(ReceiverConnection.Status.self, from: call("GET", "/status?id=\(id)", code: r.code).1)
+            last = try JSONDecoder().decode(ReceiverConnection.Status.self, from: call("GET", "/status?id=\(id)").1)
             if last?.state == .done || last?.state == .failed { break }
             RunLoop.main.run(until: Date().addingTimeInterval(0.25))
         }

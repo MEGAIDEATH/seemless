@@ -112,16 +112,16 @@ final class ReceiverTests: XCTestCase {
     private var dir: URL!
     override func setUp() { dir = FileManager.default.temporaryDirectory.appendingPathComponent("receiver-\(UUID())") }
     override func tearDown() { try? FileManager.default.removeItem(at: dir) }
-    private func connection(_ g: ReceiverGate, free: Int64 = 1 << 40) -> ReceiverConnection { ReceiverConnection(gate: g, folder: dir, freeSpace: { free }) }
-    private func ask(_ g: ReceiverGate, _ s: String, free: Int64 = 1 << 40) -> String {
-        guard case .answer(let d) = connection(g, free: free).receive(Data(s.utf8)) else { return "" }
+    private func connection(free: Int64 = 1 << 40) -> ReceiverConnection { ReceiverConnection(folder: dir, freeSpace: { free }) }
+    private func ask(_ s: String, free: Int64 = 1 << 40) -> String {
+        guard case .answer(let d) = connection(free: free).receive(Data(s.utf8)) else { return "" }
         return String(decoding: d, as: UTF8.self)
     }
     private func leftovers() -> Int { ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).count }
 
     func testFileArrivesInPieces() throws {
-        let g = ReceiverGate(code: "123456"), c = connection(g), body = Data((0..<5000).map { UInt8($0 & 0xFF) })
-        let all = Data("PUT /upload?name=..%2FM%C3%BC%20%26.zip HTTP/1.1\r\nHost: x\r\nX-Seemless-Code: 123456\r\nContent-Length: 5000\r\n\r\n".utf8) + body
+        let c = connection(), body = Data((0..<5000).map { UInt8($0 & 0xFF) })
+        let all = Data("PUT /upload?name=..%2FM%C3%BC%20%26.zip HTTP/1.1\r\nHost: 192.168.1.7:8080\r\nX-Seemless: 1\r\nContent-Length: 5000\r\n\r\n".utf8) + body
         var last = ReceiverConnection.Step.more
         for i in stride(from: 0, to: all.count, by: 77) {
             XCTAssertEqual(last, .more)
@@ -133,36 +133,36 @@ final class ReceiverTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: f.url), body)
     }
 
-    func testTheCodeIsNeeded() {
-        let g = ReceiverGate(code: "123456")
-        XCTAssertTrue(ask(g, "GET / HTTP/1.1\r\n\r\n").contains("Send music to Seemless"))
-        XCTAssertTrue(ask(g, "PUT /upload?name=a.mp3 HTTP/1.1\r\nContent-Length: 3\r\n\r\nabc").hasPrefix("HTTP/1.1 403"))
-        XCTAssertTrue(ask(g, "GET /status?id=1 HTTP/1.1\r\n\r\n").hasPrefix("HTTP/1.1 403"))
-        XCTAssertEqual(g.wrongTries, 0, "no code is not a guess")
-        XCTAssertTrue(ask(g, "POST /hello HTTP/1.1\r\nX-Seemless-Code: 123456\r\n\r\n").hasPrefix("HTTP/1.1 200"))
-        for _ in 0..<10 { _ = ask(g, "POST /hello HTTP/1.1\r\nX-Seemless-Code: 000000\r\n\r\n") }
-        XCTAssertTrue(ask(g, "POST /hello HTTP/1.1\r\nX-Seemless-Code: 123456\r\n\r\n").hasPrefix("HTTP/1.1 423"), "guessing ends it")
+    func testOnlyItsOwnPageCanSend() {
+        XCTAssertTrue(ask("GET / HTTP/1.1\r\n\r\n").contains("Drop a ZIP with songs here"))
+        func check(_ fields: String) -> String { String(ask("GET /check?name=a.zip&size=9 HTTP/1.1\r\n\(fields)\r\n\r\n").prefix(12)) }
+        XCTAssertEqual(check("Host: 192.168.1.7:8080\r\nX-Seemless: 1"), "HTTP/1.1 200")
+        XCTAssertEqual(check("Host: localhost:8090\r\nX-Seemless: 1"), "HTTP/1.1 200")
+        XCTAssertEqual(check("Host: 192.168.1.7:8080"), "HTTP/1.1 403", "a form or picture of another website")
+        XCTAssertEqual(check("Host: evil.example:8080\r\nX-Seemless: 1"), "HTTP/1.1 403", "a website whose name points here")
+        XCTAssertEqual(check("X-Seemless: 1"), "HTTP/1.1 403")
+        let question = ask("OPTIONS /upload HTTP/1.1\r\nHost: 192.168.1.7:8080\r\nAccess-Control-Request-Headers: x-seemless\r\n\r\n")
+        XCTAssertTrue(question.hasPrefix("HTTP/1.1 403")); XCTAssertFalse(question.contains("Access-Control-Allow"), "browsers then refuse to send")
         XCTAssertEqual(leftovers(), 0)
     }
 
     func testRefusals() {
-        let g = ReceiverGate(code: "123456")
-        func put(_ name: String, _ length: String, free: Int64 = 1 << 40) -> String { String(ask(g, "PUT /upload?name=\(name) HTTP/1.1\r\nX-Seemless-Code: 123456\r\n\(length)\r\n\r\n", free: free).prefix(12)) }
+        func put(_ name: String, _ length: String, free: Int64 = 1 << 40) -> String { String(ask("PUT /upload?name=\(name) HTTP/1.1\r\nHost: 192.168.1.7:8080\r\nX-Seemless: 1\r\n\(length)\r\n\r\n", free: free).prefix(12)) }
         XCTAssertEqual(put("a.exe", "Content-Length: 3"), "HTTP/1.1 415")
         XCTAssertEqual(put("a.mp3", "Transfer-Encoding: chunked"), "HTTP/1.1 411")
         XCTAssertEqual(put("a.mp3", "Content-Length: -5"), "HTTP/1.1 411")
         XCTAssertEqual(put("a.zip", "Content-Length: 9223372036854775807"), "HTTP/1.1 507")
         XCTAssertEqual(put("a.mp3", "Content-Length: 1000", free: 100), "HTTP/1.1 507")
-        XCTAssertTrue(ask(g, "GET /check?name=a.zip&size=0 HTTP/1.1\r\nX-Seemless-Code: 123456\r\n\r\n").contains("empty"))
-        XCTAssertTrue(ask(g, "GET /check?name=a.zip&size=9 HTTP/1.1\r\nX-Seemless-Code: 123456\r\n\r\n").hasPrefix("HTTP/1.1 200"))
-        XCTAssertTrue(ask(g, String(repeating: "x", count: 40_000)).hasPrefix("HTTP/1.1 431"))
-        XCTAssertTrue(ask(g, "GET /../etc HTTP/1.1\r\n\r\n").hasPrefix("HTTP/1.1 404"))
+        XCTAssertTrue(ask("GET /check?name=a.zip&size=0 HTTP/1.1\r\nHost: 192.168.1.7:8080\r\nX-Seemless: 1\r\n\r\n").contains("empty"))
+        XCTAssertTrue(ask("GET /check?name=a.zip&size=9 HTTP/1.1\r\nHost: 192.168.1.7:8080\r\nX-Seemless: 1\r\n\r\n").hasPrefix("HTTP/1.1 200"))
+        XCTAssertTrue(ask(String(repeating: "x", count: 40_000)).hasPrefix("HTTP/1.1 431"))
+        XCTAssertTrue(ask("GET /../etc HTTP/1.1\r\n\r\n").hasPrefix("HTTP/1.1 404"))
         XCTAssertEqual(leftovers(), 0)
     }
 
     func testABrokenConnectionLeavesNothing() {
-        let c = connection(ReceiverGate(code: "123456"))
-        XCTAssertEqual(c.receive(Data("PUT /upload?name=a.mp3 HTTP/1.1\r\nX-Seemless-Code: 123456\r\nContent-Length: 10\r\n\r\nabc".utf8)), .more)
+        let c = connection()
+        XCTAssertEqual(c.receive(Data("PUT /upload?name=a.mp3 HTTP/1.1\r\nHost: 192.168.1.7:8080\r\nX-Seemless: 1\r\nContent-Length: 10\r\n\r\nabc".utf8)), .more)
         XCTAssertEqual(c.arriving, "a.mp3"); XCTAssertEqual(c.received, 3); XCTAssertEqual(leftovers(), 1)
         c.abandon()
         XCTAssertEqual(leftovers(), 0)

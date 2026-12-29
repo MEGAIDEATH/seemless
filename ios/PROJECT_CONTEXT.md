@@ -308,7 +308,7 @@ these need the owner's approval before building.
 | `IOS_MIGRATION_REPORT.md` | architecture, decisions, verification by kind (§9b = 1.2.2) |
 | `DATA_BACKUP_FORMAT.md` | backup ZIP, manifest, schema 4 additions, what is never exported |
 | `RECOGNITION_AND_METADATA.md` | Identify Song, online sources and their rules, reconciliation |
-| `ZIP_IMPORT.md` | songs from ZIP files, Receive from Computer (browser over Wi-Fi) |
+| `ZIP_IMPORT.md` | songs from ZIP files, Receive from Computer (browser over Wi-Fi), songs in Files as Artist/Album (`Track.fileName` may be a path: use `library.fileURL`) |
 | `DOWNLOADS.md`, `SHARING.md`, `SYNC.md`, `REPLAY.md`, `MILESTONES.md` | the features of the refinement cycle |
 | `WIDGETS.md` | widgets, Live Activity, controls, Shortcuts, limitations |
 | `PRODUCT_ROADMAP.md` | audience, needs, principles, roadmap, non-goals |

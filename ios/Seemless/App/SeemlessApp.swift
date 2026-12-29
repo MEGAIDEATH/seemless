@@ -114,7 +114,7 @@ final class AppModel: ObservableObject {
         do {
             let dir = LibraryModel.defaultDirectory()
             UITestSeed.prepareIfRequested(directory: dir)
-            let lib = try LibraryModel(directory: dir)
+            let lib = try LibraryModel(directory: dir, files: LibraryModel.filesDirectory())
             ProfileStore.shared.configure(directory: dir)
             let an = AnalysisService(library: lib)
             let ls = ListeningService(library: lib)

@@ -74,7 +74,7 @@ struct ReceiveButton: View {
     }
 }
 
-/// Receive from Computer: the address and the code for a computer's browser, and what has arrived.
+/// Receive from Computer: the address for a computer's browser, and what has arrived.
 struct ReceiveView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @Environment(\.dismiss) private var dismiss
@@ -92,19 +92,12 @@ struct ReceiveView: View {
                         step(1, "On your computer, open a browser and go to") {
                             Text(a).font(.title3.weight(.semibold).monospaced()).minimumScaleFactor(0.6).lineLimit(1).textSelection(.enabled).accessibilityIdentifier("receive.address")
                         }
-                        step(2, "Type this code") {
-                            Text(receiver.locked ? "Locked" : String(receiver.code.prefix(3)) + " " + String(receiver.code.suffix(3)))
-                                .font(.largeTitle.weight(.bold).monospacedDigit()).accessibilityIdentifier("receive.code")
-                                .accessibilityLabel(receiver.locked ? "Locked" : receiver.code.map(String.init).joined(separator: " "))
-                            if receiver.locked { Text("Someone typed a wrong code too often.").font(.footnote).foregroundStyle(Theme.secondaryText) }
-                            Button("New Code") { receiver.renewCode() }.font(.footnote).buttonStyle(.borderless)
-                        }
-                        step(3, "Drop a ZIP with songs on the page") { EmptyView() }
+                        step(2, "Drop a ZIP with songs on the page that opens") { EmptyView() }
                     } else {
                         Label("Connect this iPhone to Wi-Fi, the same one your computer uses.", systemImage: "wifi.exclamationmark")
                         Button("Try Again") { receiver.start(); receiver.refreshAddress() }
                     }
-                } footer: { Text("Works with Windows, Mac and Linux, with nothing to install. The computer has to be on the same Wi-Fi. Keep this page open until everything has arrived.") }
+                } footer: { Text("Works with Windows, Mac and Linux, with nothing to install. The computer has to be on the same Wi-Fi. Keep this page open until everything has arrived. While it is open, any device on this Wi-Fi can send songs.") }
                 if receiver.arriving != nil || !receiver.items.isEmpty {
                     Section("Received") {
                         if let a = receiver.arriving {

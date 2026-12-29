@@ -61,8 +61,12 @@ final class LibraryModel: ObservableObject {
     /// Fires when songs, playlists or loops were changed by the user (not by playback alone).
     let contentChanged = PassthroughSubject<Void, Never>()
 
-    init(directory: URL) throws {
-        store = try LibraryStore(directory: directory)
+    /// `files`: the folder in Files for the songs. Nil (tests): they stay in `directory`.
+    init(directory: URL, files: URL? = nil) throws {
+        store = try LibraryStore(directory: directory, filesDirectory: files)
+        // before anything plays: songs from earlier versions move into Files, and changed information moves its file
+        let found = store.findMoved()
+        if store.shelve(problem: LibraryModel.notShelved) + found > 0 { try? store.save() }
         history = try HistoryStore(directory: directory)
         artworkStore = ArtworkStore(directory: store.artworkDirectory)
         settings = store.settings
@@ -70,10 +74,16 @@ final class LibraryModel: ObservableObject {
         folders = MusicFolderService(library: self)
     }
 
+    /// On My iPhone › Seemless › Music
+    static func filesDirectory() -> URL { FilesLocations.folder("Music") }
     static func defaultDirectory() -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("Seemless", isDirectory: true)
     }
+
+    private static func notShelved(_ e: Error) { Diagnostics.shared.log.record(.background, "song could not be put into Files", error: e) }
+    /// Puts a song that just joined the library into its folder in Files.
+    private func shelve(_ id: UUID) { store.shelve(only: [id], problem: Self.notShelved) }
 
     func refresh() {
         let list = store.tracks
@@ -215,6 +225,9 @@ final class LibraryModel: ObservableObject {
 
     /// After a restore: everything is read again from the store.
     func reloadAfterRestore() {
+        // only what the restore brought: other songs may be playing
+        let arrived = Set(store.tracks.filter { !$0.fileName.contains("/") }.map(\.id))
+        if store.shelve(only: arrived, problem: Self.notShelved) > 0 { scheduleSave() }
         settings = store.settings
         tracks = []          // forces the index and lookups to rebuild
         refresh()
@@ -248,7 +261,7 @@ final class LibraryModel: ObservableObject {
     /// Adds a downloaded song whose file and artwork are in place. `saved` is called on the main thread once
     /// the library with the song is on disk.
     func addDownloaded(_ t: Track, saved: @escaping () -> Void) {
-        if store.track(t.id) == nil { store.add(t); refresh() }
+        if store.track(t.id) == nil { store.add(t); shelve(t.id); refresh() }
         let job = store.saveJob()
         saveQueue.async { [weak self] in
             self?.perform(job)
@@ -260,7 +273,8 @@ final class LibraryModel: ObservableObject {
     /// Adds an imported song. When the library knows the song but had no music for it (synced from the other
     /// iPhone, or restored from a backup without audio), that song gets the file and is returned.
     func receive(_ new: Track) -> Track? {
-        guard let t = store.attachAudio(new, isMissing: { !self.isAvailable($0) }) else { store.add(new); return nil }
+        guard let t = store.attachAudio(new, isMissing: { !self.isAvailable($0) }) else { store.add(new); shelve(new.id); return nil }
+        shelve(t.id)
         if !t.hasArtwork, new.hasArtwork, (try? FileManager.default.moveItem(at: store.artworkURL(for: new.id), to: store.artworkURL(for: t.id))) != nil {
             store.update(t.id) { $0.hasArtwork = true }
         } else { try? FileManager.default.removeItem(at: store.artworkURL(for: new.id)) }
@@ -287,7 +301,7 @@ final class LibraryModel: ObservableObject {
             DispatchQueue.main.async {
                 // music for songs that are here without it goes to those songs
                 var arrived = 0
-                for i in added.indices { if let t = self.receive(added[i]) { added[i] = t; arrived += 1 } }
+                for i in added.indices { if let t = self.receive(added[i]) { added[i] = t; arrived += 1 } else if let t = self.store.track(added[i].id) { added[i] = t } }
                 self.refresh()
                 self.importMessages.append(contentsOf: messages)
                 if !added.isEmpty { self.importMessages.append("Imported \(added.count) song\(added.count == 1 ? "" : "s")." + (arrived > 0 ? " \(arrived) of them \(arrived == 1 ? "was" : "were") waiting for \(arrived == 1 ? "its" : "their") music." : "")) }

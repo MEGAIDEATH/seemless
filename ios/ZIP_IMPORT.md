@@ -1,4 +1,4 @@
-# Songs from ZIP files, and Receive from Computer
+# Songs from ZIP files, Receive from Computer, and where songs are kept
 
 ## Opening a ZIP
 
@@ -18,19 +18,39 @@ import page, saved loops are pointed to Settings › Import Loops. Everything el
 
 ## Receive from Computer
 
-Library › menu › Receive from Computer shows an address and a 6-digit code. A browser on the same Wi-Fi opens the address
+Library › menu › Receive from Computer shows an address. A browser on the same Wi-Fi opens the address
 and sends ZIP files, songs or folders. No Windows program is needed, so there is nothing to install, sign or update.
 
 - `ReceiverConnection` (core) is the HTTP part, without networking; `ComputerReceiver` (app) is the listener
   (port 8080, then 8090, then any); `ReceiverPage` is the page.
-- Everything but the page needs the code, in a header other websites cannot send. Ten wrong codes lock it until New Code.
+- No code (the user's decision, 2026-12-29): while the page is open on the iPhone, any device on that network can send songs.
+  Other websites open in the computer's browser cannot: a request needs the header `X-Seemless`, which a website may not send
+  to another address without permission (never given), and `Host` must be an address, not a name (DNS rebinding).
 - It listens only while its page is open and Seemless is in front, never over mobile data. The connection is plain HTTP inside
   the user's own network: someone on the same network could read what is sent.
 - Accepting connections needs no Local Network permission (Apple TN3179).
 - Files are written to the temporary folder and removed after the import; the computer has the originals.
 
+## Songs in Files
+
+Every song Seemless keeps is a file in Files › On My iPhone › Seemless › Music, as `Artist/Album/01 Title.m4a` (`MusicShelf`).
+It is the only copy: the app plays this file. That covers imported, received, copied and restored songs.
+
+- New files arrive in `Application Support/Seemless/Music` under their identifier and move when the song joins the library
+  (`LibraryStore.shelve`). `Track.fileName` with a folder in it is a path in Files; a bare name is still in the old place and
+  plays from there. Always use `library.fileURL(track)`.
+- Songs of earlier versions move at the first start. Edited artist, album, title or number moves the file at the next start,
+  never while music may be playing.
+- Artist is the primary artist, else the album artist, else the artist without guests. Characters that Windows refuses are
+  replaced. Two songs with one name become `Title (2)`. An existing file is never overwritten.
+- Songs renamed or moved inside the Music folder are found again at the next start (size and fingerprint, or name) and put
+  back in their place. Deleting a file there leaves the song in the library without music. Deleting a song in Seemless
+  deletes its file and folders that became empty.
+- Backups keep the names of old (`audio/<id>.m4a`), so older backups and versions work.
+- Songs played from the user's own music folders stay where they are.
+
 ## Tests
 
-Core `SongArchiveTests`, `ReceiverTests` (fixtures: `scripts/make_song_zips.py`); app `ZipImportAppTests` (import, second import,
-refusals, a ZIP sent over a real connection). The page was tried in Chromium on Linux against the core's `ReceiverConnection`.
+Core `MusicShelfTests`, `SongArchiveTests`, `ReceiverTests` (fixtures: `scripts/make_song_zips.py`); app `ZipImportAppTests` (import, second import, songs in
+Files, refusals, a ZIP sent over a real connection). The page was tried in Chromium on Linux against the core's `ReceiverConnection`.
 Not tried on a physical iPhone.

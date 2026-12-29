@@ -16,18 +16,14 @@ main { max-width: 640px; margin: 0 auto; padding: 48px 20px; }
 h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
 p { margin: 0 0 16px; color: var(--soft); }
 [hidden] { display: none !important; }
-label { display: block; font-weight: 600; margin-bottom: 8px; }
 .row { display: flex; gap: 12px; flex-wrap: wrap; }
-input[type=text] { width: 180px; height: 52px; padding: 0 14px; font: 600 24px/1 ui-monospace, Consolas, monospace; letter-spacing: 4px; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
 button { min-height: 44px; padding: 0 20px; font-family: inherit; font-size: 16px; font-weight: 600; color: #14101f; background: var(--accent); border: 0; border-radius: 10px; cursor: pointer; }
 button.plain { color: var(--text); background: transparent; border: 1px solid var(--line); }
-form button { height: 52px; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #drop { padding: 44px 20px; text-align: center; border: 2px dashed var(--line); border-radius: 16px; background: var(--card); }
 #drop.over { border-color: var(--accent); }
 #drop strong { display: block; font-size: 20px; margin-bottom: 4px; }
 #drop .row { justify-content: center; }
-#error { color: var(--bad); margin-top: 12px; min-height: 24px; }
 ul { list-style: none; margin: 24px 0 0; padding: 0; }
 li { padding: 14px 0; border-bottom: 1px solid var(--line); }
 li .name { font-weight: 600; overflow-wrap: anywhere; }
@@ -40,18 +36,7 @@ progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--accent
 <body>
 <main>
 <h1>Send music to Seemless</h1>
-<section id="enter">
-  <p>Type the 6 digits shown on your iPhone.</p>
-  <form id="form">
-    <label for="code">Code</label>
-    <div class="row">
-      <input id="code" type="text" inputmode="numeric" autocomplete="off" maxlength="7" autofocus>
-      <button>Connect</button>
-    </div>
-  </form>
-  <div id="error" role="alert"></div>
-</section>
-<section id="send" hidden>
+<section>
   <p>Keep Seemless open on your iPhone until everything is done.</p>
   <div id="drop">
     <strong>Drop a ZIP with songs here</strong>
@@ -70,19 +55,7 @@ progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--accent
 const $ = id => document.getElementById(id);
 const kinds = /\.(zip|mp3|m4a|flac|wav|wave|aif|aiff|aifc|aac|adts|ogg|oga|alac|caf|mp4)$/i;
 const lost = "The connection to your iPhone was lost. Open Seemless again, then try again.";
-let code = "", queue = [], busy = false;
-
-$("form").addEventListener("submit", async e => {
-  e.preventDefault();
-  code = $("code").value.replace(/\D/g, "");
-  $("error").textContent = "";
-  if (code.length !== 6) { $("error").textContent = "The code has 6 digits."; return; }
-  try {
-    const r = await fetch("/hello", { method: "POST", headers: { "X-Seemless-Code": code } });
-    if (!r.ok) { $("error").textContent = await r.text(); $("code").select(); return; }
-    $("enter").hidden = true; $("send").hidden = false; $("choose").focus();
-  } catch { $("error").textContent = lost; }
-});
+let queue = [], busy = false;
 
 $("choose").addEventListener("click", () => $("files").click());
 $("files").addEventListener("change", e => { add([...e.target.files]); e.target.value = ""; });
@@ -93,7 +66,6 @@ window.addEventListener("dragover", () => $("drop").classList.add("over"));
 window.addEventListener("dragleave", e => { if (!e.relatedTarget) $("drop").classList.remove("over"); });
 window.addEventListener("drop", async e => {
   $("drop").classList.remove("over");
-  if ($("send").hidden) return;
   const entries = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
   const plain = [...e.dataTransfer.files];
   if (!entries.length) { add(plain); return; }
@@ -145,12 +117,12 @@ async function next() {
 }
 async function send(j) {
   let r;
-  try { r = await fetch("/check?name=" + encodeURIComponent(j.f.name) + "&size=" + j.f.size, { headers: { "X-Seemless-Code": code } }); } catch { throw new Error(lost); }
+  try { r = await fetch("/check?name=" + encodeURIComponent(j.f.name) + "&size=" + j.f.size, { headers: { "X-Seemless": "1" } }); } catch { throw new Error(lost); }
   if (!r.ok) throw new Error(await r.text());
   return new Promise((yes, no) => {
     const x = new XMLHttpRequest();
     x.open("PUT", "/upload?name=" + encodeURIComponent(j.f.name));
-    x.setRequestHeader("X-Seemless-Code", code);
+    x.setRequestHeader("X-Seemless", "1");
     x.upload.onprogress = e => { if (e.total) { j.bar.value = e.loaded / e.total; put(j, "Sending, " + Math.floor(100 * e.loaded / e.total) + "%"); } };
     x.onload = () => { if (x.status === 200) yes(JSON.parse(x.responseText).id); else no(new Error(x.responseText)); };
     x.onerror = x.onabort = () => no(new Error(lost));
@@ -166,7 +138,7 @@ async function follow(j, id) {
     await new Promise(r => setTimeout(r, 700));
     let s;
     try {
-      const r = await fetch("/status?id=" + encodeURIComponent(id), { headers: { "X-Seemless-Code": code } });
+      const r = await fetch("/status?id=" + encodeURIComponent(id), { headers: { "X-Seemless": "1" } });
       if (!r.ok) throw 0;
       s = await r.json(); misses = 0;
     } catch { if (++misses < 8) continue; put(j, "Sent. Look at your iPhone to see whether it was added.", "failed"); return; }
