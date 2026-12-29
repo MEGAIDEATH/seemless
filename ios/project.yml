@@ -46,7 +46,7 @@ targets:
         UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
-        # only for addresses on the local network (the download tests run against a server on this machine)
+        # only for addresses on the local network (the Receive from Computer test talks to this machine)
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSSupportsLiveActivities: true
@@ -63,7 +63,7 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.audio, org.xiph.flac, org.xiph.ogg-audio, public.mp3, public.mpeg-4-audio, com.microsoft.waveform-audio]
-          - CFBundleTypeName: Seemless Backup
+          - CFBundleTypeName: ZIP with Songs or a Seemless Backup
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.zip-archive]

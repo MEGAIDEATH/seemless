@@ -12,9 +12,10 @@ struct LibraryView: View {
     @EnvironmentObject var analysis: AnalysisService
     @Binding var path: NavigationPath
     @State private var importing = false
+    @State private var receiving = false
     @State private var editing = false
 
-    static let importTypes: [UTType] = [.audio, UTType("org.xiph.flac"), UTType("org.xiph.ogg-audio"), UTType(filenameExtension: "ogg"),
+    static let importTypes: [UTType] = [.audio, .zip, UTType("org.xiph.flac"), UTType("org.xiph.ogg-audio"), UTType(filenameExtension: "ogg"),
                                         UTType(filenameExtension: "flac"), UTType(filenameExtension: "oga")].compactMap { $0 }
 
     var body: some View {
@@ -28,7 +29,8 @@ struct LibraryView: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
                         Button { editing = true } label: { Label("Edit", systemImage: "slider.horizontal.3") }
-                        Button { importing = true } label: { Label("Import Songs", systemImage: "square.and.arrow.down") }
+                        Button { importing = true } label: { Label("Import Songs or ZIP", systemImage: "square.and.arrow.down") }
+                        Button { receiving = true } label: { Label("Receive from Computer", systemImage: "desktopcomputer") }.accessibilityIdentifier("library.receive")
                         Button { analysis.analyzeAll(library.tracks) } label: { Label("Find Loops in All Songs", systemImage: "wand.and.stars") }
                         if analysis.pendingCount > 0 {
                             Button(role: .destructive) { analysis.cancelAll() } label: { Label("Stop Finding Loops", systemImage: "stop") }
@@ -39,18 +41,22 @@ struct LibraryView: View {
                 }
             }
             .sheet(isPresented: $editing) { HomeEditor() }
+            .sheet(isPresented: $receiving) { ReceiveView(importer: library.archives) }
 
             .fileImporter(isPresented: $importing, allowedContentTypes: Self.importTypes, allowsMultipleSelection: true) { result in
                 switch result {
-                case .success(let urls): library.importFiles(urls)
+                case .success(let urls): library.importChosen(urls)
                 case .failure(let e): library.importMessages.append(e.localizedDescription)
                 }
             }
             .overlay(alignment: .top) {
+                VStack(spacing: 0) {
+                ArchiveImportBadge(service: library.archives)
                 if library.importing { ProgressView("Importing…").padding(10).background(.thinMaterial, in: Capsule()).padding(.top, 8) }
                 else if analysis.pendingCount > 0 {
                     Label("Finding loops: \(analysis.pendingCount) song\(analysis.pendingCount == 1 ? "" : "s") left", systemImage: "wand.and.stars")
                         .font(.footnote).padding(8).background(.thinMaterial, in: Capsule()).padding(.top, 8)
+                }
                 }
             }
             .alert("Import", isPresented: Binding(get: { !library.importMessages.isEmpty }, set: { if !$0 { library.importMessages.removeAll() } })) {
@@ -63,10 +69,11 @@ struct LibraryView: View {
         VStack(spacing: 14) {
             Image(systemName: "infinity").font(.system(size: 54)).foregroundStyle(Theme.accent)
             Text("Your library is empty").font(.title3.weight(.semibold))
-            Text("Import songs from Files. Seemless copies them into its own storage, so loops keep working even if the originals move.\nFLAC, WAV, AIFF, ALAC, AAC/M4A, MP3 and Ogg Vorbis are supported. Songs from Apple Music cannot be imported (they are protected).")
+            Text("Import songs or a ZIP file with songs from Files. Seemless copies them to Files › On My iPhone › Seemless › Music, by artist and album, so loops keep working even if the originals move.\nFLAC, WAV, AIFF, ALAC, AAC/M4A, MP3 and Ogg Vorbis are supported. Songs from Apple Music cannot be imported (they are protected).")
                 .font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center).padding(.horizontal, 32)
             Button { importing = true } label: { Label("Import Songs", systemImage: "square.and.arrow.down") }
                 .buttonStyle(.borderedProminent)
+            ReceiveButton(receiving: $receiving)
         }
     }
 

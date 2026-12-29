@@ -135,7 +135,7 @@ There is **no Simulator in the Claude workspace**; the app, widgets and UI tests
 core package can be tested locally in the `swift:5.10-jammy` Docker image (`swift build --build-tests`,
 then `swift test --skip-build`; about a minute), and `swiftc -frontend -parse` finds syntax errors in app code.
 
-- Workflow `.github/workflows/ios.yml`, triggered by pushes to `ios/main` (pushes that change only
+- Workflow `.github/workflows/ios.yml`, triggered by pushes to `ios/main` and `claude/**` (those publish to `ci-results-ios-preview`; pushes that change only
   `**/*.md` do **not** trigger it; a new push cancels the running one).
   - Job "Core package on Linux": `swift test` with Swift 5.10.
   - Four macOS jobs side by side (since 2026-12-27, on `macos-26-intel`): "Core package on macOS"; "App tests
@@ -303,6 +303,7 @@ these need the owner's approval before building.
 | `IOS_MIGRATION_REPORT.md` | architecture, decisions, verification by kind (§9b = 1.2.2) |
 | `DATA_BACKUP_FORMAT.md` | backup ZIP, manifest, schema 4 additions, what is never exported |
 | `RECOGNITION_AND_METADATA.md` | Identify Song, online sources and their rules, reconciliation |
+| `ZIP_IMPORT.md` | songs from ZIP files, Receive from Computer (browser over Wi-Fi), songs in Files as Artist/Album (`Track.fileName` may be a path: use `library.fileURL`) |
 | `SHARING.md`, `SYNC.md`, `REPLAY.md`, `MILESTONES.md` | the features of the refinement cycle |
 | `WIDGETS.md` | widgets, Live Activity, controls, Shortcuts, limitations |
 | `PRODUCT_ROADMAP.md` | audience, needs, principles, roadmap, non-goals |

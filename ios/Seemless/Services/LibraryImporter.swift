@@ -44,6 +44,18 @@ enum LibraryImporter {
         }
     }
 
+    /// Moves a file Seemless unpacked or received into its own storage (nothing is copied, so it needs no room twice).
+    /// `named`: what the file was called, for its ending and for songs without a title.
+    static func adopt(_ file: URL, named: String, musicDirectory: URL, artworkDirectory: URL) -> Result<Track, Error> {
+        let original = URL(fileURLWithPath: "/").appendingPathComponent(named), ext = original.pathExtension.lowercased()
+        guard Decoders.supportedExtensions.contains(ext) else { return .failure(ImportError.unsupportedType(ext.isEmpty ? "?" : ext)) }
+        let id = UUID(), fileName = "\(id.uuidString).\(ext)", dest = musicDirectory.appendingPathComponent(fileName)
+        do { try FileManager.default.moveItem(at: file, to: dest) } catch { return .failure(ImportError.copyFailed(error.localizedDescription)) }
+        let r = describe(dest, originalName: original, id: id, fileName: fileName, artworkDirectory: artworkDirectory)
+        if case .failure = r { try? FileManager.default.removeItem(at: dest) }
+        return r
+    }
+
     /// A song played where it is, from one of the user's music folders (not copied). `url` must be
     /// accessible (its folder's security scope started).
     static func describeInPlace(_ url: URL, folderId: UUID, relativePath: String, artworkDirectory: URL) -> Result<Track, Error> {
