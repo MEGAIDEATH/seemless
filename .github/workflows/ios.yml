@@ -69,6 +69,8 @@ jobs:
           xcodegen generate
           xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO > "$GITHUB_WORKSPACE/compile.log" 2>&1 || { grep -E "error:" "$GITHUB_WORKSPACE/compile.log" | sort -u | head -80; exit 1; }
+          xcodebuild build -project Seemless.xcodeproj -scheme AutoMixLab -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO > "$GITHUB_WORKSPACE/lab.log" 2>&1 || { grep -E "error:" "$GITHUB_WORKSPACE/lab.log" | sort -u | head -80; exit 1; }
           grep -E "warning:" "$GITHUB_WORKSPACE/compile.log" | grep /Seemless | sort -u | head -40; echo COMPILED
       # "[tests: SeemlessTests/Class/testA SeemlessUITests/SeemlessUITests/testB]" in the message runs just those
       - name: Only the named tests
@@ -169,7 +171,14 @@ jobs:
           codesign --force --sign - --entitlements Seemless/Resources/Seemless.entitlements "$P"
           VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
           (cd build/ipa && zip -qry "$GITHUB_WORKSPACE/Seemless-iOS-$VERSION-unsigned.ipa" Payload)
-          (cd "$GITHUB_WORKSPACE" && shasum -a 256 "Seemless-iOS-$VERSION-unsigned.ipa" > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          # the app that tries the new AutoMix, on its own: one bundle, no extension, no entitlements
+          xcodebuild -project Seemless.xcodeproj -scheme AutoMixLab -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee "$GITHUB_WORKSPACE/lab-build.log"
+          rm -rf build/lab && mkdir -p build/lab/Payload && cp -R build/dd/Build/Products/Release-iphoneos/AutoMixLab.app build/lab/Payload/
+          codesign --force --sign - build/lab/Payload/AutoMixLab.app
+          (cd build/lab && zip -qry "$GITHUB_WORKSPACE/AutoMixLab-iOS-unsigned.ipa" Payload)
+          (cd "$GITHUB_WORKSPACE" && shasum -a 256 "Seemless-iOS-$VERSION-unsigned.ipa" AutoMixLab-iOS-unsigned.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)
       - name: Verify the IPA
         if: always()
         run: |
@@ -197,12 +206,17 @@ jobs:
           test -f "$APP/Seemless"
           test -d "$APP/PlugIns/SeemlessWidgets.appex"
           lipo -info "$APP/Seemless" | grep -q arm64
+          rm -rf /tmp/l && mkdir /tmp/l && unzip -q AutoMixLab-iOS-unsigned.ipa -d /tmp/l
+          LAB=/tmp/l/Payload/AutoMixLab.app
+          { echo "AutoMix Lab: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$LAB/Info.plist"), minimum iOS $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$LAB/Info.plist"), $(lipo -info "$LAB/AutoMixLab")"; } | tee -a ipa-verify.txt
+          lipo -info "$LAB/AutoMixLab" | grep -q arm64
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: Seemless-iOS-unsigned-ipa
           path: |
             Seemless-iOS-*-unsigned.ipa
+            AutoMixLab-iOS-unsigned.ipa
             SHA256SUMS.txt
             ipa-verify.txt
       - uses: actions/upload-artifact@v6
@@ -214,6 +228,7 @@ jobs:
             *.log
             *.json
             Seemless-iOS-*-unsigned.ipa
+            AutoMixLab-iOS-unsigned.ipa
             SHA256SUMS.txt
             ipa-verify.txt
 
