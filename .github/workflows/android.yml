@@ -124,17 +124,18 @@ jobs:
           } > ci-out/SUMMARY.txt
           cat ci-out/SUMMARY.txt
 
-      - name: Publish results branch
+      - name: Publish results
         if: always()
         run: |
+          # kept outside refs/heads, so results never show up as a branch: git fetch origin refs/ci-results/android
           cd ci-out
           git init -q
           git config user.name "seemless-ci"
           git config user.email "ci@users.noreply.github.com"
-          git checkout -q -b ci-results
+          git checkout -q -b results
           git add -A
           git commit -q -m "CI results for $GITHUB_SHA"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-results
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:refs/ci-results/android
 
       - name: Upload APK artifact
         if: always()
