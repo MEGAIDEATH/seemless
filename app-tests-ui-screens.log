@@ -1,0 +1,1814 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination id=C64CD6DE-06DF-4E9D-9CE0-084F51672E89 "-only-testing:SeemlessUITests/SeemlessUITests/testBackWorksInTheLibraryAndFromPagesThePlayerOpened" "-only-testing:SeemlessUITests/SeemlessUITests/testAccountIsTheCentreOfThePersonalLibrary" "-only-testing:SeemlessUITests/SeemlessUITests/testReplayAndMilestones" "-only-testing:SeemlessUITests/SeemlessUITests/testRotationOpensAndPlays" "-only-testing:SeemlessUITests/SeemlessUITests/testPlaylistEditorKeepsNameAndDescription" "-only-testing:SeemlessUITests/SeemlessUITests/testSharingFromSongAlbumArtistAndStatistics" "-only-testing:SeemlessUITests/SeemlessUITests/testFollowingAndReleasePages" "-only-testing:SeemlessUITests/SeemlessUITests/testSongInformation" "-only-testing:SeemlessUITests/SeemlessUITests/testNewPagesWithLargestText" "-only-testing:SeemlessUITests/SeemlessUITests/testRedesignedScreensShowTheirParts" "-only-testing:SeemlessUITests/SeemlessUITests/testFullScreenPlayer" -test-timeouts-enabled YES -default-test-execution-time-allowance 1800 -maximum-test-execution-time-allowance 1800 CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  SeemlessCore: /Users/runner/work/seemless/seemless/ios/Packages/SeemlessCore
+
+2026-12-29 19:27:49.130803+0000 SeemlessUITests-Runner[37262:101175] [Default] Running tests...
+2026-12-29 19:27:50.432961+0000 SeemlessUITests-Runner[37262:101786] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-29 19:27:51.955172+0000 SeemlessUITests-Runner[37262:101786] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+Test Suite 'Selected tests' started at 2026-12-29 19:28:17.082.
+Test Suite 'SeemlessUITests.xctest' started at 2026-12-29 19:28:17.085.
+Test Suite 'SeemlessUITests' started at 2026-12-29 19:28:17.086.
+Test Case '-[SeemlessUITests.SeemlessUITests testAccountIsTheCentreOfThePersonalLibrary]' started.
+    t =     0.01s Start Test at 2026-12-29 19:28:17.091
+    t =     1.21s Set Up
+    t =     1.24s Open io.github.megaideath.seemless
+    t =     1.25s     Launch io.github.megaideath.seemless
+2026-12-29 19:28:27.682 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 19:28:27.682 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    39.63s         Setting up automation session
+    t =    47.44s         Wait for io.github.megaideath.seemless to idle
+    t =    64.49s Tap "Home" Button
+    t =    64.49s     Wait for io.github.megaideath.seemless to idle
+    t =    64.50s     Find the "Home" Button
+    t =    65.27s     Check for interrupting elements affecting "Home" Button
+    t =    67.23s     Synthesize event
+    t =    67.93s     Wait for io.github.megaideath.seemless to idle
+    t =    67.97s Waiting 15.0s for "home.account" Button to exist
+    t =    69.01s     Checking `Expect predicate `existsNoRetry == 1` for object "home.account" Button`
+    t =    69.01s         Checking existence of `"home.account" Button`
+    t =    70.34s Tap "home.account" Button
+    t =    70.35s     Wait for io.github.megaideath.seemless to idle
+    t =    70.43s     Find the "home.account" Button
+    t =    70.99s     Check for interrupting elements affecting "home.account" Button
+    t =    71.19s     Synthesize event
+    t =    71.85s     Wait for io.github.megaideath.seemless to idle
+    t =    81.16s Waiting 15.0s for "Account" NavigationBar to exist
+    t =    82.20s     Checking `Expect predicate `existsNoRetry == 1` for object "Account" NavigationBar`
+    t =    82.20s         Checking existence of `"Account" NavigationBar`
+    t =    84.43s Waiting 15.0s for "account.edit" Any to exist
+    t =    85.47s     Checking `Expect predicate `existsNoRetry == 1` for object "account.edit" Any`
+    t =    85.47s         Checking existence of `"account.edit" Any`
+    t =    88.48s Waiting 15.0s for "Replay" StaticText to exist
+    t =    89.51s     Checking `Expect predicate `existsNoRetry == 1` for object "Replay" StaticText`
+    t =    89.52s         Checking existence of `"Replay" StaticText`
+    t =    90.97s Waiting 15.0s for "Listening Statistics" StaticText to exist
+    t =    91.98s     Checking `Expect predicate `existsNoRetry == 1` for object "Listening Statistics" StaticText`
+    t =    91.98s         Checking existence of `"Listening Statistics" StaticText`
+    t =    92.63s Find the "Replay" StaticText
+    t =    93.23s Find the "Listening Statistics" StaticText
+    t =    93.72s Checking existence of `"Your Milestones" StaticText`
+    t =   105.84s Added attachment named 'account-top'
+    t =   105.98s Swipe up Target Application 'io.github.megaideath.seemless'
+    t =   105.98s     Wait for io.github.megaideath.seemless to idle
+    t =   105.99s     Find the Target Application 'io.github.megaideath.seemless'
+    t =   106.59s     Check for interrupting elements affecting "Seemless" Application
+    t =   107.13s     Synthesize event
+    t =   107.59s     Wait for io.github.megaideath.seemless to idle
+    t =   115.59s Added attachment named 'account-middle'
+    t =   115.60s Swipe up Target Application 'io.github.megaideath.seemless'
+    t =   115.60s     Wait for io.github.megaideath.seemless to idle
+    t =   115.62s     Find the Target Application 'io.github.megaideath.seemless'
+    t =   116.00s     Check for interrupting elements affecting "Seemless" Application
+    t =   116.45s     Synthesize event
+    t =   117.11s     Wait for io.github.megaideath.seemless to idle
+    t =   121.23s Added attachment named 'account-end'
+    t =   121.23s Waiting 15.0s for "account.sync" Any to exist
+    t =   122.27s     Checking `Expect predicate `existsNoRetry == 1` for object "account.sync" Any`
+    t =   122.27s         Checking existence of `"account.sync" Any`
+    t =   123.85s Checking existence of `"account.sync" Any`
+    t =   125.12s Find the "account.sync" Any
+    t =   126.48s Checking existence of `"account.sync" Button`
+    t =   127.55s Find the "account.sync" Button
+    t =   128.68s Checking existence of `"account.sync" Button`
+    t =   129.55s Find the "account.sync" Button
+    t =   130.53s Checking existence of `"account.sync" Button`
+    t =   132.12s Find the "account.sync" Button
+    t =   133.61s Checking existence of `"account.sync" Button`
+    t =   134.61s Find the "account.sync" Button
+    t =   135.53s Checking existence of `"account.sync" Button`
+    t =   136.47s Find the "account.sync" Button
+    t =   137.49s Checking existence of `"account.sync" Button`
+    t =   138.32s Find the "account.sync" Button
+    t =   139.27s Checking existence of `"account.sync" Button`
+    t =   140.08s Find the "account.sync" Button
+    t =   141.29s Checking existence of `"account.sync" Button`
+    t =   142.01s Find the "account.sync" Button
+    t =   143.16s Checking existence of `"account.sync" Button`
+    t =   144.08s Find the "account.sync" Button
+    t =   145.09s Checking existence of `"account.sync" Button`
+    t =   146.44s Find the "account.sync" Button
+    t =   147.63s Tap "account.sync" Any
+    t =   147.63s     Wait for io.github.megaideath.seemless to idle
+    t =   147.65s     Find the "account.sync" Any
+    t =   148.70s     Check for interrupting elements affecting "account.sync" Button
+    t =   149.25s     Synthesize event
+    t =   149.65s     Wait for io.github.megaideath.seemless to idle
+    t =   156.46s Waiting 15.0s for "Sync" NavigationBar to exist
+    t =   157.52s     Checking `Expect predicate `existsNoRetry == 1` for object "Sync" NavigationBar`
+    t =   157.53s         Checking existence of `"Sync" NavigationBar`
+    t =   159.14s Checking existence of `"sync.choose" Any`
+    t =   163.77s Checking existence of `"sync.status" Any`
+    t =   167.25s Added attachment named 'sync-start'
+    t =   167.26s Checking existence of `"BackButton" Button`
+    t =   167.63s Tap "BackButton" Button
+    t =   167.63s     Wait for io.github.megaideath.seemless to idle
+    t =   167.64s     Find the "BackButton" Button
+    t =   167.90s     Check for interrupting elements affecting "BackButton" Button
+    t =   168.24s     Synthesize event
+    t =   168.69s     Wait for io.github.megaideath.seemless to idle
+    t =   170.70s Waiting 4.0s for "Account" NavigationBar to exist
+    t =   171.72s     Checking `Expect predicate `existsNoRetry == 1` for object "Account" NavigationBar`
+    t =   171.72s         Checking existence of `"Account" NavigationBar`
+    t =   172.70s Waiting 4.0s for "Account" NavigationBar to exist
+    t =   173.71s     Checking `Expect predicate `existsNoRetry == 1` for object "Account" NavigationBar`
+    t =   173.72s         Checking existence of `"Account" NavigationBar`
+    t =   174.60s Waiting 4.0s for "Account" NavigationBar to exist
+    t =   175.61s     Checking `Expect predicate `existsNoRetry == 1` for object "Account" NavigationBar`
+    t =   175.61s         Checking existence of `"Account" NavigationBar`
+    t =   176.14s Waiting 5.0s for "Account" NavigationBar to exist
+    t =   177.18s     Checking `Expect predicate `existsNoRetry == 1` for object "Account" NavigationBar`
+    t =   177.18s         Checking existence of `"Account" NavigationBar`
+    t =   177.68s Waiting 15.0s for "Account" NavigationBar to exist
+    t =   178.70s     Checking `Expect predicate `existsNoRetry == 1` for object "Account" NavigationBar`
+    t =   178.70s         Checking existence of `"Account" NavigationBar`
+    t =   179.18s Waiting 15.0s for "account.export" Any to exist
+    t =   180.20s     Checking `Expect predicate `existsNoRetry == 1` for object "account.export" Any`
+    t =   180.20s         Checking existence of `"account.export" Any`
+    t =   182.95s Checking existence of `"account.export" Any`
+    t =   186.09s Find the "account.export" Any
+    t =   189.11s Checking existence of `"account.export" Button`
+    t =   191.86s Find the "account.export" Button
+    t =   195.20s Checking existence of `"account.export" Button`
+    t =   197.33s Find the "account.export" Button
+    t =   199.45s Checking existence of `"account.export" Button`
+    t =   200.83s Find the "account.export" Button
+    t =   202.49s Checking existence of `"account.export" Button`
+    t =   204.89s Find the "account.export" Button
+    t =   206.49s Checking existence of `"account.export" Button`
+    t =   207.95s Find the "account.export" Button
+    t =   209.28s Checking existence of `"account.export" Button`
+    t =   210.47s Find the "account.export" Button
+    t =   212.25s Checking existence of `"account.export" Button`
+    t =   213.49s Find the "account.export" Button
+    t =   214.86s Checking existence of `"account.export" Button`
+    t =   216.20s Find the "account.export" Button
+    t =   217.75s Checking existence of `"account.export" Button`
+    t =   218.92s Find the "account.export" Button
+    t =   220.29s Checking existence of `"account.export" Button`
+    t =   221.34s Find the "account.export" Button
+    t =   222.36s Tap "account.export" Any
+    t =   222.36s     Wait for io.github.megaideath.seemless to idle
+    t =   222.41s     Find the "account.export" Any
+    t =   223.74s     Check for interrupting elements affecting "account.export" Button
+    t =   224.46s     Synthesize event
+    t =   224.82s     Wait for io.github.megaideath.seemless to idle
+    t =   239.02s Waiting 15.0s for "Export Profile" NavigationBar to exist
+    t =   240.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Export Profile" NavigationBar`
+    t =   240.34s         Checking existence of `"Export Profile" NavigationBar`
+    t =   242.64s Added attachment named 'profile-export'
+    t =   242.65s Waiting 15.0s for "profile.size" Any to exist
+    t =   243.68s     Checking `Expect predicate `existsNoRetry == 1` for object "profile.size" Any`
+    t =   243.68s         Checking existence of `"profile.size" Any`
+    t =   250.06s Checking existence of `"profile.size" Any`
+    t =   257.78s Find the "profile.size" Any
+    t =   265.52s Checking existence of `"profile.size" StaticText`
+    t =   270.51s Find the "profile.size" StaticText
+    t =   274.14s Checking existence of `"profile.size" StaticText`
+    t =   278.52s Find the "profile.size" StaticText
+    t =   283.15s Checking existence of `"profile.size" StaticText`
+    t =   287.01s Find the "profile.size" StaticText
+    t =   291.53s Checking existence of `"profile.size" StaticText`
+    t =   295.28s Find the "profile.size" StaticText
+    t =   297.51s Checking existence of `"profile.size" StaticText`
+    t =   299.86s Find the "profile.size" StaticText
+    t =   302.52s Checking existence of `"profile.size" StaticText`
+    t =   304.80s Find the "profile.size" StaticText
+    t =   307.92s Checking existence of `"profile.size" StaticText`
+    t =   312.39s Find the "profile.size" StaticText
+    t =   315.29s Checking existence of `"profile.size" StaticText`
+    t =   318.40s Find the "profile.size" StaticText
+    t =   320.72s Checking existence of `"profile.size" StaticText`
+    t =   322.92s Find the "profile.size" StaticText
+    t =   325.09s Checking existence of `"profile.size" StaticText`
+    t =   328.12s Find the "profile.size" StaticText
+    t =   330.53s Find the "profile.size" Any
+    t =   332.94s Find the "profile.size" Any
+    t =   336.26s Tap Switch (First Match)
+    t =   336.26s     Wait for io.github.megaideath.seemless to idle
+    t =   336.30s     Find the Switch (First Match)
+    t =   338.26s     Check for interrupting elements affecting "0" Switch
+    t =   338.94s     Synthesize event
+    t =   339.34s     Wait for io.github.megaideath.seemless to idle
+    t =   341.22s Find the "profile.size" Any
+    t =   345.58s Find the "profile.size" Any
+    t =   348.85s Tear Down
+Test Case '-[SeemlessUITests.SeemlessUITests testAccountIsTheCentreOfThePersonalLibrary]' passed (351.340 seconds).
+Test Case '-[SeemlessUITests.SeemlessUITests testBackWorksInTheLibraryAndFromPagesThePlayerOpened]' started.
+    t =     0.00s Start Test at 2026-12-29 19:34:08.433
+    t =     0.06s Set Up
+    t =     0.06s Open io.github.megaideath.seemless
+    t =     0.07s     Launch io.github.megaideath.seemless
+    t =     0.07s         Terminate io.github.megaideath.seemless:38355
+2026-12-29 19:34:10.554 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 19:34:10.554 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     9.94s         Setting up automation session
+    t =    35.43s         Wait for io.github.megaideath.seemless to idle
+    t =    52.52s Tap "Library" Button
+    t =    52.52s     Wait for io.github.megaideath.seemless to idle
+    t =    52.59s     Find the "Library" Button
+    t =    53.63s     Check for interrupting elements affecting "Library" Button
+    t =    56.30s     Synthesize event
+    t =    56.92s     Wait for io.github.megaideath.seemless to idle
+    t =    62.81s Waiting 40.0s for "home.songs" Button to exist
+    t =    63.84s     Checking `Expect predicate `existsNoRetry == 1` for object "home.songs" Button`
+    t =    63.84s         Checking existence of `"home.songs" Button`
+    t =    66.93s Tap "home.songs" Button
+    t =    66.93s     Wait for io.github.megaideath.seemless to idle
+    t =    67.48s     Find the "home.songs" Button
+    t =    69.79s     Check for interrupting elements affecting "home.songs" Button
+    t =    70.92s     Synthesize event
+    t =    71.30s     Wait for io.github.megaideath.seemless to idle
+    t =    75.30s Waiting 40.0s for "Alpha One" StaticText to exist
+    t =    76.37s     Checking `Expect predicate `existsNoRetry == 1` for object "Alpha One" StaticText`
+    t =    76.37s         Checking existence of `"Alpha One" StaticText`
+    t =    80.22s Tap "Alpha One" StaticText
+    t =    80.22s     Wait for io.github.megaideath.seemless to idle
+    t =    80.26s     Find the "Alpha One" StaticText
+    t =    81.75s     Check for interrupting elements affecting "Alpha One" StaticText
+    t =    82.30s     Synthesize event
+    t =    82.68s     Wait for io.github.megaideath.seemless to idle
+    t =    85.35s Waiting 40.0s for "miniPlayer" Any to exist
+    t =    86.37s     Checking `Expect predicate `existsNoRetry == 1` for object "miniPlayer" Any`
+    t =    86.37s         Checking existence of `"miniPlayer" Any`
+    t =    87.43s Checking existence of `"BackButton" Button`
+    t =    88.31s Tap "BackButton" Button
+    t =    88.31s     Wait for io.github.megaideath.seemless to idle
+    t =    88.87s     Find the "BackButton" Button
+    t =    89.31s     Check for interrupting elements affecting "BackButton" Button
+    t =    90.11s     Synthesize event
+    t =    90.98s     Wait for io.github.megaideath.seemless to idle
+    t =    93.19s Waiting 4.0s for "Library" NavigationBar to exist
+    t =    94.24s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =    94.24s         Checking existence of `"Library" NavigationBar`
+    t =    94.86s Waiting 4.0s for "Library" NavigationBar to exist
+    t =    95.91s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =    95.91s         Checking existence of `"Library" NavigationBar`
+    t =    96.79s Waiting 4.0s for "Library" NavigationBar to exist
+    t =    97.82s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =    97.82s         Checking existence of `"Library" NavigationBar`
+    t =    98.04s Waiting 5.0s for "Library" NavigationBar to exist
+    t =    99.08s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =    99.08s         Checking existence of `"Library" NavigationBar`
+    t =   100.76s Waiting 15.0s for "Library" NavigationBar to exist
+    t =   101.79s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =   101.79s         Checking existence of `"Library" NavigationBar`
+    t =   102.10s Tap "Library" Button
+    t =   102.10s     Wait for io.github.megaideath.seemless to idle
+    t =   102.11s     Find the "Library" Button
+    t =   102.63s     Check for interrupting elements affecting "music.note.house" Button
+    t =   109.57s     Synthesize event
+    t =   110.22s     Wait for io.github.megaideath.seemless to idle
+    t =   111.48s Waiting 15.0s for "home.songs" Button to exist
+    t =   112.54s     Checking `Expect predicate `existsNoRetry == 1` for object "home.songs" Button`
+    t =   112.54s         Checking existence of `"home.songs" Button`
+    t =   113.33s Tap "home.songs" Button
+    t =   113.33s     Wait for io.github.megaideath.seemless to idle
+    t =   113.34s     Find the "home.songs" Button
+    t =   114.49s     Check for interrupting elements affecting "home.songs" Button
+    t =   117.15s     Synthesize event
+    t =   117.53s     Wait for io.github.megaideath.seemless to idle
+    t =   118.69s Waiting 15.0s for "Songs" NavigationBar to exist
+    t =   119.76s     Checking `Expect predicate `existsNoRetry == 1` for object "Songs" NavigationBar`
+    t =   119.76s         Checking existence of `"Songs" NavigationBar`
+    t =   121.88s Checking existence of `"BackButton" Button`
+    t =   122.67s Tap "BackButton" Button
+    t =   122.67s     Wait for io.github.megaideath.seemless to idle
+    t =   123.82s     Find the "BackButton" Button
+    t =   126.13s     Check for interrupting elements affecting "BackButton" Button
+    t =   126.75s     Synthesize event
+    t =   127.18s     Wait for io.github.megaideath.seemless to idle
+    t =   128.99s Waiting 4.0s for "Library" NavigationBar to exist
+    t =   130.07s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =   130.08s         Checking existence of `"Library" NavigationBar`
+    t =   131.25s Waiting 4.0s for "Library" NavigationBar to exist
+    t =   132.27s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =   132.27s         Checking existence of `"Library" NavigationBar`
+    t =   132.67s Waiting 4.0s for "Library" NavigationBar to exist
+    t =   133.70s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =   133.70s         Checking existence of `"Library" NavigationBar`
+    t =   134.06s Waiting 5.0s for "Library" NavigationBar to exist
+    t =   135.07s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =   135.07s         Checking existence of `"Library" NavigationBar`
+    t =   135.40s Waiting 15.0s for "Library" NavigationBar to exist
+    t =   136.44s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =   136.44s         Checking existence of `"Library" NavigationBar`
+    t =   136.75s Tap "home.songs" Button
+    t =   136.75s     Wait for io.github.megaideath.seemless to idle
+    t =   136.76s     Find the "home.songs" Button
+    t =   137.28s     Check for interrupting elements affecting "home.songs" Button
+    t =   137.83s     Synthesize event
+    t =   138.23s     Wait for io.github.megaideath.seemless to idle
+    t =   139.90s Waiting 15.0s for "Songs" NavigationBar to exist
+    t =   140.97s     Checking `Expect predicate `existsNoRetry == 1` for object "Songs" NavigationBar`
+    t =   140.97s         Checking existence of `"Songs" NavigationBar`
+    t =   142.19s Tap "miniPlayer" Any
+    t =   142.19s     Wait for io.github.megaideath.seemless to idle
+    t =   142.21s     Find the "miniPlayer" Any
+    t =   142.45s     Check for interrupting elements affecting "miniPlayer" Other
+    t =   143.14s     Synthesize event
+    t =   143.49s     Wait for io.github.megaideath.seemless to idle
+    t =   147.14s Waiting 15.0s for "nowPlaying.artist" Any to exist
+    t =   148.19s     Checking `Expect predicate `existsNoRetry == 1` for object "nowPlaying.artist" Any`
+    t =   148.19s         Checking existence of `"nowPlaying.artist" Any`
+    t =   149.52s Checking existence of `"Pause" Button`
+    t =   150.36s Find the "Pause" Button
+    t =   150.89s Tap "pause.fill" Button
+    t =   150.89s     Wait for io.github.megaideath.seemless to idle
+    t =   150.90s     Find the "pause.fill" Button
+    t =   151.15s     Check for interrupting elements affecting "pause.fill" Button
+    t =   152.27s     Synthesize event
+    t =   152.82s     Wait for io.github.megaideath.seemless to idle
+    t =   153.76s Waiting 10.0s for "Play" Button to exist
+    t =   154.84s     Checking `Expect predicate `existsNoRetry == 1` for object "Play" Button`
+    t =   154.84s         Checking existence of `"Play" Button`
+    t =   155.23s Tap "nowPlaying.artist" Any
+    t =   155.23s     Wait for io.github.megaideath.seemless to idle
+    t =   155.67s     Find the "nowPlaying.artist" Any
+    t =   156.02s     Check for interrupting elements affecting "nowPlaying.artist" Button
+    t =   156.73s     Synthesize event
+    t =   157.10s     Wait for io.github.megaideath.seemless to idle
+    t =   160.25s Waiting 10.0s for "Go to Artist" Button to exist
+    t =   161.29s     Checking `Expect predicate `existsNoRetry == 1` for object "Go to Artist" Button`
+    t =   161.29s         Checking existence of `"Go to Artist" Button`
+    t =   161.96s Tap "Go to Artist" Button
+    t =   161.96s     Wait for io.github.megaideath.seemless to idle
+    t =   161.97s     Find the "Go to Artist" Button
+    t =   162.73s     Check for interrupting elements affecting "music.mic" Button
+    t =   163.32s     Synthesize event
+    t =   163.71s     Wait for io.github.megaideath.seemless to idle
+    t =   190.25s Waiting 15.0s for "artist.name" StaticText to exist
+    t =   191.27s     Checking `Expect predicate `existsNoRetry == 1` for object "artist.name" StaticText`
+    t =   191.27s         Checking existence of `"artist.name" StaticText`
+    t =   192.82s Added attachment named 'back-artist.name'
+    t =   192.83s Find the "home.songs" Button
+    t =   196.22s     Find the "home.songs" Button (retry 1)
+    t =   200.05s     Find the "home.songs" Button (retry 2)
+    t =   202.61s Tap Button (First Match)
+    t =   202.62s     Wait for io.github.megaideath.seemless to idle
+    t =   202.63s     Find the Button (First Match)
+    t =   203.20s     Check for interrupting elements affecting "BackButton" Button
+    t =   203.74s     Synthesize event
+    t =   204.20s     Wait for io.github.megaideath.seemless to idle
+    t =   208.29s Find the "home.songs" Button
+    t =   209.49s Find the "home.songs" Button
+    t =   210.55s Waiting 10.0s for "home.songs" Button to exist
+    t =   211.57s     Checking `Expect predicate `existsNoRetry == 1` for object "home.songs" Button`
+    t =   211.57s         Checking existence of `"home.songs" Button`
+    t =   212.32s Find the "home.songs" Button
+    t =   213.30s Tap "home.songs" Button
+    t =   213.30s     Wait for io.github.megaideath.seemless to idle
+    t =   213.33s     Find the "home.songs" Button
+    t =   214.18s     Check for interrupting elements affecting "home.songs" Button
+    t =   214.75s     Synthesize event
+    t =   215.13s     Wait for io.github.megaideath.seemless to idle
+    t =   216.32s Waiting 15.0s for "Songs" NavigationBar to exist
+    t =   217.42s     Checking `Expect predicate `existsNoRetry == 1` for object "Songs" NavigationBar`
+    t =   217.42s         Checking existence of `"Songs" NavigationBar`
+    t =   220.66s Tap "miniPlayer" Any
+    t =   220.66s     Wait for io.github.megaideath.seemless to idle
+    t =   220.70s     Find the "miniPlayer" Any
+    t =   220.81s     Check for interrupting elements affecting "miniPlayer" Other
+    t =   221.32s     Synthesize event
+    t =   221.67s     Wait for io.github.megaideath.seemless to idle
+    t =   222.29s Waiting 15.0s for "nowPlaying.artist" Any to exist
+    t =   223.33s     Checking `Expect predicate `existsNoRetry == 1` for object "nowPlaying.artist" Any`
+    t =   223.33s         Checking existence of `"nowPlaying.artist" Any`
+    t =   223.59s Checking existence of `"Pause" Button`
+    t =   225.85s Waiting 10.0s for "Play" Button to exist
+    t =   226.86s     Checking `Expect predicate `existsNoRetry == 1` for object "Play" Button`
+    t =   226.86s         Checking existence of `"Play" Button`
+    t =   227.14s Tap "nowPlaying.artist" Any
+    t =   227.14s     Wait for io.github.megaideath.seemless to idle
+    t =   227.15s     Find the "nowPlaying.artist" Any
+    t =   227.37s     Check for interrupting elements affecting "nowPlaying.artist" Button
+    t =   228.01s     Synthesize event
+    t =   228.36s     Wait for io.github.megaideath.seemless to idle
+    t =   231.27s Waiting 10.0s for "Go to Album" Button to exist
+    t =   232.29s     Checking `Expect predicate `existsNoRetry == 1` for object "Go to Album" Button`
+    t =   232.29s         Checking existence of `"Go to Album" Button`
+    t =   233.05s Tap "Go to Album" Button
+    t =   233.05s     Wait for io.github.megaideath.seemless to idle
+    t =   233.06s     Find the "Go to Album" Button
+    t =   234.00s     Check for interrupting elements affecting "square.stack" Button
+    t =   235.07s     Synthesize event
+    t =   235.46s     Wait for io.github.megaideath.seemless to idle
+    t =   256.38s Waiting 15.0s for "albumDetail.title" StaticText to exist
+    t =   257.39s     Checking `Expect predicate `existsNoRetry == 1` for object "albumDetail.title" StaticText`
+    t =   257.39s         Checking existence of `"albumDetail.title" StaticText`
+    t =   258.67s Added attachment named 'back-albumDetail.title'
+    t =   258.67s Find the "home.songs" Button
+    t =   261.18s     Find the "home.songs" Button (retry 1)
+    t =   263.22s     Find the "home.songs" Button (retry 2)
+    t =   264.27s Tap Button (First Match)
+    t =   264.27s     Wait for io.github.megaideath.seemless to idle
+    t =   264.29s     Find the Button (First Match)
+    t =   264.70s     Check for interrupting elements affecting "BackButton" Button
+    t =   264.98s     Synthesize event
+    t =   265.43s     Wait for io.github.megaideath.seemless to idle
+    t =   269.67s Find the "home.songs" Button
+    t =   270.88s Find the "home.songs" Button
+    t =   271.96s Waiting 10.0s for "home.songs" Button to exist
+    t =   272.97s     Checking `Expect predicate `existsNoRetry == 1` for object "home.songs" Button`
+    t =   272.97s         Checking existence of `"home.songs" Button`
+    t =   273.70s Find the "home.songs" Button
+    t =   274.48s Tear Down
+Test Case '-[SeemlessUITests.SeemlessUITests testBackWorksInTheLibraryAndFromPagesThePlayerOpened]' passed (275.782 seconds).
+Test Case '-[SeemlessUITests.SeemlessUITests testFollowingAndReleasePages]' started.
+    t =     0.00s Start Test at 2026-12-29 19:38:44.216
+    t =     0.04s Set Up
+    t =     0.05s Open io.github.megaideath.seemless
+    t =     0.05s     Launch io.github.megaideath.seemless
+    t =     0.05s         Terminate io.github.megaideath.seemless:47005
+2026-12-29 19:38:45.333 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 19:38:45.334 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     5.65s         Setting up automation session
+    t =    12.60s         Wait for io.github.megaideath.seemless to idle
+    t =    28.36s Tap "New" Button
+    t =    28.37s     Wait for io.github.megaideath.seemless to idle
+    t =    28.51s     Find the "New" Button
+    t =    29.38s     Check for interrupting elements affecting "New" Button
+    t =    31.52s     Synthesize event
+    t =    31.96s     Wait for io.github.megaideath.seemless to idle
+    t =    38.19s Waiting 15.0s for "Following" Button to exist
+    t =    39.28s     Checking `Expect predicate `existsNoRetry == 1` for object "Following" Button`
+    t =    39.28s         Checking existence of `"Following" Button`
+    t =    44.27s Added attachment named 'new-discover'
+    t =    44.27s Tap "Following" Button
+    t =    44.27s     Wait for io.github.megaideath.seemless to idle
+    t =    44.29s     Find the "Following" Button
+    t =    45.00s     Check for interrupting elements affecting "Following" Button
+    t =    45.19s     Synthesize event
+    t =    45.57s     Wait for io.github.megaideath.seemless to idle
+    t =    48.66s Added attachment named 'new-following-empty'
+    t =    48.66s Tap "Discover" Button
+    t =    48.66s     Wait for io.github.megaideath.seemless to idle
+    t =    48.68s     Find the "Discover" Button
+    t =    49.46s     Check for interrupting elements affecting "Discover" Button
+    t =    49.78s     Synthesize event
+    t =    50.15s     Wait for io.github.megaideath.seemless to idle
+    t =    51.54s Waiting 15.0s for Button (First Match) to exist
+    t =    52.59s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    52.59s         Checking existence of `Button (First Match)`
+    t =    53.33s         Capturing element debug description
+    t =    53.54s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    53.54s         Checking existence of `Button (First Match)`
+    t =    54.52s         Capturing element debug description
+    t =    54.62s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    54.62s         Checking existence of `Button (First Match)`
+    t =    55.66s         Capturing element debug description
+    t =    56.59s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    56.59s         Checking existence of `Button (First Match)`
+    t =    58.77s Checking existence of `Button (First Match)`
+    t =    60.85s Find the Button (First Match)
+    t =    62.79s Swipe up Target Application 'io.github.megaideath.seemless'
+    t =    62.79s     Wait for io.github.megaideath.seemless to idle
+    t =    63.39s     Find the Target Application 'io.github.megaideath.seemless'
+    t =    64.04s     Check for interrupting elements affecting "Seemless" Application
+    t =    64.48s     Synthesize event
+    t =    65.04s     Wait for io.github.megaideath.seemless to idle
+    t =    68.51s Checking existence of `"release.New Horizons" Button`
+    t =    71.23s Find the "release.New Horizons" Button
+    t =    72.73s Checking existence of `"release.New Horizons" Button`
+    t =    74.04s Find the "release.New Horizons" Button
+    t =    75.68s Checking existence of `"release.New Horizons" Button`
+    t =    77.25s Find the "release.New Horizons" Button
+    t =    79.23s Checking existence of `"release.New Horizons" Button`
+    t =    80.42s Find the "release.New Horizons" Button
+    t =    81.38s Checking existence of `"release.New Horizons" Button`
+    t =    82.17s Find the "release.New Horizons" Button
+    t =    83.36s Checking existence of `"release.New Horizons" Button`
+    t =    84.15s Find the "release.New Horizons" Button
+    t =    85.20s Checking existence of `"release.New Horizons" Button`
+    t =    86.18s Find the "release.New Horizons" Button
+    t =    87.06s Checking existence of `"release.New Horizons" Button`
+    t =    87.94s Find the "release.New Horizons" Button
+    t =    89.01s Checking existence of `"release.New Horizons" Button`
+    t =    89.94s Find the "release.New Horizons" Button
+    t =    91.42s Checking existence of `"release.New Horizons" Button`
+    t =    92.68s Find the "release.New Horizons" Button
+    t =    94.08s Tap "release.New Horizons" Button
+    t =    94.08s     Wait for io.github.megaideath.seemless to idle
+    t =    94.09s     Find the "release.New Horizons" Button
+    t =    95.27s     Check for interrupting elements affecting "release.New Horizons" Button
+    t =    95.70s     Synthesize event
+    t =    96.06s     Wait for io.github.megaideath.seemless to idle
+    t =    97.26s Waiting 15.0s for "release.title" Any to exist
+    t =    98.37s     Checking `Expect predicate `existsNoRetry == 1` for object "release.title" Any`
+    t =    98.40s         Checking existence of `"release.title" Any`
+    t =   112.61s         Capturing element debug description
+    t =   112.73s     Checking existence of `"release.title" Any`
+    t =   121.20s Added attachment named 'release-page'
+    t =   121.21s Waiting 15.0s for "release.links" Any to exist
+    t =   122.22s     Checking `Expect predicate `existsNoRetry == 1` for object "release.links" Any`
+    t =   122.22s         Checking existence of `"release.links" Any`
+    t =   123.49s Tap "release.links" Any
+    t =   123.49s     Wait for io.github.megaideath.seemless to idle
+    t =   123.50s     Find the "release.links" Any
+    t =   128.56s     Check for interrupting elements affecting "release.links" Button
+    t =   139.11s     Synthesize event
+    t =   140.50s     Wait for io.github.megaideath.seemless to idle
+    t =   146.60s Waiting 20.0s for "links.export" Any to exist
+    t =   147.64s     Checking `Expect predicate `existsNoRetry == 1` for object "links.export" Any`
+    t =   147.64s         Checking existence of `"links.export" Any`
+    t =   155.87s Added attachment named 'links-page'
+    t =   156.01s Tap "links.export" Any
+    t =   156.01s     Wait for io.github.megaideath.seemless to idle
+    t =   156.05s     Find the "links.export" Any
+    t =   159.49s     Check for interrupting elements affecting "links.export" Button
+    t =   161.32s     Synthesize event
+    t =   161.75s     Wait for io.github.megaideath.seemless to idle
+    t =   166.76s Waiting 30.0s for "ActivityListView" Other to exist
+    t =   167.89s     Checking `Expect predicate `existsNoRetry == 1` for object "ActivityListView" Other`
+    t =   167.89s         Checking existence of `"ActivityListView" Other`
+    t =   170.47s Tear Down
+Test Case '-[SeemlessUITests.SeemlessUITests testFollowingAndReleasePages]' passed (181.843 seconds).
+Test Case '-[SeemlessUITests.SeemlessUITests testFullScreenPlayer]' started.
+    t =     0.00s Start Test at 2026-12-29 19:41:46.063
+    t =     0.06s Set Up
+    t =     0.07s Open io.github.megaideath.seemless
+    t =     0.07s     Launch io.github.megaideath.seemless
+    t =     0.08s         Terminate io.github.megaideath.seemless:52907
+2026-12-29 19:41:50.712 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 19:41:50.713 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    13.73s         Setting up automation session
+    t =    34.56s         Wait for io.github.megaideath.seemless to idle
+    t =    53.99s Tap "Library" Button
+    t =    53.99s     Wait for io.github.megaideath.seemless to idle
+    t =    54.01s     Find the "Library" Button
+    t =    54.67s     Check for interrupting elements affecting "Library" Button
+    t =    56.75s     Synthesize event
+    t =    57.26s     Wait for io.github.megaideath.seemless to idle
+    t =    66.97s Waiting 40.0s for "home.songs" Button to exist
+    t =    68.08s     Checking `Expect predicate `existsNoRetry == 1` for object "home.songs" Button`
+    t =    68.09s         Checking existence of `"home.songs" Button`
+    t =    71.89s Tap "home.songs" Button
+    t =    71.89s     Wait for io.github.megaideath.seemless to idle
+    t =    72.78s     Find the "home.songs" Button
+    t =    74.49s     Check for interrupting elements affecting "home.songs" Button
+    t =    74.90s     Synthesize event
+    t =    75.27s     Wait for io.github.megaideath.seemless to idle
+    t =    78.65s Waiting 40.0s for "Alpha One" StaticText to exist
+    t =    79.71s     Checking `Expect predicate `existsNoRetry == 1` for object "Alpha One" StaticText`
+    t =    79.71s         Checking existence of `"Alpha One" StaticText`
+    t =    82.45s Tap "Alpha One" StaticText
+    t =    82.45s     Wait for io.github.megaideath.seemless to idle
+    t =    82.53s     Find the "Alpha One" StaticText
+    t =    84.80s     Check for interrupting elements affecting "Alpha One" StaticText
+    t =    85.41s     Synthesize event
+    t =    85.80s     Wait for io.github.megaideath.seemless to idle
+    t =    87.62s Waiting 40.0s for "miniPlayer" Any to exist
+    t =    88.68s     Checking `Expect predicate `existsNoRetry == 1` for object "miniPlayer" Any`
+    t =    88.68s         Checking existence of `"miniPlayer" Any`
+    t =    89.59s Checking existence of `"BackButton" Button`
+    t =    93.39s Tap "BackButton" Button
+    t =    93.39s     Wait for io.github.megaideath.seemless to idle
+    t =    94.31s     Find the "BackButton" Button
+    t =    97.33s     Check for interrupting elements affecting "BackButton" Button
+    t =   101.81s     Synthesize event
+    t =   102.78s     Wait for io.github.megaideath.seemless to idle
+    t =   107.68s Waiting 4.0s for "Library" NavigationBar to exist
+    t =   108.77s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =   108.77s         Checking existence of `"Library" NavigationBar`
+    t =   109.80s Waiting 4.0s for "Library" NavigationBar to exist
+    t =   110.83s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =   110.83s         Checking existence of `"Library" NavigationBar`
+    t =   111.07s Waiting 4.0s for "Library" NavigationBar to exist
+    t =   112.10s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =   112.10s         Checking existence of `"Library" NavigationBar`
+    t =   112.34s Waiting 5.0s for "Library" NavigationBar to exist
+    t =   113.36s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =   113.36s         Checking existence of `"Library" NavigationBar`
+    t =   113.59s Waiting 15.0s for "Library" NavigationBar to exist
+    t =   114.63s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =   114.63s         Checking existence of `"Library" NavigationBar`
+    t =   114.88s Tap "miniPlayer" Any
+    t =   114.88s     Wait for io.github.megaideath.seemless to idle
+    t =   114.89s     Find the "miniPlayer" Any
+    t =   114.99s     Check for interrupting elements affecting "miniPlayer" Other
+    t =   115.32s     Synthesize event
+    t =   115.66s     Wait for io.github.megaideath.seemless to idle
+    t =   116.14s Waiting 15.0s for "nowPlaying.title" StaticText to exist
+    t =   117.16s     Checking `Expect predicate `existsNoRetry == 1` for object "nowPlaying.title" StaticText`
+    t =   117.16s         Checking existence of `"nowPlaying.title" StaticText`
+    t =   120.00s Find the "Library" Button
+    t =   126.22s Checking existence of `"nowPlaying.album" StaticText`
+    t =   130.26s Checking existence of `"Loop Candidates" Button`
+    t =   131.12s Checking existence of `"Edit Loop" Button`
+    t =   135.12s Find the "nowPlaying.lyrics" Any
+    t =   137.04s Find the "nowPlaying.queue" Any
+    t =   138.68s Find the "nowPlaying.output" Any
+    t =   139.99s Checking existence of `"Pause" Button`
+    t =   140.54s Find the "Pause" Button
+    t =   146.14s Tap "pause.fill" Button
+    t =   146.14s     Wait for io.github.megaideath.seemless to idle
+    t =   146.16s     Find the "pause.fill" Button
+    t =   147.72s     Check for interrupting elements affecting "pause.fill" Button
+    t =   148.87s     Synthesize event
+    t =   150.24s     Wait for io.github.megaideath.seemless to idle
+    t =   150.52s Waiting 10.0s for "Play" Button to exist
+    t =   151.52s     Checking `Expect predicate `existsNoRetry == 1` for object "Play" Button`
+    t =   151.53s         Checking existence of `"Play" Button`
+    t =   152.10s Tap "nowPlaying.more" Any
+    t =   152.10s     Wait for io.github.megaideath.seemless to idle
+    t =   152.18s     Find the "nowPlaying.more" Any
+    t =   152.48s     Check for interrupting elements affecting "nowPlaying.more" Button
+    t =   153.06s     Synthesize event
+    t =   153.44s     Wait for io.github.megaideath.seemless to idle
+    t =   165.96s Waiting 10.0s for "Loop" Button to exist
+    t =   167.01s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop" Button`
+    t =   167.01s         Checking existence of `"Loop" Button`
+    t =   169.15s Tap "Loop" Button
+    t =   169.15s     Wait for io.github.megaideath.seemless to idle
+    t =   170.60s     Find the "Loop" Button
+    t =   172.88s     Check for interrupting elements affecting "nowPlaying.loop" Button
+    t =   173.29s     Synthesize event
+    t =   173.70s     Wait for io.github.megaideath.seemless to idle
+    t =   175.35s Waiting 10.0s for "Loop Candidates…" Button to exist
+    t =   176.37s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop Candidates…" Button`
+    t =   176.37s         Checking existence of `"Loop Candidates…" Button`
+    t =   178.35s Checking existence of `"Edit Loop…" Button`
+    t =   179.66s Checking existence of `"Saved Loops…" Button`
+    t =   182.11s Added attachment named 'player-loop-menu'
+    t =   182.13s Tap "Saved Loops…" Button
+    t =   182.13s     Wait for io.github.megaideath.seemless to idle
+    t =   182.14s     Find the "Saved Loops…" Button
+    t =   182.92s     Check for interrupting elements affecting "list.bullet" Button
+    t =   183.36s     Synthesize event
+    t =   183.77s     Wait for io.github.megaideath.seemless to idle
+    t =   189.09s Waiting 10.0s for "Saved Loops" NavigationBar to exist
+    t =   190.17s     Checking `Expect predicate `existsNoRetry == 1` for object "Saved Loops" NavigationBar`
+    t =   190.17s         Checking existence of `"Saved Loops" NavigationBar`
+    t =   190.75s Swipe down Target Application 'io.github.megaideath.seemless'
+    t =   190.75s     Wait for io.github.megaideath.seemless to idle
+    t =   190.77s     Find the Target Application 'io.github.megaideath.seemless'
+    t =   191.22s     Check for interrupting elements affecting "Seemless" Application
+    t =   191.81s     Synthesize event
+    t =   192.28s     Wait for io.github.megaideath.seemless to idle
+    t =   193.44s Waiting 10.0s for "nowPlaying.artist" Any to exist
+    t =   194.52s     Checking `Expect predicate `existsNoRetry == 1` for object "nowPlaying.artist" Any`
+    t =   194.52s         Checking existence of `"nowPlaying.artist" Any`
+    t =   194.69s Tap "nowPlaying.artist" Any
+    t =   194.69s     Wait for io.github.megaideath.seemless to idle
+    t =   194.71s     Find the "nowPlaying.artist" Any
+    t =   194.95s     Check for interrupting elements affecting "nowPlaying.artist" Button
+    t =   195.42s     Synthesize event
+    t =   195.86s     Wait for io.github.megaideath.seemless to idle
+    t =   198.31s Waiting 10.0s for "Go to Album" Button to exist
+    t =   199.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Go to Album" Button`
+    t =   199.33s         Checking existence of `"Go to Album" Button`
+    t =   200.69s Checking existence of `"Go to Artist" Button`
+    t =   202.40s Added attachment named 'player-artist-menu'
+    t =   202.41s Tap "Go to Artist" Button
+    t =   202.41s     Wait for io.github.megaideath.seemless to idle
+    t =   202.42s     Find the "Go to Artist" Button
+    t =   203.00s     Check for interrupting elements affecting "music.mic" Button
+    t =   203.41s     Synthesize event
+    t =   203.81s     Wait for io.github.megaideath.seemless to idle
+    t =   209.52s Waiting 15.0s for "artist.name" StaticText to exist
+    t =   210.62s     Checking `Expect predicate `existsNoRetry == 1` for object "artist.name" StaticText`
+    t =   210.62s         Checking existence of `"artist.name" StaticText`
+    t =   211.49s Waiting 10.0s for "miniPlayer" Any to exist
+    t =   212.54s     Checking `Expect predicate `existsNoRetry == 1` for object "miniPlayer" Any`
+    t =   212.54s         Checking existence of `"miniPlayer" Any`
+    t =   212.66s Tap "miniPlayer" Any
+    t =   212.66s     Wait for io.github.megaideath.seemless to idle
+    t =   212.67s     Find the "miniPlayer" Any
+    t =   212.87s     Check for interrupting elements affecting "miniPlayer" Other
+    t =   213.72s     Synthesize event
+    t =   214.10s     Wait for io.github.megaideath.seemless to idle
+    t =   214.19s Waiting 15.0s for "nowPlaying.artist" Button to exist
+    t =   215.23s     Checking `Expect predicate `existsNoRetry == 1` for object "nowPlaying.artist" Button`
+    t =   215.23s         Checking existence of `"nowPlaying.artist" Button`
+    t =   215.59s Tap "nowPlaying.artist" Button
+    t =   215.59s     Wait for io.github.megaideath.seemless to idle
+    t =   215.62s     Find the "nowPlaying.artist" Button
+    t =   216.34s     Check for interrupting elements affecting "nowPlaying.artist" Button
+    t =   216.94s     Synthesize event
+    t =   217.39s     Wait for io.github.megaideath.seemless to idle
+    t =   220.41s Tap "Go to Album" Button
+    t =   220.43s     Wait for io.github.megaideath.seemless to idle
+    t =   221.19s     Find the "Go to Album" Button
+    t =   222.58s     Check for interrupting elements affecting "square.stack" Button
+    t =   223.28s     Synthesize event
+    t =   223.68s     Wait for io.github.megaideath.seemless to idle
+    t =   228.50s Waiting 15.0s for "albumDetail.title" StaticText to exist
+    t =   229.54s     Checking `Expect predicate `existsNoRetry == 1` for object "albumDetail.title" StaticText`
+    t =   229.55s         Checking existence of `"albumDetail.title" StaticText`
+    t =   243.76s         Capturing element debug description
+    t =   243.77s     Checking existence of `"albumDetail.title" StaticText`
+    t =   274.85s     Checking existence of `"albumDetail.title" StaticText` (retry 1)
+    t =   298.77s Waiting 10.0s for "Play" Button to exist
+    t =   299.81s     Checking `Expect predicate `existsNoRetry == 1` for object "Play" Button`
+    t =   299.81s         Checking existence of `"Play" Button`
+    t =   299.95s Tap "Play" Button
+    t =   299.95s     Wait for io.github.megaideath.seemless to idle
+    t =   299.98s     Find the "Play" Button
+    t =   300.28s     Check for interrupting elements affecting "play.fill" Button
+    t =   300.68s     Synthesize event
+    t =   301.32s     Wait for io.github.megaideath.seemless to idle
+    t =   304.99s Waiting 10.0s for "Pause" Button to exist
+    t =   306.06s     Checking `Expect predicate `existsNoRetry == 1` for object "Pause" Button`
+    t =   306.07s         Checking existence of `"Pause" Button`
+    t =   306.95s Tap "miniPlayer" Any
+    t =   306.95s     Wait for io.github.megaideath.seemless to idle
+    t =   306.97s     Find the "miniPlayer" Any
+    t =   307.19s     Check for interrupting elements affecting "miniPlayer" Other
+    t =   308.06s     Synthesize event
+    t =   308.52s     Wait for io.github.megaideath.seemless to idle
+    t =   309.32s Waiting 15.0s for "nowPlaying.title" StaticText to exist
+    t =   310.33s     Checking `Expect predicate `existsNoRetry == 1` for object "nowPlaying.title" StaticText`
+    t =   310.33s         Checking existence of `"nowPlaying.title" StaticText`
+    t =   311.61s Press Target Application 'io.github.megaideath.seemless'[0.50, 0.12] for 0.1 seconds, then drag to Target Application 'io.github.megaideath.seemless'[0.50, 0.85] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =   311.62s     Wait for io.github.megaideath.seemless to idle
+    t =   312.87s     Find the Target Application 'io.github.megaideath.seemless'
+    t =   314.52s     Check for interrupting elements affecting "Seemless" Application
+    t =   315.82s     Synthesize event
+    t =   315.90s         Find the Target Application 'io.github.megaideath.seemless'
+    t =   316.42s         Find the Target Application 'io.github.megaideath.seemless'
+    t =   317.15s         Find the Target Application 'io.github.megaideath.seemless'
+    t =   317.59s         Find the Target Application 'io.github.megaideath.seemless'
+    t =   318.31s         Find the Target Application 'io.github.megaideath.seemless'
+    t =   320.65s     Wait for io.github.megaideath.seemless to idle
+    t =   321.49s Waiting 10.0s for "Library" Button to exist
+    t =   322.56s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" Button`
+    t =   322.56s         Checking existence of `"Library" Button`
+    t =   323.94s Waiting 10.0s for "nowPlaying.title" StaticText to not exist
+    t =   325.03s     Checking `Expect predicate `existsNoRetry == 0` for object "nowPlaying.title" StaticText`
+    t =   325.03s         Checking existence of `"nowPlaying.title" StaticText`
+    t =   325.85s Tear Down
+Test Case '-[SeemlessUITests.SeemlessUITests testFullScreenPlayer]' passed (331.294 seconds).
+Test Case '-[SeemlessUITests.SeemlessUITests testNewPagesWithLargestText]' started.
+    t =     0.00s Start Test at 2026-12-29 19:47:17.358
+    t =     0.07s Set Up
+    t =     0.08s Open io.github.megaideath.seemless
+    t =     0.08s     Launch io.github.megaideath.seemless
+    t =     0.08s         Terminate io.github.megaideath.seemless:56096
+2026-12-29 19:47:22.470 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 19:47:22.470 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    23.73s         Setting up automation session
+    t =    35.67s         Wait for io.github.megaideath.seemless to idle
+    t =    54.82s Tap "Home" Button
+    t =    54.82s     Wait for io.github.megaideath.seemless to idle
+    t =    55.81s     Find the "Home" Button
+    t =    57.26s     Check for interrupting elements affecting "Home" Button
+    t =    58.48s     Synthesize event
+    t =    58.97s     Wait for io.github.megaideath.seemless to idle
+    t =    60.12s Waiting 15.0s for "home.account" Button to exist
+    t =    61.13s     Checking `Expect predicate `existsNoRetry == 1` for object "home.account" Button`
+    t =    61.13s         Checking existence of `"home.account" Button`
+    t =    61.71s Tap "home.account" Button
+    t =    61.71s     Wait for io.github.megaideath.seemless to idle
+    t =    61.81s     Find the "home.account" Button
+    t =    62.34s     Check for interrupting elements affecting "home.account" Button
+    t =    62.85s     Synthesize event
+    t =    63.36s     Wait for io.github.megaideath.seemless to idle
+    t =    68.66s Waiting 15.0s for "Account" NavigationBar to exist
+    t =    69.72s     Checking `Expect predicate `existsNoRetry == 1` for object "Account" NavigationBar`
+    t =    69.72s         Checking existence of `"Account" NavigationBar`
+    t =    72.12s Added attachment named 'account-xxxl'
+    t =    72.13s Waiting 15.0s for "account.sync" Any to exist
+    t =    73.19s     Checking `Expect predicate `existsNoRetry == 1` for object "account.sync" Any`
+    t =    73.21s         Checking existence of `"account.sync" Any`
+    t =    74.83s Checking existence of `"account.sync" Any`
+    t =    75.88s Find the "account.sync" Any
+    t =    77.23s Swipe up Target Application 'io.github.megaideath.seemless'
+    t =    77.24s     Wait for io.github.megaideath.seemless to idle
+    t =    77.24s     Find the Target Application 'io.github.megaideath.seemless'
+    t =    77.74s     Check for interrupting elements affecting "Seemless" Application
+    t =    78.32s     Synthesize event
+    t =    78.88s     Wait for io.github.megaideath.seemless to idle
+    t =    81.16s Checking existence of `"account.sync" Button`
+    t =    83.08s Find the "account.sync" Button
+    t =    84.79s Swipe up Target Application 'io.github.megaideath.seemless'
+    t =    84.79s     Wait for io.github.megaideath.seemless to idle
+    t =    84.80s     Find the Target Application 'io.github.megaideath.seemless'
+    t =    85.24s     Check for interrupting elements affecting "Seemless" Application
+    t =    85.77s     Synthesize event
+    t =    86.32s     Wait for io.github.megaideath.seemless to idle
+    t =    88.58s Checking existence of `"account.sync" Button`
+    t =    91.74s Find the "account.sync" Button
+    t =    93.16s Swipe up Target Application 'io.github.megaideath.seemless'
+    t =    93.17s     Wait for io.github.megaideath.seemless to idle
+    t =    93.20s     Find the Target Application 'io.github.megaideath.seemless'
+    t =    93.85s     Check for interrupting elements affecting "Seemless" Application
+    t =    94.41s     Synthesize event
+    t =    94.97s     Wait for io.github.megaideath.seemless to idle
+    t =    97.58s Checking existence of `"account.sync" Button`
+    t =    98.75s Find the "account.sync" Button
+    t =    99.98s Swipe up Target Application 'io.github.megaideath.seemless'
+    t =    99.98s     Wait for io.github.megaideath.seemless to idle
+    t =   100.00s     Find the Target Application 'io.github.megaideath.seemless'
+    t =   100.24s     Check for interrupting elements affecting "Seemless" Application
+    t =   100.62s     Synthesize event
+    t =   101.15s     Wait for io.github.megaideath.seemless to idle
+    t =   104.02s Checking existence of `"account.sync" Button`
+    t =   106.24s Find the "account.sync" Button
+    t =   107.80s Swipe up Target Application 'io.github.megaideath.seemless'
+    t =   107.81s     Wait for io.github.megaideath.seemless to idle
+    t =   107.84s     Find the Target Application 'io.github.megaideath.seemless'
+    t =   108.44s     Check for interrupting elements affecting "Seemless" Application
+    t =   109.10s     Synthesize event
+    t =   109.69s     Wait for io.github.megaideath.seemless to idle
+    t =   111.90s Checking existence of `"account.sync" Button`
+    t =   113.87s Find the "account.sync" Button
+    t =   116.03s Swipe up Target Application 'io.github.megaideath.seemless'
+    t =   116.04s     Wait for io.github.megaideath.seemless to idle
+    t =   116.05s     Find the Target Application 'io.github.megaideath.seemless'
+    t =   116.72s     Check for interrupting elements affecting "Seemless" Application
+    t =   117.17s     Synthesize event
+    t =   117.90s     Wait for io.github.megaideath.seemless to idle
+    t =   120.45s Checking existence of `"account.sync" Button`
+    t =   122.33s Find the "account.sync" Button
+    t =   124.11s Checking existence of `"account.sync" Button`
+    t =   126.18s Find the "account.sync" Button
+    t =   128.19s Checking existence of `"account.sync" Button`
+    t =   129.94s Find the "account.sync" Button
+    t =   132.02s Checking existence of `"account.sync" Button`
+    t =   133.80s Find the "account.sync" Button
+    t =   135.52s Checking existence of `"account.sync" Button`
+    t =   137.49s Find the "account.sync" Button
+    t =   139.42s Tap "account.sync" Any
+    t =   139.42s     Wait for io.github.megaideath.seemless to idle
+    t =   139.44s     Find the "account.sync" Any
+    t =   140.88s     Check for interrupting elements affecting "account.sync" Button
+    t =   141.62s     Synthesize event
+    t =   142.01s     Wait for io.github.megaideath.seemless to idle
+    t =   142.76s Waiting 15.0s for "Sync" NavigationBar to exist
+    t =   143.83s     Checking `Expect predicate `existsNoRetry == 1` for object "Sync" NavigationBar`
+    t =   143.83s         Checking existence of `"Sync" NavigationBar`
+    t =   144.90s Waiting 15.0s for "sync.choose" Any to exist
+    t =   145.91s     Checking `Expect predicate `existsNoRetry == 1` for object "sync.choose" Any`
+    t =   145.91s         Checking existence of `"sync.choose" Any`
+    t =   147.41s         Capturing element debug description
+    t =   147.91s     Checking `Expect predicate `existsNoRetry == 1` for object "sync.choose" Any`
+    t =   147.91s         Checking existence of `"sync.choose" Any`
+    t =   149.26s         Capturing element debug description
+    t =   149.91s     Checking `Expect predicate `existsNoRetry == 1` for object "sync.choose" Any`
+    t =   149.91s         Checking existence of `"sync.choose" Any`
+    t =   151.44s         Capturing element debug description
+    t =   151.91s     Checking `Expect predicate `existsNoRetry == 1` for object "sync.choose" Any`
+    t =   151.91s         Checking existence of `"sync.choose" Any`
+    t =   153.47s         Capturing element debug description
+    t =   153.98s     Checking `Expect predicate `existsNoRetry == 1` for object "sync.choose" Any`
+    t =   153.98s         Checking existence of `"sync.choose" Any`
+    t =   156.00s         Capturing element debug description
+    t =   156.91s     Checking `Expect predicate `existsNoRetry == 1` for object "sync.choose" Any`
+    t =   156.91s         Checking existence of `"sync.choose" Any`
+    t =   158.59s         Capturing element debug description
+    t =   158.90s     Checking `Expect predicate `existsNoRetry == 1` for object "sync.choose" Any`
+    t =   158.90s         Checking existence of `"sync.choose" Any`
+    t =   160.26s         Capturing element debug description
+    t =   160.26s     Checking existence of `"sync.choose" Any`
+    t =   162.15s Collecting debug information to assist test failure triage
+    t =   162.16s     Requesting snapshot of accessibility hierarchy for app with pid 60767
+    t =   162.86s Checking existence of `"sync.choose" Any`
+    t =   164.40s Swipe up Target Application 'io.github.megaideath.seemless'
+    t =   164.40s     Wait for io.github.megaideath.seemless to idle
+    t =   164.41s     Find the Target Application 'io.github.megaideath.seemless'
+    t =   164.65s     Check for interrupting elements affecting "Seemless" Application
+    t =   164.89s     Synthesize event
+    t =   165.43s     Wait for io.github.megaideath.seemless to idle
+    t =   167.71s Checking existence of `"sync.choose" Any`
+    t =   171.30s Find the "sync.choose" Any
+    t =   173.59s Checking existence of `"sync.choose" Button`
+    t =   175.55s Find the "sync.choose" Button
+    t =   177.08s Checking existence of `"sync.choose" Button`
+    t =   179.57s Find the "sync.choose" Button
+    t =   180.88s Checking existence of `"sync.choose" Button`
+    t =   182.37s Find the "sync.choose" Button
+    t =   184.14s Checking existence of `"sync.choose" Button`
+    t =   185.93s Find the "sync.choose" Button
+    t =   188.02s Checking existence of `"sync.choose" Button`
+    t =   190.29s Find the "sync.choose" Button
+    t =   192.27s Checking existence of `"sync.choose" Button`
+    t =   194.12s Find the "sync.choose" Button
+    t =   195.91s Checking existence of `"sync.choose" Button`
+    t =   197.96s Find the "sync.choose" Button
+    t =   199.65s Checking existence of `"sync.choose" Button`
+    t =   201.21s Find the "sync.choose" Button
+    t =   202.71s Checking existence of `"sync.choose" Button`
+    t =   204.11s Find the "sync.choose" Button
+    t =   206.18s Added attachment named 'sync-xxxl'
+    t =   206.19s Tear Down
+Test Case '-[SeemlessUITests.SeemlessUITests testNewPagesWithLargestText]' passed (207.291 seconds).
+Test Case '-[SeemlessUITests.SeemlessUITests testPlaylistEditorKeepsNameAndDescription]' started.
+    t =     0.00s Start Test at 2026-12-29 19:50:44.652
+    t =     0.04s Set Up
+    t =     0.05s Open io.github.megaideath.seemless
+    t =     0.05s     Launch io.github.megaideath.seemless
+    t =     0.05s         Terminate io.github.megaideath.seemless:60767
+2026-12-29 19:50:46.026 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 19:50:46.026 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     3.66s         Setting up automation session
+    t =    12.48s         Wait for io.github.megaideath.seemless to idle
+    t =    27.92s Tap "Library" Button
+    t =    27.92s     Wait for io.github.megaideath.seemless to idle
+    t =    27.93s     Find the "Library" Button
+    t =    28.47s     Check for interrupting elements affecting "Library" Button
+    t =    30.46s     Synthesize event
+    t =    31.22s     Wait for io.github.megaideath.seemless to idle
+    t =    37.02s Waiting 10.0s for "home.playlists" Button to exist
+    t =    38.09s     Checking `Expect predicate `existsNoRetry == 1` for object "home.playlists" Button`
+    t =    38.09s         Checking existence of `"home.playlists" Button`
+    t =    40.99s Checking `Expect predicate `isHittable == 1` for object "home.playlists" Button`
+    t =    40.99s     Find the "home.playlists" Button
+    t =    41.79s Find the "home.playlists" Button
+    t =    42.85s Find the "home.playlists" Button
+    t =    43.90s Find the "home.playlists" Button
+    t =    45.35s Find the "home.playlists" Button
+    t =    46.37s Find the "home.playlists" Button
+    t =    47.17s Find the "home.playlists" Button
+    t =    48.16s Tap "home.playlists" Button
+    t =    48.16s     Wait for io.github.megaideath.seemless to idle
+    t =    48.17s     Find the "home.playlists" Button
+    t =    49.08s     Check for interrupting elements affecting "home.playlists" Button
+    t =    49.40s     Synthesize event
+    t =    49.79s     Wait for io.github.megaideath.seemless to idle
+    t =    51.98s Waiting 15.0s for "Playlists" NavigationBar to exist
+    t =    52.99s     Checking `Expect predicate `existsNoRetry == 1` for object "Playlists" NavigationBar`
+    t =    52.99s         Checking existence of `"Playlists" NavigationBar`
+    t =    54.30s Waiting 15.0s for Any (First Match) to exist
+    t =    55.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    55.33s         Checking existence of `Any (First Match)`
+    t =    56.29s Tap Any (First Match)
+    t =    56.30s     Wait for io.github.megaideath.seemless to idle
+    t =    56.31s     Find the Any (First Match)
+    t =    57.25s     Check for interrupting elements affecting "playlist.Playlist 20" Button
+    t =    57.86s     Synthesize event
+    t =    58.40s     Wait for io.github.megaideath.seemless to idle
+    t =    60.30s Waiting 15.0s for "playlist.menu" Button to exist
+    t =    61.40s     Checking `Expect predicate `existsNoRetry == 1` for object "playlist.menu" Button`
+    t =    61.46s         Checking existence of `"playlist.menu" Button`
+    t =    63.54s Find the "playlist.artwork" Any
+    t =    67.03s Find the Target Application 'io.github.megaideath.seemless'
+    t =    67.46s Find the "playlist.title" Any
+    t =    70.56s Added attachment named 'playlist-page'
+    t =    70.57s Waiting 15.0s for "playlist.length" Any to exist
+    t =    71.57s     Checking `Expect predicate `existsNoRetry == 1` for object "playlist.length" Any`
+    t =    71.58s         Checking existence of `"playlist.length" Any`
+    t =    73.02s Checking existence of `"playlist.length" Any`
+    t =    74.62s Find the "playlist.length" Any
+    t =    77.23s Checking existence of `"playlist.length" StaticText`
+    t =    78.86s Find the "playlist.length" StaticText
+    t =    80.50s Checking existence of `"playlist.length" StaticText`
+    t =    81.95s Find the "playlist.length" StaticText
+    t =    83.50s Checking existence of `"playlist.length" StaticText`
+    t =    85.19s Find the "playlist.length" StaticText
+    t =    87.54s Checking existence of `"playlist.length" StaticText`
+    t =    89.18s Find the "playlist.length" StaticText
+    t =    90.73s Checking existence of `"playlist.length" StaticText`
+    t =    92.36s Find the "playlist.length" StaticText
+    t =    93.86s Checking existence of `"playlist.length" StaticText`
+    t =    95.17s Find the "playlist.length" StaticText
+    t =    96.88s Checking existence of `"playlist.length" StaticText`
+    t =    98.65s Find the "playlist.length" StaticText
+    t =   100.38s Checking existence of `"playlist.length" StaticText`
+    t =   102.04s Find the "playlist.length" StaticText
+    t =   103.66s Checking existence of `"playlist.length" StaticText`
+    t =   105.30s Find the "playlist.length" StaticText
+    t =   106.94s Checking existence of `"playlist.length" StaticText`
+    t =   108.70s Find the "playlist.length" StaticText
+    t =   110.34s Find the "playlist.length" Any
+    t =   112.02s Tap "playlist.menu" Button
+    t =   112.02s     Wait for io.github.megaideath.seemless to idle
+    t =   112.03s     Find the "playlist.menu" Button
+    t =   112.63s     Check for interrupting elements affecting "playlist.menu" Button
+    t =   113.03s     Synthesize event
+    t =   113.54s     Wait for io.github.megaideath.seemless to idle
+    t =   118.80s Tap "playlist.edit" Button
+    t =   118.80s     Wait for io.github.megaideath.seemless to idle
+    t =   119.00s     Find the "playlist.edit" Button
+    t =   120.09s     Check for interrupting elements affecting "playlist.edit" Button
+    t =   120.65s     Synthesize event
+    t =   121.17s     Wait for io.github.megaideath.seemless to idle
+    t =   132.08s Waiting 15.0s for "playlistEditor.name" TextField to exist
+    t =   133.09s     Checking `Expect predicate `existsNoRetry == 1` for object "playlistEditor.name" TextField`
+    t =   133.09s         Checking existence of `"playlistEditor.name" TextField`
+    t =   135.84s Added attachment named 'playlist-editor'
+    t =   135.85s Tap "playlistEditor.name" TextField
+    t =   135.85s     Wait for io.github.megaideath.seemless to idle
+    t =   135.86s     Find the "playlistEditor.name" TextField
+    t =   137.29s     Check for interrupting elements affecting "playlistEditor.name" TextField
+    t =   138.70s     Synthesize event
+    t =   139.15s     Wait for io.github.megaideath.seemless to idle
+    t =   151.53s Type ' Edited' into "playlistEditor.name" TextField
+    t =   151.53s     Wait for io.github.megaideath.seemless to idle
+    t =   152.09s     Find the "playlistEditor.name" TextField
+    t =   165.04s     Check for interrupting elements affecting "playlistEditor.name" TextField
+    t =   166.02s     Synthesize event
+    t =   166.38s     Wait for io.github.megaideath.seemless to idle
+    t =   166.96s Tap "playlistEditor.save" Any
+    t =   166.96s     Wait for io.github.megaideath.seemless to idle
+    t =   167.07s     Find the "playlistEditor.save" Any
+    t =   170.80s     Check for interrupting elements affecting "playlistEditor.save" Other
+    t =   172.16s     Synthesize event
+    t =   172.57s     Wait for io.github.megaideath.seemless to idle
+    t =   177.03s Waiting 15.0s for NavigationBar (First Match) to exist
+    t =   178.07s     Checking `Expect predicate `existsNoRetry == 1` for object NavigationBar (First Match)`
+    t =   178.07s         Checking existence of `NavigationBar (First Match)`
+    t =   178.79s Tear Down
+Test Case '-[SeemlessUITests.SeemlessUITests testPlaylistEditorKeepsNameAndDescription]' passed (184.555 seconds).
+Test Case '-[SeemlessUITests.SeemlessUITests testRedesignedScreensShowTheirParts]' started.
+    t =     0.00s Start Test at 2026-12-29 19:53:49.207
+    t =     0.04s Set Up
+    t =     0.05s Open io.github.megaideath.seemless
+    t =     0.05s     Launch io.github.megaideath.seemless
+    t =     0.05s         Terminate io.github.megaideath.seemless:65572
+2026-12-29 19:53:50.333 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 19:53:50.333 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     3.70s         Setting up automation session
+    t =     9.90s         Wait for io.github.megaideath.seemless to idle
+    t =    28.92s Tap "Home" Button
+    t =    28.92s     Wait for io.github.megaideath.seemless to idle
+    t =    28.93s     Find the "Home" Button
+    t =    29.11s     Check for interrupting elements affecting "Home" Button
+    t =    30.31s     Synthesize event
+    t =    30.72s     Wait for io.github.megaideath.seemless to idle
+    t =    32.38s Waiting 15.0s for "home.account" Button to exist
+    t =    33.39s     Checking `Expect predicate `existsNoRetry == 1` for object "home.account" Button`
+    t =    33.40s         Checking existence of `"home.account" Button`
+    t =    33.72s Waiting 15.0s for "Top Picks for You" StaticText to exist
+    t =    34.76s     Checking `Expect predicate `existsNoRetry == 1` for object "Top Picks for You" StaticText`
+    t =    34.76s         Checking existence of `"Top Picks for You" StaticText`
+    t =    35.77s Added attachment named 'redesign-home'
+    t =    35.78s Tap "Home" Button
+    t =    35.78s     Wait for io.github.megaideath.seemless to idle
+    t =    35.79s     Find the "Home" Button
+    t =    35.88s     Check for interrupting elements affecting "house" Button
+    t =    36.15s     Synthesize event
+    t =    36.54s     Wait for io.github.megaideath.seemless to idle
+    t =    37.96s Waiting 15.0s for "home.account" Button to exist
+    t =    39.00s     Checking `Expect predicate `existsNoRetry == 1` for object "home.account" Button`
+    t =    39.00s         Checking existence of `"home.account" Button`
+    t =    39.30s Tap "home.account" Button
+    t =    39.30s     Wait for io.github.megaideath.seemless to idle
+    t =    39.31s     Find the "home.account" Button
+    t =    39.60s     Check for interrupting elements affecting "home.account" Button
+    t =    39.87s     Synthesize event
+    t =    40.26s     Wait for io.github.megaideath.seemless to idle
+    t =    44.28s Waiting 15.0s for "Account" NavigationBar to exist
+    t =    45.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Account" NavigationBar`
+    t =    45.33s         Checking existence of `"Account" NavigationBar`
+    t =    45.88s Waiting 15.0s for "account.edit" Button to exist
+    t =    46.89s     Checking `Expect predicate `existsNoRetry == 1` for object "account.edit" Button`
+    t =    46.89s         Checking existence of `"account.edit" Button`
+    t =    47.28s Waiting 15.0s for Any (First Match) to exist
+    t =    48.31s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    48.31s         Checking existence of `Any (First Match)`
+    t =    49.22s Added attachment named 'redesign-account'
+    t =    49.23s Checking existence of `"BackButton" Button`
+    t =    49.45s Tap "BackButton" Button
+    t =    49.45s     Wait for io.github.megaideath.seemless to idle
+    t =    49.47s     Find the "BackButton" Button
+    t =    49.68s     Check for interrupting elements affecting "BackButton" Button
+    t =    50.09s     Synthesize event
+    t =    50.51s     Wait for io.github.megaideath.seemless to idle
+    t =    51.96s Waiting 4.0s for "Home" NavigationBar to exist
+    t =    52.96s     Checking `Expect predicate `existsNoRetry == 1` for object "Home" NavigationBar`
+    t =    52.96s         Checking existence of `"Home" NavigationBar`
+    t =    53.22s Waiting 4.0s for "Home" NavigationBar to exist
+    t =    54.23s     Checking `Expect predicate `existsNoRetry == 1` for object "Home" NavigationBar`
+    t =    54.23s         Checking existence of `"Home" NavigationBar`
+    t =    54.48s Waiting 4.0s for "Home" NavigationBar to exist
+    t =    55.48s     Checking `Expect predicate `existsNoRetry == 1` for object "Home" NavigationBar`
+    t =    55.48s         Checking existence of `"Home" NavigationBar`
+    t =    55.72s Waiting 5.0s for "Home" NavigationBar to exist
+    t =    56.73s     Checking `Expect predicate `existsNoRetry == 1` for object "Home" NavigationBar`
+    t =    56.73s         Checking existence of `"Home" NavigationBar`
+    t =    56.99s Waiting 15.0s for "Home" NavigationBar to exist
+    t =    58.00s     Checking `Expect predicate `existsNoRetry == 1` for object "Home" NavigationBar`
+    t =    58.00s         Checking existence of `"Home" NavigationBar`
+    t =    58.24s Tap "Library" Button
+    t =    58.24s     Wait for io.github.megaideath.seemless to idle
+    t =    58.26s     Find the "Library" Button
+    t =    58.38s     Check for interrupting elements affecting "music.note.house" Button
+    t =    58.62s     Synthesize event
+    t =    59.01s     Wait for io.github.megaideath.seemless to idle
+    t =    63.63s Waiting 40.0s for "home.songs" Button to exist
+    t =    64.66s     Checking `Expect predicate `existsNoRetry == 1` for object "home.songs" Button`
+    t =    64.66s         Checking existence of `"home.songs" Button`
+    t =    65.12s Tap "home.songs" Button
+    t =    65.12s     Wait for io.github.megaideath.seemless to idle
+    t =    65.14s     Find the "home.songs" Button
+    t =    65.53s     Check for interrupting elements affecting "home.songs" Button
+    t =    65.82s     Synthesize event
+    t =    66.17s     Wait for io.github.megaideath.seemless to idle
+    t =    67.60s Waiting 40.0s for "Alpha One" StaticText to exist
+    t =    68.62s     Checking `Expect predicate `existsNoRetry == 1` for object "Alpha One" StaticText`
+    t =    68.63s         Checking existence of `"Alpha One" StaticText`
+    t =    70.39s Tap "Alpha One" StaticText
+    t =    70.39s     Wait for io.github.megaideath.seemless to idle
+    t =    70.42s     Find the "Alpha One" StaticText
+    t =    71.68s     Check for interrupting elements affecting "Alpha One" StaticText
+    t =    72.09s     Synthesize event
+    t =    72.46s     Wait for io.github.megaideath.seemless to idle
+    t =    73.40s Waiting 40.0s for "miniPlayer" Any to exist
+    t =    74.44s     Checking `Expect predicate `existsNoRetry == 1` for object "miniPlayer" Any`
+    t =    74.45s         Checking existence of `"miniPlayer" Any`
+    t =    76.37s Checking existence of `"BackButton" Button`
+    t =    78.20s Tap "BackButton" Button
+    t =    78.20s     Wait for io.github.megaideath.seemless to idle
+    t =    78.22s     Find the "BackButton" Button
+    t =    80.39s     Check for interrupting elements affecting "BackButton" Button
+    t =    83.92s     Synthesize event
+    t =    84.96s     Wait for io.github.megaideath.seemless to idle
+    t =    88.39s Waiting 4.0s for "Library" NavigationBar to exist
+    t =    89.47s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =    89.47s         Checking existence of `"Library" NavigationBar`
+    t =    90.49s Waiting 4.0s for "Library" NavigationBar to exist
+    t =    91.60s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =    91.60s         Checking existence of `"Library" NavigationBar`
+    t =    92.58s Waiting 4.0s for "Library" NavigationBar to exist
+    t =    93.61s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =    93.62s         Checking existence of `"Library" NavigationBar`
+    t =    94.71s Waiting 5.0s for "Library" NavigationBar to exist
+    t =    95.75s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =    95.75s         Checking existence of `"Library" NavigationBar`
+    t =    96.63s Waiting 15.0s for "Library" NavigationBar to exist
+    t =    97.66s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" NavigationBar`
+    t =    97.67s         Checking existence of `"Library" NavigationBar`
+    t =    98.31s Tap "miniPlayer" Any
+    t =    98.32s     Wait for io.github.megaideath.seemless to idle
+    t =    98.33s     Find the "miniPlayer" Any
+    t =    98.46s     Check for interrupting elements affecting "miniPlayer" Other
+    t =    98.88s     Synthesize event
+    t =    99.22s     Wait for io.github.megaideath.seemless to idle
+    t =    99.62s Waiting 15.0s for "nowPlaying.title" StaticText to exist
+    t =   100.71s     Checking `Expect predicate `existsNoRetry == 1` for object "nowPlaying.title" StaticText`
+    t =   100.71s         Checking existence of `"nowPlaying.title" StaticText`
+    t =   100.90s Checking existence of `"nowPlaying.output" Any`
+    t =   101.30s Checking existence of `"nowPlaying.lyrics" Button`
+    t =   101.57s Checking existence of `"nowPlaying.queue" Button`
+    t =   105.45s Added attachment named 'redesign-now-playing'
+    t =   105.47s Tap "nowPlaying.lyrics" Button
+    t =   105.47s     Wait for io.github.megaideath.seemless to idle
+    t =   105.49s     Find the "nowPlaying.lyrics" Button
+    t =   105.94s     Check for interrupting elements affecting "nowPlaying.lyrics" Button
+    t =   106.38s     Synthesize event
+    t =   106.77s     Wait for io.github.megaideath.seemless to idle
+    t =   106.79s Waiting 15.0s for StaticText (First Match) to exist
+    t =   107.86s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =   107.86s         Checking existence of `StaticText (First Match)`
+    t =   108.82s Added attachment named 'redesign-lyrics'
+    t =   108.83s Tap "nowPlaying.queue" Button
+    t =   108.83s     Wait for io.github.megaideath.seemless to idle
+    t =   108.86s     Find the "nowPlaying.queue" Button
+    t =   109.11s     Check for interrupting elements affecting "nowPlaying.queue" Button
+    t =   109.67s     Synthesize event
+    t =   110.11s     Wait for io.github.megaideath.seemless to idle
+    t =   111.99s Waiting 15.0s for "queue.list" Any to exist
+    t =   112.99s     Checking `Expect predicate `existsNoRetry == 1` for object "queue.list" Any`
+    t =   113.00s         Checking existence of `"queue.list" Any`
+    t =   114.20s Checking existence of `Button (First Match)`
+    t =   117.92s Added attachment named 'redesign-queue'
+    t =   117.93s Tap "nowPlaying.close" Any
+    t =   117.93s     Wait for io.github.megaideath.seemless to idle
+    t =   117.96s     Find the "nowPlaying.close" Any
+    t =   118.18s     Check for interrupting elements affecting "nowPlaying.close" Button
+    t =   120.24s     Synthesize event
+    t =   121.07s     Wait for io.github.megaideath.seemless to idle
+    t =   121.47s Waiting 10.0s for "Library" Button to exist
+    t =   122.48s     Checking `Expect predicate `existsNoRetry == 1` for object "Library" Button`
+    t =   122.48s         Checking existence of `"Library" Button`
+    t =   122.63s Tap "Library" Button
+    t =   122.63s     Wait for io.github.megaideath.seemless to idle
+    t =   122.65s     Find the "Library" Button
+    t =   122.90s     Check for interrupting elements affecting "music.note.house" Button
+    t =   123.72s     Synthesize event
+    t =   124.14s     Wait for io.github.megaideath.seemless to idle
+    t =   125.79s Waiting 10.0s for "home.playlists" Button to exist
+    t =   126.82s     Checking `Expect predicate `existsNoRetry == 1` for object "home.playlists" Button`
+    t =   126.84s         Checking existence of `"home.playlists" Button`
+    t =   130.23s Checking `Expect predicate `isHittable == 1` for object "home.playlists" Button`
+    t =   130.23s     Find the "home.playlists" Button
+    t =   130.95s Find the "home.playlists" Button
+    t =   131.59s Find the "home.playlists" Button
+    t =   132.39s Find the "home.playlists" Button
+    t =   133.24s Find the "home.playlists" Button
+    t =   133.89s Find the "home.playlists" Button
+    t =   135.36s Find the "home.playlists" Button
+    t =   137.63s Tap "home.playlists" Button
+    t =   137.63s     Wait for io.github.megaideath.seemless to idle
+    t =   137.65s     Find the "home.playlists" Button
+    t =   138.25s     Check for interrupting elements affecting "home.playlists" Button
+    t =   138.60s     Synthesize event
+    t =   138.96s     Wait for io.github.megaideath.seemless to idle
+    t =   142.96s Waiting 15.0s for "Playlists" NavigationBar to exist
+    t =   144.01s     Checking `Expect predicate `existsNoRetry == 1` for object "Playlists" NavigationBar`
+    t =   144.02s         Checking existence of `"Playlists" NavigationBar`
+    t =   145.02s Waiting 15.0s for Any (First Match) to exist
+    t =   146.06s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   146.06s         Checking existence of `Any (First Match)`
+    t =   147.17s Tap Any (First Match)
+    t =   147.17s     Wait for io.github.megaideath.seemless to idle
+    t =   147.20s     Find the Any (First Match)
+    t =   148.15s     Check for interrupting elements affecting "playlist.Playlist 20" Button
+    t =   148.87s     Synthesize event
+    t =   149.24s     Wait for io.github.megaideath.seemless to idle
+    t =   153.89s Waiting 15.0s for "playlist.menu" Button to exist
+    t =   154.95s     Checking `Expect predicate `existsNoRetry == 1` for object "playlist.menu" Button`
+    t =   154.95s         Checking existence of `"playlist.menu" Button`
+    t =   157.11s Tap "playlist.menu" Button
+    t =   157.11s     Wait for io.github.megaideath.seemless to idle
+    t =   157.65s     Find the "playlist.menu" Button
+    t =   158.70s     Check for interrupting elements affecting "playlist.menu" Button
+    t =   159.94s     Synthesize event
+    t =   160.53s     Wait for io.github.megaideath.seemless to idle
+    t =   174.96s Waiting 10.0s for "playlist.addMusic" Button to exist
+    t =   176.00s     Checking `Expect predicate `existsNoRetry == 1` for object "playlist.addMusic" Button`
+    t =   176.00s         Checking existence of `"playlist.addMusic" Button`
+    t =   177.79s Tap "playlist.addMusic" Button
+    t =   177.79s     Wait for io.github.megaideath.seemless to idle
+    t =   181.49s     Find the "playlist.addMusic" Button
+    t =   184.54s     Check for interrupting elements affecting "playlist.addMusic" Button
+    t =   195.57s     Synthesize event
+    t =   201.48s         Failed: Failed to compute hit point for Button, {{144.0, 72.0}, {250.0, 42.0}}, identifier: 'playlist.addMusic', label: 'Add Music': Activation point invalid and no suggested hit points based on element frame
+    t =   201.48s         Requesting snapshot of accessibility hierarchy for app with pid 70329
+    t =   209.09s     Retrying `Tap "playlist.addMusic" Button` (attempt #2)
+    t =   209.09s         Wait for io.github.megaideath.seemless to idle
+    t =   211.60s         Find the "playlist.addMusic" Button
+    t =   212.39s         Check for interrupting elements affecting "playlist.addMusic" Button
+    t =   217.85s         Synthesize event
+    t =   225.88s             Failed: Failed to compute hit point for Button, {{144.0, 72.0}, {250.0, 42.0}}, identifier: 'playlist.addMusic', label: 'Add Music': Activation point invalid and no suggested hit points based on element frame
+    t =   225.89s             Requesting snapshot of accessibility hierarchy for app with pid 70329
+    t =   228.09s     Retrying `Tap "playlist.addMusic" Button` (attempt #3)
+    t =   228.09s         Wait for io.github.megaideath.seemless to idle
+    t =   228.10s         Find the "playlist.addMusic" Button
+    t =   229.02s         Check for interrupting elements affecting "playlist.addMusic" Button
+    t =   229.53s         Synthesize event
+    t =   229.88s         Wait for io.github.megaideath.seemless to idle
+    t =   240.47s Waiting 15.0s for "addToPlaylist.done" Any to exist
+    t =   241.49s     Checking `Expect predicate `existsNoRetry == 1` for object "addToPlaylist.done" Any`
+    t =   241.49s         Checking existence of `"addToPlaylist.done" Any`
+    t =   245.51s Added attachment named 'redesign-add-to-playlist'
+    t =   245.53s Tear Down
+Test Case '-[SeemlessUITests.SeemlessUITests testRedesignedScreensShowTheirParts]' passed (258.058 seconds).
+Test Case '-[SeemlessUITests.SeemlessUITests testReplayAndMilestones]' started.
+    t =     0.00s Start Test at 2026-12-29 19:58:07.268
+    t =     0.08s Set Up
+    t =     0.08s Open io.github.megaideath.seemless
+    t =     0.09s     Launch io.github.megaideath.seemless
+    t =     0.09s         Terminate io.github.megaideath.seemless:70329
+2026-12-29 19:58:10.633 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 19:58:10.633 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    19.34s         Setting up automation session
+    t =    26.85s         Wait for io.github.megaideath.seemless to idle
+    t =    44.29s Tap "Home" Button
+    t =    44.29s     Wait for io.github.megaideath.seemless to idle
+    t =    44.54s     Find the "Home" Button
+    t =    45.87s     Check for interrupting elements affecting "Home" Button
+    t =    47.83s     Synthesize event
+    t =    48.21s     Wait for io.github.megaideath.seemless to idle
+    t =    49.51s Waiting 15.0s for "home.account" Button to exist
+    t =    50.53s     Checking `Expect predicate `existsNoRetry == 1` for object "home.account" Button`
+    t =    50.54s         Checking existence of `"home.account" Button`
+    t =    52.75s Tap "home.account" Button
+    t =    52.75s     Wait for io.github.megaideath.seemless to idle
+    t =    53.11s     Find the "home.account" Button
+    t =    54.82s     Check for interrupting elements affecting "home.account" Button
+    t =    55.38s     Synthesize event
+    t =    56.07s     Wait for io.github.megaideath.seemless to idle
+    t =    61.47s Waiting 15.0s for "Account" NavigationBar to exist
+    t =    62.47s     Checking `Expect predicate `existsNoRetry == 1` for object "Account" NavigationBar`
+    t =    62.47s         Checking existence of `"Account" NavigationBar`
+    t =    63.68s Waiting 15.0s for Button (First Match) to exist
+    t =    64.69s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    64.69s         Checking existence of `Button (First Match)`
+    t =    67.83s Checking existence of `Button (First Match)`
+    t =    71.85s Find the Button (First Match)
+    t =    76.14s Checking existence of `"replay.2026" Button`
+    t =    79.29s Find the "replay.2026" Button
+    t =    82.73s Checking existence of `"replay.2026" Button`
+    t =    85.07s Find the "replay.2026" Button
+    t =    87.69s Checking existence of `"replay.2026" Button`
+    t =    89.74s Find the "replay.2026" Button
+    t =    92.26s Checking existence of `"replay.2026" Button`
+    t =    94.01s Find the "replay.2026" Button
+    t =    95.91s Checking existence of `"replay.2026" Button`
+    t =    97.40s Find the "replay.2026" Button
+    t =    99.59s Checking existence of `"replay.2026" Button`
+    t =   101.57s Find the "replay.2026" Button
+    t =   104.20s Checking existence of `"replay.2026" Button`
+    t =   105.77s Find the "replay.2026" Button
+    t =   107.74s Checking existence of `"replay.2026" Button`
+    t =   109.51s Find the "replay.2026" Button
+    t =   111.91s Checking existence of `"replay.2026" Button`
+    t =   114.54s Find the "replay.2026" Button
+    t =   116.43s Checking existence of `"replay.2026" Button`
+    t =   118.27s Find the "replay.2026" Button
+    t =   120.12s Tap "replay.2026" Button
+    t =   120.12s     Wait for io.github.megaideath.seemless to idle
+    t =   120.13s     Find the "replay.2026" Button
+    t =   122.02s     Check for interrupting elements affecting "replay.2026" Button
+    t =   122.56s     Synthesize event
+    t =   122.94s     Wait for io.github.megaideath.seemless to idle
+    t =   124.60s Waiting 15.0s for "replay.share" Any to exist
+    t =   125.67s     Checking `Expect predicate `existsNoRetry == 1` for object "replay.share" Any`
+    t =   125.68s         Checking existence of `"replay.share" Any`
+    t =   130.30s Added attachment named 'replay'
+    t =   130.51s Tap "replay.share" Any
+    t =   130.52s     Wait for io.github.megaideath.seemless to idle
+    t =   130.57s     Find the "replay.share" Any
+    t =   131.77s     Check for interrupting elements affecting "replay.share" Other
+    t =   132.91s     Synthesize event
+    t =   133.36s     Wait for io.github.megaideath.seemless to idle
+    t =   137.43s Waiting 15.0s for "share.card" Any to exist
+    t =   138.43s     Checking `Expect predicate `existsNoRetry == 1` for object "share.card" Any`
+    t =   138.44s         Checking existence of `"share.card" Any`
+    t =   141.99s Added attachment named 'share-replay'
+    t =   142.08s Tap "Close" Button
+    t =   142.09s     Wait for io.github.megaideath.seemless to idle
+    t =   142.10s     Find the "Close" Button
+    t =   142.78s     Check for interrupting elements affecting "Close" Button
+    t =   143.83s     Synthesize event
+    t =   144.23s     Wait for io.github.megaideath.seemless to idle
+    t =   146.13s Tap Button (Element at index 0)
+    t =   146.13s     Wait for io.github.megaideath.seemless to idle
+    t =   146.72s     Find the Button (Element at index 0)
+    t =   147.76s     Check for interrupting elements affecting "BackButton" Button
+    t =   148.25s     Synthesize event
+    t =   148.83s     Wait for io.github.megaideath.seemless to idle
+    t =   150.82s Waiting 15.0s for "Account" NavigationBar to exist
+    t =   151.86s     Checking `Expect predicate `existsNoRetry == 1` for object "Account" NavigationBar`
+    t =   151.86s         Checking existence of `"Account" NavigationBar`
+    t =   152.37s Tap "Your Milestones" StaticText
+    t =   152.37s     Wait for io.github.megaideath.seemless to idle
+    t =   152.38s     Find the "Your Milestones" StaticText
+    t =   153.32s     Check for interrupting elements affecting "Your Milestones" StaticText
+    t =   153.66s     Synthesize event
+    t =   153.71s         Scroll element to visible
+    t =   153.73s         Find the "Your Milestones" StaticText
+    t =   156.28s         Computed hit point {98, 657.83333333333326} after scrolling to visible
+    t =   156.68s     Wait for io.github.megaideath.seemless to idle
+    t =   158.45s Waiting 15.0s for "Milestones" NavigationBar to exist
+    t =   159.56s     Checking `Expect predicate `existsNoRetry == 1` for object "Milestones" NavigationBar`
+    t =   159.56s         Checking existence of `"Milestones" NavigationBar`
+    t =   160.93s Added attachment named 'milestones'
+    t =   160.94s Waiting 15.0s for Button (First Match) to exist
+    t =   161.95s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   161.96s         Checking existence of `Button (First Match)`
+    t =   166.55s Checking existence of `Button (First Match)`
+    t =   174.05s Find the Button (First Match)
+    t =   176.22s Checking existence of `"milestone.min-2500" Button`
+    t =   178.78s Find the "milestone.min-2500" Button
+    t =   180.37s Checking existence of `"milestone.min-2500" Button`
+    t =   181.46s Find the "milestone.min-2500" Button
+    t =   182.41s Checking existence of `"milestone.min-2500" Button`
+    t =   183.14s Find the "milestone.min-2500" Button
+    t =   183.86s Checking existence of `"milestone.min-2500" Button`
+    t =   184.91s Find the "milestone.min-2500" Button
+    t =   186.27s Checking existence of `"milestone.min-2500" Button`
+    t =   187.71s Find the "milestone.min-2500" Button
+    t =   188.76s Checking existence of `"milestone.min-2500" Button`
+    t =   189.74s Find the "milestone.min-2500" Button
+    t =   190.87s Checking existence of `"milestone.min-2500" Button`
+    t =   191.79s Find the "milestone.min-2500" Button
+    t =   194.13s Checking existence of `"milestone.min-2500" Button`
+    t =   195.51s Find the "milestone.min-2500" Button
+    t =   196.97s Checking existence of `"milestone.min-2500" Button`
+    t =   198.11s Find the "milestone.min-2500" Button
+    t =   199.44s Checking existence of `"milestone.min-2500" Button`
+    t =   200.98s Find the "milestone.min-2500" Button
+    t =   202.65s Tap "milestone.min-2500" Button
+    t =   202.65s     Wait for io.github.megaideath.seemless to idle
+    t =   202.67s     Find the "milestone.min-2500" Button
+    t =   204.07s     Check for interrupting elements affecting "milestone.min-2500" Button
+    t =   204.39s     Synthesize event
+    t =   204.79s     Wait for io.github.megaideath.seemless to idle
+    t =   208.58s Added attachment named 'milestone-detail'
+    t =   208.61s Tear Down
+Test Case '-[SeemlessUITests.SeemlessUITests testReplayAndMilestones]' passed (230.795 seconds).
+Test Case '-[SeemlessUITests.SeemlessUITests testRotationOpensAndPlays]' started.
+    t =     0.00s Start Test at 2026-12-29 20:01:58.065
+    t =     0.05s Set Up
+    t =     0.05s Open io.github.megaideath.seemless
+    t =     0.06s     Launch io.github.megaideath.seemless
+    t =     0.06s         Terminate io.github.megaideath.seemless:75897
+2026-12-29 20:01:59.139 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 20:01:59.139 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    23.67s         Setting up automation session
+    t =    38.85s         Wait for io.github.megaideath.seemless to idle
+    t =    54.51s Tap "Library" Button
+    t =    54.51s     Wait for io.github.megaideath.seemless to idle
+    t =    54.52s     Find the "Library" Button
+    t =    54.76s     Check for interrupting elements affecting "Library" Button
+    t =    55.46s     Synthesize event
+    t =    55.82s     Wait for io.github.megaideath.seemless to idle
+    t =    60.82s Waiting 10.0s for "home.playlists" Button to exist
+    t =    61.89s     Checking `Expect predicate `existsNoRetry == 1` for object "home.playlists" Button`
+    t =    61.89s         Checking existence of `"home.playlists" Button`
+    t =    66.16s Checking `Expect predicate `isHittable == 1` for object "home.playlists" Button`
+    t =    66.17s     Find the "home.playlists" Button
+    t =    66.87s Find the "home.playlists" Button
+    t =    67.59s Find the "home.playlists" Button
+    t =    68.41s Find the "home.playlists" Button
+    t =    69.18s Find the "home.playlists" Button
+    t =    69.94s Find the "home.playlists" Button
+    t =    71.02s Find the "home.playlists" Button
+    t =    72.08s Tap "home.playlists" Button
+    t =    72.08s     Wait for io.github.megaideath.seemless to idle
+    t =    72.09s     Find the "home.playlists" Button
+    t =    72.73s     Check for interrupting elements affecting "home.playlists" Button
+    t =    73.03s     Synthesize event
+    t =    73.39s     Wait for io.github.megaideath.seemless to idle
+    t =    74.79s Waiting 15.0s for "Playlists" NavigationBar to exist
+    t =    75.82s     Checking `Expect predicate `existsNoRetry == 1` for object "Playlists" NavigationBar`
+    t =    75.82s         Checking existence of `"Playlists" NavigationBar`
+    t =    77.77s Waiting 30.0s for "playlists.rotation" Any to exist
+    t =    78.78s     Checking `Expect predicate `existsNoRetry == 1` for object "playlists.rotation" Any`
+    t =    78.79s         Checking existence of `"playlists.rotation" Any`
+    t =    80.86s Added attachment named 'playlists-rotation'
+    t =    80.86s Tap "playlists.rotation" Any
+    t =    80.86s     Wait for io.github.megaideath.seemless to idle
+    t =    80.88s     Find the "playlists.rotation" Any
+    t =    82.76s     Check for interrupting elements affecting "playlists.rotation" Button
+    t =    83.42s     Synthesize event
+    t =    83.80s     Wait for io.github.megaideath.seemless to idle
+    t =    85.05s Waiting 15.0s for "Rotation" NavigationBar to exist
+    t =    86.10s     Checking `Expect predicate `existsNoRetry == 1` for object "Rotation" NavigationBar`
+    t =    86.10s         Checking existence of `"Rotation" NavigationBar`
+    t =    88.93s Added attachment named 'rotation'
+    t =    88.94s Tap "Play" Button
+    t =    88.94s     Wait for io.github.megaideath.seemless to idle
+    t =    88.95s     Find the "Play" Button
+    t =    90.14s     Check for interrupting elements affecting "Play" Button
+    t =    90.55s     Synthesize event
+    t =    90.97s     Wait for io.github.megaideath.seemless to idle
+    t =    92.24s Waiting 15.0s for "miniPlayer" Any to exist
+    t =    93.27s     Checking `Expect predicate `existsNoRetry == 1` for object "miniPlayer" Any`
+    t =    93.27s         Checking existence of `"miniPlayer" Any`
+    t =    96.55s Tear Down
+Test Case '-[SeemlessUITests.SeemlessUITests testRotationOpensAndPlays]' passed (108.352 seconds).
+Test Case '-[SeemlessUITests.SeemlessUITests testSharingFromSongAlbumArtistAndStatistics]' started.
+    t =     0.00s Start Test at 2026-12-29 20:03:46.422
+    t =     0.06s Set Up
+    t =     0.07s Open io.github.megaideath.seemless
+    t =     0.07s     Launch io.github.megaideath.seemless
+    t =     0.07s         Terminate io.github.megaideath.seemless:80237
+2026-12-29 20:04:14.740 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 20:04:14.740 xcodebuild[34064:93054] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    31.01s         Setting up automation session
+    t =    38.82s         Wait for io.github.megaideath.seemless to idle
+    t =    53.99s Tap "Library" Button
+    t =    53.99s     Wait for io.github.megaideath.seemless to idle
+    t =    54.00s     Find the "Library" Button
+    t =    54.40s     Check for interrupting elements affecting "Library" Button
+    t =    55.33s     Synthesize event
+    t =    55.74s     Wait for io.github.megaideath.seemless to idle
+    t =    60.67s Waiting 10.0s for "home.albums" Button to exist
+    t =    61.75s     Checking `Expect predicate `existsNoRetry == 1` for object "home.albums" Button`
+    t =    61.76s         Checking existence of `"home.albums" Button`
+    t =    65.75s Checking `Expect predicate `isHittable == 1` for object "home.albums" Button`
+    t =    65.75s     Find the "home.albums" Button
+    t =    67.12s Tap "home.albums" Button
+    t =    67.12s     Wait for io.github.megaideath.seemless to idle
+    t =    67.14s     Find the "home.albums" Button
+    t =    68.98s     Check for interrupting elements affecting "home.albums" Button
+    t =    69.58s     Synthesize event
+    t =    70.03s     Wait for io.github.megaideath.seemless to idle
+    t =    71.80s Waiting 15.0s for "Albums" NavigationBar to exist
+    t =    72.85s     Checking `Expect predicate `existsNoRetry == 1` for object "Albums" NavigationBar`
+    t =    72.85s         Checking existence of `"Albums" NavigationBar`
+    t =    75.07s Press Button (Element at index 3) for 1.2 seconds
+    t =    75.07s     Wait for io.github.megaideath.seemless to idle
+    t =    75.09s     Find the Button (Element at index 3)
+    t =    75.99s     Check for interrupting elements affecting "album.Delta Album" Button
+    t =    76.40s     Synthesize event
+    t =    78.00s     Wait for io.github.megaideath.seemless to idle
+    t =   138.08s         App event loop idle notification not received, will attempt to continue.
+    t =   138.09s App animations complete notification not received, will attempt to continue.
+    t =   138.10s Waiting 10.0s for "Share Album…" Button to exist
+    t =   139.12s     Checking `Expect predicate `existsNoRetry == 1` for object "Share Album…" Button`
+    t =   139.12s         Checking existence of `"Share Album…" Button`
+    t =   148.36s         Capturing element debug description
+    t =   148.37s     Checking existence of `"Share Album…" Button`
+    t =   179.42s     Checking existence of `"Share Album…" Button` (retry 1)
+    t =   210.51s     Checking existence of `"Share Album…" Button` (retry 2)
+/Users/runner/work/seemless/seemless/ios/SeemlessUITests/SeemlessUITests.swift:824: error: -[SeemlessUITests.SeemlessUITests testSharingFromSongAlbumArtistAndStatistics] : Failed to get matching snapshots: Timed out while evaluating UI query.
+    t =   252.33s Tear Down
+Test Case '-[SeemlessUITests.SeemlessUITests testSharingFromSongAlbumArtistAndStatistics]' failed (264.814 seconds).
+Test Case '-[SeemlessUITests.SeemlessUITests testSongInformation]' started.
+    t =     0.01s Start Test at 2026-12-29 20:08:11.247
+    t =     0.14s Set Up
+    t =     0.15s     Open io.github.megaideath.seemless
+    t =     0.16s         Launch io.github.megaideath.seemless
+    t =     0.16s             Terminate io.github.megaideath.seemless:83648
+/Users/runner/work/seemless/seemless/ios/SeemlessUITests/SeemlessUITests.swift:17: error: -[SeemlessUITests.SeemlessUITests testSongInformation] : Failed to terminate io.github.megaideath.seemless:83648: Failed to terminate io.github.megaideath.seemless:0
+    t =    60.30s Tear Down
+Test Case '-[SeemlessUITests.SeemlessUITests testSongInformation]' failed (71.950 seconds).
+Test Suite 'SeemlessUITests' failed at 2026-12-29 20:09:23.195.
+	 Executed 11 tests, with 2 failures (0 unexpected) in 2466.073 (2466.109) seconds
+Test Suite 'SeemlessUITests.xctest' failed at 2026-12-29 20:09:23.205.
+	 Executed 11 tests, with 2 failures (0 unexpected) in 2466.073 (2466.120) seconds
+Test Suite 'Selected tests' failed at 2026-12-29 20:09:23.207.
+	 Executed 11 tests, with 2 failures (0 unexpected) in 2466.073 (2466.125) seconds
+2026-12-29 20:09:44.298495+0000 SeemlessUITests-Runner[37262:219737] [Default] Xcode took 20.43 seconds to acknowledge that testing finished.
+2026-12-29 20:17:30.636 xcodebuild[34064:93054] [MT] IDETestOperationsObserverDebug: 3008.561 elapsed -- Testing started completed.
+2026-12-29 20:17:30.637 xcodebuild[34064:93054] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 20:17:30.637 xcodebuild[34064:93054] [MT] IDETestOperationsObserverDebug: 3008.563 sec, +3008.562 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/Library/Developer/Xcode/DerivedData/Seemless-bjgsuwpsbqksphbnpnpbcoraqzuq/Logs/Test/Test-Seemless-2026.12.29_19-27-17-+0000.xcresult
+
+Failing tests:
+	SeemlessUITests.testSharingFromSongAlbumArtistAndStatistics()
+	SeemlessUITests.testSongInformation()
+
+** TEST EXECUTE FAILED **
+
+Testing started
+SECOND ROUND in a restarted Simulator with Reduce Transparency: -only-testing:SeemlessUITests/SeemlessUITests/testBackWorksInTheLibraryAndFromPagesThePlayerOpened -only-testing:SeemlessUITests/SeemlessUITests/testAccountIsTheCentreOfThePersonalLibrary -only-testing:SeemlessUITests/SeemlessUITests/testReplayAndMilestones -only-testing:SeemlessUITests/SeemlessUITests/testRotationOpensAndPlays -only-testing:SeemlessUITests/SeemlessUITests/testPlaylistEditorKeepsNameAndDescription -only-testing:SeemlessUITests/SeemlessUITests/testSharingFromSongAlbumArtistAndStatistics -only-testing:SeemlessUITests/SeemlessUITests/testFollowingAndReleasePages -only-testing:SeemlessUITests/SeemlessUITests/testSongInformation -only-testing:SeemlessUITests/SeemlessUITests/testNewPagesWithLargestText -only-testing:SeemlessUITests/SeemlessUITests/testRedesignedScreensShowTheirParts -only-testing:SeemlessUITests/SeemlessUITests/testFullScreenPlayer -skip-testing:SeemlessUITests/SeemlessUITests/testAccountIsTheCentreOfThePersonalLibrary -skip-testing:SeemlessUITests/SeemlessUITests/testBackWorksInTheLibraryAndFromPagesThePlayerOpened -skip-testing:SeemlessUITests/SeemlessUITests/testFollowingAndReleasePages -skip-testing:SeemlessUITests/SeemlessUITests/testFullScreenPlayer -skip-testing:SeemlessUITests/SeemlessUITests/testNewPagesWithLargestText -skip-testing:SeemlessUITests/SeemlessUITests/testPlaylistEditorKeepsNameAndDescription -skip-testing:SeemlessUITests/SeemlessUITests/testRedesignedScreensShowTheirParts -skip-testing:SeemlessUITests/SeemlessUITests/testReplayAndMilestones -skip-testing:SeemlessUITests/SeemlessUITests/testRotationOpensAndPlays
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Seemless.xcodeproj -scheme Seemless -destination id=C64CD6DE-06DF-4E9D-9CE0-084F51672E89 "-only-testing:SeemlessUITests/SeemlessUITests/testBackWorksInTheLibraryAndFromPagesThePlayerOpened" "-only-testing:SeemlessUITests/SeemlessUITests/testAccountIsTheCentreOfThePersonalLibrary" "-only-testing:SeemlessUITests/SeemlessUITests/testReplayAndMilestones" "-only-testing:SeemlessUITests/SeemlessUITests/testRotationOpensAndPlays" "-only-testing:SeemlessUITests/SeemlessUITests/testPlaylistEditorKeepsNameAndDescription" "-only-testing:SeemlessUITests/SeemlessUITests/testSharingFromSongAlbumArtistAndStatistics" "-only-testing:SeemlessUITests/SeemlessUITests/testFollowingAndReleasePages" "-only-testing:SeemlessUITests/SeemlessUITests/testSongInformation" "-only-testing:SeemlessUITests/SeemlessUITests/testNewPagesWithLargestText" "-only-testing:SeemlessUITests/SeemlessUITests/testRedesignedScreensShowTheirParts" "-only-testing:SeemlessUITests/SeemlessUITests/testFullScreenPlayer" "-skip-testing:SeemlessUITests/SeemlessUITests/testAccountIsTheCentreOfThePersonalLibrary" "-skip-testing:SeemlessUITests/SeemlessUITests/testBackWorksInTheLibraryAndFromPagesThePlayerOpened" "-skip-testing:SeemlessUITests/SeemlessUITests/testFollowingAndReleasePages" "-skip-testing:SeemlessUITests/SeemlessUITests/testFullScreenPlayer" "-skip-testing:SeemlessUITests/SeemlessUITests/testNewPagesWithLargestText" "-skip-testing:SeemlessUITests/SeemlessUITests/testPlaylistEditorKeepsNameAndDescription" "-skip-testing:SeemlessUITests/SeemlessUITests/testRedesignedScreensShowTheirParts" "-skip-testing:SeemlessUITests/SeemlessUITests/testReplayAndMilestones" "-skip-testing:SeemlessUITests/SeemlessUITests/testRotationOpensAndPlays" -test-timeouts-enabled YES -default-test-execution-time-allowance 1800 -maximum-test-execution-time-allowance 1800 CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  SeemlessCore: /Users/runner/work/seemless/seemless/ios/Packages/SeemlessCore
+
+2026-12-29 20:28:27.270139+0000 SeemlessUITests-Runner[3929:267675] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-29 20:28:47.339.
+Test Suite 'SeemlessUITests.xctest' started at 2026-12-29 20:28:47.341.
+Test Suite 'SeemlessUITests' started at 2026-12-29 20:28:47.342.
+Test Case '-[SeemlessUITests.SeemlessUITests testSharingFromSongAlbumArtistAndStatistics]' started.
+    t =     0.00s Start Test at 2026-12-29 20:28:47.348
+    t =     2.36s Set Up
+    t =     2.38s Open io.github.megaideath.seemless
+    t =     2.38s     Launch io.github.megaideath.seemless
+2026-12-29 20:28:55.467 xcodebuild[2427:264172] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 20:28:55.467 xcodebuild[2427:264172] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    38.23s         Setting up automation session
+    t =    46.53s         Wait for io.github.megaideath.seemless to idle
+    t =    65.94s Tap "Library" Button
+    t =    65.94s     Wait for io.github.megaideath.seemless to idle
+    t =    66.15s     Find the "Library" Button
+    t =    66.82s     Check for interrupting elements affecting "Library" Button
+    t =    68.23s     Synthesize event
+    t =    69.06s     Wait for io.github.megaideath.seemless to idle
+    t =    75.98s Waiting 10.0s for "home.albums" Button to exist
+    t =    76.99s     Checking `Expect predicate `existsNoRetry == 1` for object "home.albums" Button`
+    t =    77.00s         Checking existence of `"home.albums" Button`
+    t =    80.79s Checking `Expect predicate `isHittable == 1` for object "home.albums" Button`
+    t =    80.79s     Find the "home.albums" Button
+    t =    82.45s Tap "home.albums" Button
+    t =    82.45s     Wait for io.github.megaideath.seemless to idle
+    t =    82.47s     Find the "home.albums" Button
+    t =    83.90s     Check for interrupting elements affecting "home.albums" Button
+    t =    84.34s     Synthesize event
+    t =    84.75s     Wait for io.github.megaideath.seemless to idle
+    t =    87.15s Waiting 15.0s for "Albums" NavigationBar to exist
+    t =    88.19s     Checking `Expect predicate `existsNoRetry == 1` for object "Albums" NavigationBar`
+    t =    88.19s         Checking existence of `"Albums" NavigationBar`
+    t =    89.52s Press Button (Element at index 3) for 1.2 seconds
+    t =    89.52s     Wait for io.github.megaideath.seemless to idle
+    t =    89.58s     Find the Button (Element at index 3)
+    t =    90.07s     Check for interrupting elements affecting "album.Delta Album" Button
+    t =    90.46s     Synthesize event
+    t =    91.95s     Wait for io.github.megaideath.seemless to idle
+    t =   101.05s Waiting 10.0s for "Share Album…" Button to exist
+    t =   102.15s     Checking `Expect predicate `existsNoRetry == 1` for object "Share Album…" Button`
+    t =   102.15s         Checking existence of `"Share Album…" Button`
+    t =   104.35s Tap "Share Album…" Button
+    t =   104.35s     Wait for io.github.megaideath.seemless to idle
+    t =   104.36s     Find the "Share Album…" Button
+    t =   105.87s     Check for interrupting elements affecting "square.and.arrow.up" Button
+    t =   106.45s     Synthesize event
+    t =   106.83s     Wait for io.github.megaideath.seemless to idle
+    t =   117.20s Waiting 15.0s for "share.card" Any to exist
+    t =   118.21s     Checking `Expect predicate `existsNoRetry == 1` for object "share.card" Any`
+    t =   118.21s         Checking existence of `"share.card" Any`
+    t =   126.15s Checking existence of `"share.withAudio" Button`
+    t =   133.46s Added attachment named 'share-album'
+    t =   133.47s Tap "Close" Button
+    t =   133.47s     Wait for io.github.megaideath.seemless to idle
+    t =   133.48s     Find the "Close" Button
+    t =   135.43s     Check for interrupting elements affecting "Close" Button
+    t =   136.19s     Synthesize event
+    t =   136.87s     Wait for io.github.megaideath.seemless to idle
+    t =   139.09s Tap Button (Element at index 3)
+    t =   139.09s     Wait for io.github.megaideath.seemless to idle
+    t =   139.72s     Find the Button (Element at index 3)
+    t =   140.88s     Check for interrupting elements affecting "album.Delta Album" Button
+    t =   141.54s     Synthesize event
+    t =   141.91s     Wait for io.github.megaideath.seemless to idle
+    t =   143.98s Waiting 15.0s for "Delta Album" NavigationBar to exist
+    t =   144.99s     Checking `Expect predicate `existsNoRetry == 1` for object "Delta Album" NavigationBar`
+    t =   144.99s         Checking existence of `"Delta Album" NavigationBar`
+    t =   148.78s Tap "Cy Artist" Button
+    t =   148.79s     Wait for io.github.megaideath.seemless to idle
+    t =   148.98s     Find the "Cy Artist" Button
+    t =   151.40s     Check for interrupting elements affecting "Cy Artist" Button
+    t =   152.17s     Synthesize event
+    t =   152.65s     Wait for io.github.megaideath.seemless to idle
+    t =   158.81s Waiting 15.0s for "artist.share" Any to exist
+    t =   159.86s     Checking `Expect predicate `existsNoRetry == 1` for object "artist.share" Any`
+    t =   159.86s         Checking existence of `"artist.share" Any`
+    t =   161.91s Tap "artist.share" Any
+    t =   161.91s     Wait for io.github.megaideath.seemless to idle
+    t =   161.93s     Find the "artist.share" Any
+    t =   164.37s     Check for interrupting elements affecting "artist.share" Other
+    t =   166.37s     Synthesize event
+    t =   167.06s     Wait for io.github.megaideath.seemless to idle
+    t =   170.73s Waiting 10.0s for "artist.share.music" Any to exist
+    t =   171.76s     Checking `Expect predicate `existsNoRetry == 1` for object "artist.share.music" Any`
+    t =   171.76s         Checking existence of `"artist.share.music" Any`
+    t =   173.01s Tap "artist.share.artist" Any
+    t =   173.01s     Wait for io.github.megaideath.seemless to idle
+    t =   173.03s     Find the "artist.share.artist" Any
+    t =   174.92s     Check for interrupting elements affecting "artist.share.artist" Button
+    t =   176.23s     Synthesize event
+    t =   176.64s     Wait for io.github.megaideath.seemless to idle
+    t =   185.86s Waiting 15.0s for "share.card" Any to exist
+    t =   186.88s     Checking `Expect predicate `existsNoRetry == 1` for object "share.card" Any`
+    t =   186.89s         Checking existence of `"share.card" Any`
+    t =   194.55s Checking existence of `"share.withAudio" Button`
+    t =   202.54s Added attachment named 'share-artist'
+    t =   202.55s Tap "Close" Button
+    t =   202.55s     Wait for io.github.megaideath.seemless to idle
+    t =   202.56s     Find the "Close" Button
+    t =   203.43s     Check for interrupting elements affecting "Close" Button
+    t =   204.23s     Synthesize event
+    t =   204.82s     Wait for io.github.megaideath.seemless to idle
+    t =   208.41s Tap "Home" Button
+    t =   208.41s     Wait for io.github.megaideath.seemless to idle
+    t =   208.91s     Find the "Home" Button
+    t =   209.19s     Check for interrupting elements affecting "house" Button
+    t =   209.82s     Synthesize event
+    t =   210.23s     Wait for io.github.megaideath.seemless to idle
+    t =   213.12s Waiting 15.0s for "home.account" Button to exist
+    t =   214.19s     Checking `Expect predicate `existsNoRetry == 1` for object "home.account" Button`
+    t =   214.19s         Checking existence of `"home.account" Button`
+    t =   215.22s Tap "home.account" Button
+    t =   215.22s     Wait for io.github.megaideath.seemless to idle
+    t =   215.23s     Find the "home.account" Button
+    t =   215.99s     Check for interrupting elements affecting "home.account" Button
+    t =   216.29s     Synthesize event
+    t =   216.77s     Wait for io.github.megaideath.seemless to idle
+    t =   220.93s Waiting 15.0s for "Account" NavigationBar to exist
+    t =   221.95s     Checking `Expect predicate `existsNoRetry == 1` for object "Account" NavigationBar`
+    t =   221.95s         Checking existence of `"Account" NavigationBar`
+    t =   222.69s Waiting 15.0s for "account.statistics" Button to exist
+    t =   223.72s     Checking `Expect predicate `existsNoRetry == 1` for object "account.statistics" Button`
+    t =   223.73s         Checking existence of `"account.statistics" Button`
+    t =   224.93s Find the "account.statistics" Button
+    t =   226.68s Swipe up Target Application 'io.github.megaideath.seemless'
+    t =   226.68s     Wait for io.github.megaideath.seemless to idle
+    t =   226.70s     Find the Target Application 'io.github.megaideath.seemless'
+    t =   227.23s     Check for interrupting elements affecting "Seemless" Application
+    t =   227.90s     Synthesize event
+    t =   228.46s     Wait for io.github.megaideath.seemless to idle
+    t =   230.54s Find the "account.statistics" Button
+    t =   233.65s Swipe up Target Application 'io.github.megaideath.seemless'
+    t =   233.65s     Wait for io.github.megaideath.seemless to idle
+    t =   233.75s     Find the Target Application 'io.github.megaideath.seemless'
+    t =   234.17s     Check for interrupting elements affecting "Seemless" Application
+    t =   234.77s     Synthesize event
+    t =   235.31s     Wait for io.github.megaideath.seemless to idle
+    t =   237.39s Find the "account.statistics" Button
+    t =   240.70s Find the "account.statistics" Button
+    t =   242.70s Find the "account.statistics" Button
+    t =   244.24s Find the "account.statistics" Button
+    t =   245.83s Tap "account.statistics" Button
+    t =   245.83s     Wait for io.github.megaideath.seemless to idle
+    t =   245.85s     Find the "account.statistics" Button
+    t =   247.96s     Check for interrupting elements affecting "account.statistics" Button
+    t =   248.73s     Synthesize event
+    t =   249.11s     Wait for io.github.megaideath.seemless to idle
+    t =   250.90s Waiting 15.0s for "Statistics" NavigationBar to exist
+    t =   251.98s     Checking `Expect predicate `existsNoRetry == 1` for object "Statistics" NavigationBar`
+    t =   251.98s         Checking existence of `"Statistics" NavigationBar`
+    t =   253.41s Tap "statistics.share" Any
+    t =   253.41s     Wait for io.github.megaideath.seemless to idle
+    t =   253.43s     Find the "statistics.share" Any
+    t =   254.80s     Check for interrupting elements affecting "statistics.share" Other
+    t =   255.77s     Synthesize event
+    t =   256.28s     Wait for io.github.megaideath.seemless to idle
+    t =   260.80s Waiting 15.0s for "share.card" Any to exist
+    t =   261.83s     Checking `Expect predicate `existsNoRetry == 1` for object "share.card" Any`
+    t =   261.84s         Checking existence of `"share.card" Any`
+    t =   267.78s Added attachment named 'share-statistics'
+    t =   267.79s Waiting 15.0s for "share.export" Button to exist
+    t =   268.82s     Checking `Expect predicate `existsNoRetry == 1` for object "share.export" Button`
+    t =   268.82s         Checking existence of `"share.export" Button`
+    t =   271.89s Checking existence of `"share.export" Button`
+    t =   274.88s Find the "share.export" Button
+    t =   277.71s Checking existence of `"share.export" Button`
+    t =   280.53s Find the "share.export" Button
+    t =   283.73s Checking existence of `"share.export" Button`
+    t =   286.63s Find the "share.export" Button
+    t =   289.56s Checking existence of `"share.export" Button`
+    t =   291.69s Find the "share.export" Button
+    t =   293.44s Checking existence of `"share.export" Button`
+    t =   295.60s Find the "share.export" Button
+    t =   297.68s Checking existence of `"share.export" Button`
+    t =   299.36s Find the "share.export" Button
+    t =   301.93s Checking existence of `"share.export" Button`
+    t =   304.72s Find the "share.export" Button
+    t =   307.47s Checking existence of `"share.export" Button`
+    t =   310.04s Find the "share.export" Button
+    t =   313.62s Checking existence of `"share.export" Button`
+    t =   316.21s Find the "share.export" Button
+    t =   318.92s Checking existence of `"share.export" Button`
+    t =   321.59s Find the "share.export" Button
+    t =   324.15s Checking existence of `"share.export" Button`
+    t =   325.90s Find the "share.export" Button
+    t =   328.26s Tap "share.export" Button
+    t =   328.26s     Wait for io.github.megaideath.seemless to idle
+    t =   328.28s     Find the "share.export" Button
+    t =   330.36s     Check for interrupting elements affecting "share.export" Button
+    t =   331.36s     Synthesize event
+    t =   331.85s     Wait for io.github.megaideath.seemless to idle
+    t =   337.13s Waiting 30.0s for "ActivityListView" Other to exist
+    t =   338.20s     Checking `Expect predicate `existsNoRetry == 1` for object "ActivityListView" Other`
+    t =   338.20s         Checking existence of `"ActivityListView" Other`
+    t =   340.87s Tear Down
+Test Case '-[SeemlessUITests.SeemlessUITests testSharingFromSongAlbumArtistAndStatistics]' passed (352.214 seconds).
+Test Case '-[SeemlessUITests.SeemlessUITests testSongInformation]' started.
+    t =     0.00s Start Test at 2026-12-29 20:34:39.564
+    t =     0.04s Set Up
+    t =     0.05s Open io.github.megaideath.seemless
+    t =     0.05s     Launch io.github.megaideath.seemless
+    t =     0.05s         Terminate io.github.megaideath.seemless:5241
+2026-12-29 20:34:42.660 xcodebuild[2427:264172] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 20:34:42.660 xcodebuild[2427:264172] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     8.70s         Setting up automation session
+    t =    14.51s         Wait for io.github.megaideath.seemless to idle
+    t =    31.21s Tap "Library" Button
+    t =    31.22s     Wait for io.github.megaideath.seemless to idle
+    t =    31.23s     Find the "Library" Button
+    t =    31.89s     Check for interrupting elements affecting "Library" Button
+    t =    32.84s     Synthesize event
+    t =    33.41s     Wait for io.github.megaideath.seemless to idle
+    t =    39.09s Waiting 10.0s for "home.songs" Button to exist
+    t =    40.18s     Checking `Expect predicate `existsNoRetry == 1` for object "home.songs" Button`
+    t =    40.18s         Checking existence of `"home.songs" Button`
+    t =    44.04s Checking `Expect predicate `isHittable == 1` for object "home.songs" Button`
+    t =    44.04s     Find the "home.songs" Button
+    t =    44.93s Find the "home.songs" Button
+    t =    45.93s Find the "home.songs" Button
+    t =    46.97s Find the "home.songs" Button
+    t =    48.05s Find the "home.songs" Button
+    t =    49.65s Find the "home.songs" Button
+    t =    50.54s Find the "home.songs" Button
+    t =    52.14s Tap "home.songs" Button
+    t =    52.14s     Wait for io.github.megaideath.seemless to idle
+    t =    52.16s     Find the "home.songs" Button
+    t =    53.98s     Check for interrupting elements affecting "home.songs" Button
+    t =    54.29s     Synthesize event
+    t =    54.65s     Wait for io.github.megaideath.seemless to idle
+    t =    58.78s Waiting 15.0s for "Songs" NavigationBar to exist
+    t =    59.84s     Checking `Expect predicate `existsNoRetry == 1` for object "Songs" NavigationBar`
+    t =    59.84s         Checking existence of `"Songs" NavigationBar`
+    t =    61.30s Waiting 15.0s for "song.Alpha One" Button to exist
+    t =    62.33s     Checking `Expect predicate `existsNoRetry == 1` for object "song.Alpha One" Button`
+    t =    62.33s         Checking existence of `"song.Alpha One" Button`
+    t =    64.69s Press "song.Alpha One" Button for 1.2 seconds
+    t =    64.69s     Wait for io.github.megaideath.seemless to idle
+    t =    64.71s     Find the "song.Alpha One" Button
+    t =    66.87s     Check for interrupting elements affecting "song.Alpha One" Button
+    t =    67.63s     Synthesize event
+    t =    69.15s     Wait for io.github.megaideath.seemless to idle
+    t =    74.40s Waiting 10.0s for "Song Info" Button to exist
+    t =    75.46s     Checking `Expect predicate `existsNoRetry == 1` for object "Song Info" Button`
+    t =    75.46s         Checking existence of `"Song Info" Button`
+    t =    77.51s Tap "Song Info" Button
+    t =    77.52s     Wait for io.github.megaideath.seemless to idle
+    t =    77.53s     Find the "Song Info" Button
+    t =    78.90s     Check for interrupting elements affecting "info.circle" Button
+    t =    79.72s     Synthesize event
+    t =    80.14s     Wait for io.github.megaideath.seemless to idle
+    t =    90.00s Waiting 15.0s for "Song Info" NavigationBar to exist
+    t =    91.06s     Checking `Expect predicate `existsNoRetry == 1` for object "Song Info" NavigationBar`
+    t =    91.06s         Checking existence of `"Song Info" NavigationBar`
+    t =    94.20s Added attachment named 'song-info'
+    t =    94.21s Tear Down
+Test Case '-[SeemlessUITests.SeemlessUITests testSongInformation]' passed (106.344 seconds).
+Test Suite 'SeemlessUITests' passed at 2026-12-29 20:36:25.909.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 458.558 (458.567) seconds
+Test Suite 'SeemlessUITests.xctest' passed at 2026-12-29 20:36:25.911.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 458.558 (458.570) seconds
+Test Suite 'Selected tests' passed at 2026-12-29 20:36:25.913.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 458.558 (458.575) seconds
+2026-12-29 20:36:28.707 xcodebuild[2427:264172] [MT] IDETestOperationsObserverDebug: 500.060 elapsed -- Testing started completed.
+2026-12-29 20:36:28.708 xcodebuild[2427:264172] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 20:36:28.708 xcodebuild[2427:264172] [MT] IDETestOperationsObserverDebug: 500.060 sec, +500.060 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/Library/Developer/Xcode/DerivedData/Seemless-bjgsuwpsbqksphbnpnpbcoraqzuq/Logs/Test/Test-Seemless-2026.12.29_20-27-56-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
