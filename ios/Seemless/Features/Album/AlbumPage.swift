@@ -8,6 +8,7 @@ struct AlbumDetailView: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var info: ArtistInfoService
+    @EnvironmentObject var motion: MotionArtworkService
     @Environment(\.openURL) private var openURL
     let albumId: AlbumID
     @State private var editingTrack: Track?
@@ -92,6 +93,7 @@ struct AlbumDetailView: View {
         VStack(spacing: 6) {
             ZStack(alignment: .bottom) {
                 ArtworkBackdrop(trackId: album.artworkTrackId)
+                    .overlay { if library.track(album.artworkTrackId ?? UUID())?.artworkEdited != true { MotionVideo(url: motion.clip(album: album.id)) } }
                     .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit).clipped()
                     .accessibilityLabel(library.track(album.artworkTrackId ?? UUID())?.hasArtwork == true ? "Artwork for \(album.title)" : "No artwork for \(album.title)")
                 LinearGradient(colors: [.clear, Theme.background.opacity(0.6), Theme.background], startPoint: .center, endPoint: .bottom)

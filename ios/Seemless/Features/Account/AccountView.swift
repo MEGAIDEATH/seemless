@@ -7,6 +7,7 @@ struct AccountView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var sync: SyncService
+    @EnvironmentObject var motion: MotionArtworkService
     @State private var editing = false
     @StateObject private var stats = AccountStatsModel()
 
@@ -38,6 +39,9 @@ struct AccountView: View {
                     RowDivider()
                     NavigationLink { TagFixView() } label: { AccountRow(icon: "wand.and.stars", title: "Auto Fix Tags", value: fixText) }
                         .accessibilityIdentifier("account.tagfix")
+                    RowDivider()
+                    NavigationLink { MotionArtworkView() } label: { AccountRow(icon: "sparkles.tv", title: "Animated Artwork", value: motion.index.clips == 0 ? nil : "\(motion.index.clips) saved") }
+                        .accessibilityIdentifier("account.motion")
                     RowDivider()
                     NavigationLink { BrokenSongsView() } label: { AccountRow(icon: "waveform.badge.exclamationmark", title: "Broken Songs", value: brokenText) }
                         .accessibilityIdentifier("account.broken")

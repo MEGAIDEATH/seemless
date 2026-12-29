@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import AVFoundation
 import SeemlessCore
 
 /// For UI tests only: launched with `-uiTestSeed`, Seemless starts from a fresh library of short
@@ -99,6 +100,37 @@ enum UITestSeed {
         samples.withUnsafeBytes { d.append(contentsOf: $0) }
         return d
     }
+
+    /// A silent clip of two seconds in which a white dot goes round: stands for an animated cover.
+    static let clip: Data = {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("clip-\(UUID().uuidString).mp4"), side = 360, frames = 24
+        defer { try? FileManager.default.removeItem(at: url) }
+        guard let w = try? AVAssetWriter(outputURL: url, fileType: .mp4) else { return Data() }
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: side, AVVideoHeightKey: side])
+        let to = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: side, kCVPixelBufferHeightKey as String: side])
+        w.add(input)
+        guard w.startWriting() else { return Data() }
+        w.startSession(atSourceTime: .zero)
+        for n in 0..<frames {
+            for _ in 0..<400 where !input.isReadyForMoreMediaData { Thread.sleep(forTimeInterval: 0.01) }
+            var made: CVPixelBuffer?
+            guard let pool = to.pixelBufferPool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &made) == kCVReturnSuccess, let b = made else { return Data() }
+            CVPixelBufferLockBaseAddress(b, [])
+            if let c = CGContext(data: CVPixelBufferGetBaseAddress(b), width: side, height: side, bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(b), space: CGColorSpaceCreateDeviceRGB(),
+                                 bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) {
+                c.setFillColor(UIColor.systemIndigo.cgColor); c.fill(CGRect(x: 0, y: 0, width: side, height: side))
+                let a = Double(n) / Double(frames) * 2 * .pi
+                c.setFillColor(UIColor.white.cgColor); c.fillEllipse(in: CGRect(x: 180 + cos(a) * 100 - 30, y: 180 + sin(a) * 100 - 30, width: 60, height: 60))
+            }
+            CVPixelBufferUnlockBaseAddress(b, [])
+            to.append(b, withPresentationTime: CMTime(value: Int64(n), timescale: 12))
+        }
+        input.markAsFinished()
+        let done = DispatchSemaphore(value: 0)
+        w.finishWriting { done.signal() }
+        _ = done.wait(timeout: .now() + 20)
+        return (try? Data(contentsOf: url)) ?? Data()
+    }()
 
     static func testImage(hue: CGFloat, label: String) -> Data? {
         let size = CGSize(width: 300, height: 300)

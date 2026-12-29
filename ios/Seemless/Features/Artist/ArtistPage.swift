@@ -12,6 +12,7 @@ struct ArtistPage: View {
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var info: ArtistInfoService
     @EnvironmentObject var pages: ArtistPageService
+    @EnvironmentObject var motion: MotionArtworkService
     @Environment(\.openURL) private var openURL
     let artistId: ArtistID
     @State private var editing: Track?
@@ -161,7 +162,9 @@ struct ArtistPage: View {
                         .accessibilityHidden(true)
                 }
             }
-            .frame(height: 430).frame(maxWidth: .infinity).clipped()
+            .frame(height: 430).frame(maxWidth: .infinity)
+            .overlay { MotionVideo(url: motion.clip(artist: a.id.raw)) }
+            .clipped()
             LinearGradient(colors: [.clear, .clear, Theme.background.opacity(0.75), Theme.background], startPoint: .top, endPoint: .bottom)
                 .frame(height: 430).allowsHitTesting(false)
             VStack(spacing: 14) {

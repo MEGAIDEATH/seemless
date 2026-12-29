@@ -16,7 +16,8 @@ final class TagFixService: ObservableObject {
     private static let key = "tagFix.byItself"
     private unowned let library: LibraryModel
     private let catalogue: AppleMusicCatalogService
-    private let pictures: ArtworkFinder
+    /// Not with a catalogue of a test's own.
+    private let pictures: ArtworkFinder?
     /// While this says yes, changes wait: a sync must not see the library change under it.
     var isBusy: () -> Bool = { false }
     private var work: Task<Void, Never>?
@@ -26,7 +27,7 @@ final class TagFixService: ObservableObject {
 
     init(library: LibraryModel, catalogue: AppleMusicCatalogService? = nil) {
         self.library = library; self.catalogue = catalogue ?? Catalogue.shared
-        pictures = ArtworkFinder(library: library)
+        pictures = catalogue == nil ? ArtworkFinder(library: library) : nil
         byItself = UserDefaults.standard.bool(forKey: Self.key)
         library.contentChanged.debounce(for: .seconds(20), scheduler: DispatchQueue.main).sink { [weak self] in self?.lookByItself() }.store(in: &bag)
         DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in self?.lookByItself() }
@@ -44,7 +45,7 @@ final class TagFixService: ObservableObject {
         if UserDefaults.standard.object(forKey: Self.key) == nil { byItself = true }
     }
     func fix(_ id: UUID) { if work == nil, let t = library.track(id) { library.updateAll { $0.update(id) { $0.tagsFixedAt = nil; $0.tagsUnknownAt = nil } }; run([library.track(id) ?? t], again: true, quiet: false) } }
-    func stop() { work?.cancel(); work = nil; progress = nil; pictures.stop() }
+    func stop() { work?.cancel(); work = nil; progress = nil; pictures?.stop() }
 
     /// The song keeps its old tags from now on.
     func putBack(_ id: UUID) {
@@ -114,7 +115,7 @@ final class TagFixService: ObservableObject {
         if failures >= 3 { notBefore = Date().addingTimeInterval(1_800) }
         result = failures >= 3 ? done + " Then the catalogue could not be reached: \(problem) The rest follows next time." : done
         // covers that are missing come from the same catalogue
-        if p.fixed > 0, !quiet { pictures.isBusy = isBusy; pictures.look(again: false) }
+        if p.fixed > 0, !quiet, let pictures { pictures.isBusy = isBusy; pictures.look(again: false) }
     }
 
     /// Writes the new tags into the files off the main thread, then changes the library once for all of them.

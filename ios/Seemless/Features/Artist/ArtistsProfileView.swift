@@ -13,6 +13,7 @@ struct ArtistsProfileView: View {
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var info: ArtistInfoService
     @EnvironmentObject var pages: ArtistPageService
+    @EnvironmentObject var motion: MotionArtworkService
     @EnvironmentObject var monitor: ReleaseMonitorService
     @Environment(\.openURL) private var openURL
     let artist: OnlineArtist
@@ -31,7 +32,7 @@ struct ArtistsProfileView: View {
         let wikiURL = profile.flatMap { $0.uncertain ? nil : $0.summary?.imageURL }
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                ArtistHero(name: name, catalogueId: catalogueId, photo: photo, backdropId: nil, fallbackURL: all.newest?.item?.artwork(pixels: 600), tracks: mine)
+                ArtistHero(name: name, catalogueId: catalogueId, photo: photo, backdropId: nil, fallbackURL: all.newest?.item?.artwork(pixels: 600), clip: motion.clip(artist: key, number: catalogueId), tracks: mine)
                 if let local { localLink(local) }
                 if let n = all.newest { newest(n) }
                 if !all.latestSongs.isEmpty { songs("Latest Songs", name, all.latestSongs, dated: true) }

@@ -11,6 +11,7 @@ struct NowPlayingView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
+    @EnvironmentObject var motion: MotionArtworkService
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -303,6 +304,9 @@ struct NowPlayingView: View {
                         .frame(width: side, height: side).clipShape(RoundedRectangle(cornerRadius: 12))
                 } else {
                     CurrentArtwork(loader: player.artwork, track: t, size: side, corner: 12)
+                        .overlay {
+                            if mode != .off { MotionVideo(url: motion.clip(of: t), playing: player.isPlaying).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)) }
+                        }
                 }
             }
             .shadow(color: .black.opacity(0.45), radius: 24, y: 12)

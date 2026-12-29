@@ -32,6 +32,7 @@ enum UITestCatalogue {
     private struct Answers: HTTPFetching {
         func get(_ url: URL, headers: [String: String]) async throws -> (Data, Int) {
             let s = url.absoluteString
+            if let a = motion(url) { return a }
             let q = Dictionary((URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
             let ids = Set((q["id"] ?? "").split(separator: ",").compactMap { Int($0) })
             let o: [String: Any]
@@ -50,6 +51,14 @@ enum UITestCatalogue {
                 }
                 return (try JSONSerialization.data(withJSONObject: ["results": rows]), 200)
             }
+            // the first album of the test library, for Auto Fix Tags and Animated Artwork
+            if (s.contains("entity=album") && q["term"]?.hasPrefix("Alpha Album") == true) || (s.contains("entity=song") && ids == [900]) {
+                let album: [String: Any] = ["wrapperType": "collection", "collectionId": 900, "collectionName": "Alpha Album", "artistId": 1, "artistName": artist, "releaseDate": albums[0].date, "trackCount": 2, "primaryGenreName": "Electronic"]
+                let rows = ["Alpha One", "Alpha Two"].enumerated().map { n, name -> [String: Any] in
+                    album.merging(["wrapperType": "track", "kind": "song", "trackId": 9001 + n, "trackName": name, "trackNumber": n + 1, "discNumber": 1, "discCount": 1, "trackTimeMillis": 3000]) { _, b in b }
+                }
+                return (try JSONSerialization.data(withJSONObject: ["results": [album] + (s.contains("entity=song") ? rows : [])]), 200)
+            }
             if s.contains("entity=musicArtist") { o = ["results": [person]] }
             else if s.contains("entity=album") { o = ["results": (albums + (q["limit"] == "200" ? [] : [onlyInNew])).map(row)] }
             else if s.contains("entity=song") {
@@ -58,6 +67,18 @@ enum UITestCatalogue {
             }
             else { o = ["results": [String]()] }
             return (try JSONSerialization.data(withJSONObject: o), 200)
+        }
+        /// The public page of an album or artist and the clip it names, as at Apple.
+        private func motion(_ u: URL) -> (Data, Int)? {
+            func text(_ s: String) -> (Data, Int) { (Data(s.utf8), 200) }
+            if u.host == "music.apple.com" {
+                let key = u.path.hasSuffix("/album/900") ? "motionDetailSquare" : u.path.hasSuffix("/artist/1") ? "motionArtistSquare1x1" : nil
+                return key.map { text(#"{"\#($0)":{"previewFrame":{},"video":"https://mvod.itunes.apple.com/test/clip_default.m3u8"}}"#) } ?? (Data(), 404)
+            }
+            guard u.host == "mvod.itunes.apple.com" else { return nil }
+            if u.lastPathComponent == "clip_default.m3u8" { return text("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=360x360,CODECS=\"avc1.64001f\"\nclip.m3u8\n") }
+            if u.pathExtension == "m3u8" { return text("#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nclip.mp4\n#EXT-X-ENDLIST\n") }
+            return (UITestSeed.clip, 200)
         }
         private func row(_ a: Album) -> [String: Any] {
             ["wrapperType": "collection", "collectionId": a.id, "collectionName": a.name, "artistId": 1, "artistName": artist, "releaseDate": a.date,

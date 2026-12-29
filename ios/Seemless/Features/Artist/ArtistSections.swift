@@ -14,6 +14,8 @@ struct ArtistHero: View {
     let photo: UIImage?
     let backdropId: UUID?
     let fallbackURL: String?
+    /// The saved moving picture, shown over the still one.
+    var clip: URL? = nil
     /// The user's songs of this artist.
     let tracks: [Track]
     @State private var drift = false
@@ -27,7 +29,7 @@ struct ArtistHero: View {
             ZStack(alignment: .bottom) {
                 Color.black
                     .overlay {
-                        picture
+                        picture.overlay { MotionVideo(url: clip) }
                             .scaleEffect(drift ? 1.07 : 1)
                             .offset(y: reduceMotion ? 0 : min(0, y) * -0.35)
                     }

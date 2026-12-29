@@ -966,4 +966,34 @@ final class SeemlessUITests: XCTestCase {
         scrollTo(el("sync.choose"), "Choose Folder")
         shot("sync-xxxl")
     }
+
+    /// Account › Auto Fix Tags: songs the catalogue knows are marked, the rest stay as they are.
+    func testAutoFixTags() {
+        launch(extra: ["-uiTestCatalogue"])
+        openFromAccount("account.tagfix", title: "Auto Fix Tags")
+        XCTAssertTrue(el("tagfix.start").waitForExistence(timeout: 15)); shot("tagfix-before")
+        el("tagfix.start").tap()
+        let two = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'tagfix.count' AND label BEGINSWITH '2 of'")).firstMatch
+        XCTAssertTrue(two.waitForExistence(timeout: 60), "both songs of the album are fixed")
+        app.buttons["Fixed"].firstMatch.tap(); sleep(1); shot("tagfix-fixed")
+    }
+
+    /// Account › Animated Artwork: a clip is saved and moves on the album, on the artist and in the player.
+    func testAnimatedArtwork() {
+        launch(extra: ["-uiTestCatalogue"])
+        openFromAccount("account.motion", title: "Animated Artwork")
+        XCTAssertTrue(el("motion.start").waitForExistence(timeout: 15)); el("motion.start").tap()
+        let two = app.staticTexts.matching(NSPredicate(format: "identifier == 'motion.count' AND label == '2'")).firstMatch
+        XCTAssertTrue(two.waitForExistence(timeout: 90), "one of the album, one of the artist"); shot("motion-page")
+        openAlbums()
+        app.staticTexts["Alpha Album"].firstMatch.tap()
+        XCTAssertTrue(el("albumDetail.play").waitForExistence(timeout: 15))
+        sleep(2); shot("motion-album-1"); usleep(700_000); shot("motion-album-2")
+        app.staticTexts["Ada Artist"].firstMatch.tap()
+        XCTAssertTrue(el("artist.name").waitForExistence(timeout: 15)); sleep(2); shot("motion-artist")
+        goBack(from: "Ada Artist", to: "Alpha Album")
+        el("albumDetail.play").tap()
+        let mini = el("miniPlayer"); XCTAssertTrue(mini.waitForExistence(timeout: 20)); mini.tap()
+        sleep(2); shot("motion-player")
+    }
 }

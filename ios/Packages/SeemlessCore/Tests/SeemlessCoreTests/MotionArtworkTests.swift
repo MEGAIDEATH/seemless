@@ -62,4 +62,31 @@ final class MotionArtworkTests: XCTestCase {
         XCTAssertNil(MotionArtwork.parse(page, .artist(1)), "a release's cover is not the artist's picture")
         XCTAssertNil(MotionArtwork.parse(page.replacingOccurrences(of: "mvod.itunes.apple.com", with: "evil.example"), .album(7)))
     }
+
+    func testTheIndexKnowsWhatToAskForAndWhen() throws {
+        func song(_ title: String, _ artist: String, _ album: String, _ albumId: Int?, _ artistId: Int?) -> Track {
+            var t = Track(id: UUID(), fileName: title + ".mp3", title: title, artist: artist, album: album, durationMs: 200_000, format: "mp3", sampleRate: 44_100, channels: 2, fileSize: 1)
+            if albumId != nil || artistId != nil { var c = CatalogueInfo(CatalogueItem(kind: .track, name: title)); c.albumId = albumId; c.artistId = artistId; t.catalogue = c }
+            return t
+        }
+        let index = LibraryIndex(tracks: [song("One", "The Band", "First", 11, 1), song("Two", "The Band", "First", 11, 1), song("Three", "The Band", "First", 12, nil), song("Other", "Someone", "Plain", nil, nil)])
+        let wishes = MotionIndex.wishes(index, followed: [FollowedArtist(name: "The Band", catalogueId: 5), FollowedArtist(name: "Far Away", catalogueId: 9)])
+        XCTAssertEqual(wishes.count, 5)
+        let first = try XCTUnwrap(wishes.first { if case .album("First", _) = $0.kind { return true }; return false })
+        XCTAssertEqual(first.number, 11, "the number most songs carry")
+        XCTAssertEqual(wishes.first { $0.kind == .artist("The Band") }?.number, 5, "the followed artist is the one the user chose")
+        XCTAssertEqual(wishes.first { $0.kind == .artist("Far Away") }?.number, 9)
+        let plain = try XCTUnwrap(wishes.first { if case .album("Plain", _) = $0.kind { return true }; return false })
+        XCTAssertNil(plain.number)
+
+        let now = Date(timeIntervalSince1970: 1_800_000_000), later = now.addingTimeInterval(MotionIndex.patience + 1)
+        var i = MotionIndex()
+        XCTAssertTrue(i.isDue(first, now: now)); i.learn(first, number: 11, now: now); XCTAssertNil(i.clip(album: first.key))
+        i.answers["album-11"] = .init(at: now, bytes: 300)
+        XCTAssertFalse(i.isDue(first, now: later), "saved once"); XCTAssertEqual(i.clip(album: first.key), "album-11"); XCTAssertEqual(i.bytes, 300)
+        i.answers["album-11"] = .init(at: now, bytes: nil)
+        XCTAssertFalse(i.isDue(first, now: now)); XCTAssertTrue(i.isDue(first, now: later), "one may have come since"); XCTAssertEqual(i.clips, 0)
+        i.learn(plain, number: nil, now: now); XCTAssertFalse(i.isDue(plain, now: now)); XCTAssertTrue(i.isDue(plain, now: later))
+        XCTAssertEqual(try JSONDecoder().decode(MotionIndex.self, from: JSONEncoder().encode(i)), i)
+    }
 }
