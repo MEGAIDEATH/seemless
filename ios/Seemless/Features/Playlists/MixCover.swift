@@ -5,6 +5,7 @@ import SeemlessCore
 final class MixCoverCache {
     static let shared = MixCoverCache()
     private let cache = NSCache<NSString, UIImage>()
+    private let colors = NSCache<NSString, UIColor>()
     private let queue = DispatchQueue(label: "Seemless mix covers", qos: .userInitiated)
 
     private static func pixels(_ id: String) -> Int { if case .season = MixCoverArt.look(id) { return 720 }; return 360 }
@@ -21,6 +22,12 @@ final class MixCoverCache {
     }
     /// The cover's average colour, for the page around it.
     static func color(_ id: String) -> UIColor {
+        if let c = shared.colors.object(forKey: id as NSString) { return c }
+        let c = average(id)
+        shared.colors.setObject(c, forKey: id as NSString)
+        return c
+    }
+    private static func average(_ id: String) -> UIColor {
         let p = MixCoverArt.render(id, size: 12), n = Double(p.count / 4)
         var c = (0.0, 0.0, 0.0)
         for k in stride(from: 0, to: p.count, by: 4) { c.0 += Double(p[k]); c.1 += Double(p[k + 1]); c.2 += Double(p[k + 2]) }
