@@ -562,7 +562,9 @@ Balloons 0 of 9. Not verified: anything on a physical iPhone, and a real source'
 
 ## 9p. Releases, two artist pages, suggestions, Search (28 December 2026)
 
-See `DISCOVERY.md`. Results of the test run are in the table there and in the commit's CI run.
+See `DISCOVERY.md`. Run 52417299452 (commit 633713c): core 376 tests on Linux and on a Mac (6 of them ask live services and run only in the live check), app 104 of 104 in the
+Simulator, the signed background download, the live check of the download sources, and the IPA: all passed.
+The UI tests compile but were not run, as the owner asked. Nothing was tried on an iPhone.
 
 ## 10. Build status
 
