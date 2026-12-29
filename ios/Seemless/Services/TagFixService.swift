@@ -6,7 +6,7 @@ import SeemlessCore
 /// Seemless can write it) and marks it as fixed. Whole albums are asked for together. It can be stopped at any time and
 /// goes on where it was. What counts as the same song and what may be changed is decided by `TagRepair` in the core.
 final class TagFixService: ObservableObject {
-    struct Progress: Equatable { var done = 0, total: Int, fixed = 0, unknown = 0 }
+    struct Progress: Equatable { var done = 0; var total: Int; var fixed = 0; var unknown = 0 }
     @Published private(set) var progress: Progress?
     /// What the last run brought, in words.
     @Published private(set) var result: String?

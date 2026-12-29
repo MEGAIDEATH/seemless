@@ -6,7 +6,7 @@ import SeemlessCore
 /// artists on the iPhone, so that they play without a connection. Not every album or artist has one. Where the clips come from
 /// is in `MotionArtwork`, what is asked for and when in `MotionIndex`.
 final class MotionArtworkService: ObservableObject {
-    struct Progress: Equatable { var done = 0, total: Int, found = 0 }
+    struct Progress: Equatable { var done = 0; var total: Int; var found = 0 }
     @Published private(set) var progress: Progress?
     @Published private(set) var result: String?
     @Published private(set) var index: MotionIndex
