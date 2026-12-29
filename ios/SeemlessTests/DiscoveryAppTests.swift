@@ -21,7 +21,7 @@ private struct FakeSource: DownloadSource {
     var broken = false
     func recordings(artist: String, wanted: [CatalogueItem]) async throws -> [SourceCandidate] {
         if broken { throw URLError(.timedOut) }
-        return titles.map { SourceCandidate(source: id, sourceName: name, itemId: $0, title: $0, artist: artist, url: "https://example.com/\($0).mp3", durationMs: 200_000, license: "CC BY 4.0") }
+        return titles.map { SourceCandidate(source: id, sourceName: name, itemId: $0, title: $0, artist: artist, durationMs: 200_000, url: "https://example.com/\($0).mp3", license: "CC BY 4.0") }
     }
 }
 
