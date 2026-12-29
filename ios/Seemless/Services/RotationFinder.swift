@@ -43,36 +43,38 @@ final class RotationFinder {
         working = true
         defer { working = false }
         let before = Set(found.items.map(\.id)), knownTempos = found.tempo.count
-        var input = given
-        let first = input, heard = await Task.detached(priority: .utility) { Rotation.artistsToAsk(first, state: state, limit: Self.artists).heard }.value
-        for k in heard {
-            guard may, let name = library.index.artists[ArtistID(k)]?.name else { continue }
-            await pages.loadSimilar(OnlineArtist(name: name))
-            let l = (pages.pages[k]?.similar ?? []).filter { $0.basis != .genre }.map(\.name)
-            if !l.isEmpty { found.similar[k] = l }
-        }
-        input.similar = found.similarKeys
-        let second = input, ask = await Task.detached(priority: .utility) { Rotation.artistsToAsk(second, state: state) }.value
-        let names = Dictionary(found.similar.values.joined().map { (PrimaryArtist.key($0), $0) }, uniquingKeysWith: { a, _ in a })
-        let owned = OwnedSongs(library.tracks)
-        var lists: [[CatalogueItem]] = [], answered = false
-        for k in ask.similar + ask.heard.prefix(4) {
-            guard may, let name = names[k] ?? library.index.artists[ArtistID(k)]?.name else { continue }
-            let songs = await pages.popularSongs(name: name, key: k, catalogueId: nil)
-            answered = answered || !songs.isEmpty
-            lists.append(Array(songs.filter { PrimaryArtist.sameLead($0.artist ?? "", name) && owned.find($0) == nil && !state.refused.contains($0.id) }.prefix(Self.perArtist)))
+        var input = given, asked = Set<String>(), lists: [[CatalogueItem]] = []
+        let owned = OwnedSongs(library.tracks), earlier = found.items
+        // the services want pauses between questions, so all of it takes a few minutes: first the three artists heard
+        // most, which already gives Rotation its songs, then the others
+        for limit in [3, Self.artists] {
+            let now = input, heard = await Task.detached(priority: .utility) { Rotation.artistsToAsk(now, state: state, limit: limit).heard }.value
+            for k in heard where asked.insert("near " + k).inserted {
+                guard may, let name = library.index.artists[ArtistID(k)]?.name else { continue }
+                await pages.loadSimilar(OnlineArtist(name: name))
+                let l = (pages.pages[k]?.similar ?? []).filter { $0.basis != .genre }.map(\.name)
+                if !l.isEmpty { found.similar[k] = l }
+            }
+            input.similar = found.similarKeys
+            let then = input, ask = await Task.detached(priority: .utility) { Rotation.artistsToAsk(then, state: state) }.value
+            let names = Dictionary(found.similar.values.joined().map { (PrimaryArtist.key($0), $0) }, uniquingKeysWith: { a, _ in a })
+            for k in ask.similar.prefix(limit == 3 ? 6 : .max) + (limit == 3 ? [] : ask.heard.prefix(4)) where asked.insert(k).inserted {
+                guard may, let name = names[k] ?? library.index.artists[ArtistID(k)]?.name else { continue }
+                let songs = await pages.popularSongs(name: name, key: k, catalogueId: nil)
+                lists.append(Array(songs.filter { PrimaryArtist.sameLead($0.artist ?? "", name) && owned.find($0) == nil && !state.refused.contains($0.id) }.prefix(Self.perArtist)))
+            }
+            var items: [CatalogueItem] = [], seen = Set<String>()
+            for i in 0..<Self.perArtist { for l in lists where i < l.count { if seen.insert(l[i].id).inserted { items.append(l[i]) } } }
+            // of earlier days as many as keep the choice wide without growing for ever
+            found.items = items + earlier.filter { !seen.contains($0.id) && owned.find($0) == nil }.prefix(120)
+            if !Set(items.map(\.id)).isSubset(of: before) { save(); step() }
         }
         // without an answer it is tried again next time
-        guard answered else { save(); return false }
-        var items: [CatalogueItem] = [], seen = Set<String>()
-        for i in 0..<Self.perArtist { for l in lists where i < l.count { if seen.insert(l[i].id).inserted { items.append(l[i]) } } }
-        // of earlier days as many as keep the choice wide without growing for ever
-        found.items = items + found.items.filter { !seen.contains($0.id) && owned.find($0) == nil }.prefix(120)
+        guard lists.contains(where: { !$0.isEmpty }) else { save(); return false }
         found.askedOn = LocalDate.today().epochDay; found.direction = state.direction
         let kept = Set(found.items.map(\.id)).union(state.missing.map(\.id))
         found.tempo = found.tempo.filter { kept.contains($0.key) }
         save()
-        if !Set(items.map(\.id)).isSubset(of: before) { step() }
 
         var measured = 0, failures = 0
         for i in found.items where found.tempo[i.id] == nil {

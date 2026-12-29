@@ -64,6 +64,7 @@ struct FollowingView: View {
             }
             .padding(.horizontal, 16)
             ReleaseShelf(items: u.releases.map { ($0.item, $0.isNew) }, artist: false, size: 130)
+                .mask(Rectangle().padding(.horizontal, 8))
             if !u.songs.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(u.songs) { s in
@@ -77,7 +78,7 @@ struct FollowingView: View {
         .padding(.vertical, 16)
         .background {
             GeometryReader { g in
-                ArtistAvatar(name: u.artist.name, catalogueId: artist.catalogueId, size: g.size.width, corner: 0)
+                ArtistAvatar(name: u.artist.name, catalogueId: artist.catalogueId, size: max(g.size.width, g.size.height), corner: 0)
                     .frame(width: g.size.width, height: g.size.height).blur(radius: 44, opaque: true).opacity(0.38)
                     .overlay(LinearGradient(colors: [.clear, themeObserver.palette.background.opacity(0.75)], startPoint: .top, endPoint: .bottom))
             }

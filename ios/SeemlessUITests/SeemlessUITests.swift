@@ -760,10 +760,12 @@ final class SeemlessUITests: XCTestCase {
         let card = el("playlists.rotation")
         XCTAssertTrue(card.waitForExistence(timeout: 30)); card.tap()
         XCTAssertTrue(app.navigationBars["Rotation"].waitForExistence(timeout: 15))
-        sleep(6); shot("rotation-mixed")
+        XCTAssertTrue(el("rotation.missing").waitForExistence(timeout: 240), "songs from outside arrive while the page is open")
+        sleep(2); shot("rotation-mixed")
         scrollTo(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'missing.'")).firstMatch, "a song that is not here")
         shot("rotation-missing")
-        scrollTo(el("rotation.missing"), "Missing Songs"); el("rotation.missing").tap()
+        for _ in 0..<12 where !el("rotation.missing").isHittable { app.swipeDown() }
+        el("rotation.missing").tap()
         sleep(2); shot("missing-songs")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'missing.'")).firstMatch.waitForExistence(timeout: 15), "they are listed")
     }

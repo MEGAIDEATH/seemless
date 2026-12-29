@@ -100,7 +100,7 @@ struct RotationView: View {
                     Text(counts(entries.count, entries.count - ts.count)).multilineTextAlignment(.center)
                         .font(.caption).foregroundStyle(Theme.secondaryText).accessibilityIdentifier("rotation.count")
                     if !collections.rotationGenres.isEmpty { genreMenu }
-                    if let n = collections.rotationNote {
+                    if let n = collections.rotationNote, !collections.searching {
                         Label(n, systemImage: "info.circle").font(.footnote).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.leading)
                             .accessibilityIdentifier("rotation.note")
                     }

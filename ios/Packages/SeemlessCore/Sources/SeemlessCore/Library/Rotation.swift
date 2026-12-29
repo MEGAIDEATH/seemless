@@ -484,6 +484,8 @@ public enum Rotation {
     public static func explanation(_ s: RotationState) -> String? {
         guard let g = s.direction.flatMap(GenreTaxonomy.genre(id:)), s.trackIds.count + s.missing.count < size * 3 / 4 else { return nil }
         if s.fitting < minimum { return "Your library has too few songs close to \(g.name) for a Rotation. Choose another genre, or add more music like it." }
+        // enough of them, but by the same few artists
+        if s.fitting > s.trackIds.count * 3 / 2 { return "\(s.fitting) songs in your library fit \(g.name), many by the same artists. Rotation takes only a few of each." }
         return "\(s.fitting) \(s.fitting == 1 ? "song" : "songs") in your library fit \(g.name). Rotation stays short rather than adding other genres."
     }
 }
