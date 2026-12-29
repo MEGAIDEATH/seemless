@@ -60,7 +60,7 @@ struct BrokenSongsView: View {
         .confirmationDialog(question, isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("Delete", role: .destructive) { if let d = deleting { library.remove(d) }; deleting = nil }
             Button("Cancel", role: .cancel) { deleting = nil }
-        } message: { Text("The files are deleted from this iPhone, and the songs leave your playlists. Export the links first if you want to get them again.") }
+        } message: { Text("The songs and their files are deleted from this iPhone. Export the links first if you want to get them again.") }
     }
 
     private var question: String {

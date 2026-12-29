@@ -6,7 +6,13 @@
 - **Rotation** follows similar artists, similar genre and tempo, and nothing else. About half of it are songs you do not have: hear a preview, and find them again under **Missing Songs**.
 - **Similar Artists** brings artists you do not have yet, as picture cards with a preview.
 - **Following** has a new look: the artists you follow in an orbit, their releases below.
-- **AutoMix Lab**: a separate app to try the rebuilt AutoMix. Seemless itself still mixes as before.
+- **AutoMix** is the rebuilt one from AutoMix Lab, now in Seemless itself, and it also mixes a song into itself when you repeat it.
+- **Mixes** with their own covers: several Rotations (fast, slow, by genre), Favorites, Chill, New Music, Energy, Late Night, Winter, Spring, Summer and Fall. They change a little every day. A mix you do not open for a few days makes room for another and can be brought back.
+- **A saved mix stays** in your playlists and keeps updating until you tap Stop Updating.
+- **Followed artists** (your profile) are a wall of pictures, with new releases on top. **Songs You Don't Have** exports a CSV of what your followed artists released and you miss.
+- **Sync without pictures**: the folder holds a JSON list of your songs, and each iPhone gets missing pictures from Apple's catalogue.
+- **Receive from Computer** goes on when the iPhone is locked or another app is used, with progress on the lock screen.
+- **Broken songs**: mark a song in its menu, find them all in your profile, export a CSV of their Apple Music links, or delete them.
 
 ### Your own music, more easily
 - **ZIP files with songs**: Import Songs takes ZIP files, and so does opening or sharing a ZIP to Seemless from Files, Mail or Safari. Covers and lyrics files lying beside the songs are used; songs that are already here are not added twice.

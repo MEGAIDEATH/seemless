@@ -770,6 +770,66 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'missing.'")).firstMatch.waitForExistence(timeout: 15), "they are listed")
     }
 
+    /// The mixes with their covers; a saved mix is a playlist that says it updates.
+    func testMixesHaveCoversAndASavedMixStays() {
+        launch()
+        tab("Library").tap()
+        openFromHome("home.playlists", title: "Playlists")
+        let mix = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'playlists.' AND NOT identifier BEGINSWITH 'playlists.rotation'")).firstMatch
+        XCTAssertTrue(el("playlists.rotation").waitForExistence(timeout: 30))
+        sleep(3); shot("mixes-row")
+        for _ in 0..<6 where !mix.isHittable { app.swipeLeft() }
+        XCTAssertTrue(mix.waitForExistence(timeout: 10), "there are mixes beside Rotation"); mix.tap()
+        let save = el("mix.save")
+        XCTAssertTrue(save.waitForExistence(timeout: 15))
+        sleep(2); shot("mix-page")
+        save.tap(); sleep(1); shot("mix-saved")
+        tab("Home").tap(); sleep(3); shot("home-mixes"); app.swipeUp(); sleep(1); shot("home-mixes-below")
+        tab("Library").tap(); sleep(1); shot("playlists-with-saved-mix")
+    }
+
+    /// Account › Following: the wall of followed artists, and the table of songs that are not here.
+    func testFollowedArtistsWall() {
+        launch(extra: ["-uiTestCatalogue"])
+        tab("New").tap()
+        let release = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'release.'")).firstMatch
+        _ = release.waitForExistence(timeout: 60)
+        scrollTo(release, "a release"); release.tap()
+        let follow = app.buttons["Follow Ada Artist"].firstMatch
+        XCTAssertTrue(follow.waitForExistence(timeout: 15)); follow.tap()
+        openAccount()
+        el("account.following").tap()
+        XCTAssertTrue(el("followed.Ada Artist").waitForExistence(timeout: 15))
+        sleep(3); shot("followed-wall"); app.swipeUp(); sleep(1); shot("followed-wall-below"); app.swipeDown()
+        scrollTo(el("followed.missing"), "Songs You Don't Have"); el("followed.missing").tap()
+        XCTAssertTrue(el("followed.find").waitForExistence(timeout: 15)); el("followed.find").tap()
+        XCTAssertTrue(el("followed.export").waitForExistence(timeout: 60), "songs were found")
+        shot("followed-missing")
+        el("followed.export").tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 30), "the table reaches the share sheet")
+    }
+
+    /// A song marked as broken is listed in Account and can be deleted there.
+    func testBrokenSongIsListedAndDeleted() {
+        launch()
+        tab("Library").tap()
+        openFromHome("home.songs", title: "Songs")
+        let song = app.buttons["song.Alpha One"].firstMatch
+        XCTAssertTrue(song.waitForExistence(timeout: 15))
+        song.press(forDuration: 1.2)
+        let mark = app.buttons["Mark as Broken"].firstMatch
+        XCTAssertTrue(mark.waitForExistence(timeout: 10)); shot("song-menu"); mark.tap()
+        openAccount()
+        scrollTo(el("account.broken"), "Broken Songs"); shot("account-broken"); el("account.broken").tap()
+        XCTAssertTrue(app.navigationBars["Broken Songs"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Alpha One"].firstMatch.waitForExistence(timeout: 10))
+        shot("broken-songs")
+        el("broken.deleteAll").tap()
+        let yes = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(yes.waitForExistence(timeout: 10)); yes.tap()
+        XCTAssertTrue(app.staticTexts["No Broken Songs"].firstMatch.waitForExistence(timeout: 10))
+    }
+
     func testFollowedAndSimilarArtists() {
         launch(extra: ["-uiTestCatalogue"])
         tab("New").tap()

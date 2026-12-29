@@ -43,7 +43,11 @@ device is an **iPhone 12 Pro Max**; they install with **SideStore** and do not u
   information, Rotation, Replay, Milestones, Account, sharing, sync, profile export). "Milestones" replaces "Achievements"
   everywhere. The owner asked to build everything and then test it together.
 - **AutoMix (owner, 29 Dec 2026):** a rebuilt engine (`LiveMix`, AUTOMIX.md) is tried in a **separate app**, AutoMix Lab
-  (`AutoMixLab/`, own target and IPA). Seemless keeps its present AutoMix until the owner says otherwise. No AutoMix message in the player.
+  (`AutoMixLab/`, own target and IPA). The owner then preferred it: see the next point. No AutoMix message in the player.
+- **Later on 29 Dec 2026 (owner):** the rebuilt AutoMix (`LiveMix`) replaces the old one in Seemless, also for a repeated song; several
+  Rotations and mood/season mixes with their own covers (`SeemlessMix`, `MixCoverArt`, `MixShelf`; REPLAY.md); a saved mix stays a playlist and keeps
+  updating (`Playlist.mix`); mixes nobody opens go away; song pictures are not synchronized (SYNC.md); Receive from Computer works in the
+  background with a Live Activity (ZIP_IMPORT.md); broken songs (`Track.brokenAt`, `BrokenSongsView`).
 - **Rotation (owner, 29 Dec 2026):** similar artists, similar genre and BPM **only**; about half of it songs that are not in the library,
   tracked in Missing Songs. Apple's previews may be played and used to measure BPM.
 - **Android (owner, 29 Dec 2026):** when they have an Android phone they will ask for an Android version that is an exact
