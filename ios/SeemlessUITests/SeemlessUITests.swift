@@ -774,6 +774,7 @@ final class SeemlessUITests: XCTestCase {
         launch(extra: ["-uiTestCatalogue"])
         tab("New").tap()
         let release = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'release.'")).firstMatch
+        _ = release.waitForExistence(timeout: 60)  // a restarted Simulator is slow
         scrollTo(release, "a release"); release.tap()
         XCTAssertTrue(el("release.title").waitForExistence(timeout: 15))
         let follow = app.buttons["Follow Ada Artist"].firstMatch
