@@ -39,10 +39,10 @@ writers and label from MusicBrainz.
 
 ## Two artist pages (`App/PageRoute.swift`)
 | | **Artist Page** (`ArtistPage`) | **Artists Profile** (`ArtistsProfileView`) |
-| | On both the finds of New, Following and release monitoring count at once (`CatalogueNews`): the Artist Page names the newest one on its link | The profile merges them into its releases and **Latest Songs**, and asks again after six hours |
 |---|---|---|
 | Shows | only the user's own songs and albums | Apple Music: picture, newest release, top songs, discography, similar artists, about |
 | Opens from | Library, local search results, a song of the library | New, Following, catalogue search, recommendations, similar artists |
+| Finds of New, Following and release monitoring (`CatalogueNews`) | names the newest one on its link to the profile | merges them into its releases and **Latest Songs**, and asks again after six hours |
 
 The origin decides, never whether the artist happens to be in the library. Each page links to the other where it exists.
 
