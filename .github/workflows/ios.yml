@@ -69,9 +69,9 @@ jobs:
           brew install xcodegen
           xcodegen generate
           # an expression the compiler needs more than 40 seconds for is an error with its place, not a compile without an end
-          xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
+          xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO -jobs 3 \
             CODE_SIGNING_ALLOWED=NO OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -solver-expression-time-threshold=40' > "$GITHUB_WORKSPACE/compile.log" 2>&1 || { grep -E "error:" "$GITHUB_WORKSPACE/compile.log" | sort -u | head -80; exit 1; }
-          xcodebuild build -project Seemless.xcodeproj -scheme AutoMixLab -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
+          xcodebuild build -project Seemless.xcodeproj -scheme AutoMixLab -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO -jobs 3 \
             CODE_SIGNING_ALLOWED=NO > "$GITHUB_WORKSPACE/lab.log" 2>&1 || { grep -E "error:" "$GITHUB_WORKSPACE/lab.log" | sort -u | head -80; exit 1; }
           grep -E "warning:" "$GITHUB_WORKSPACE/compile.log" | grep /Seemless | sort -u | head -40; echo COMPILED
       # "[lab check]" in the message starts AutoMix Lab in the Simulator with two made-up songs
@@ -339,7 +339,7 @@ jobs:
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
+          xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO -jobs 3 \
             CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40; exit 1; }
           for want in small large; do
             read -r UDID NAME <<< "$(scripts/simulator.sh pick $want)"
