@@ -18,13 +18,16 @@ struct ArtworkPickButtons: View {
 
     var body: some View {
         Group {
-            Button { choosingPhoto = true } label: { Label("Choose from Photos", systemImage: "photo") }.accessibilityIdentifier("\(id).photos")
+            // everything that is presented hangs on this one row: on the group, every row would present it once more
+            presenting(Button { choosingPhoto = true } label: { Label("Choose from Photos", systemImage: "photo") }.accessibilityIdentifier("\(id).photos"))
             Button { choosingFile = true } label: { Label("Choose from Files", systemImage: "folder") }.accessibilityIdentifier("\(id).files")
             if working { HStack(spacing: 8) { ProgressView(); Text("Preparing…").foregroundStyle(Theme.secondaryText) } }
         }
         .disabled(working)
-        .background {
-            // one place for everything that is presented, whatever row the buttons are in
+    }
+
+    private func presenting(_ row: some View) -> some View {
+        row.background {
             Color.clear
                 .photosPicker(isPresented: $choosingPhoto, selection: $photo, matching: .any(of: [.images, .videos]))
                 .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.image, .movie, .gif]) { r in if case .success(let u) = r { read(u) } }
