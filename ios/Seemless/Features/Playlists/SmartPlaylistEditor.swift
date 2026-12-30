@@ -163,7 +163,7 @@ struct SmartPlaylistEditor: View {
     /// The sample rates and bit depths are those the songs have.
     private func numbers(_ r: SmartRule) -> [Int] {
         guard r.field.kind == .number else { return [] }
-        return r.field.numbers(present: SmartChoices.numbers(r.field, in: library.tracks), current: r.value)
+        return r.field.numbers(present: SmartChoices.numbers(r.field, in: library.tracks), current: r.values.compactMap(Int.init))
     }
 
     /// A tile was tapped: rules on names go on to the library's own names, the others are ready at once.
@@ -352,12 +352,12 @@ private struct SmartRuleCard: View {
         case .choice:
             VStack(alignment: .leading, spacing: 8) {
                 conditions
-                Menu {
-                    Picker("Value", selection: value) { ForEach(LoopState.allCases, id: \.rawValue) { Text($0.label).tag($0.rawValue) } }
-                } label: { SmartChip(text: rule.field.valueLabel(rule.value), strong: true) }
+                several(LoopState.allCases.map(\.rawValue))
             }
         case .number:
-            if rule.field == .rating {
+            if rule.takesSeveral {
+                VStack(alignment: .leading, spacing: 8) { conditions; several(numbers.map(String.init)) }
+            } else if rule.field == .rating {
                 VStack(alignment: .leading, spacing: 8) { conditions; stars }
             } else {
                 HStack(spacing: 8) {
@@ -377,11 +377,31 @@ private struct SmartRuleCard: View {
 
     private var conditions: some View {
         Menu {
-            Picker("Condition", selection: Binding(get: { rule.op }, set: { o in var r = rule; r.op = o; set(r) })) {
+            Picker("Condition", selection: Binding(get: { rule.op }, set: { set(rule.asking($0)) })) {
                 ForEach(rule.field.ops(with: rule.op), id: \.self) { Text(rule.field.phrase($0)).tag($0) }
             }
         } label: { SmartChip(text: rule.field.phrase(rule.op)) }
         .accessibilityIdentifier("smart.condition.\(rule.field.rawValue)")
+    }
+
+    /// Values side by side, as many of them on as the user likes.
+    private func several(_ all: [String]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(all, id: \.self) { v in
+                    let on = rule.values.contains(v), label: String = rule.field.valueLabel(v)
+                    Button { set(rule.toggling(v)) } label: {
+                        Text(label).font(.subheadline.weight(.semibold)).lineLimit(1)
+                            .foregroundStyle(on ? Color.white : Theme.accent)
+                            .padding(.horizontal, 12).frame(minHeight: 34)
+                            .background(Capsule().fill(on ? Theme.accent.mix(.black, 0.15) : Theme.accent.opacity(0.14)))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                    .accessibilityIdentifier("smart.pick.\(rule.field.rawValue).\(v)")
+                }
+            }
+        }
     }
 
     private var answers: some View {

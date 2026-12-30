@@ -8,7 +8,7 @@
 - **GIFs and videos as artwork** (up to 30 seconds, without sound) for playlists, albums, songs and artists.
 - **Melting artwork**: the cover flows down behind the title and buttons, on pages and in the player. Two switches in your profile › Animated Artwork turn it off.
 - **Animated Artwork** searches every album and artist once and remembers it, found or not, also when Seemless is closed in the middle.
-- **Favourite albums** are apart from favourite songs: in the menu when you hold an album and in the three dots on its page. Library › Favourites shows songs or albums, as a grid or a list.
+- **Favourite albums** are apart from favourite songs: in the menu when you hold an album and in the three dots on its page. The Albums section shows only them with its filter; Library › Favourites has your favourite songs, as a grid or a list.
 - **Favourite artists** are chosen by themselves too: hold an artist, or use the three dots on their page.
 - **A page for a new playlist**: picture, name, description and songs in one place.
 - **Select** several songs or albums, and add them to a playlist, make them favourites or delete them.
@@ -16,7 +16,7 @@
 - **Library sections**: a section you just added can be removed again. Listening Recap and Milestones are in your profile only.
 - **New smart playlist page**: start with an idea or pick rules from tiles, menus and your own artists, albums and genres, several at once, with the cover and the songs changing as you choose. The name has a suggestion. The 14 ready-made smart playlists are gone from the list.
 - **The mixes** are on Home only (For You), and in Playlists only when you added them.
-- **Playlist pages** have Edit Songs and the favourite in the three dots, and so has Add to Playlists on a mix.
+- **Playlist pages** have one Edit in the three dots, for the picture, name, description and songs together, and the favourite is there too, and so has Add to Playlists on a mix.
 - **Less heat**: the reports of an iPhone showed that Seemless sorted the whole library and made every mix again after each song and each change, also behind the music, until iOS ended it. Now many changes are one update, at most every two minutes, never in the background or on a hot iPhone; the work itself is several times shorter, and the library file is written far less often.
 - **The + button** on album pages is gone. Add to Playlist is in the menu when you hold an album.
 - **AutoMix with a repeated song** searches for the place where the cut sounds best, and plays at least half the song before it.

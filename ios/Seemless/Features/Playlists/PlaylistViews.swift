@@ -162,7 +162,6 @@ struct PlaylistDetailView: View {
     @State private var editingTrack: Track?
     @State private var trackInfo: Track?
     @State private var artColor: UIColor?
-    @State private var arranging = EditMode.inactive
     @ObservedObject private var own = OwnArtwork.shared
 
     var body: some View {
@@ -193,11 +192,9 @@ struct PlaylistDetailView: View {
                         .listRowBackground(Color.clear)
                 }
                 .onDelete { library.removeFromPlaylist(p.id, at: $0) }
-                .onMove { library.movePlaylistItems(p.id, from: $0, to: $1) }
                 if !tracks.isEmpty { ListLength(tracks: tracks).listRowBackground(Color.clear) }
             }
             .listStyle(.plain)
-            .environment(\.editMode, $arranging)
             .scrollContentBackground(.hidden)
             .tint(tint)
             .background { if let page { page.ignoresSafeArea() } }
@@ -216,10 +213,8 @@ struct PlaylistDetailView: View {
                 // the name stays the navigation bar's title (for VoiceOver and tests) but is not drawn over the artwork
                 ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    // reordering and removing songs starts in the menu; this ends it
-                    if arranging == .active { Button("Done") { withAnimation { arranging = .inactive } }.fontWeight(.semibold).tint(Theme.accent).accessibilityIdentifier("playlist.arranged") }
                     Menu {
-                        PlaylistMenu(playlist: p, onAddMusic: { adding = true }, onArrange: { withAnimation { arranging = .active } }, onRename: { name = p.name; renaming = true }, onDelete: { deleting = true })
+                        PlaylistMenu(playlist: p, onAddMusic: { adding = true }, onRename: { name = p.name; renaming = true }, onDelete: { deleting = true })
                     } label: {
                         Image(systemName: "ellipsis").font(.subheadline.weight(.semibold)).foregroundStyle(.white).frame(width: 34, height: 34).background(Circle().fill(.black.opacity(0.45)))
                     }
@@ -322,8 +317,6 @@ struct PlaylistMenu: View {
     let playlist: Playlist
     /// Only on the playlist's own page.
     var onAddMusic: (() -> Void)? = nil
-    /// The same: moving and removing its songs.
-    var onArrange: (() -> Void)? = nil
     /// Without it the editor opens at the name.
     var onRename: (() -> Void)? = nil
     var onDelete: (() -> Void)? = nil
@@ -337,8 +330,7 @@ struct PlaylistMenu: View {
             Label(playlist.favorite ? "Remove from Favourites" : "Add to Favourites", systemImage: playlist.favorite ? "heart.slash" : "heart")
         }
         Section {
-            if let onArrange { Button(action: onArrange) { Label("Edit Songs", systemImage: "arrow.up.arrow.down") }.disabled(tracks.isEmpty).accessibilityIdentifier("playlist.arrange") }
-            Button { library.openPlaylistEditor(playlist.id) } label: { Label("Edit Playlist…", systemImage: "slider.horizontal.3") }
+            Button { library.openPlaylistEditor(playlist.id) } label: { Label("Edit…", systemImage: "slider.horizontal.3") }
                 .accessibilityIdentifier("playlist.edit")
             Button { library.openPlaylistEditor(playlist.id, .artwork) } label: { Label("Change Artwork…", systemImage: "photo") }
             Button { if let onRename { onRename() } else { library.openPlaylistEditor(playlist.id, .name) } } label: { Label("Rename…", systemImage: "pencil") }

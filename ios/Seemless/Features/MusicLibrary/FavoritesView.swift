@@ -1,7 +1,8 @@
 import SwiftUI
 import SeemlessCore
 
-/// Library › Favourites: favourite songs or favourite albums, each as a list or a grid (remembered).
+/// Library › Favourites: the favourite songs, as a list or a grid (remembered). Favourite albums and artists are found with
+/// the filter of their own sections.
 struct FavoritesView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
@@ -9,98 +10,57 @@ struct FavoritesView: View {
     @State private var editing: Track?
     @State private var info: Track?
 
-    private var songs: [Track] {
-        LibrarySorter.songs(library.tracks.filter(\.favorite), library.settings.sort(.favoriteSongs), seed: library.shuffleSeed)
-    }
-    private var albums: [AlbumSummary] {
-        let dates = Dictionary(library.favoriteAlbums.map { ($0.key, $0.favoritedAt) }, uniquingKeysWith: { a, _ in a })
-        let list = library.favoriteAlbums.compactMap { library.index.albums[AlbumID($0.key)] }
-        return LibrarySorter.albums(list, library.settings.sort(.favoriteAlbums), seed: library.shuffleSeed, favorited: dates)
-    }
-
     var body: some View {
-        let albumsShown = library.settings.favoritesKind == .albums
-        let isGrid = library.settings.favoritesLayout == .grid
+        let songs = LibrarySorter.songs(library.tracks.filter(\.favorite), library.settings.sort(.favoriteSongs), seed: library.shuffleSeed)
         Group {
-            if isGrid { grid(albumsShown) } else { list(albumsShown) }
+            if library.settings.favoritesLayout == .grid { grid(songs) } else { list(songs) }
         }
         .navigationTitle("Favourites")
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 LayoutButton(layout: $library.settings.favoritesLayout, id: "favourites.layout")
-                SortMenu(section: albumsShown ? .favoriteAlbums : .favoriteSongs)
+                SortMenu(section: .favoriteSongs)
             }
         }
         .sheet(item: $editing) { TagEditorView(trackId: $0.id) }
         .sheet(item: $info) { TrackInfoView(trackId: $0.id) }
     }
 
-    private var kindPicker: some View {
-        Picker("Show", selection: Binding(get: { library.settings.favoritesKind }, set: { library.settings.favoritesKind = $0 })) {
-            ForEach(FavoritesKind.allCases, id: \.self) { Text($0.label).tag($0) }
+    @ViewBuilder private func top(_ songs: [Track]) -> some View {
+        if songs.isEmpty {
+            EmptyFilterNote(text: "No favourite songs yet. Hold a song and add it to your favourites.").frame(maxWidth: .infinity)
+        } else {
+            PlayShuffleButtons(play: { player.play(songs, startAt: 0, shuffle: false) },
+                               shuffle: { player.play(songs, startAt: Int.random(in: 0..<songs.count), shuffle: true) })
         }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier("favourites.kind")
     }
 
-    private func note(_ albumsShown: Bool) -> some View {
-        EmptyFilterNote(text: albumsShown ? "No favourite albums yet. Hold an album, or tap the three dots on its page."
-                                          : "No favourite songs yet. Hold a song and add it to your favourites.")
-            .frame(maxWidth: .infinity)
-    }
-
-    private func buttons(_ tracks: [Track]) -> some View {
-        PlayShuffleButtons(play: { player.play(tracks, startAt: 0, shuffle: false) },
-                           shuffle: { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) })
-    }
-
-    @ViewBuilder private func grid(_ albumsShown: Bool) -> some View {
-        let songs = self.songs, albums = self.albums
-        let tracks = albumsShown ? library.index.tracks(albums.flatMap(\.trackIds)) : songs
+    private func grid(_ songs: [Track]) -> some View {
         ScrollView {
             VStack(spacing: 14) {
-                kindPicker
-                if tracks.isEmpty { note(albumsShown) } else { buttons(tracks) }
-                if albumsShown { AlbumGrid(albums: albums) } else { songGrid(songs) }
+                top(songs)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
+                    ForEach(songs) { t in song(t, in: songs) { SongCard(track: t) } }
+                }
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
         }
         .themedBackground()
     }
 
-    private func songGrid(_ songs: [Track]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
-            ForEach(songs) { t in
-                Button { player.play(songs, startAt: songs.firstIndex(of: t) ?? 0, shuffle: false) } label: { SongCard(track: t) }
-                    .buttonStyle(.plain)
-                    .contextMenu { TrackMenu(track: t, onEditTags: { editing = t }, onInfo: { info = t }) }
-                    .accessibilityIdentifier("favourite.\(t.title)")
-            }
-        }
-    }
-
-    @ViewBuilder private func list(_ albumsShown: Bool) -> some View {
-        let songs = self.songs, albums = self.albums
-        let tracks = albumsShown ? library.index.tracks(albums.flatMap(\.trackIds)) : songs
+    private func list(_ songs: [Track]) -> some View {
         ThemedList {
-            kindPicker.listRowSeparator(.hidden)
-            if tracks.isEmpty { note(albumsShown).listRowSeparator(.hidden) } else { buttons(tracks).listRowSeparator(.hidden) }
-            if albumsShown {
-                ForEach(albums) { a in
-                    NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumRow(album: a) }
-                        .contextMenu { AlbumMenu(album: a) }
-                        .accessibilityIdentifier("album.\(a.title)")
-                }
-            } else {
-                ForEach(songs) { t in
-                    Button { player.play(songs, startAt: songs.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
-                        .buttonStyle(.plain)
-                        .contextMenu { TrackMenu(track: t, onEditTags: { editing = t }, onInfo: { info = t }) }
-                        .accessibilityIdentifier("favourite.\(t.title)")
-                }
-            }
+            top(songs).listRowSeparator(.hidden)
+            ForEach(songs) { t in song(t, in: songs) { TrackRow(track: t) } }
         }
         .listStyle(.plain)
+    }
+
+    private func song<L: View>(_ t: Track, in songs: [Track], @ViewBuilder label: () -> L) -> some View {
+        Button { player.play(songs, startAt: songs.firstIndex(of: t) ?? 0, shuffle: false) } label: { label() }
+            .buttonStyle(.plain)
+            .contextMenu { TrackMenu(track: t, onEditTags: { editing = t }, onInfo: { info = t }) }
+            .accessibilityIdentifier("favourite.\(t.title)")
     }
 }
 

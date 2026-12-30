@@ -80,7 +80,7 @@ public enum SmartOp: String, Codable, CaseIterable, Sendable {
 
 public struct SmartRule: Codable, Equatable, Hashable, Sendable {
     public var field: SmartField, op: SmartOp, value: String
-    /// Further values of a rule on names: "is" asks for any of them, "is not" for none.
+    /// Further values of a rule: "is" and "exactly" ask for any of them, "is not" for none.
     public var more: [String]
     public init(_ field: SmartField, _ op: SmartOp, _ value: String, more: [String] = []) { self.field = field; self.op = op; self.value = value; self.more = more }
 

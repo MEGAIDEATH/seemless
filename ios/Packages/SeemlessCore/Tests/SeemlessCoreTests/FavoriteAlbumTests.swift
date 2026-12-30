@@ -72,7 +72,7 @@ final class FavoriteAlbumTests: XCTestCase {
             let r = SmartRule.start(f)
             XCTAssertTrue(SmartOp.forKind(f.kind).contains(r.op))
             XCTAssertEqual(r.isOpen, f.kind == .text)
-            if f.kind == .number { XCTAssertTrue(f.numbers(current: r.value).contains(Int(r.value)!)) }
+            if f.kind == .number { XCTAssertTrue(f.numbers(current: r.values.compactMap(Int.init)).contains(Int(r.value)!)) }
             if f.kind != .flag { XCTAssertTrue(f.ops().contains(r.op)) }
         }
         XCTAssertEqual(SmartField.playCount.ops(with: .lt), [.gte, .eq, .lte, .lt], "a rule from elsewhere keeps its condition")
@@ -112,6 +112,24 @@ final class FavoriteAlbumTests: XCTestCase {
         XCTAssertEqual(hits(r), ["Bonobo"])
         r.values = ["Air", "Moby", "Bonobo", "X"]; r.op = .is
         XCTAssertEqual(r.valueText, "Air, Moby or 2 more")
+    }
+
+    /// Not only names: ratings, sample rates and loops too. Ranges have one value.
+    func testOtherRulesHoldSeveralValuesToo() {
+        XCTAssertEqual(SmartField.allCases.filter { SmartRule($0, SmartRule.start($0).op, "1").takesSeveral }, [.artist, .album, .genre, .title, .format, .rating, .sampleRate, .bitDepth, .loopStatus])
+        func facts(_ rating: Int, _ loop: LoopState) -> TrackFacts {
+            TrackFacts(id: UUID(), title: "\(rating)", artist: nil, album: nil, albumArtist: nil, genre: nil, format: nil, sampleRate: nil, bitDepth: nil, rating: rating, favorite: false, disliked: false,
+                       playCount: 0, skipCount: 0, dateAdded: 0, lastPlayedAt: nil, loopStatus: loop, hasLyrics: nil, hasArtwork: false)
+        }
+        let all = [facts(1, .loopable), facts(3, .failed), facts(5, .noLoop)]
+        func hits(_ r: SmartRule) -> [String] { SmartPlaylists.evaluate(SmartPlaylist(id: "x", name: "", matchAll: true, rules: [r]), all, now: 0).map(\.title) }
+        let r = SmartRule(.rating, .eq, "5").toggling("1")
+        XCTAssertEqual(r.values, ["1", "5"]); XCTAssertEqual(hits(r), ["1", "5"])
+        XCTAssertEqual(r.sentence, "Rating exactly 1 star or 5 stars")
+        XCTAssertEqual(r.toggling("5").values, ["1"]); XCTAssertEqual(r.toggling("5").toggling("1").values, ["1"], "one value stays")
+        XCTAssertEqual(r.asking(.gte), SmartRule(.rating, .gte, "1")); XCTAssertEqual(r.asking(.lte), SmartRule(.rating, .lte, "5"))
+        let loops = SmartRule(.loopStatus, .is, "LOOPABLE").toggling("FAILED")
+        XCTAssertEqual(hits(loops), ["1", "3"]); XCTAssertEqual(hits(loops.asking(.isNot)), ["5"])
     }
 
     func testIdeasAreRulesThePageCanShow() {

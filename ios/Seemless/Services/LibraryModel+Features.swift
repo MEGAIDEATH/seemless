@@ -59,6 +59,12 @@ extension LibraryModel {
         store.updatePlaylist(id) { if !n.isEmpty { $0.name = n }; $0.details = d.isEmpty ? nil : d }
         refresh(); scheduleSave()
     }
+    /// The songs as arranged on the Edit page. What the playlist holds beyond what that page showed (`instead`) stays, at the end.
+    func setPlaylistSongs(_ id: UUID, _ songs: [UUID], instead shown: [UUID]) {
+        let known = Set(shown).union(songs)
+        store.updatePlaylist(id) { $0.trackIds = songs + $0.trackIds.filter { !known.contains($0) } }
+        refresh(); scheduleSave()
+    }
     /// The user's own picture for a playlist (already a small copy), or nil for the automatic one.
     func setPlaylistArtwork(_ id: UUID, _ jpeg: Data?) throws {
         guard let p = playlists.first(where: { $0.id == id }) else { return }

@@ -132,6 +132,17 @@ final class ListeningAppTests: XCTestCase {
         let ids = lib.tracks.map(\.id)
         let p = lib.createPlaylist("Road", trackIds: ids)
         lib.movePlaylistItems(p.id, from: IndexSet(integer: 1), to: 0)
+        // the Edit page: its order counts, and a song that came in while it was open stays
+        do {
+            let q = lib.createPlaylist("Arranged", trackIds: []), l = (0..<4).map { _ in UUID() }
+            lib.setPlaylistSongs(q.id, [l[0], l[1], l[2]], instead: [])
+            lib.setPlaylistSongs(q.id, [l[2], l[0]], instead: [l[0], l[1]])
+            XCTAssertEqual(lib.playlists.first { $0.id == q.id }?.trackIds, [l[2], l[0]])
+            lib.setPlaylistSongs(q.id, [l[2], l[0], l[3]], instead: [l[2], l[0]])
+            lib.setPlaylistSongs(q.id, [l[0], l[2]], instead: [l[2], l[0]])
+            XCTAssertEqual(lib.playlists.first { $0.id == q.id }?.trackIds, [l[0], l[2], l[3]])
+            lib.deletePlaylist(q.id)
+        }
         lib.toggleFavorite(ids[0])
         lib.saveSmartPlaylist(SmartPlaylist(id: "u1", name: "MP3s", matchAll: true, rules: [SmartRule(.format, .is, "MP3")]))
         lib.saveNow()

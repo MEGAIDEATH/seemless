@@ -309,8 +309,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     /// Playlists as a grid (default) or a list, and which kind is browsed.
     public var playlistLayout: PlaylistLayout = .grid
     public var playlistKind: PlaylistKind = .playlists
-    /// Library › Favourites: songs or albums, as a grid or a list.
-    public var favoritesKind: FavoritesKind = .songs
+    /// Library › Favourites (songs only; favourite albums are under Albums), as a grid or a list.
     public var favoritesLayout: PlaylistLayout = .grid
     public var albumLayout: PlaylistLayout = .grid
     public var artistLayout: PlaylistLayout = .list
@@ -339,7 +338,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         case eqCustomPresets, autoMix, theme, themeMode, accentColor, accentFromArtwork, customBackground, visualizer, visualizerStyle, historyEnabled
         case homeItems, favoritesOffered, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
         case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites, loopFeaturesEnabled, onlineMetadata, artistInfoAutoDownload, artistInfoForNewArtists
-        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind, favoritesKind, favoritesLayout, albumLayout, artistLayout, libraryLayout, profileName, onlineDiscovery
+        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind, favoritesLayout, albumLayout, artistLayout, libraryLayout, profileName, onlineDiscovery
         case monitorReleases, notifyReleases, autoAddToAppleMusic, batterySaver
     }
 
@@ -369,7 +368,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         cosmicStarfield = v(.cosmicStarfield, true); artworkAnimation = v(.artworkAnimation, .subtle); nowPlayingBackground = v(.nowPlayingBackground, .artworkGradient)
         liveActivity = v(.liveActivity, false)
         playlistLayout = v(.playlistLayout, .grid); playlistKind = v(.playlistKind, .playlists)
-        favoritesKind = v(.favoritesKind, .songs); favoritesLayout = v(.favoritesLayout, .grid); albumLayout = v(.albumLayout, .grid); artistLayout = v(.artistLayout, .list); libraryLayout = v(.libraryLayout, .list)
+        favoritesLayout = v(.favoritesLayout, .grid); albumLayout = v(.albumLayout, .grid); artistLayout = v(.artistLayout, .list); libraryLayout = v(.libraryLayout, .list)
         profileName = (try? c.decodeIfPresent(String.self, forKey: .profileName)) ?? nil
         onlineDiscovery = v(.onlineDiscovery, false)
         monitorReleases = v(.monitorReleases, true); notifyReleases = v(.notifyReleases, false); autoAddToAppleMusic = v(.autoAddToAppleMusic, false)

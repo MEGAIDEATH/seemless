@@ -141,7 +141,7 @@ struct LibraryView: View {
         case .albums: return index.albums.values.filter { $0.artworkTrackId != nil }.max { $0.addedAt != $1.addedAt ? $0.addedAt < $1.addedAt : $0.id.raw > $1.id.raw }?.artworkTrackId
         case .songs: return library.tracks.filter(\.hasArtwork).max { played($0.lastPlayedAt, $1.lastPlayedAt) }?.id
         case .genres: return library.tracks.first { $0.hasArtwork && $0.genre != nil }?.id
-        case .favorites: return library.tracks.last { $0.hasArtwork && $0.favorite }?.id ?? library.favoriteAlbums.lazy.compactMap { index.albums[AlbumID($0.key)]?.artworkTrackId }.first
+        case .favorites: return library.tracks.last { $0.hasArtwork && $0.favorite }?.id
         case .savedLoops: return library.loops.lazy.compactMap { library.track($0.trackId) }.first { $0.hasArtwork }?.id
         }
     }

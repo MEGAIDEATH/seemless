@@ -64,11 +64,13 @@ test)
   # what the app and the Mac are doing, beside the screenshots: tells a slow drawing from an endless loop
   if [ -n "${TEST_RUNNER_SCREENSHOT_DIR:-}" ]; then
     ( n=0
-      while [ $n -lt 24 ] && sleep 15 && kill -0 $$ 2>/dev/null; do
+      while [ $n -lt 60 ] && sleep 15 && kill -0 $$ 2>/dev/null; do
         # it looks through the Simulator's photos on all cores for many minutes
         sudo pkill -STOP -x mediaanalysisd
         { date; ps -A -r -o '%cpu=,comm=' | head -6 | sed -E 's|^ *([0-9.]+) .*/|  \1 % |'; } >> "$TEST_RUNNER_SCREENSHOT_DIR/processes.txt"
         P=$(pgrep -x Seemless | head -1); [ -n "$P" ] || continue
+        # after the first ones only a busy app is worth a look: it may get stuck an hour into the run
+        [ $n -lt 16 ] || [ "$(ps -o %cpu= -p "$P" | cut -d. -f1 | tr -d ' ')" -ge 85 ] 2>/dev/null || continue
         n=$((n + 1)); sample "$P" 2 -mayDie -file "$TEST_RUNNER_SCREENSHOT_DIR/app-$n.txt" > /dev/null 2>&1
       done ) &
   fi

@@ -29,12 +29,6 @@ public enum PlaylistAdding {
 /// How the playlists are shown (remembered).
 public enum PlaylistLayout: String, Codable, CaseIterable, Sendable { case grid, list }
 
-/// What Library › Favourites shows. A favourite album is not the same as its songs being favourites.
-public enum FavoritesKind: String, Codable, CaseIterable, Sendable {
-    case songs, albums
-    public var label: String { self == .songs ? "Songs" : "Albums" }
-}
-
 /// Which playlists are listed: the ones the user made, or the smart ones that keep themselves up to date.
 public enum PlaylistKind: String, Codable, CaseIterable, Sendable {
     case playlists, smart

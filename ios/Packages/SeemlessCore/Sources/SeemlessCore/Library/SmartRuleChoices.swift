@@ -78,8 +78,8 @@ extension SmartField {
     }
 
     /// The numbers to choose from. `present`: what the songs have, for sample rate and bit depth.
-    public func numbers(present: [Int] = [], current: String = "") -> [Int] {
-        var l: [Int]
+    public func numbers(present: [Int] = [], current: [Int] = []) -> [Int] {
+        let l: [Int]
         switch self {
         case .rating: l = Array(0...5)
         case .playCount, .skipCount: l = Array(0...10) + [15, 20, 25, 30, 40, 50, 75, 100, 200, 500]
@@ -88,8 +88,7 @@ extension SmartField {
         case .bitDepth: l = present.isEmpty ? [16, 24] : present
         default: return []
         }
-        if let c = Int(current.trimmingCharacters(in: .whitespaces)) { l.append(c) }
-        return Array(Set(l)).sorted()
+        return Array(Set(l + current)).sorted()
     }
 
     public func valueLabel(_ value: String) -> String {
@@ -120,11 +119,11 @@ extension SmartRule {
     public static func start(_ f: SmartField) -> SmartRule {
         switch f {
         case .artist, .album, .genre, .title, .format: return SmartRule(f, .is, "")
-        case .rating: return SmartRule(f, .gte, "4")
+        case .rating: return SmartRule(f, .eq, "4", more: ["5"])
         case .playCount: return SmartRule(f, .gte, "5")
         case .skipCount: return SmartRule(f, .lte, "0")
-        case .sampleRate: return SmartRule(f, .gte, "96000")
-        case .bitDepth: return SmartRule(f, .gte, "24")
+        case .sampleRate: return SmartRule(f, .eq, "96000")
+        case .bitDepth: return SmartRule(f, .eq, "24")
         case .addedDaysAgo, .playedDaysAgo: return SmartRule(f, .lte, "30")
         case .favorite, .disliked, .hasLyrics, .hasArtwork, .neverPlayed: return SmartRule(f, .is, "true")
         case .loopStatus: return SmartRule(f, .is, LoopState.loopable.rawValue)
@@ -135,6 +134,31 @@ extension SmartRule {
     public var values: [String] {
         get { [value] + more }
         set { value = newValue.first ?? ""; more = Array(newValue.dropFirst()) }
+    }
+
+    /// Whether the rule can ask for several values: names, loops, and numbers that are to be met exactly. "At least" and "in the last" are ranges.
+    public var takesSeveral: Bool {
+        switch field.kind { case .text, .choice: return true; case .number: return op == .eq; case .flag: return false }
+    }
+
+    /// The same rule with another condition. A range keeps the one of several numbers that takes in the others.
+    public func asking(_ new: SmartOp) -> SmartRule {
+        var r = self
+        r.op = new
+        guard !more.isEmpty, !r.takesSeveral else { return r }
+        let n = values.compactMap { Int($0) }
+        r.values = [(new == .lte || new == .lt ? n.max() : n.min()).map(String.init) ?? value]
+        return r
+    }
+
+    /// One value more, or one less; the last one stays.
+    public func toggling(_ v: String) -> SmartRule {
+        var r = self, l = values.filter { !$0.isEmpty }
+        if l.contains(v) { l.removeAll { $0 == v } } else { l.append(v) }
+        guard !l.isEmpty else { return self }
+        if field.kind == .number { l.sort { (Int($0) ?? 0) < (Int($1) ?? 0) } }
+        r.values = l
+        return r
     }
 
     /// The values in a few words: "Air", "Air or Moby", "Air, Moby or 3 more".

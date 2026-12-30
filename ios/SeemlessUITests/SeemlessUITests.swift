@@ -668,10 +668,7 @@ final class SeemlessUITests: XCTestCase {
         let menu = app.buttons["playlist.menu"].firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 15))
         menu.tap()
-        let arrange = app.buttons["playlist.arrange"].firstMatch
-        XCTAssertTrue(arrange.waitForExistence(timeout: 10), "editing its songs starts in the menu"); shot("playlist-menu"); arrange.tap()
-        let arranged = app.buttons["playlist.arranged"].firstMatch
-        XCTAssertTrue(arranged.waitForExistence(timeout: 10)); shot("playlist-arranging"); arranged.tap(); menu.tap()
+        XCTAssertTrue(app.buttons["playlist.edit"].firstMatch.waitForExistence(timeout: 10)); shot("playlist-menu")
         let add = app.buttons["playlist.addMusic"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 10))
         add.tap()
@@ -851,13 +848,13 @@ final class SeemlessUITests: XCTestCase {
         goBack(from: "Albums", to: "Library")
         openFromHome("home.favorites", title: "Favourites")
         XCTAssertTrue(app.staticTexts["No favourite songs yet. Hold a song and add it to your favourites."].waitForExistence(timeout: 10), "its songs are no favourites")
-        app.segmentedControls.buttons["Albums"].firstMatch.tap()
-        XCTAssertTrue(el("album.Alpha Album").waitForExistence(timeout: 10)); shot("favourites-albums-grid")
-        el("favourites.layout").tap()
-        XCTAssertTrue(el("album.Alpha Album").waitForExistence(timeout: 10)); sleep(1); shot("favourites-albums-list")
+        XCTAssertFalse(app.segmentedControls.firstMatch.exists, "songs only"); shot("favourites")
         goBack(from: "Favourites", to: "Library")
         openFromHome("home.albums", title: "Albums"); el("albums.layout").tap(); sleep(1); shot("albums-list")
         XCTAssertTrue(app.buttons["Shuffle"].firstMatch.exists)
+        app.buttons["filter.albums"].firstMatch.tap(); app.buttons["Favourite Albums"].firstMatch.tap()
+        XCTAssertTrue(el("album.Alpha Album").waitForExistence(timeout: 10)); sleep(1); shot("albums-favourite")
+        XCTAssertEqual(albumCells.count, 1, "only the album chosen")
         goBack(from: "Albums", to: "Library")
         openFromHome("home.artists", title: "Artists"); el("artists.layout").tap()
         XCTAssertTrue(el("artist.Ada Artist").waitForExistence(timeout: 10)); sleep(1); shot("artists-grid")
@@ -923,7 +920,12 @@ final class SeemlessUITests: XCTestCase {
         let condition = el("smart.condition.PLAY_COUNT")
         XCTAssertTrue(condition.waitForExistence(timeout: 15)); sleep(1); condition.tap()
         app.buttons["at most"].firstMatch.tap()
-        sleep(2); shot("smart-two-rules"); app.swipeUp(); sleep(1); shot("smart-songs")
+        sleep(2); shot("smart-two-rules")
+        scrollTo(add, "Add a Rule"); add.tap()
+        let rating = el("smart.field.RATING"); XCTAssertTrue(rating.waitForExistence(timeout: 15)); rating.tap()
+        for v in ["0", "3"] { let c = el("smart.pick.RATING.\(v)"); scrollTo(c, "stars"); c.tap() }
+        XCTAssertTrue(el("smart.pick.RATING.0").isSelected && el("smart.pick.RATING.3").isSelected, "several ratings in one rule")
+        sleep(1); shot("smart-several-ratings"); app.swipeUp(); sleep(1); shot("smart-songs")
         el("smart.save").tap()
         app.segmentedControls.buttons["Smart Playlists"].firstMatch.tap()
         let made = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'smartPlaylist.Ada Artist'")).firstMatch
@@ -1028,7 +1030,12 @@ final class SeemlessUITests: XCTestCase {
         let name = app.textFields["playlistEditor.name"].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 15))
         shot("playlist-editor")
-        name.tap(); name.typeText(" Edited")
+        name.tap(); name.typeText(" Edited"); app.swipeUp()
+        let songs = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'playlistEditor.song.'"))
+        scrollTo(songs.firstMatch, "the songs are on the same page"); shot("playlist-editor-songs")
+        scrollTo(el("playlistEditor.addSongs"), "Add Songs"); el("playlistEditor.addSongs").tap()
+        XCTAssertTrue(app.buttons["Add"].firstMatch.waitForExistence(timeout: 15), "songs can be added here"); app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(songs.firstMatch.waitForExistence(timeout: 10))
         el("playlistEditor.save").tap()
         XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS 'Edited'")).firstMatch.waitForExistence(timeout: 15), "the new name is shown")
     }

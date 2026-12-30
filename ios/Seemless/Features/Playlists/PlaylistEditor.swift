@@ -1,7 +1,7 @@
 import SwiftUI
 import SeemlessCore
 
-/// Edit Playlist: its picture, name and description. Nothing changes until Save.
+/// Edit Playlist: its picture, name, description and songs on one page. Nothing changes until Save.
 struct PlaylistEditor: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
@@ -14,6 +14,11 @@ struct PlaylistEditor: View {
     @State private var details = ""
     @State private var choice = Choice.keep
     @State private var message: String?
+    /// The same song may be in a playlist twice, so every place has its own mark.
+    private struct Place: Identifiable { let id = UUID(); let track: UUID }
+    @State private var places: [Place] = []
+    @State private var before: [UUID] = []
+    @State private var adding = false
 
     enum Choice { case keep, automatic, picture(PickedArtwork) }
 
@@ -37,6 +42,22 @@ struct PlaylistEditor: View {
             }
             Section("Name") { TextField("Name", text: $name).focused($field, equals: .name).accessibilityIdentifier("playlistEditor.name") }
             Section("Description") { TextField("A few words about this playlist", text: $details, axis: .vertical).lineLimit(2...6).focused($field, equals: .details).accessibilityIdentifier("playlistEditor.details") }
+            Section {
+                Button { adding = true } label: { Label("Add Songs", systemImage: "plus") }
+                    .accessibilityIdentifier("playlistEditor.addSongs")
+                ForEach(places) { place in if let t = library.track(place.track) { row(t) } }
+                    .onDelete { places.remove(atOffsets: $0) }
+                    .onMove { places.move(fromOffsets: $0, toOffset: $1) }
+            } header: { Text("Songs") } footer: {
+                if !places.isEmpty { Text("\(length). Drag a song by its handle to move it.") }
+            }
+        }
+        // the handles and the red buttons are there at once; the other rows keep their own buttons
+        .environment(\.editMode, .constant(.active))
+        .buttonStyle(.borderless)
+        .scrollDismissesKeyboard(.interactively)
+        .sheet(isPresented: $adding) {
+            SongPicker { ids in places += PlaylistAdding.newTracks(ids, existing: places.map(\.track)).map { Place(track: $0) } }.environmentObject(library)
         }
         .navigationTitle("Edit Playlist")
         .navigationBarTitleDisplayMode(.inline)
@@ -46,10 +67,28 @@ struct PlaylistEditor: View {
         }
         .onAppear {
             name = p.name; details = p.details ?? ""
+            before = p.trackIds.filter { library.track($0) != nil }; places = before.map { Place(track: $0) }
             // the sheet has to be there before it can take the keyboard or show a choice
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if start == .artwork { choosingPicture = true } else if start != .all { field = start } }
         }
         .alert("Seemless", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("OK") {} } message: { Text(message ?? "") }
+    }
+
+    private var length: String {
+        let l = places.compactMap { library.track($0.track) }
+        return AlbumFacts.length(count: l.count, durationMs: l.reduce(0) { $0 + $1.durationMs })
+    }
+
+    private func row(_ t: Track) -> some View {
+        HStack(spacing: 12) {
+            ArtworkImage(trackId: t.id, size: 44, corner: 6)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(t.title).lineLimit(1)
+                Text(t.displayArtist).font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("playlistEditor.song.\(t.title)")
     }
 
     private func hasPicture(_ p: Playlist) -> Bool {
@@ -82,6 +121,9 @@ struct PlaylistEditor: View {
                 try OwnArtwork.shared.keep(.playlist(p.id), a)
             }
             library.editPlaylist(p.id, name: name, details: details)
+            let songs = places.map(\.track)
+            // songs that came in while this page was open stay
+            if songs != before { library.setPlaylistSongs(p.id, songs, instead: before) }
             dismiss()
         } catch { message = "The picture could not be saved: \(error.localizedDescription)" }
     }

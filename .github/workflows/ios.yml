@@ -115,7 +115,7 @@ jobs:
   screens:
     name: Publish the screenshots of the named tests
     needs: compile
-    if: ${{ always() && contains(github.event.head_commit.message, '[compile only]') && (contains(github.event.head_commit.message, '[tests') || contains(github.event.head_commit.message, '[lab check]')) }}
+    if: ${{ !cancelled() && contains(github.event.head_commit.message, '[compile only]') && (contains(github.event.head_commit.message, '[tests') || contains(github.event.head_commit.message, '[lab check]')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
