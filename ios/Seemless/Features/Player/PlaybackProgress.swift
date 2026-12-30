@@ -8,8 +8,6 @@ struct PlaybackProgress: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @ObservedObject var clock: PlaybackClock
     let secondary: Color
-    /// The format being decoded, shown between the times.
-    var format = ""
     @State private var scrubMs: Double? = nil
 
     var body: some View {
@@ -48,8 +46,6 @@ struct PlaybackProgress: View {
             }
             HStack {
                 Text(formatTime(Int64(shown)))
-                Spacer()
-                if !format.isEmpty { Text(format).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7) }
                 Spacer()
                 Text("-" + formatTime(player.durationMs - Int64(shown)))
             }

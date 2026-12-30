@@ -3,7 +3,7 @@
 ### Newest (30 December 2026)
 - **Lyrics word by word**: each word brightens as it is sung. Lyrics that hold the time of every word use it; for the others the iPhone estimates it from the times of the lines, and the page says so.
 - **Playlists by Apple Music** in New: the playlists of Apple's editors, the same for everybody, as large cards whose covers move. Your own songs play; the others have a 30-second preview and an Apple Music link.
-- **Mixes are bigger**: large cards, and a cover over the whole width on every mix's page, the same as on the playlist it becomes. The + Add to Playlists button is gone; hold a mix to add it.
+- **Mixes are bigger** on Home: large cards. The For You page keeps its grid. A cover goes over the whole width on every mix's page, the same as on the playlist it becomes. The + Add to Playlists button is gone; hold a mix to add it.
 - **Your own artwork, in its own shape**: a tall or wide picture is no longer cut on its page. For the small covers you choose the part to show.
 - **GIFs and videos as artwork** (up to 30 seconds, without sound) for playlists, albums, songs and artists.
 - **Melting artwork**: the cover flows down behind the title and buttons, on pages and in the player. Two switches in your profile › Animated Artwork turn it off.
@@ -11,6 +11,8 @@
 - **Favourite albums** are apart from favourite songs: in the menu when you hold an album and in the three dots on its page. The Albums section shows only them with its filter; Library › Favourites has your favourite songs, as a grid or a list.
 - **Favourite artists** are chosen by themselves too: hold an artist, or use the three dots on their page.
 - **A page for a new playlist**: picture, name, description and songs in one place.
+- **Fewer buttons**: Albums, Artists, Songs, Playlists, Favourites and the Library page have one three-dots button for grid or list, Favourites Only, sorting, selecting and new playlists. While only favourites are shown, a small button says so and ends it. The player no longer shows the file format; it is in the song’s info.
+- **New pictures for the mixes**: rings and folds are drawn whole and stay clear of the name.
 - **Select** several songs or albums, and add them to a playlist, make them favourites or delete them.
 - **Albums** has Play and Shuffle for all the albums shown. Albums and Artists can be a grid or a list, and the sections on the Library page can be rows or tiles with pictures.
 - **Library sections**: a section you just added can be removed again. Listening Recap and Milestones are in your profile only.

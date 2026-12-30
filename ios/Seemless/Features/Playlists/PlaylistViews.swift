@@ -22,23 +22,14 @@ struct PlaylistsView: View {
         .navigationTitle("Playlists")
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
-                if kind == .playlists {
-                    Button {
-                        library.settings.playlistLayout = library.settings.playlistLayout == .grid ? .list : .grid
-                    } label: { Image(systemName: library.settings.playlistLayout == .grid ? "list.bullet" : "square.grid.2x2") }
-                    .accessibilityLabel(library.settings.playlistLayout == .grid ? "Show as List" : "Show as Grid")
-                    .accessibilityIdentifier("playlists.layout")
-                    FavoritesFilterButton(on: Binding(get: { library.settings.playlistFilterFavorites }, set: { library.settings.playlistFilterFavorites = $0 }),
-                                          what: "playlists")
-                    SortMenu(section: .playlists)
-                }
-                Menu {
+                // how the page is shown belongs to the user's own playlists only
+                let own = kind == .playlists
+                PageMenu(id: "playlists", layout: own ? $library.settings.playlistLayout : nil, favorites: own ? $library.settings.playlistFilterFavorites : nil,
+                         sort: own ? .playlists : nil, extra: {
                     Button { creating = true } label: { Label("New Playlist", systemImage: "music.note.list") }
                     Button { newSmart() } label: { Label("New Smart Playlist", systemImage: "wand.and.stars") }
                     Button { importingPackage = true } label: { Label("Import Playlist…", systemImage: "square.and.arrow.down") }
-                } label: { Image(systemName: "plus") }
-                .accessibilityLabel("New Playlist")
-                .accessibilityIdentifier("playlists.new")
+                })
             }
         }
         .sheet(isPresented: $creating) { NewPlaylistPage() }
@@ -81,6 +72,7 @@ struct PlaylistsView: View {
         let list = sorted
         return ScrollView {
             kindPicker.padding(.horizontal, 16).padding(.top, 8)
+            FavoritesChip(on: $library.settings.playlistFilterFavorites).padding(.horizontal, 16)
             if list.isEmpty { emptyNote }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
                 ForEach(list) { p in
@@ -99,6 +91,7 @@ struct PlaylistsView: View {
         let list = sorted
         return ThemedList {
             kindPicker.listRowSeparator(.hidden)
+            if library.settings.playlistFilterFavorites { FavoritesChip(on: $library.settings.playlistFilterFavorites).listRowSeparator(.hidden) }
             if list.isEmpty { emptyNote.listRowSeparator(.hidden) }
             ForEach(list) { p in
                 NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {

@@ -243,7 +243,7 @@ struct NowPlayingView: View {
     /// Progress and transport: the same in all three views.
     private var controls: some View {
         VStack(spacing: 14) {
-            PlaybackProgress(clock: player.clock, secondary: secondary, format: player.decodedFormat)
+            PlaybackProgress(clock: player.clock, secondary: secondary)
             transport
             volume
         }

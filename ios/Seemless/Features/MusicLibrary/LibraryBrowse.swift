@@ -14,6 +14,8 @@ struct SortMenu: View {
     @EnvironmentObject var library: LibraryModel
     let section: SortSection
     var available: [SortKey]? = nil
+    /// Inside another menu it has its name.
+    var titled = false
 
     var body: some View {
         let current = library.settings.sort(section)
@@ -33,7 +35,9 @@ struct SortMenu: View {
             } else {
                 Button { library.shuffleSeed &+= 1 } label: { Label("Shuffle Again", systemImage: "shuffle") }
             }
-        } label: { Image(systemName: "arrow.up.arrow.down") }
+        } label: {
+            if titled { Label("Sort by \(current.key.label)", systemImage: "arrow.up.arrow.down") } else { Image(systemName: "arrow.up.arrow.down") }
+        }
         .accessibilityLabel("Sort, currently \(current.key.label), \(current.ascending ? current.key.ascendingLabel : current.key.descendingLabel)")
         .accessibilityIdentifier("sort.\(section.rawValue)")
     }
@@ -102,13 +106,11 @@ struct AlbumsView: View {
         ToolbarItemGroup(placement: .navigationBarTrailing) {
             if selecting {
                 SelectAllButton(all: chosen.count >= sorted.count) { chosen = $0 ? Set(sorted.map(\.id)) : [] }
+                SelectDoneButton { chosen = []; selecting = false }
             } else {
-                FavoritesFilterButton(on: Binding(get: { library.settings.albumFilterFavorites }, set: { library.settings.albumFilterFavorites = $0 }),
-                                      what: "albums")
-                SortMenu(section: .albums)
-                LayoutButton(layout: $library.settings.albumLayout, id: "albums.layout")
+                PageMenu(id: "albums", layout: $library.settings.albumLayout, favorites: $library.settings.albumFilterFavorites, sort: .albums,
+                         select: { chosen = []; selecting = true })
             }
-            SelectButton(selecting: $selecting, id: "albums.select") { chosen = [] }
         }
     }
 
@@ -123,6 +125,7 @@ struct AlbumsView: View {
 
     private func grid(_ sorted: [AlbumSummary]) -> some View {
         ScrollView {
+            FavoritesChip(on: $library.settings.albumFilterFavorites).padding(.horizontal, 16)
             note(sorted)
             if !sorted.isEmpty && !selecting { buttons(sorted).padding(.horizontal, 16).padding(.top, 8) }
             if selecting {
@@ -144,6 +147,7 @@ struct AlbumsView: View {
 
     private func rows(_ sorted: [AlbumSummary]) -> some View {
         ThemedList {
+            if library.settings.albumFilterFavorites { FavoritesChip(on: $library.settings.albumFilterFavorites).listRowSeparator(.hidden) }
             note(sorted).listRowSeparator(.hidden)
             if !sorted.isEmpty && !selecting { buttons(sorted).listRowSeparator(.hidden) }
             ForEach(sorted) { a in
@@ -253,22 +257,6 @@ struct AlbumEditLink: View {
     }
 }
 
-struct FavoritesFilterButton: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    @Binding var on: Bool
-    let what: String
-    var body: some View {
-        Menu {
-            Picker("Show", selection: $on) {
-                Text("All \(what.capitalized)").tag(false)
-                Text("Favourite \(what.capitalized)").tag(true)
-            }
-        } label: { Image(systemName: on ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle") }
-        .accessibilityLabel(on ? "Showing favourite \(what)" : "Showing all \(what)")
-        .accessibilityIdentifier("filter.\(what)")
-    }
-}
-
 struct EmptyFilterNote: View {
     @ObservedObject var themeObserver = ThemeState.shared
     let text: String
@@ -326,16 +314,14 @@ struct ArtistsView: View {
         .searchable(text: $query, prompt: "Artists")
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
-                FavoritesFilterButton(on: Binding(get: { library.settings.artistFilterFavorites }, set: { library.settings.artistFilterFavorites = $0 }),
-                                      what: "artists")
-                SortMenu(section: .artists)
-                LayoutButton(layout: $library.settings.artistLayout, id: "artists.layout")
+                PageMenu(id: "artists", layout: $library.settings.artistLayout, favorites: $library.settings.artistFilterFavorites, sort: .artists)
             }
         }
     }
 
     private func rows(_ sorted: [ArtistSummary]) -> some View {
         ThemedList {
+            if library.settings.artistFilterFavorites { FavoritesChip(on: $library.settings.artistFilterFavorites).listRowSeparator(.hidden) }
             if library.settings.artistFilterFavorites && sorted.isEmpty {
                 EmptyFilterNote(text: "No favourite artists yet. Hold an artist, or tap the three dots on their page.")
                     .listRowSeparator(.hidden)
@@ -359,6 +345,7 @@ struct ArtistsView: View {
 
     private func grid(_ sorted: [ArtistSummary]) -> some View {
         ScrollView {
+            FavoritesChip(on: $library.settings.artistFilterFavorites).padding(.horizontal, 16)
             if library.settings.artistFilterFavorites && sorted.isEmpty {
                 EmptyFilterNote(text: "No favourite artists yet. Hold an artist, or tap the three dots on their page.")
             }
@@ -498,10 +485,10 @@ struct SongsView: View {
         ToolbarItemGroup(placement: .navigationBarTrailing) {
             if selecting {
                 SelectAllButton(all: chosen.count >= sorted.count) { chosen = $0 ? Set(sorted.map(\.id)) : [] }
+                SelectDoneButton { chosen = []; selecting = false }
             } else {
-                SortMenu(section: .songs, available: LibrarySorter.availableSongKeys(library.tracks))
+                PageMenu(id: "songs", sort: .songs, sortKeys: LibrarySorter.availableSongKeys(library.tracks), select: { chosen = []; selecting = true })
             }
-            SelectButton(selecting: $selecting, id: "songs.select") { chosen = [] }
         }
     }
 

@@ -40,9 +40,9 @@ public enum MixCoverArt {
         let h = hash(id)
         if id == SeemlessMix.fastRotation { return .ring(hue: 0.985) }
         if id == SeemlessMix.slowRotation { return .ring(hue: 0.6) }
-        // the colours of the wheel without the yellow that Rotation itself has
-        if id.hasPrefix(SeemlessMix.rotation) { return .ring(hue: 0.28 + 0.64 * Double(h % 997) / 997) }
-        let a = Double(h % 997) / 997
+        // the colours of the wheel without yellow: Rotation itself has it, and white words are lost on it
+        if id.hasPrefix(SeemlessMix.rotation) { return .ring(hue: 0.45 + 0.47 * Double(h % 997) / 997) }
+        let a = 0.44 + 0.60 * Double(h % 997) / 997
         return .silk(RGB(hue: a, 0.75, 0.72), RGB(hue: a + 0.1, 0.6, 0.9), RGB(hue: a + 0.45, 0.55, 0.95), RGB(hue: a + 0.93, 0.7, 0.55))
     }
 
@@ -52,8 +52,9 @@ public enum MixCoverArt {
         return h ^ (h >> 31)
     }
 
-    /// `size` × `size` points, four bytes each (red, green, blue, 255).
-    public static func render(_ id: String, size: Int) -> [UInt8] {
+    /// `size` × `size` points, four bytes each (red, green, blue, 255). `page`: for the top of the mix's page, where the
+    /// name stands below the picture and not on it.
+    public static func render(_ id: String, size: Int, page: Bool = false) -> [UInt8] {
         let look = look(id), h = hash(id), n = max(size, 1)
         // a different piece of the same cloth for every mix
         let p = (Double(h % 1009) / 1009 * 6.28, Double(h / 1009 % 1009) / 1009 * 6.28), px = 1 / Double(n)
@@ -64,7 +65,7 @@ public enum MixCoverArt {
                 let c: RGB
                 switch look {
                 case .silk(let a, let b, let d, let e): c = silk(x, y, p, a, b, d, e)
-                case .ring(let hue): c = ring(x, y, p, hue)
+                case .ring(let hue): c = ring(x, y, p, hue, page)
                 case .season(let s): c = season(x, y, px, s)
                 }
                 let k = 4 * (j * n + i)
@@ -76,37 +77,40 @@ public enum MixCoverArt {
 
     private static func smooth(_ a: Double, _ b: Double, _ x: Double) -> Double { let t = min(max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t) }
 
-    /// Two sheets of cloth over a ground. A sheet has one crisp edge (the fold) and fades away on its other side.
+    /// Cloth in soft light: the name's corner stays calm, a wide fold swings around it on the right, and a second
+    /// colour glows from below. Nothing ends hard at the picture's edge, so it never looks cut.
     private static func silk(_ x: Double, _ y: Double, _ p: (Double, Double), _ ground: RGB, _ one: RGB, _ two: RGB, _ dark: RGB) -> RGB {
-        let u = x + 0.13 * sin(3.1 * y + p.0) + 0.05 * sin(6.3 * x + 2 * y + p.1), v = y + 0.12 * sin(2.7 * x + p.1) + 0.05 * sin(5.1 * y - 3 * x + p.0)
-        var c = ground.to(dark, smooth(0.35, 1.25, 0.55 * u + 0.75 * v))
-        // the wide one rises from below
-        let f = v - 0.62 + 0.22 * sin(2.6 * u + p.0 * 0.5)
-        c = c.to(one, smooth(-0.10, 0.22, f) * (1 - 0.55 * smooth(0.25, 0.75, f)))
-        // the narrow one crosses it from the upper right
-        let g = u - 0.60 + 0.30 * sin(2.9 * v + p.1 * 0.4)
-        let edge = smooth(-0.012 - 0.12 * smooth(0.35, 0.95, v), 0.02, g)
-        c = c.to(two, edge * (1 - smooth(0.05, 0.42, g)) * (1 - 0.65 * smooth(0.55, 1.0, v)))
-        // light along the fold, shade before it
-        c = c.to(RGB(1, 1, 1), 0.16 * exp(-pow((g - 0.05) / 0.045, 2)) * (1 - smooth(0.4, 0.8, v)))
-        c = c.to(dark, 0.28 * exp(-pow((g + 0.09) / 0.08, 2)) * (1 - smooth(0.6, 1, v)))
-        return c
+        let u = x + 0.035 * sin(4.2 * y + p.0), v = y + 0.035 * sin(3.8 * x + p.1)
+        var c = ground.to(dark, smooth(0.45, 1.45, 0.75 * u + 0.75 * v))
+        func glow(_ cx: Double, _ cy: Double, _ rx: Double, _ ry: Double) -> Double { exp(-(pow((u - cx) / rx, 2) + pow((v - cy) / ry, 2))) }
+        // the fold: outside of a wide oval around the name, crisp on top and ever softer on its way down
+        let ox = 0.26 + 0.05 * sin(p.0), oy = 0.27 + 0.05 * sin(p.1), dx = (u - ox) / 1.06, dy = (v - oy) / (0.94 + 0.06 * cos(p.0))
+        let d = (dx * dx + dy * dy).squareRoot() - 0.53, a = atan2(dy, dx)
+        let soft = 0.014 + 0.17 * smooth(-0.15, 1.35, a)
+        let fold = smooth(-soft, soft, d) * (1 - smooth(0.06, 0.50, d)) * smooth(-1.75, -0.75, a) * (1 - smooth(1.0, 2.0, a))
+        c = c.to(dark, 0.30 * exp(-pow((d + 0.10) / 0.09, 2)) * smooth(-1.2, -0.3, a) * (1 - smooth(0.6, 1.5, a)))
+        // the second colour from below
+        c = c.to(one, 0.95 * glow(0.24 + 0.10 * sin(p.1), 0.90, 0.44, 0.34))
+        c = c.to(two, 0.94 * fold)
+        c = c.to(RGB(1, 1, 1), 0.14 * fold * exp(-pow((d - 0.07) / 0.06, 2)))
+        return c.to(one, 0.40 * glow(0.62, 0.84, 0.30, 0.20))
     }
 
-    /// Part of a large glowing ring: Rotation.
-    private static func ring(_ x: Double, _ y: Double, _ p: (Double, Double), _ hue: Double) -> RGB {
+    /// A glowing ring, all of it inside the picture: Rotation. On a cover it stands under and right of the name, on
+    /// the mix's page (`page`) in the middle above the title.
+    private static func ring(_ x: Double, _ y: Double, _ p: (Double, Double), _ hue: Double, _ page: Bool) -> RGB {
         let ground = RGB(hue: hue - 0.035, 0.96, 0.86), deep = RGB(hue: hue - 0.06, 1, 0.62), light = RGB(hue: hue + 0.03, 0.72, 1), glow = RGB(hue: hue + 0.05, 0.28, 1)
-        let cx = 0.30 + 0.18 * sin(p.0), cy = 0.72 + 0.16 * sin(p.1), dx = x - cx, dy = y - cy, r = (dx * dx + dy * dy).squareRoot(), a = atan2(dy, dx)
-        var c = ground.to(deep, smooth(0.3, 1.2, 0.8 * x + 0.5 * (1 - y)))
-        let outer = 0.60, inner = 0.22, t = (r - inner) / (outer - inner)
-        // the body turns from light to shade around the circle
+        let cx = page ? 0.5 : 0.65, cy = page ? 0.42 : 0.665, outer = page ? 0.29 : 0.29, inner = outer * 0.52
+        let dx = x - cx, dy = y - cy, r = (dx * dx + dy * dy).squareRoot(), a = atan2(dy, dx), t = (r - inner) / (outer - inner)
+        var c = ground.to(deep, smooth(0.25, 1.25, 0.8 * x + 0.5 * (1 - y)))
+        // its light on the ground
+        c = c.to(light, 0.42 * exp(-pow(max(r - outer, 0) / 0.13, 2)))
+        // the body turns from bright to almost gone around the circle, soft on its inner side
         let turn = 0.5 + 0.5 * cos(a + 0.9 + p.0 * 0.3)
-        let body = light.to(glow, turn * smooth(0.0, 0.6, t) * (1 - smooth(0.62, 1, t))).to(ground, 0.75 * (1 - turn))
-        let cover = smooth(-0.05, 0.22, t) * (1 - smooth(0.985, 1.0, t))
-        c = c.to(deep, 0.35 * smooth(1.0, 1.02, t) * (1 - smooth(1.02, 1.5, t)))
-        c = c.to(body, cover)
-        c = c.to(glow, 0.55 * cover * exp(-pow((t - 0.93) / 0.05, 2)) * turn)
-        return c
+        let cover = smooth(-0.45, 0.55, t) * (1 - smooth(0.93, 1.05, t))
+        c = c.to(deep, 0.45 * (1 - smooth(-1.1, 0.1, t)))
+        c = c.to(light.to(glow, 0.9 * turn * smooth(0.1, 0.8, t)), cover * (0.35 + 0.65 * turn))
+        return c.to(RGB(1, 1, 1), 0.30 * turn * turn * exp(-pow((t - 0.72) / 0.16, 2)))
     }
 
     /// Flat bands that swell from one corner, and the season's sign.

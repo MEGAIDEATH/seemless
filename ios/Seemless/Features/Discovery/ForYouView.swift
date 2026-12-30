@@ -20,7 +20,7 @@ struct ForYouView: View {
                     }.padding(16)
                 } else {
                     if let note = mixes.feed.note { Text(note).font(.subheadline).foregroundStyle(Theme.secondaryText).padding(16) }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 260, maximum: 480), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
                         ForEach(collections.shelf) { m in
                             NavigationLink { MixPage(id: m.id) } label: { MixCard(mix: m) }
                                 .buttonStyle(.plain).accessibilityIdentifier("mix.\(m.id)").contextMenu { MixMenu(mix: m) }

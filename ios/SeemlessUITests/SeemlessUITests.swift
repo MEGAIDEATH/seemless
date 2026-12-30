@@ -679,6 +679,12 @@ final class SeemlessUITests: XCTestCase {
     // MARK: refinement (Account, Replay, Milestones, Rotation, sharing, sync, export)
 
     private func el(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+    /// An entry of the three dots of a Library page.
+    private func option(_ page: String, _ entry: String) {
+        el("\(page).menu").tap()
+        let e = el("\(page).\(entry)")
+        XCTAssertTrue(e.waitForExistence(timeout: 10), "\(entry) is in the menu of \(page)"); shot("menu-\(page)"); e.tap()
+    }
     private func scrollTo(_ e: XCUIElement, _ what: String) {
         _ = e.waitForExistence(timeout: 15)
         for _ in 0..<10 where !(e.exists && e.isHittable) { app.swipeUp(velocity: .slow) }
@@ -826,7 +832,7 @@ final class SeemlessUITests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.buttons["home.genres"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["home.songs"].exists)
-        el("library.layout").tap()
+        app.navigationBars["Library"].buttons["More"].firstMatch.tap(); el("library.layout").tap()
         XCTAssertTrue(app.buttons["home.genres"].firstMatch.waitForExistence(timeout: 10)); sleep(1); shot("library-tiles")
         openFromHome("home.albums", title: "Albums")
     }
@@ -850,19 +856,18 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No favourite songs yet. Hold a song and add it to your favourites."].waitForExistence(timeout: 10), "its songs are no favourites")
         XCTAssertFalse(app.segmentedControls.firstMatch.exists, "songs only"); shot("favourites")
         goBack(from: "Favourites", to: "Library")
-        openFromHome("home.albums", title: "Albums"); el("albums.layout").tap(); sleep(1); shot("albums-list")
+        openFromHome("home.albums", title: "Albums"); option("albums", "layout"); sleep(1); shot("albums-list")
         XCTAssertTrue(app.buttons["Shuffle"].firstMatch.exists)
-        app.buttons["filter.albums"].firstMatch.tap(); app.buttons["Favourite Albums"].firstMatch.tap()
+        option("albums", "filter")
         XCTAssertTrue(el("album.Alpha Album").waitForExistence(timeout: 10)); sleep(1); shot("albums-favourite")
         XCTAssertEqual(albumCells.count, 1, "only the album chosen")
         goBack(from: "Albums", to: "Library")
-        openFromHome("home.artists", title: "Artists"); el("artists.layout").tap()
+        openFromHome("home.artists", title: "Artists"); option("artists", "layout")
         XCTAssertTrue(el("artist.Ada Artist").waitForExistence(timeout: 10)); sleep(1); shot("artists-grid")
         el("artist.Ada Artist").press(forDuration: 1.2)
         let heart = app.buttons["Add Artist to Favourites"].firstMatch
         XCTAssertTrue(heart.waitForExistence(timeout: 10)); heart.tap()
-        app.buttons["filter.artists"].firstMatch.tap()
-        app.buttons["Favourite Artists"].firstMatch.tap()
+        option("artists", "filter")
         XCTAssertTrue(el("artist.Ada Artist").waitForExistence(timeout: 10)); sleep(1); shot("artists-favourite")
         XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'artist.'")).count, 1, "only the artist chosen")
     }
@@ -871,11 +876,11 @@ final class SeemlessUITests: XCTestCase {
     func testSelectingSeveralSongsAndAlbums() {
         launch()
         tab("Library").tap()
-        openFromHome("home.albums", title: "Albums"); el("albums.select").tap()
+        openFromHome("home.albums", title: "Albums"); option("albums", "select")
         for a in ["select.Alpha Album", "select.Bravo Album"] { let c = el(a); scrollTo(c, a); c.tap() }
-        shot("select-albums"); el("selection.favourite").tap(); el("albums.select").tap()
+        shot("select-albums"); el("selection.favourite").tap(); sleep(1); if el("selection.done").exists { el("selection.done").tap() }
         goBack(from: "Albums", to: "Library")
-        openFromHome("home.songs", title: "Songs"); el("songs.select").tap()
+        openFromHome("home.songs", title: "Songs"); option("songs", "select")
         let one = el("select.Alpha One"); scrollTo(one, "a song"); one.tap()
         shot("select-songs"); el("selection.delete").tap()
         app.buttons["Delete 1 Song"].firstMatch.tap()
@@ -887,7 +892,7 @@ final class SeemlessUITests: XCTestCase {
         launch()
         tab("Library").tap()
         openFromHome("home.playlists", title: "Playlists")
-        el("playlists.new").tap(); app.buttons["New Playlist"].firstMatch.tap()
+        el("playlists.menu").tap(); app.buttons["New Playlist"].firstMatch.tap()
         let name = el("newPlaylist.name")
         XCTAssertTrue(name.waitForExistence(timeout: 15)); sleep(1); shot("new-playlist-empty")
         let add = el("newPlaylist.addSongs"); scrollTo(add, "Add Songs"); add.tap()
@@ -905,7 +910,7 @@ final class SeemlessUITests: XCTestCase {
         launch()
         tab("Library").tap()
         openFromHome("home.playlists", title: "Playlists")
-        el("playlists.new").tap()
+        el("playlists.menu").tap()
         app.buttons["New Smart Playlist"].firstMatch.tap()
         XCTAssertTrue(el("smart.field.ARTIST").waitForExistence(timeout: 15)); sleep(1); shot("smart-start")
         el("smart.field.ARTIST").tap()

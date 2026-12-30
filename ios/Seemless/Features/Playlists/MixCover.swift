@@ -11,12 +11,14 @@ final class MixCoverCache {
     private static func pixels(_ id: String) -> Int { if case .season = MixCoverArt.look(id) { return 1080 }; return 720 }
 
     func cached(_ id: String) -> UIImage? { cache.object(forKey: id as NSString) }
-    func load(_ id: String, done: @escaping (UIImage) -> Void) {
-        if let i = cached(id) { done(i); return }
+    /// `page`: for the top of the mix's page, where the name is below the picture.
+    func load(_ id: String, page: Bool = false, done: @escaping (UIImage) -> Void) {
+        let key = page ? id + "#page" : id
+        if let i = cached(key) { done(i); return }
         queue.async { [cache] in
-            if let i = cache.object(forKey: id as NSString) { DispatchQueue.main.async { done(i) }; return }
-            guard let i = Self.draw(id, Self.pixels(id)) else { return }
-            cache.setObject(i, forKey: id as NSString)
+            if let i = cache.object(forKey: key as NSString) { DispatchQueue.main.async { done(i) }; return }
+            guard let i = Self.draw(id, Self.pixels(id), page) else { return }
+            cache.setObject(i, forKey: key as NSString)
             DispatchQueue.main.async { done(i) }
         }
     }
@@ -33,8 +35,8 @@ final class MixCoverCache {
         for k in stride(from: 0, to: p.count, by: 4) { c.0 += Double(p[k]); c.1 += Double(p[k + 1]); c.2 += Double(p[k + 2]) }
         return UIColor(red: c.0 / n / 255, green: c.1 / n / 255, blue: c.2 / n / 255, alpha: 1)
     }
-    private static func draw(_ id: String, _ n: Int) -> UIImage? {
-        let data = Data(MixCoverArt.render(id, size: n)) as CFData
+    private static func draw(_ id: String, _ n: Int, _ page: Bool) -> UIImage? {
+        let data = Data(MixCoverArt.render(id, size: n, page: page)) as CFData
         guard let provider = CGDataProvider(data: data),
               let image = CGImage(width: n, height: n, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 4 * n, space: CGColorSpaceCreateDeviceRGB(),
                                   bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return nil }

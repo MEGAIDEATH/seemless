@@ -114,5 +114,8 @@ final class SeemlessMixTests: XCTestCase {
         let all = ids.map { MixCoverArt.render($0, size: 24) }
         XCTAssertEqual(Set(all).count, ids.count); XCTAssertTrue(all.allSatisfy { $0.count == 24 * 24 * 4 })
         XCTAssertEqual(all[0], MixCoverArt.render("favorites", size: 24))
+        // on its page the ring of a Rotation is in the middle; the other pictures are the same there
+        XCTAssertNotEqual(MixCoverArt.render("rotation", size: 24, page: true), MixCoverArt.render("rotation", size: 24))
+        XCTAssertEqual(MixCoverArt.render("favorites", size: 24, page: true), all[0])
     }
 }

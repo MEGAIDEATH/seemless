@@ -18,8 +18,7 @@ struct FavoritesView: View {
         .navigationTitle("Favourites")
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
-                LayoutButton(layout: $library.settings.favoritesLayout, id: "favourites.layout")
-                SortMenu(section: .favoriteSongs)
+                PageMenu(id: "favourites", layout: $library.settings.favoritesLayout, sort: .favoriteSongs)
             }
         }
         .sheet(item: $editing) { TagEditorView(trackId: $0.id) }
@@ -96,16 +95,5 @@ struct AlbumRow: View {
                 Text("\(album.artist) · \(album.trackCount) song\(album.trackCount == 1 ? "" : "s")").font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
             }
         }
-    }
-}
-
-/// Switches a section between a grid and a list; the choice is remembered.
-struct LayoutButton: View {
-    @Binding var layout: PlaylistLayout
-    let id: String
-    var body: some View {
-        Button { layout = layout == .grid ? .list : .grid } label: { Image(systemName: layout == .grid ? "list.bullet" : "square.grid.2x2") }
-            .accessibilityLabel(layout == .grid ? "Show as List" : "Show as Grid")
-            .accessibilityIdentifier(id)
     }
 }

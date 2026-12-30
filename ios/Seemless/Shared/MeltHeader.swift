@@ -99,7 +99,7 @@ struct MeltHeader<Content: View>: View {
                     c.cgContext.restoreGState()
                 }
             }
-        case .mix(let id): return await withCheckedContinuation { c in MixCoverCache.shared.load(id) { c.resume(returning: $0) } }
+        case .mix(let id): return await withCheckedContinuation { c in MixCoverCache.shared.load(id, page: true) { c.resume(returning: $0) } }
         case .given(let i): return i
         case .file(let u): return await Task.detached(priority: .userInitiated) { ArtworkStore.decode(u, maxPixel: 1400) }.value
         case .remote(let s):

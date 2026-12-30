@@ -27,11 +27,13 @@ struct LibraryView: View {
             .navigationTitle("Library")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    if !library.tracks.isEmpty { LayoutButton(layout: $library.settings.libraryLayout, id: "library.layout") }
-                }
-                ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
                         Button { editing = true } label: { Label("Edit", systemImage: "slider.horizontal.3") }
+                        if !library.tracks.isEmpty {
+                            let isGrid = library.settings.libraryLayout == .grid
+                            Button { library.settings.libraryLayout = isGrid ? .list : .grid } label: { Label(isGrid ? "Show as List" : "Show as Grid", systemImage: isGrid ? "list.bullet" : "square.grid.2x2") }
+                                .accessibilityIdentifier("library.layout")
+                        }
                         Button { importing = true } label: { Label("Import Songs or ZIP", systemImage: "square.and.arrow.down") }
                         Button { receiving = true } label: { Label("Receive from Computer", systemImage: "desktopcomputer") }.accessibilityIdentifier("library.receive")
                         Button { analysis.analyzeAll(library.tracks) } label: { Label("Find Loops in All Songs", systemImage: "wand.and.stars") }

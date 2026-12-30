@@ -14,16 +14,9 @@ struct SelectionMark: View {
     }
 }
 
-struct SelectButton: View {
-    @Binding var selecting: Bool
-    let id: String
-    let clear: () -> Void
-    var body: some View {
-        Button { clear(); withAnimation { selecting.toggle() } } label: {
-            if selecting { Text("Done").fontWeight(.semibold) } else { Image(systemName: "checkmark.circle") }
-        }
-        .accessibilityLabel(selecting ? "Done" : "Select").accessibilityIdentifier(id)
-    }
+struct SelectDoneButton: View {
+    let done: () -> Void
+    var body: some View { Button { withAnimation { done() } } label: { Text("Done").fontWeight(.semibold) }.accessibilityIdentifier("selection.done") }
 }
 
 struct SelectAllButton: View {
