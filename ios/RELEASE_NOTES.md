@@ -24,6 +24,7 @@
 - **The mixes** are on Home only (For You), and in Playlists only when you added them.
 - **Playlist pages** have one Edit in the three dots, for the picture, name, description and songs together, and the favourite is there too, and so has Add to Playlists on a mix.
 - **Less heat**: the reports of an iPhone showed that Seemless sorted the whole library and made every mix again after each song and each change, also behind the music, until iOS ended it. Now many changes are one update, at most every two minutes, never in the background or on a hot iPhone; the work itself is several times shorter, and the library file is written far less often.
+- **Artists Profile**: scrolling down could leave the app standing still and the iPhone busy. The page now stays put.
 - **The + button** on album pages is gone. Add to Playlist is in the menu when you hold an album.
 - **AutoMix with a repeated song** searches for the place where the cut sounds best, and plays at least half the song before it.
 
