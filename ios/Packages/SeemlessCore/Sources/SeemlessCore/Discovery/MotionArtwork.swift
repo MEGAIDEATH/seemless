@@ -5,10 +5,10 @@ import Foundation
 /// once, as one MP4 file, and then plays without a connection. Protected videos are never touched.
 public struct MotionArtwork: Sendable {
     public enum Subject: Hashable, Sendable {
-        case album(Int), artist(Int)
-        var path: String { switch self { case .album(let i): return "album/\(i)"; case .artist(let i): return "artist/\(i)" } }
+        case album(Int), artist(Int), playlist(String)
+        var path: String { switch self { case .album(let i): return "album/\(i)"; case .artist(let i): return "artist/\(i)"; case .playlist(let i): return "playlist/\(i)" } }
         /// The file's name without its ending.
-        public var name: String { switch self { case .album(let i): return "album-\(i)"; case .artist(let i): return "artist-\(i)" } }
+        public var name: String { switch self { case .album(let i): return "album-\(i)"; case .artist(let i): return "artist-\(i)"; case .playlist(let i): return "playlist-\(i)" } }
     }
     let http: HTTPFetching
     let limiter: RateLimiter
@@ -74,6 +74,9 @@ public struct MotionArtwork: Sendable {
         switch s {
         case .album:
             found = by["motionDetailSquare"] ?? by["motionSquareVideo1x1"] ?? shown.firstMatch(in: html, range: all).flatMap { Range($0.range(at: 1), in: html) }.map { String(html[$0]) }
+        case .playlist:
+            // the tall one is made for the top of a phone's page
+            found = by["motionDetailTall"] ?? by["motionTallVideo3x4"] ?? by["motionDetailSquare"] ?? by["motionSquareVideo1x1"] ?? shown.firstMatch(in: html, range: all).flatMap { Range($0.range(at: 1), in: html) }.map { String(html[$0]) }
         case .artist:
             // the page also shows releases, and their covers are not the artist
             found = by["motionArtistSquare1x1"] ?? by["motionArtistFullscreen16x9"] ?? by["motionArtistWide16x9"]

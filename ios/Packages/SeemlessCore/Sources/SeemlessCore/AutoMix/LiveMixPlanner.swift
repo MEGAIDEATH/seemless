@@ -50,7 +50,10 @@ public enum LiveMixPlanner {
     public struct Context: Sendable {
         public var sameAlbumInOrder = false
         public var genreA: String?, genreB: String?
-        public init(sameAlbumInOrder: Bool = false, genreA: String? = nil, genreB: String? = nil) { self.sameAlbumInOrder = sameAlbumInOrder; self.genreA = genreA; self.genreB = genreB }
+        /// The song follows itself (repeat): the cut may fall wherever it sounds best, as long as half the song is heard each time.
+        public var repeating = false
+        public init(sameAlbumInOrder: Bool = false, genreA: String? = nil, genreB: String? = nil, repeating: Bool = false) {
+            self.repeating = repeating; self.sameAlbumInOrder = sameAlbumInOrder; self.genreA = genreA; self.genreB = genreB }
     }
 
     public static func plan(_ a: MixAnalysis, _ b: MixAnalysis, _ context: Context = Context()) -> LiveMixPlan {
@@ -72,7 +75,7 @@ public enum LiveMixPlanner {
             if strangers { return gapless("\(Int(a.bpm.rounded())) and \(Int(b.bpm.rounded())) BPM in unrelated genres do not go together, so the next song simply follows.") }
             return echoOut(a, b)
         }
-        guard let c = choose(a, b, octave: octave) else { return blend(a, b, "The songs leave too little room for a beat-matched mix.") }
+        guard let c = choose(a, b, octave: octave, repeating: context.repeating) else { return blend(a, b, "The songs leave too little room for a beat-matched mix.") }
 
         var p = LiveMixPlan(kind: .matched, outSec: a.downbeatSec(c.outBar) + shift(a.outroDrift, a), inSec: max(0, b.downbeatSec(0) + Double(c.inBar) * b.barSec / octave + shift(b.introDrift, b)), overlapSec: 0)
         // a small difference is taken by the song that leaves; a larger one is shared
@@ -103,7 +106,7 @@ public enum LiveMixPlanner {
     /// Every sensible pair of places over 16, 8 and 4 bars. The middle of the overlap is where the songs change
     /// places, so that is what has to fall on a phrase in both, and where the next song should open up.
     /// `octave`: how many bars of the mix one bar of the next song lasts (2: it is counted twice as fast).
-    static func choose(_ a: MixAnalysis, _ b: MixAnalysis, octave: Double = 1) -> Choice? {
+    static func choose(_ a: MixAnalysis, _ b: MixAnalysis, octave: Double = 1, repeating: Bool = false) -> Choice? {
         let barA = a.barSec, barB = b.barSec / octave
         guard barA > 0, barB > 0 else { return nil }
         let last = Int(((a.soundEndSec - a.firstDownbeatSec) / barA + 0.25).rounded(.down))
@@ -118,6 +121,15 @@ public enum LiveMixPlanner {
         func own(_ bar: Int) -> Int { Int((Double(bar) / octave).rounded(.down)) }
         func at(_ x: [Double]?, _ i: Int, _ none: Double) -> Double { x.flatMap { $0.indices.contains(i) ? $0[i] : nil } ?? none }
         func mean(_ r: Range<Int>, _ f: (Int) -> Double) -> Double { r.isEmpty ? 0 : r.reduce(0) { $0 + f($1) } / Double(r.count) }
+        /// How well the song goes on from bar `x` to bar `y` of itself: loudness, bass and voice before and after the change, 0…1.
+        func alike(_ x: Int, _ y: Int) -> Double {
+            var d = 0.0
+            for k in -2..<4 {
+                d += min(abs(at(a.barEnergyDb, x + k, -60) - at(b.barEnergyDb, y + k, -60)) / 10, 1) + min(abs(at(a.barBassShare, x + k, 0) - at(b.barBassShare, y + k, 0)) * 2, 1)
+                    + min(abs(at(a.barVocal, x + k, 0) - at(b.barVocal, y + k, 0)), 1)
+            }
+            return 1 - d / 18
+        }
         let loudA = a.barEnergyDb.sorted().dropFirst(a.barEnergyDb.count * 6 / 10).first ?? -20
 
         var best: Choice?
@@ -129,10 +141,13 @@ public enum LiveMixPlanner {
                 guard pa > 0 else { continue }
                 // loud bars of the ending song nobody will hear
                 let lost = ((o + bars)..<max(o + bars, last)).reduce(0.0) { $0 + min(max((at(a.barEnergyDb, $1, -60) - (loudA - 10)) / 8, 0), 1) }
-                if lost > 16 { continue }
+                if !repeating && lost > 16 { continue }
                 let voiceA = mean(o..<(o + half)) { at(a.barVocal, $0, 0) }, cutA = mean((o + half)..<(o + bars)) { at(a.barVocal, $0, 0) }
                 let thinA = mean(o..<(o + half)) { min(max((loudA - 8 - at(a.barEnergyDb, $0, -60)) / 12, 0), 1) }
-                for i in first...(first + 16) {
+                // a repeated song may come in anywhere that leaves half of it to be heard
+                let latest = repeating ? min(o + half - Int((Double(last) / 2).rounded(.up)), last - bars) : first + 16
+                guard latest >= first else { continue }
+                for i in first...latest {
                     let pb = onPhrase(own(i + half), octave == 1 ? phraseB : 0)
                     guard pb > 0 || i == first else { continue }
                     let before = mean(i..<(i + half)) { at(b.barEnergyDb, own($0), -60) }, after = mean((i + half)..<(i + half + 4)) { at(b.barEnergyDb, own($0), -60) }
@@ -140,6 +155,11 @@ public enum LiveMixPlanner {
                     let heldB = mean(i..<(i + half)) { at(b.barVocal, own($0), 0) }
                     var s = 0.35 * pa * trustA + 0.35 * pb * trustB + 0.4 * arrival
                     s -= 0.05 * lost + 0.5 * cutA + 0.55 * heldB + 0.3 * thinA + 0.02 * Double(i - first)
+                    if repeating {
+                        // a skipped bar costs little; what counts is that the song goes on as if nothing had happened
+                        s += 0.045 * lost + 0.017 * Double(i - first) - 0.4 * arrival
+                        s += 0.9 * alike(o + half, i + half) - 0.25 * max(0, thinA)
+                    }
                     s += bars == 8 ? 0.1 : bars == 16 ? (keys >= 0.8 ? 0.1 : -0.25) : (keys < 0.5 ? 0.12 : -0.08)
                     if s > (best?.score ?? -.infinity) + 1e-9 {
                         best = Choice(outBar: o, inBar: i, bars: bars, score: s, voiceA: max(voiceA, cutA), voiceB: heldB, arrival: arrival, onPhrase: pa == 1 && pb == 1)

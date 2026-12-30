@@ -41,7 +41,7 @@ final class SoundAnalysisService {
         if let r = rendered, r.key == key { done(r.mix); return }
         if failed.contains(key) { done(nil); return }
         let openA = Decoders.factory(library.fileURL(a)), openB = Decoders.factory(library.fileURL(b))
-        let context = LiveMixPlanner.Context(sameAlbumInOrder: sameAlbumInOrder, genreA: a.genre, genreB: b.genre)
+        let context = LiveMixPlanner.Context(sameAlbumInOrder: sameAlbumInOrder, genreA: a.genre, genreB: b.genre, repeating: a.id == b.id)
         waiting[key] = [{ [weak self] in done(self?.rendered.flatMap { $0.key == key ? $0.mix : nil }) }]
         // a job for the same pair that is still running answers the newest caller
         work.submit(key: key, priority: .next) { [weak self] flag in

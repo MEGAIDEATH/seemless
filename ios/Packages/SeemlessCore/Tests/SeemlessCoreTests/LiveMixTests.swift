@@ -86,6 +86,21 @@ final class LiveMixTests: XCTestCase {
         XCTAssertGreaterThan(m.aUntilSec, m.bFromSec, "it can repeat again and again")
     }
 
+    /// A repeated song with a long quiet opening and ending: both are left out, half the song is always heard, and the change falls on a phrase.
+    func testARepeatedSongIsCutWhereItSoundsBest() throws {
+        let bars = 96, quiet = Set(0..<8).union(80..<96), loud = Set(8..<80)
+        let m = MixAnalysis(durationSec: 192, soundStartSec: 0, soundEndSec: 192, bpm: 120, tempoStability: 0.95, firstBeatSec: 0, downbeatPhase: 0, downbeatConfidence: 1, keyRoot: 0, keyMinor: false,
+                            keyConfidence: 0.6, barEnergyDb: (0..<bars).map { quiet.contains($0) ? -34 : -12 }, barBassShare: (0..<bars).map { loud.contains($0) ? 0.4 : 0.05 }, barMidBusy: [],
+                            introEndSec: 16, outroStartSec: 160)
+        let p = LiveMixPlanner.plan(m, m, .init(repeating: true))
+        XCTAssertEqual(p.kind, .matched); XCTAssertEqual(p.speedA, 1)
+        let swapOut = p.outSec + p.overlapSec / 2, swapIn = p.inSec + p.overlapSec / 2
+        XCTAssertGreaterThanOrEqual(swapOut - swapIn, 96 - 0.01, "half the song is heard every time")
+        XCTAssertLessThanOrEqual(swapOut, 160.01, "the quiet ending is left out"); XCTAssertGreaterThanOrEqual(swapIn, 15.99, "and so is the quiet opening")
+        XCTAssertEqual((swapOut / 16).rounded() * 16, swapOut, accuracy: 0.01)
+        XCTAssertGreaterThan(p.outSec, p.inSec + p.overlapSec, "it can repeat again and again")
+    }
+
     func testASongThatSpeedsUpIsMeasuredWhereItMatters() throws {
         // a minute at 112, then a minute and a half at 120
         let x = TransitionPlannerTests.song(bpm: 112, bars: 28, voice: []) + TransitionPlannerTests.song(bpm: 120, bars: 45, voice: [])
