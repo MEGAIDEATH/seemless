@@ -62,6 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Build for testing
+        timeout-minutes: 30
         working-directory: ios
         run: |
           set -o pipefail

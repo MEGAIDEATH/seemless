@@ -1,6 +1,15 @@
 **Seemless, version 1.00.** The app is called just Seemless, and Settings shows v1.00. The number starts over: this is newer than every 1.2.x build. The app file is `Seemless.ipa`, for **SideStore**, from the CI results (`refs/ci-results/ios`). No GitHub release has been published.
 
-### The latest round
+### Newest (30 December 2026)
+- **Lyrics word by word**: each word brightens as it is sung. Lyrics that hold the time of every word use it; for the others the iPhone estimates it from the times of the lines, and the page says so.
+- **Playlists by Apple Music** in New: the playlists of Apple's editors, the same for everybody, as large cards whose covers move. Your own songs play; the others have a 30-second preview and an Apple Music link.
+- **Mixes are bigger**: large cards, and a cover over the whole width on every mix's page, the same as on the playlist it becomes. The + Add to Playlists button is gone; hold a mix to add it.
+- **Your own artwork, in its own shape**: a tall or wide picture is no longer cut on its page. For the small covers you choose the part to show.
+- **GIFs and videos as artwork** (up to 30 seconds, without sound) for playlists, albums, songs and artists.
+- **Melting artwork**: the cover flows down behind the title and buttons, on pages and in the player. Two switches in your profile › Animated Artwork turn it off.
+- **AutoMix with a repeated song** searches for the place where the cut sounds best, and plays at least half the song before it.
+
+### The round before
 - **Auto Fix Tags** (your profile): Seemless finds every song in Apple's catalogue, corrects its title, artist and album, and adds numbers, genre, year and cover. A fixed song is labelled and not looked up again. Songs it is not sure about stay as they are and are listed; any fix can be put back.
 - **Animated Artwork** (your profile): the moving covers and artist pictures some albums and artists have on Apple Music, saved on the iPhone and played without a connection in the player, on album pages and on artist pages. Wi-Fi only and up to 1 GB unless you change it.
 - **Artists Profile**: every release and song that New and Following find is on the artist's profile too, at once. The profile shows the newest release of any kind, has **Latest Songs**, asks Apple's catalogue again after six hours, and can be pulled down to do it now.

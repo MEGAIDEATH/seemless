@@ -780,11 +780,20 @@ final class SeemlessUITests: XCTestCase {
         sleep(3); shot("mixes-row")
         for _ in 0..<6 where !mix.isHittable { app.swipeLeft() }
         XCTAssertTrue(mix.waitForExistence(timeout: 10), "there are mixes beside Rotation"); mix.tap()
-        let save = el("mix.save")
-        XCTAssertTrue(save.waitForExistence(timeout: 15))
+        XCTAssertTrue(el("mix.title").waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["Add to Playlists"].exists, "the page has no button for it")
         sleep(2); shot("mix-page")
-        save.tap(); sleep(1); shot("mix-saved")
-        tab("Home").tap(); sleep(3); shot("home-mixes"); app.swipeUp(); sleep(1); shot("home-mixes-below")
+        tab("Home").tap(); sleep(3); shot("home-mixes")
+        let card = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home.' AND label CONTAINS 'Rotation'")).firstMatch
+        if card.exists { XCTAssertGreaterThan(card.frame.width, 200, "a mix is larger than an album") }
+        app.swipeUp(); sleep(1); shot("home-mixes-below")
+        // holding a mix offers it, and the playlist it becomes has the same large picture
+        tab("Library").tap(); app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(el("playlists.rotation").waitForExistence(timeout: 15))
+        for _ in 0..<6 where !mix.isHittable { app.swipeLeft() }
+        mix.press(forDuration: 1.2)
+        let add = app.buttons["Add to Playlists"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 10)); add.tap()
         tab("Library").tap(); sleep(1); shot("playlists-with-saved-mix")
     }
 
@@ -995,5 +1004,32 @@ final class SeemlessUITests: XCTestCase {
         el("albumDetail.play").tap()
         let mini = el("miniPlayer"); XCTAssertTrue(mini.waitForExistence(timeout: 20)); mini.tap()
         sleep(2); shot("motion-player")
+    }
+
+    /// Apple's own playlists in New: large cards, the page with the songs that are here and those that are not.
+    func testApplePlaylists() {
+        launch(extra: ["-uiTestCatalogue"])
+        tab("New").tap()
+        let card = app.buttons["applePlaylist.Test Hits"].firstMatch
+        scrollTo(card, "a playlist by Apple Music"); sleep(2); shot("apple-playlists")
+        card.tap()
+        XCTAssertTrue(el("applePlaylist.count").waitForExistence(timeout: 30), "its songs are loaded")
+        sleep(3); shot("apple-playlist-page"); app.swipeUp(); sleep(1); shot("apple-playlist-songs")
+    }
+
+    /// Melting artwork on a page and in the player, and both without it.
+    func testMeltingArtworkCanBeTurnedOff() {
+        launch()
+        func look(_ name: String) {
+            openAlbums(); app.staticTexts["Alpha Album"].firstMatch.tap()
+            XCTAssertTrue(el("albumDetail.play").waitForExistence(timeout: 15)); sleep(2); shot("album-\(name)")
+            el("albumDetail.play").tap()
+            let mini = el("miniPlayer"); XCTAssertTrue(mini.waitForExistence(timeout: 20)); mini.tap()
+            sleep(2); shot("player-\(name)")
+        }
+        look("melting")
+        app.terminate()
+        launch(extra: ["-melt.pages", "NO", "-melt.player", "NO"])
+        look("plain")
     }
 }

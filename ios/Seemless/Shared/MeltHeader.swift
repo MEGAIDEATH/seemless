@@ -1,6 +1,11 @@
 import SwiftUI
 import SeemlessCore
 
+extension UIImage {
+    /// Width divided by height.
+    var shape: CGFloat { size.height > 0 ? size.width / size.height : 1 }
+}
+
 /// The picture at the top of a page.
 enum HeaderPicture: Hashable {
     case song(UUID?), covers([UUID]), mix(String), file(URL), remote(String?), given(UIImage)
@@ -30,11 +35,12 @@ struct MeltHeader<Content: View>: View {
     var body: some View {
         let limit: CGFloat = hSize == .regular ? 560 : .infinity
         let w = width > 0 ? width : min(UIScreen.main.bounds.width, limit)
-        // two and a half times as tall as wide is a banner, not a cover
-        let ratio = max(aspect ?? image.map { $0.size.width / max($0.size.height, 1) } ?? 1, 0.4)
+        // twice as tall as wide is a banner, not a cover
+        let shape: CGFloat = aspect ?? (image?.shape ?? 1)
+        let ratio: CGFloat = max(shape, 0.5)
         let hero = w / ratio
-        // the name stands on the picture's lower edge; on a very tall one so high that Play is still on the screen
-        let top = min(hero - 64, w * 1.12)
+        // the name stands on the picture's lower edge, so nothing of a tall picture is cut
+        let top = hero - 64
         let moving = clip != nil && visible && motion.policy(reduceMotion: reduceMotion, visible: true).allowsContinuous
         content()
             .frame(maxWidth: .infinity)

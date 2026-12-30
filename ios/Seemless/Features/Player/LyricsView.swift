@@ -153,11 +153,20 @@ private struct SungLine: View {
     let line: String
     let words: [LyricWord]
 
+    private var text: Text {
+        let now = clock.positionMs + 60
+        var all = Text("")
+        for w in words {
+            let light: Double = 0.4 + 0.6 * Double(w.sung(now))
+            all = all + Text(w.text).foregroundColor(Color.white.opacity(light))
+        }
+        return all
+    }
+
     var body: some View {
         if words.isEmpty { Text(line) }
         else {
-            words.reduce(Text("")) { t, w in t + Text(w.text).foregroundColor(.white.opacity(0.4 + 0.6 * w.sung(clock.positionMs + 60))) }
-                .accessibilityLabel(line)
+            text.accessibilityLabel(line)
         }
     }
 }

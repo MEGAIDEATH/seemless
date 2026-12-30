@@ -13,7 +13,7 @@ public struct EditorialPlaylist: Codable, Hashable, Sendable, Identifiable {
     public func artwork(pixels: Int) -> String? {
         artworkURL.map { u in
             let sized = u.replacingOccurrences(of: "{w}x{h}", with: "\(pixels)x\(pixels)").replacingOccurrences(of: "{c}", with: "").replacingOccurrences(of: "{f}", with: "jpg")
-            return sized.replacingOccurrences(of: #"/\d+x\d+([a-z\-]*)(\.\w+)$"#, with: "/\(pixels)x\(pixels)$1$2", options: .regularExpression)
+            return sized.replacingOccurrences(of: #"/\d+x\d+(?=[^/]*$)"#, with: "/\(pixels)x\(pixels)", options: .regularExpression)
         }
     }
 }
@@ -85,10 +85,11 @@ public struct EditorialPlaylistService: Sendable {
     }
 
     private static let meta = try! NSRegularExpression(pattern: #"<script[^>]*type="?application/ld\+json"?[^>]*>(.*?)</script>"#, options: [.dotMatchesLineSeparators])
+    /// What the editors wrote. The sentence Apple writes for search engines ("Listen to the … playlist on Apple Music") says nothing.
     static func about(_ html: String) -> String? {
         for m in meta.matches(in: html, range: NSRange(html.startIndex..., in: html)) {
             guard let r = Range(m.range(at: 1), in: html), let o = (try? JSONSerialization.jsonObject(with: Data(html[r].utf8))) as? [String: Any], o["@type"] as? String == "MusicPlaylist",
-                  let t = (o["description"] as? String).map(AppleMusicAPI.plain), !t.isEmpty else { continue }
+                  let t = (o["description"] as? String).map(AppleMusicAPI.plain), !t.isEmpty, !t.hasPrefix("Listen to ") else { continue }
             return t
         }
         return nil

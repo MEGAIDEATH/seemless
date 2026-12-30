@@ -84,6 +84,15 @@ asked and when; "has none" is asked again after 45 days. Default: off until the 
 cover, muted, in a loop, and nothing with Reduce Motion, Low Power Mode, Battery Saver or heat. A cover chosen by the user is never covered.
 The idea for both features came from an app the owner tried (Erhu, GPL-3.0): no code was copied.
 
+## Playlists by Apple Music (`EditorialPlaylists`, `EditorialPlaylistViews`)
+Which playlists: Apple's public feed of most played playlists of the country (those of users, `pl.u-`, are left out). What is in one: the public page its link opens in any browser, for the numbers of the songs and the moving cover; names, lengths and previews then come from the Lookup service. No account and no key of Apple's. Checked live by `LiveSourceTests.testEditorialPlaylists` on every push. If Apple changes the page, the playlist says that it could not be loaded and nothing else is affected. Moving covers are fetched for cards that stay on screen, one at a time, by the network rules of Animated Artwork; the last twenty are kept in the caches.
+
+## Own artwork (`OwnArtwork`, `ClipMaker`, `ArtworkPickButtons`)
+The square cover stays where it was (the song's file, the playlist's picture). `OwnArtwork/` beside the library holds what a square cannot: the whole picture, its shape, and a silent MP4 of at most 30 seconds made from a video or a GIF. Own clips are always shown, whether or not Animated Artwork is on. Backups and Sync carry the square cover, not the full picture or the clip.
+
+## Melting artwork (`MeltCanvas`, `MeltHeader`)
+One Metal view draws the cover, still or moving: sharp at the top, and below its lower part stretched into streaks that get softer. The shader is compiled at run time from a string, because Xcode 26 needs a separate download for `.metal` files. With Reduce Motion the cover stands still. Without Metal, or with the switches off (`melt.pages`, `melt.player`), the plain picture is shown. The idea is from rit3zh.dev's article on Apple Music's artwork; the code is our own.
+
 ## Previews (`PreviewPlayer`)
 Apple's public catalogue gives a 30-second preview for most songs. Playing one **streams** it (AVPlayer); it is never kept. For
 the Rotation tempo a preview is fetched to a temporary file, over Wi-Fi only, measured and deleted at once; only the

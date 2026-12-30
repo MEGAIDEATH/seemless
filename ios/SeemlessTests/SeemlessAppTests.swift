@@ -310,4 +310,29 @@ final class AnimatedArtworkTests: XCTestCase {
         XCTAssertEqual(PaletteCache.shared.cached("test#blue"), a)
         XCTAssertEqual(PaletteCache.shared.palette(for: nil, key: "test#none"), .fallback)
     }
+
+    func testAGIFBecomesAClipThatIsKeptAndRemoved() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("a.gif"); try gif.write(to: file)
+        let p = try await ClipMaker.pick(file)
+        let clip = AVURLAsset(url: try XCTUnwrap(p.clip)), length = try await clip.load(.duration)
+        XCTAssertEqual(length.seconds, 0.3, accuracy: 0.12)
+        let sound = try await clip.loadTracks(withMediaType: .audio); XCTAssertTrue(sound.isEmpty)
+        // the clip can be cut again like a video, also without sound
+        let again = try await ClipMaker.pick(try XCTUnwrap(p.clip)); XCTAssertNotNil(again.clip)
+        let own = OwnArtwork(), id = UUID(); own.configure(directory: dir)
+        try own.keep(.playlist(id), p)
+        let later = OwnArtwork(); later.configure(directory: dir)
+        let kept = try XCTUnwrap(later.clip(.playlist(id))); XCTAssertTrue(FileManager.default.fileExists(atPath: kept.path))
+        later.remove(.playlist(id)); XCTAssertFalse(FileManager.default.fileExists(atPath: kept.path)); XCTAssertFalse(later.has(.playlist(id)))
+    }
+
+    func testATallPictureKeepsItsShapeAndGetsASquare() throws {
+        let i = UIGraphicsImageRenderer(size: CGSize(width: 300, height: 600)).image { c in UIColor.red.setFill(); c.fill(CGRect(x: 0, y: 0, width: 300, height: 600)) }
+        var p = try XCTUnwrap(PickedArtwork(image: i))
+        XCTAssertEqual(p.aspect, 0.5, accuracy: 0.01); XCTAssertFalse(p.isSquare)
+        p.choose(0); XCTAssertEqual(p.preview.size.width, p.preview.size.height, accuracy: 1)
+    }
 }

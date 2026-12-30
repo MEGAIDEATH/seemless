@@ -14,21 +14,34 @@ import SeemlessCore
     private nonisolated static func file(_ id: String) -> URL { FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("PlaylistClips", isDirectory: true).appendingPathComponent(id + ".mp4") }
     nonisolated static func savedClip(_ id: String) -> URL? { let f = file(id); return FileManager.default.fileExists(atPath: f.path) ? f : nil }
 
+    private static func contents(_ p: EditorialPlaylist) async throws -> EditorialPlaylistService.Contents {
+        if let k = kept[p.id], Date().timeIntervalSince(k.0) < 6 * 3_600 { return k.1 }
+        let c = try await service.contents(p); kept[p.id] = (Date(), c); return c
+    }
+
     func load(_ p: EditorialPlaylist) async {
         if loading { return }
         loading = true; problem = nil
         defer { loading = false }
         clip = Self.savedClip(p.id)
-        do {
-            if let k = Self.kept[p.id], Date().timeIntervalSince(k.0) < 6 * 3_600 { contents = k.1 }
-            else { let c = try await Self.service.contents(p); contents = c; Self.kept[p.id] = (Date(), c) }
-        } catch { if !Task.isCancelled { problem = "The playlist could not be loaded. " + error.localizedDescription }; return }
-        if clip == nil, let m = contents?.motion, !MotionEnvironment.shared.lowPower, let d = try? await MotionArtwork(http: MotionFetcher(), interval: 0).clip(m, pixels: 900) {
-            let f = Self.file(p.id)
-            try? FileManager.default.createDirectory(at: f.deletingLastPathComponent(), withIntermediateDirectories: true)
-            Self.makeRoom(in: f.deletingLastPathComponent())
-            if (try? d.write(to: f, options: .atomic)) != nil { clip = f }
-        }
+        do { contents = try await Self.contents(p) }
+        catch { if !Task.isCancelled { problem = "The playlist could not be loaded. " + error.localizedDescription }; return }
+        loading = false
+        if clip == nil { clip = await Self.fetchClip(p) }
+    }
+
+    /// Saves the moving cover, one at a time. Follows the rules of Animated Artwork: over Wi-Fi unless the user allows mobile data, not with Battery Saver.
+    private static var busy = false
+    static func fetchClip(_ p: EditorialPlaylist) async -> URL? {
+        if let u = savedClip(p.id) { return u }
+        guard !BatterySaver.isOn, !MotionEnvironment.shared.lowPower else { return nil }
+        while busy { try? await Task.sleep(nanoseconds: 300_000_000); if Task.isCancelled { return nil } }
+        busy = true; defer { busy = false }
+        guard let m = try? await contents(p).motion, let d = try? await MotionArtwork(http: MotionFetcher(), interval: 0).clip(m, pixels: 720) else { return nil }
+        let f = file(p.id)
+        try? FileManager.default.createDirectory(at: f.deletingLastPathComponent(), withIntermediateDirectories: true)
+        makeRoom(in: f.deletingLastPathComponent())
+        return (try? d.write(to: f, options: .atomic)) == nil ? nil : f
     }
 
     /// The oldest go when there are more than twenty.
@@ -40,7 +53,7 @@ import SeemlessCore
     }
 }
 
-/// Apple's playlists as large cards. Those whose moving cover is saved move.
+/// Apple's playlists as large cards, whose covers move once they are fetched.
 struct EditorialShelf: View {
     @ObservedObject var themeObserver = ThemeState.shared
     let playlists: [EditorialPlaylist]
@@ -59,17 +72,23 @@ struct EditorialShelf: View {
 struct EditorialCard: View {
     let playlist: EditorialPlaylist
     let size: CGFloat
+    @State private var clip: URL?
     var body: some View {
         NavigationLink { EditorialPlaylistView(playlist: playlist) } label: {
             VStack(alignment: .leading, spacing: 6) {
                 RemoteArtwork(url: playlist.artwork(pixels: 800), size: size, corner: 16)
-                    .overlay { MotionVideo(url: EditorialPlaylists.savedClip(playlist.id)).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)) }
+                    .overlay { MotionVideo(url: clip).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)) }
                 Text(playlist.name).font(.subheadline.weight(.medium)).lineLimit(1)
             }
             .frame(width: size, alignment: .leading).contentShape(Rectangle())
             .accessibilityElement(children: .ignore).accessibilityLabel("\(playlist.name), playlist by Apple Music").accessibilityAddTraits(.isButton)
         }
         .buttonStyle(.plain).accessibilityIdentifier("applePlaylist.\(playlist.name)")
+        .task {
+            clip = EditorialPlaylists.savedClip(playlist.id)
+            // only for a card that stays on screen
+            if clip == nil, (try? await Task.sleep(nanoseconds: 1_200_000_000)) != nil { clip = await EditorialPlaylists.fetchClip(playlist) }
+        }
     }
 }
 

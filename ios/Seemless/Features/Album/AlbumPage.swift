@@ -91,7 +91,10 @@ struct AlbumDetailView: View {
 
     private func header(_ album: AlbumSummary, tracks: [Track]) -> some View {
         let subject = OwnArtwork.Subject.album(album.id), art = library.track(album.artworkTrackId ?? UUID())
-        return MeltHeader(picture: own.picture(subject).map { .file($0) } ?? .song(album.artworkTrackId), clip: own.clip(subject) ?? (art?.artworkEdited == true ? nil : motion.clip(album: album.id)),
+        let picture: HeaderPicture
+        if let u = own.picture(subject) { picture = .file(u) } else { picture = .song(album.artworkTrackId) }
+        let clip: URL? = own.clip(subject) ?? (art?.artworkEdited == true ? nil : motion.clip(album: album.id))
+        return MeltHeader(picture: picture, clip: clip,
                           aspect: own.aspect(subject), page: Theme.background) { VStack(spacing: 6) {
             Text(album.title).font(.title2.weight(.bold)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("albumDetail.title")

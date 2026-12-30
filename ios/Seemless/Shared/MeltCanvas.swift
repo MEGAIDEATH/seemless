@@ -33,15 +33,17 @@ private final class MeltRenderer {
     #include <metal_stdlib>
     using namespace metal;
     struct Corner { float4 at [[position]]; float2 uv; };
-    struct Shape { float height; float hero; float seam; float blur; float width; };
+    struct Shape { float height; float hero; float seam; float blur; float width; float2 fit; };
     vertex Corner melt_vertex(uint i [[vertex_id]]) {
         float2 p = float2((i << 1) & 2, i & 2);
         Corner c; c.at = float4(p * float2(2, -2) + float2(-1, 1), 0, 1); c.uv = p; return c;
     }
     fragment float4 melt_fragment(Corner in [[stage_in]], texture2d<float> cover [[texture(0)]], constant Shape &s [[buffer(0)]]) {
         constexpr sampler smp(filter::linear, address::clamp_to_edge);
+        // a clip of another shape than the cover fills the cover's place and is not squeezed
+        #define AT(p) (((p) - 0.5) * s.fit + 0.5)
         float y = in.uv.y * s.height, start = s.hero * s.seam;
-        if (y <= start || s.height <= s.hero) return float4(cover.sample(smp, float2(in.uv.x, min(y / s.hero, 1.0))).rgb, 1);
+        if (y <= start || s.height <= s.hero) return float4(cover.sample(smp, AT(float2(in.uv.x, min(y / s.hero, 1.0)))).rgb, 1);
         float depth = (y - start) / (s.height - start);
         float power = max((s.height - start) / (s.hero - start), 1.0);
         float v = s.seam + (1 - s.seam) * (1 - pow(1 - depth, power));
@@ -51,12 +53,12 @@ private final class MeltRenderer {
         for (int i = 0; i < 16; i++) {
             float r = sqrt((float(i) + 0.5) / 16.0), a = turn + float(i) * 2.39996, w = 1.0 - 0.5 * r;
             float2 o = float2(cos(a), sin(a)) * r * radius;
-            sum += w * cover.sample(smp, float2(in.uv.x + o.x / s.width, clamp(v + o.y / s.hero, 0.0, 1.0))).rgb; total += w;
+            sum += w * cover.sample(smp, AT(float2(in.uv.x + o.x / s.width, clamp(v + o.y / s.hero, 0.0, 1.0)))).rgb; total += w;
         }
         return float4(sum / total, 1);
     }
     """
-    struct Shape { var height: Float, hero: Float, seam: Float, blur: Float, width: Float }
+    struct Shape { var height: Float, hero: Float, seam: Float, blur: Float, width: Float; var fit: SIMD2<Float> }
 
     private init?() {
         guard let d = MTLCreateSystemDefaultDevice(), let q = d.makeCommandQueue(),
@@ -144,7 +146,9 @@ final class MeltView: MTKView, MTKViewDelegate {
         if !isPaused, !fresh, moving != nil { return }
         guard let texture = moving ?? still, let pass = currentRenderPassDescriptor, let drawable = currentDrawable,
               let buffer = r.queue.makeCommandBuffer(), let e = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
-        var shape = MeltRenderer.Shape(height: Float(bounds.height), hero: Float(hero), seam: 0.8, blur: 26, width: Float(bounds.width))
+        let place = Float(bounds.width / hero), own = Float(texture.width) / Float(max(texture.height, 1))
+        let fit = own > place ? SIMD2<Float>(place / own, 1) : SIMD2<Float>(1, own / place)
+        var shape = MeltRenderer.Shape(height: Float(bounds.height), hero: Float(hero), seam: 0.8, blur: 26, width: Float(bounds.width), fit: fit)
         e.setRenderPipelineState(r.pipeline)
         e.setFragmentTexture(texture, index: 0)
         e.setFragmentBytes(&shape, length: MemoryLayout<MeltRenderer.Shape>.stride, index: 0)

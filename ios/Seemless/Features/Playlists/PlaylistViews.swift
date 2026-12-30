@@ -261,20 +261,22 @@ struct PlaylistDetailView: View {
 
     private func hero(_ p: Playlist, _ page: Color) -> some View {
         let ids = library.playlistArtwork(p), subject = OwnArtwork.Subject.playlist(p.id)
-        let picture: HeaderPicture = p.artworkId != nil ? own.picture(subject).map { .file($0) } ?? .song(p.artworkId) : p.cover.map { .mix($0.id) } ?? .covers(ids)
+        let picture: HeaderPicture
+        if p.artworkId != nil {
+            if let u = own.picture(subject) { picture = .file(u) } else { picture = .song(p.artworkId) }
+        } else if let c = p.cover { picture = .mix(c.id) } else { picture = .covers(ids) }
         return Button { library.openPlaylistEditor(p.id, .artwork) } label: {
             MeltHeader(picture: picture, clip: p.artworkId == nil ? nil : own.clip(subject), aspect: p.artworkId == nil ? 1 : own.aspect(subject), page: page) {
                 Text(p.name).font(.largeTitle.weight(.bold)).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
                     .padding(.horizontal, 20).padding(.bottom, 10)
-                    .accessibilityHidden(true)
+                    .hidden()   // only the room for the name, which lies over the button
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Edit artwork of \(p.name)").accessibilityIdentifier("playlist.artwork")
         .overlay(alignment: .bottom) {
-            // the same words again for VoiceOver, which would otherwise find only the button
-            Text(p.name).font(.largeTitle.weight(.bold)).lineLimit(2).minimumScaleFactor(0.6).opacity(0.011).padding(.horizontal, 20).padding(.bottom, 10)
+            Text(p.name).font(.largeTitle.weight(.bold)).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center).padding(.horizontal, 20).padding(.bottom, 10)
                 .allowsHitTesting(false).accessibilityAddTraits(.isHeader).accessibilityIdentifier("playlist.title")
         }
         .frame(maxWidth: .infinity)

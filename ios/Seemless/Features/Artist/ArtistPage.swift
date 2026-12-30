@@ -159,8 +159,11 @@ struct ArtistPage: View {
 
     private func hero(_ a: ArtistSummary, tracks: [Track], backdropId: UUID?, profile: ArtistProfile?) -> some View {
         let subject = OwnArtwork.Subject.artist(a.id.raw), chosen = own.picture(subject)
-        let picture: HeaderPicture = chosen.map { .file($0) } ?? photo.map { .given($0) } ?? .song(backdropId)
-        return MeltHeader(picture: picture, clip: own.clip(subject) ?? (chosen == nil ? motion.clip(artist: a.id.raw) : nil), aspect: own.aspect(subject) ?? (chosen == nil && photo == nil ? 1 : nil),
+        let picture: HeaderPicture
+        if let chosen { picture = .file(chosen) } else if let photo { picture = .given(photo) } else { picture = .song(backdropId) }
+        let clip: URL? = own.clip(subject) ?? (chosen == nil ? motion.clip(artist: a.id.raw) : nil)
+        let shape: CGFloat? = own.aspect(subject) ?? (chosen == nil && photo == nil ? 1 : nil)
+        return MeltHeader(picture: picture, clip: clip, aspect: shape,
                           page: Theme.background, softened: chosen == nil && photo == nil) {
             VStack(spacing: 14) {
                 Text(a.name)

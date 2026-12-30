@@ -19,6 +19,7 @@ final class EditorialPlaylistTests: XCTestCase {
         let s = EditorialPlaylistService(c, interval: 0), l = try await s.popular()
         XCTAssertEqual(l.map(\.id), ["pl.abc123"], "users' own playlists and other addresses are left out")
         XCTAssertEqual(l[0].artwork(pixels: 1200), "https://is1.example/a/1200x1200bb.jpg")
+        XCTAssertEqual(EditorialPlaylist(id: "", name: "", url: "", artworkURL: "https://x.example/f.png/100x100SC.DN02.jpg?l=en-US").artwork(pixels: 800), "https://x.example/f.png/800x800SC.DN02.jpg?l=en-US")
         let got = try await s.contents(l[0])
         XCTAssertEqual(got.songs.map(\.name), ["One", "Two"], "Apple's order"); XCTAssertEqual(got.about, "Big & loud")
         XCTAssertEqual(got.motion?.absoluteString, "https://mvod.itunes.apple.com/t/x.m3u8")

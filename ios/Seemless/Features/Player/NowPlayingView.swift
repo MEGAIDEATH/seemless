@@ -330,7 +330,8 @@ struct NowPlayingView: View {
         let c = motion.cover(of: t)
         let moves = motionState.policy(reduceMotion: reduceMotion, visible: true).allowsContinuous && library.settings.artworkAnimation != .off
         return GeometryReader { g in
-            let ratio = max(c.aspect ?? fullPicture.map { $0.size.width / max($0.size.height, 1) } ?? 1, 0.5)
+            let shape: CGFloat = c.aspect ?? (fullPicture?.shape ?? 1)
+            let ratio: CGFloat = max(shape, 0.5)
             MeltCanvas(image: fullPicture, clip: moves ? c.clip : nil, hero: g.size.width / ratio, playing: player.isPlaying)
                 .overlay {
                     LinearGradient(stops: [.init(color: .black.opacity(0.35), location: 0), .init(color: .clear, location: 0.14), .init(color: .clear, location: 0.4),
