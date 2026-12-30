@@ -482,7 +482,7 @@ final class SeemlessUITests: XCTestCase {
         guard miniPlayer.exists, let root = try? miniPlayer.snapshot() else { return nil }
         var title: String?, artwork: String?, open: [XCUIElementSnapshot] = [root]
         while let e = open.popLast() {
-            if e.identifier == "miniPlayer.title" { title = title ?? e.label }
+            if e.identifier == "miniPlayer.title", !e.label.isEmpty { title = title ?? e.label }   // the part that measures a long name has no words
             if e.identifier == "artwork" { artwork = artwork ?? e.label }
             open += e.children
         }
@@ -507,7 +507,7 @@ final class SeemlessUITests: XCTestCase {
         var seen: [String] = []
         let deadline = Date().addingTimeInterval(70)
         while Date() < deadline && seen.count < 4 {
-            let titleText = miniPlayer.descendants(matching: .any)["miniPlayer.title"].firstMatch
+            let titleText = miniPlayer.staticTexts["miniPlayer.title"].firstMatch
             guard titleText.exists else { usleep(300_000); continue }
             let title = titleText.label
             if !title.isEmpty && seen.last != title {
@@ -533,7 +533,7 @@ final class SeemlessUITests: XCTestCase {
         for _ in 0..<3 { miniPlayer.buttons["Next song"].tap() }
         sleep(2)
         // the mini-player's title is the first text in it; the artwork must name the same song
-        let titleElement = miniPlayer.descendants(matching: .any)["miniPlayer.title"].firstMatch
+        let titleElement = miniPlayer.staticTexts["miniPlayer.title"].firstMatch
         XCTAssertTrue(titleElement.waitForExistence(timeout: 5), "the mini-player shows a title")
         let title = titleElement.label
         XCTAssertTrue(art.label.hasSuffix(title), "after skipping, artwork “\(art.label)” matches “\(title)”")
