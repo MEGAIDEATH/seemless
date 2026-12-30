@@ -12,7 +12,8 @@
 - **Favourite artists** are chosen by themselves too: hold an artist, or use the three dots on their page.
 - **A page for a new playlist**: picture, name, description and songs in one place.
 - **Fewer buttons**: Albums, Artists, Songs, Playlists, Favourites and the Library page have one three-dots button for grid or list, Favourites Only, sorting, selecting and new playlists. While only favourites are shown, a small button says so and ends it. The player no longer shows the file format; it is in the song’s info.
-- **New pictures for the mixes**: rings and folds are drawn whole and stay clear of the name.
+- **Every mix is a world of its own**: a planet drawn by Seemless, ringed for the Rotations, an ocean for Chill, lava for Energy, a lit-up night side for Late Night.
+- **Album pages** have Play and Shuffle in the same size and no longer name the file format.
 - **Select** several songs or albums, and add them to a playlist, make them favourites or delete them.
 - **Albums** has Play and Shuffle for all the albums shown. Albums and Artists can be a grid or a list, and the sections on the Library page can be rows or tiles with pictures.
 - **Library sections**: a section you just added can be removed again. Listening Recap and Milestones are in your profile only.

@@ -1,23 +1,37 @@
 import SwiftUI
 import SeemlessCore
 
-/// Pictures of `MixCoverArt`, drawn once off the main thread and kept.
+/// Pictures of `MixCoverArt`, drawn once off the main thread and kept, also on disk: a world takes a moment to work out, and
+/// that is not to happen again at every start.
 final class MixCoverCache {
     static let shared = MixCoverCache()
     private let cache = NSCache<NSString, UIImage>()
     private let colors = NSCache<NSString, UIColor>()
     private let queue = DispatchQueue(label: "Seemless mix covers", qos: .userInitiated)
+    /// Another number when the drawing changes. iOS may empty this folder; the pictures are then drawn again.
+    private static let folder: URL? = {
+        guard let u = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("MixWorlds-1", isDirectory: true) else { return nil }
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u
+    }()
+    #if DEBUG
+    private static let pixels = 480
+    #else
+    private static let pixels = 720
+    #endif
 
-    private static func pixels(_ id: String) -> Int { if case .season = MixCoverArt.look(id) { return 1080 }; return 720 }
+    private static func key(_ id: String, _ place: MixCoverArt.Place) -> String { id + "#" + place.rawValue }
 
-    func cached(_ id: String) -> UIImage? { cache.object(forKey: id as NSString) }
-    /// `page`: for the top of the mix's page, where the name is below the picture.
-    func load(_ id: String, page: Bool = false, done: @escaping (UIImage) -> Void) {
-        let key = page ? id + "#page" : id
-        if let i = cached(key) { done(i); return }
+    func cached(_ id: String, _ place: MixCoverArt.Place) -> UIImage? { cache.object(forKey: Self.key(id, place) as NSString) }
+    func load(_ id: String, place: MixCoverArt.Place, done: @escaping (UIImage) -> Void) {
+        let key = Self.key(id, place)
+        if let i = cached(id, place) { done(i); return }
         queue.async { [cache] in
             if let i = cache.object(forKey: key as NSString) { DispatchQueue.main.async { done(i) }; return }
-            guard let i = Self.draw(id, Self.pixels(id), page) else { return }
+            let file = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics).flatMap { Self.folder?.appendingPathComponent($0 + ".jpg") }
+            let kept = file.flatMap { try? Data(contentsOf: $0) }.flatMap(UIImage.init(data:))
+            guard let i = kept ?? Self.draw(id, Self.pixels, place) else { return }
+            if kept == nil, let file { try? i.jpegData(compressionQuality: 0.93)?.write(to: file, options: .atomic) }
             cache.setObject(i, forKey: key as NSString)
             DispatchQueue.main.async { done(i) }
         }
@@ -35,8 +49,8 @@ final class MixCoverCache {
         for k in stride(from: 0, to: p.count, by: 4) { c.0 += Double(p[k]); c.1 += Double(p[k + 1]); c.2 += Double(p[k + 2]) }
         return UIColor(red: c.0 / n / 255, green: c.1 / n / 255, blue: c.2 / n / 255, alpha: 1)
     }
-    private static func draw(_ id: String, _ n: Int, _ page: Bool) -> UIImage? {
-        let data = Data(MixCoverArt.render(id, size: n, page: page)) as CFData
+    private static func draw(_ id: String, _ n: Int, _ place: MixCoverArt.Place) -> UIImage? {
+        let data = Data(MixCoverArt.render(id, size: n, place: place)) as CFData
         guard let provider = CGDataProvider(data: data),
               let image = CGImage(width: n, height: n, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 4 * n, space: CGColorSpaceCreateDeviceRGB(),
                                   bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return nil }
@@ -61,7 +75,7 @@ struct MixCover: View {
             let s = g.size.width
             ZStack(alignment: .topLeading) {
                 Color(uiColor: MixCoverCache.color(id))
-                if let i = image ?? MixCoverCache.shared.cached(id) { Image(uiImage: i).resizable().interpolation(.high).frame(width: s, height: s) }
+                if let i = image ?? MixCoverCache.shared.cached(id, place) { Image(uiImage: i).resizable().interpolation(.high).frame(width: s, height: s) }
                 if !plain {
                     // the light covers need a little shade behind the name
                     LinearGradient(colors: [.black.opacity(0.26), .clear], startPoint: .topLeading, endPoint: .center)
@@ -78,30 +92,29 @@ struct MixCover: View {
         .accessibilityHidden(true)
     }
 
-    private func load() { let wanted = id; MixCoverCache.shared.load(id) { if wanted == id { image = $0 } } }
+    /// A name of two lines leaves less room for the world; without a name it stands in the middle.
+    private var place: MixCoverArt.Place {
+        if plain { return .page }
+        let wide = (bold as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 135, weight: .bold)]).width
+        return wide > 830 ? .longName : .cover
+    }
+    private func load() { let wanted = id; MixCoverCache.shared.load(id, place: place) { if wanted == id { image = $0 } } }
 
-    @ViewBuilder private func words(_ s: CGFloat) -> some View {
-        if case .season = MixCoverArt.look(id), light == "Mix" {
-            brand(s, caps: true).frame(maxWidth: .infinity, alignment: .trailing).padding(s * 0.055)
-            Text("SONGS\nOF THE\n\(bold.uppercased())").font(.system(size: s * 0.088, weight: .bold, design: .rounded)).tracking(s * 0.013).lineSpacing(s * 0.004)
-                .foregroundStyle(.white).shadow(color: .black.opacity(0.18), radius: s * 0.012)
-                .frame(width: s, height: s, alignment: .bottomLeading).padding(.leading, s * 0.075).padding(.bottom, s * 0.09)
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                brand(s, caps: false).padding(.bottom, s * 0.05)
-                Text(bold).font(.system(size: s * 0.135, weight: .bold)).lineLimit(2).minimumScaleFactor(0.5)
-                if !light.isEmpty { Text(light).font(.system(size: s * 0.135, weight: .light)).lineLimit(1).minimumScaleFactor(0.5) }
-            }
-            .foregroundStyle(.white).shadow(color: .black.opacity(0.22), radius: s * 0.02)
-            .padding(.horizontal, s * 0.085).padding(.top, s * 0.08)
-            .frame(width: s, alignment: .leading)
+    private func words(_ s: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            brand(s).padding(.bottom, s * 0.05)
+            Text(bold).font(.system(size: s * 0.135, weight: .bold)).lineLimit(2).minimumScaleFactor(0.5)
+            if !light.isEmpty { Text(light).font(.system(size: s * 0.135, weight: .light)).lineLimit(1).minimumScaleFactor(0.5) }
         }
+        .foregroundStyle(.white).shadow(color: .black.opacity(0.22), radius: s * 0.02)
+        .padding(.horizontal, s * 0.085).padding(.top, s * 0.08)
+        .frame(width: s, alignment: .leading)
     }
 
-    private func brand(_ s: CGFloat, caps: Bool) -> some View {
+    private func brand(_ s: CGFloat) -> some View {
         HStack(spacing: s * 0.018) {
             Image(systemName: "infinity").font(.system(size: s * 0.05, weight: .bold))
-            Text(caps ? "SEEMLESS" : "Seemless").font(.system(size: s * 0.058, weight: .semibold)).tracking(caps ? s * 0.004 : 0)
+            Text("Seemless").font(.system(size: s * 0.058, weight: .semibold))
         }
         .foregroundStyle(.white)
     }

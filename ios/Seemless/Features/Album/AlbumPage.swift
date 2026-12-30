@@ -133,7 +133,6 @@ struct AlbumDetailView: View {
             if let e = album.editionYear { Text("This edition \(String(e))") }
             else if original == nil, let d = SongDates.display(tracks.lazy.compactMap(\.dates.release).first) ?? album.year.map(String.init) { Text(d) }
             Text(AlbumFacts.length(count: album.trackCount, durationMs: album.durationMs))
-            if let tech = AlbumFacts.technical(tracks) { Text(tech) }
             if album.favoriteCount > 0 { Text("\(album.favoriteCount) favourite song\(album.favoriteCount == 1 ? "" : "s")") }
         }
         .font(.footnote).foregroundStyle(Theme.secondaryText)
