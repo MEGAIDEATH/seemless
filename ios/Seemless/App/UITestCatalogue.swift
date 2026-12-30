@@ -77,7 +77,7 @@ enum UITestCatalogue {
             }
             guard u.host == "mvod.itunes.apple.com" else { return nil }
             if u.lastPathComponent == "clip_default.m3u8" { return text("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=360x360,CODECS=\"avc1.64001f\"\nclip.m3u8\n") }
-            if u.pathExtension == "m3u8" { return text("#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nclip.mp4\n#EXT-X-ENDLIST\n") }
+            if u.pathExtension == "m3u8" { return text("#EXTM3U\n#EXT-X-MAP:URI=\"clip.mp4\",BYTERANGE=\"100@0\"\n#EXTINF:2,\n#EXT-X-BYTERANGE:\(UITestSeed.clip.count - 100)\nclip.mp4\n#EXT-X-ENDLIST\n") }
             return (UITestSeed.clip, 200)
         }
         private func row(_ a: Album) -> [String: Any] {
