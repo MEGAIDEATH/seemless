@@ -75,7 +75,7 @@ import AVFoundation
             if u.host == "itunes.apple.com" { return json(u.absoluteString.contains("entity=album") ? [Self.album] : []) }
             if u.path.contains("/album/7") { return (Data(page.utf8), 200) }
             if u.lastPathComponent == "clip_default.m3u8" { return (Data("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=9,RESOLUTION=360x360,CODECS=\"avc1.64001f\"\nc.m3u8\n".utf8), 200) }
-            if u.pathExtension == "m3u8" { return (Data("#EXTM3U\n#EXTINF:2,\nclip.mp4\n#EXT-X-ENDLIST\n".utf8), 200) }
+            if u.pathExtension == "m3u8" { return (Data("#EXTM3U\n#EXT-X-MAP:URI=\"clip.mp4\",BYTERANGE=\"100@0\"\n#EXTINF:2,\n#EXT-X-BYTERANGE:\(clip.count - 100)\nclip.mp4\n#EXT-X-ENDLIST\n".utf8), 200) }
             return u.pathExtension == "mp4" ? (clip, 200) : (Data(), 404)
         }
         let motion = MotionArtworkService(library: lib, catalogue: AppleMusicCatalogService(http: web, cache: nil), http: web, interval: 0)
