@@ -207,7 +207,7 @@ struct AlbumTrackRow: View {
             Menu { TrackMenu(track: track, onEditTags: onEdit, onInfo: onInfo) } label: {
                 Image(systemName: "ellipsis").foregroundStyle(Theme.secondaryText).frame(width: 32, height: 32).contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
+            .menuOrder(.fixed).buttonStyle(.borderless)
             .accessibilityLabel("More for \(track.title)")
         }
         .contentShape(Rectangle())

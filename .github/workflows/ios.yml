@@ -18,9 +18,9 @@ permissions:
   contents: read
 
 # A commit with "[compile only]" in its message is only compiled on the Mac (a stage of a larger change), beside
-# whatever full run is going on.
+# whatever full run is going on. So is one with "[no ui tests]", which only makes the app file.
 concurrency:
-  group: ios-${{ github.ref }}${{ inputs.ui_parts && format('-{0}-{1}', inputs.mac, inputs.ui_parts) || '' }}${{ contains(github.event.head_commit.message, '[compile only]') && '-compile' || '' }}
+  group: ios-${{ github.ref }}${{ inputs.ui_parts && format('-{0}-{1}', inputs.mac, inputs.ui_parts) || '' }}${{ contains(github.event.head_commit.message, '[compile only]') && '-compile' || '' }}${{ contains(github.event.head_commit.message, '[no ui tests]') && '-app' || '' }}
   cancel-in-progress: true
 
 jobs:

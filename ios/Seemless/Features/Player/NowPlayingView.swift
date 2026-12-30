@@ -282,6 +282,7 @@ struct NowPlayingView: View {
         Menu {
             TrackMenu(track: library.track(t.id) ?? t, place: .player, onFetch: { sheet = .fetcher }, onShare: { share = .track(t.id) })
         } label: { circleLabel("ellipsis") }
+        .menuOrder(.fixed)  // low on the screen iOS would turn the list upside down
         .accessibilityLabel("More")
         .accessibilityIdentifier("nowPlaying.more")
     }
