@@ -215,16 +215,11 @@ struct MixShelfRow: View {
     @EnvironmentObject var collections: PersonalCollections
     var size: CGFloat = 240
     var prefix = "mix"
-    /// Set where a list row would add a second chevron to a link of its own.
-    var open: ((String) -> Void)? = nil
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 14) {
                 ForEach(collections.shelf) { m in
-                    Group {
-                        if let open { Button { open(m.id) } label: { MixCard(mix: m, size: size) } }
-                        else { NavigationLink { MixPage(id: m.id) } label: { MixCard(mix: m, size: size) } }
-                    }
+                    NavigationLink { MixPage(id: m.id) } label: { MixCard(mix: m, size: size) }
                     .buttonStyle(.plain).contextMenu { MixMenu(mix: m) }.accessibilityIdentifier("\(prefix).\(m.id)")
                 }
             }

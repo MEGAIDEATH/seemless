@@ -141,6 +141,23 @@ final class ListeningAppTests: XCTestCase {
         XCTAssertEqual(again.evaluate(again.smartPlaylists[0]).count, 1)
     }
 
+    /// A favourite album says nothing about its songs, and stays one when the album is renamed.
+    func testFavouriteAlbumPersistsAndFollowsARename() throws {
+        let lib = try LibraryModel(directory: dir)
+        let exp = expectation(description: "import")
+        lib.importFiles([fixture("groove.flac")]) { _ in exp.fulfill() }
+        wait(for: [exp], timeout: 30)
+        let id = try XCTUnwrap(lib.tracks.first?.id)
+        lib.update(id) { $0.artist = "Air"; $0.album = "Moon" }
+        let album = try XCTUnwrap(lib.index.album(of: id))
+        lib.toggleFavorite(album)
+        XCTAssertTrue(lib.isFavorite(album)); XCTAssertFalse(try XCTUnwrap(lib.track(id)).favorite)
+        lib.update(id) { $0.album = "Moon Safari" }
+        XCTAssertTrue(lib.isFavorite(try XCTUnwrap(lib.index.album(of: id))))
+        lib.saveNow()
+        XCTAssertEqual(try LibraryModel(directory: dir).favoriteAlbums.map(\.title), ["Moon Safari"])
+    }
+
     func testAddingToAPlaylistSkipsSongsAlreadyInItAndCanBeTakenBack() throws {
         let lib = try LibraryModel(directory: dir)
         let exp = expectation(description: "import")

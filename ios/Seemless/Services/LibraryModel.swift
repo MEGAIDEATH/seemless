@@ -21,6 +21,8 @@ final class LibraryModel: ObservableObject {
     @Published private(set) var loops: [SavedLoop] = []
     @Published private(set) var playlists: [Playlist] = []
     @Published private(set) var smartPlaylists: [SmartPlaylist] = []
+    /// Favourite albums, newest first. They are apart from favourite songs.
+    @Published private(set) var favoriteAlbums: [FavoriteAlbum] = []
     /// Bumped whenever listening history changes (statistics views observe it).
     @Published private(set) var historyVersion = 0
     /// Bumped when an artwork file changes (edited tags), so artwork views reload.
@@ -97,6 +99,7 @@ final class LibraryModel: ObservableObject {
         if newLoops != loops { loops = newLoops }
         if store.playlists != playlists { playlists = store.playlists }
         if store.smartPlaylists != smartPlaylists { smartPlaylists = store.smartPlaylists }
+        refreshFavoriteAlbums()
         contentChanged.send()
     }
 
@@ -143,11 +146,21 @@ final class LibraryModel: ObservableObject {
     private func rebuildIndex(_ list: [Track], inBackground: Bool = false) {
         indexGeneration += 1
         let gen = indexGeneration
-        if list.count < 1500 && !inBackground { index = LibraryIndex(tracks: list, generation: gen); return }
+        if list.count < 1500 && !inBackground { take(LibraryIndex(tracks: list, generation: gen)); return }
         indexQueue.async { [weak self] in
             let built = LibraryIndex(tracks: list, generation: gen)
-            DispatchQueue.main.async { if let self, self.indexGeneration == gen { self.index = built } }
+            DispatchQueue.main.async { if let self, self.indexGeneration == gen { self.take(built) } }
         }
+    }
+    private func take(_ new: LibraryIndex) {
+        let old = index
+        index = new
+        // albums whose songs were renamed stay favourites
+        if store.followAlbums(from: old, to: new) { refreshFavoriteAlbums(); scheduleSave() }
+    }
+    private func refreshFavoriteAlbums() {
+        let l = store.favoriteAlbums.sorted { $0.favoritedAt != $1.favoritedAt ? $0.favoritedAt > $1.favoritedAt : $0.key < $1.key }
+        if l != favoriteAlbums { favoriteAlbums = l }
     }
 
     /// Saves shortly after the last change (several edits in a row are written once), off the main thread.

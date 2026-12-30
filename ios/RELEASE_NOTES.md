@@ -8,6 +8,11 @@
 - **GIFs and videos as artwork** (up to 30 seconds, without sound) for playlists, albums, songs and artists.
 - **Melting artwork**: the cover flows down behind the title and buttons, on pages and in the player. Two switches in your profile › Animated Artwork turn it off.
 - **Animated Artwork** searches every album and artist once and remembers it, found or not, also when Seemless is closed in the middle.
+- **Favourite albums** are apart from favourite songs: a heart on the album's page and in its menu. Library › Favourites shows songs or albums, as a list or a grid.
+- **Albums** has Play and Shuffle for all the albums shown.
+- **Library sections**: a section you just added can be removed again. Listening Recap and Milestones are in your profile only.
+- **New smart playlist page**: rules are picked from tiles, menus and your own artists, albums and genres, with the cover and the songs changing as you choose. The name has a suggestion.
+- **Made for You** is on Home only, not in Playlists.
 - **AutoMix with a repeated song** searches for the place where the cut sounds best, and plays at least half the song before it.
 
 ### The round before

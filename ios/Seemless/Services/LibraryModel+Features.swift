@@ -24,6 +24,10 @@ extension LibraryModel {
         refresh(); scheduleSave()
         favoritesChanged.send()
     }
+    // MARK: favourite albums
+    func isFavorite(_ a: AlbumSummary) -> Bool { favoriteAlbums.contains { $0.key == a.id.raw } }
+    func toggleFavorite(_ a: AlbumSummary) { store.setFavorite(a, !isFavorite(a)); refresh(); scheduleSave() }
+
     func setRating(_ id: UUID, _ stars: Int) { update(id) { $0.rating = min(max(stars, 0), 5) } }
     func setUnloopable(_ id: UUID, _ on: Bool) { update(id) { $0.unloopable = on }; loopExclusionChanged.send(id) }
     func loopAvailability(_ t: Track) -> LoopAvailability {

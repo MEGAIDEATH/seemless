@@ -64,6 +64,23 @@ public final class LibraryStore {
         snapshot.followedArtists.append(FollowedArtist(name: name, catalogueId: catalogueId, followedAt: date))
     }
     public func unfollow(_ name: String) { let k = FollowedArtist.key(name); snapshot.followedArtists.removeAll { $0.key == k } }
+
+    // MARK: favourite albums
+    public var favoriteAlbums: [FavoriteAlbum] { snapshot.favoriteAlbums }
+    public func setFavorite(_ album: AlbumSummary, _ on: Bool, at date: Date = Date()) {
+        let had = snapshot.favoriteAlbums.contains { $0.key == album.id.raw }
+        guard had != on else { return }
+        if on { snapshot.favoriteAlbums.append(FavoriteAlbum(key: album.id.raw, title: album.title, artist: album.artist, favoritedAt: date)) }
+        else { snapshot.favoriteAlbums.removeAll { $0.key == album.id.raw } }
+    }
+    /// Favourites go with albums whose songs were renamed. Returns whether anything changed.
+    @discardableResult public func followAlbums(from old: LibraryIndex, to new: LibraryIndex) -> Bool {
+        let l = FavoriteAlbums.following(snapshot.favoriteAlbums, from: old, to: new)
+        guard l != snapshot.favoriteAlbums else { return false }
+        snapshot.favoriteAlbums = l
+        return true
+    }
+
     public func addRecognition(_ r: RecognitionRecord) { snapshot.recognitions.insert(r, at: 0) }
     public func updateRecognition(_ id: UUID, _ change: (inout RecognitionRecord) -> Void) {
         if let i = snapshot.recognitions.firstIndex(where: { $0.id == id }) { change(&snapshot.recognitions[i]) }

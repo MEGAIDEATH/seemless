@@ -148,7 +148,7 @@ public enum SyncEngine {
             return organised.count >= 10 && organised.count > present ? organised.count : nil
         }
         /// Things the user made by hand: losing most of them at once is not normal use.
-        static func organises(_ n: String) -> Bool { ["playlist/", "loop/", "smart/", "follow/"].contains { n.hasPrefix($0) } || n.hasSuffix("/favorite") }
+        static func organises(_ n: String) -> Bool { ["playlist/", "loop/", "smart/", "follow/", "favalbum/"].contains { n.hasPrefix($0) } || n.hasSuffix("/favorite") }
 
         private mutating func change(_ name: String, _ digest: String?) {
             var e = ledger.entries[name] ?? .init(v: .init(0, ledger.device), knows: [:], digest: "")
@@ -313,6 +313,9 @@ public enum SyncEngine {
             case "follow":
                 s.snapshot.followedArtists.removeAll { $0.key == rest() }
                 if !gone { guard let v = SyncValues.value(e.value, FollowedArtist.self) else { return false }; s.snapshot.followedArtists.append(v) }
+            case "favalbum":
+                s.snapshot.favoriteAlbums.removeAll { $0.key == rest() }
+                if !gone { guard let v = SyncValues.value(e.value, FavoriteAlbum.self) else { return false }; s.snapshot.favoriteAlbums.append(v) }
             case "recognition":
                 s.snapshot.recognitions.removeAll { $0.id.uuidString == p[1] }
                 if !gone {

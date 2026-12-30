@@ -152,10 +152,8 @@ struct LibraryView: View {
         case .albums: AlbumsView()
         case .songs: SongsView()
         case .genres: GenresView()
-        case .favorites: TrackListView(title: "Favourites", tracks: LibrarySorter.songs(library.tracks.filter(\.favorite), SortPreference(key: .dateFavorited, ascending: false)))
+        case .favorites: FavoritesView()
         case .savedLoops: SavedLoopsView(embedded: true)
-        case .recap: RecapView(embedded: true)
-        case .milestones: MilestonesView()
         }
     }
 
@@ -178,35 +176,57 @@ extension HomeItem {
         switch self {
         case .playlists: return "Playlists"; case .artists: return "Artists"; case .albums: return "Albums"; case .songs: return "Songs"
         case .genres: return "Genres"; case .favorites: return "Favourites"; case .savedLoops: return "Saved Loops"
-        case .recap: return "Listening Recap"; case .milestones: return "Milestones"
         }
     }
     var icon: String {
         switch self {
         case .playlists: return "music.note.list"; case .artists: return "music.mic"; case .albums: return "square.stack"; case .songs: return "music.note"
         case .genres: return "guitars"; case .favorites: return "heart"; case .savedLoops: return "infinity"
-        case .recap: return "chart.bar"; case .milestones: return "seal"
         }
     }
 }
 
-/// "…" → Edit: which shortcuts the Library shows, and in what order.
+/// "…" → Edit: which shortcuts the Library shows, and in what order. The list's own delete buttons were missing on a
+/// section added a moment ago (the list took its row over from "More"), so every row has its own button, and a section
+/// is another row in each part.
 struct HomeEditor: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @Environment(\.dismiss) private var dismiss
 
+    private struct Row: Identifiable { let id: String, item: HomeItem }
+    private var shown: [Row] { library.settings.homeItems.map { Row(id: "shown." + $0.rawValue, item: $0) } }
+    private var more: [Row] { HomeItem.allCases.filter { !library.settings.homeItems.contains($0) }.map { Row(id: "more." + $0.rawValue, item: $0) } }
+
+    private func sign(_ icon: String, _ color: Color, _ label: String, _ id: String, action: @escaping () -> Void) -> some View {
+        Button { withAnimation { action() } } label: { Image(systemName: icon).font(.title2).foregroundStyle(.white, color).frame(width: 36, height: 36).contentShape(Rectangle()) }
+            .buttonStyle(.borderless).accessibilityLabel(label).accessibilityIdentifier(id)
+    }
+
     var body: some View {
         NavigationStack {
             ThemedList(grouped: true) {
-                Section("Shown") {
-                    ForEach(library.settings.homeItems, id: \.self) { item in Label(item.title, systemImage: item.icon) }
-                        .onMove { library.settings.homeItems.move(fromOffsets: $0, toOffset: $1) }
-                        .onDelete { library.settings.homeItems.remove(atOffsets: $0) }
-                }
-                Section("More") {
-                    ForEach(HomeItem.allCases.filter { !library.settings.homeItems.contains($0) }, id: \.self) { item in
-                        Button { library.settings.homeItems.append(item) } label: { Label(item.title, systemImage: item.icon) }
+                Section {
+                    ForEach(shown) { row in
+                        HStack(spacing: 14) {
+                            sign("minus.circle.fill", .red, "Remove \(row.item.title)", "homeEditor.remove.\(row.item.rawValue)") {
+                                library.settings.homeItems.removeAll { $0 == row.item }
+                            }
+                            Label(row.item.title, systemImage: row.item.icon)
+                        }
+                    }
+                    .onMove { library.settings.homeItems.move(fromOffsets: $0, toOffset: $1) }
+                } header: { Text("Shown") } footer: { Text("Drag to change the order.") }
+                if !more.isEmpty {
+                    Section("More") {
+                        ForEach(more) { row in
+                            HStack(spacing: 14) {
+                                sign("plus.circle.fill", .green, "Add \(row.item.title)", "homeEditor.add.\(row.item.rawValue)") {
+                                    if !library.settings.homeItems.contains(row.item) { library.settings.homeItems.append(row.item) }
+                                }
+                                Label(row.item.title, systemImage: row.item.icon)
+                            }
+                        }
                     }
                 }
             }

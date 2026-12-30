@@ -68,11 +68,15 @@ struct SortedItems<Item: Sendable, Content: View>: View {
 struct AlbumsView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
+    @EnvironmentObject var player: PlayerController
     @State private var query = ""
 
     private var filtered: [AlbumSummary] {
         var list = Array(library.index.albums.values)
-        if library.settings.albumFilterFavorites { list = list.filter { $0.favoriteCount > 0 } }
+        if library.settings.albumFilterFavorites { 
+            let keys = Set(library.favoriteAlbums.map(\.key))
+            list = list.filter { keys.contains($0.id.raw) }
+        }
         let q = TextKey.fold(query)
         if !q.isEmpty { list = list.filter { TextKey.fold($0.title + " " + $0.artist).contains(q) } }
         return list
@@ -85,7 +89,12 @@ struct AlbumsView: View {
                     sort: { LibrarySorter.albums($0, pref, seed: seed) }) { sorted in
             ScrollView {
                 if library.settings.albumFilterFavorites && sorted.isEmpty {
-                    EmptyFilterNote(text: "No favourite albums yet. An album appears here once one of its songs is a favourite.")
+                    EmptyFilterNote(text: "No favourite albums yet. Tap the heart on an album’s page, or hold an album.")
+                }
+                if !sorted.isEmpty {
+                    PlayShuffleButtons(play: { play(sorted, shuffle: false) }, shuffle: { play(sorted, shuffle: true) })
+                        .padding(.horizontal, 16).padding(.top, 8)
+                        .accessibilityElement(children: .contain).accessibilityIdentifier("albums.play")
                 }
                 AlbumGrid(albums: sorted)
                     .padding(.horizontal, 16).padding(.vertical, 12)
@@ -101,6 +110,13 @@ struct AlbumsView: View {
                 SortMenu(section: .albums)
             }
         }
+    }
+
+    /// Every album shown, one after the other as they are sorted, or all their songs mixed.
+    private func play(_ albums: [AlbumSummary], shuffle: Bool) {
+        let tracks = library.index.tracks(albums.flatMap(\.trackIds))
+        guard !tracks.isEmpty else { return }
+        player.play(tracks, startAt: shuffle ? Int.random(in: 0..<tracks.count) : 0, shuffle: shuffle)
     }
 }
 
@@ -130,14 +146,17 @@ struct AlbumCell: View {
         VStack(alignment: .leading, spacing: 6) {
             ArtworkImage(trackId: album.artworkTrackId, corner: 8)
             VStack(alignment: .leading, spacing: 1) {
-                Text(album.title).font(.subheadline.weight(.medium)).lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(album.title).font(.subheadline.weight(.medium)).lineLimit(1)
+                    if library.isFavorite(album) { Image(systemName: "heart.fill").font(.caption2).foregroundStyle(Theme.accent) }
+                }
                 Text(album.artist).font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(album.title), \(album.artist)")
+        .accessibilityLabel("\(album.title), \(album.artist)\(library.isFavorite(album) ? ", favourite" : "")")
     }
 }
 
@@ -155,9 +174,13 @@ struct AlbumMenu: View {
         Button { player.playNext(album.trackIds) } label: { Label("Play Next", systemImage: "text.insert") }
         Button { player.addToQueue(album.trackIds) } label: { Label("Add to Queue", systemImage: "text.append") }
         AddToPlaylistMenu(title: "Add to Playlist", systemImage: "music.note.list", newName: album.title) { album.trackIds }
+        let favorite = library.isFavorite(album)
+        Button { library.toggleFavorite(album) } label: {
+            Label(favorite ? "Remove Album from Favourites" : "Add Album to Favourites", systemImage: favorite ? "heart.slash" : "heart")
+        }
         let allFav = album.favoriteCount == album.trackCount
         Button { library.setFavorite(album.trackIds, !allFav) } label: {
-            Label(allFav ? "Remove Songs from Favourites" : "Add All Songs to Favourites", systemImage: allFav ? "heart.slash" : "heart")
+            Label(allFav ? "Remove Songs from Favourites" : "Add All Songs to Favourites", systemImage: allFav ? "minus.circle" : "music.note")
         }
         if let onEdit { Button(action: onEdit) { Label("Edit Album Info…", systemImage: "pencil") } }
         else { AlbumEditLink(album: album) }

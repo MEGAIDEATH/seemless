@@ -738,14 +738,17 @@ final class SeemlessUITests: XCTestCase {
         shot("milestone-detail")
     }
 
+    /// Home › For You: the mixes are there and nowhere in the Library.
+    private func openRotation() {
+        tab("Home").tap()
+        let card = el("home.mix.rotation")
+        XCTAssertTrue(card.waitForExistence(timeout: 30), "Rotation is made from the listening history")
+        scrollTo(card, "Rotation"); shot("home-rotation"); card.tap()
+    }
+
     func testRotationOpensAndPlays() {
         launch()
-        tab("Library").tap()
-        openFromHome("home.playlists", title: "Playlists")
-        let card = el("playlists.rotation")
-        XCTAssertTrue(card.waitForExistence(timeout: 30), "Rotation is made from the listening history")
-        shot("playlists-rotation")
-        card.tap()
+        openRotation()
         XCTAssertTrue(app.navigationBars["Rotation"].waitForExistence(timeout: 15))
         sleep(1)
         shot("rotation")
@@ -755,10 +758,7 @@ final class SeemlessUITests: XCTestCase {
 
     func testRotationHasSongsNotInTheLibrary() {
         launch(extra: ["-uiTestCatalogue"])
-        tab("Library").tap()
-        openFromHome("home.playlists", title: "Playlists")
-        let card = el("playlists.rotation")
-        XCTAssertTrue(card.waitForExistence(timeout: 30)); card.tap()
+        openRotation()
         XCTAssertTrue(app.navigationBars["Rotation"].waitForExistence(timeout: 15))
         XCTAssertTrue(el("rotation.missing").waitForExistence(timeout: 240), "songs from outside arrive while the page is open")
         sleep(2); shot("rotation-mixed")
@@ -774,27 +774,103 @@ final class SeemlessUITests: XCTestCase {
     func testMixesHaveCoversAndASavedMixStays() {
         launch()
         tab("Library").tap()
-        openFromHome("home.playlists", title: "Playlists")
-        let mix = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'playlists.' AND label ENDSWITH ' songs' AND NOT identifier BEGINSWITH 'playlists.rotation'")).firstMatch
-        XCTAssertTrue(el("playlists.rotation").waitForExistence(timeout: 30))
-        sleep(3); shot("mixes-row")
-        for _ in 0..<6 where !mix.isHittable { app.swipeLeft() }
+        openFromHome("home.playlists", title: "Playlists"); sleep(2)
+        XCTAssertFalse(app.staticTexts["Made for You"].exists, "the mixes are on Home only")
+        shot("playlists-without-mixes")
+        tab("Home").tap()
+        let first = el("home.mix.rotation")
+        XCTAssertTrue(first.waitForExistence(timeout: 30))
+        scrollTo(first, "the mixes"); sleep(3); shot("home-mixes")
+        XCTAssertGreaterThan(first.frame.width, 200, "a mix is larger than an album")
+        let mix = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home.mix.' AND label ENDSWITH ' songs' AND NOT identifier BEGINSWITH 'home.mix.rotation'")).firstMatch
+        for _ in 0..<6 where !mix.isHittable { first.exists && first.isHittable ? first.swipeLeft() : app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home.mix.'")).element(boundBy: 1).swipeLeft() }
         XCTAssertTrue(mix.waitForExistence(timeout: 10), "there are mixes beside Rotation"); mix.tap()
         XCTAssertTrue(el("mix.title").waitForExistence(timeout: 15))
         XCTAssertFalse(app.buttons["Add to Playlists"].exists, "the page has no button for it")
         sleep(2); shot("mix-page")
-        tab("Home").tap(); sleep(3); shot("home-mixes")
-        let card = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home.' AND label CONTAINS 'Rotation'")).firstMatch
-        if card.exists { XCTAssertGreaterThan(card.frame.width, 200, "a mix is larger than an album") }
-        app.swipeUp(); sleep(1); shot("home-mixes-below")
         // holding a mix offers it, and the playlist it becomes has the same large picture
-        tab("Library").tap(); app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(el("playlists.rotation").waitForExistence(timeout: 15))
-        for _ in 0..<6 where !mix.isHittable { app.swipeLeft() }
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(mix.waitForExistence(timeout: 15))
         mix.press(forDuration: 1.2)
         let add = app.buttons["Add to Playlists"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 10)); add.tap()
         tab("Library").tap(); sleep(1); shot("playlists-with-saved-mix")
+    }
+
+    private func editLibrary() {
+        app.navigationBars["Library"].buttons["More"].firstMatch.tap()
+        let edit = app.buttons["Edit"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 10)); edit.tap()
+        XCTAssertTrue(app.navigationBars["Edit Library"].waitForExistence(timeout: 10))
+    }
+
+    /// A section added a moment ago can be removed again, and Listening Recap and Milestones are not offered.
+    func testLibrarySectionsCanBeAddedAndRemoved() {
+        launch()
+        tab("Library").tap(); editLibrary()
+        XCTAssertFalse(app.staticTexts["Listening Recap"].exists); XCTAssertFalse(app.staticTexts["Milestones"].exists)
+        for _ in 0..<2 {
+            let add = el("homeEditor.add.genres")
+            XCTAssertTrue(add.waitForExistence(timeout: 10)); add.tap()
+            let remove = el("homeEditor.remove.genres")
+            XCTAssertTrue(remove.waitForExistence(timeout: 10), "an added section has its remove button at once")
+            shot("library-editor"); remove.tap()
+            XCTAssertTrue(add.waitForExistence(timeout: 10), "and goes back below")
+            XCTAssertFalse(remove.exists)
+        }
+        el("homeEditor.remove.songs").tap(); el("homeEditor.add.favorites").tap()
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["home.favorites"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["home.songs"].exists)
+    }
+
+    /// The heart of an album makes the album a favourite, not its songs; Favourites shows both, as a list or a grid.
+    func testFavouriteAlbumsAreApartFromFavouriteSongs() {
+        launch()
+        tab("Library").tap(); editLibrary()
+        el("homeEditor.add.favorites").tap(); app.buttons["Done"].firstMatch.tap()
+        openFromHome("home.albums", title: "Albums")
+        XCTAssertTrue(app.buttons["Shuffle"].firstMatch.waitForExistence(timeout: 10)); shot("albums-play")
+        app.buttons["Shuffle"].firstMatch.tap()
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 15), "all albums play")
+        let album = el("album.Alpha Album")
+        scrollTo(album, "an album"); album.tap()
+        let heart = el("albumDetail.heart")
+        XCTAssertTrue(heart.waitForExistence(timeout: 15)); heart.tap(); sleep(1); shot("album-favourite")
+        XCTAssertTrue(heart.label.hasPrefix("Remove"))
+        app.navigationBars.buttons.firstMatch.tap()
+        goBack(from: "Albums", to: "Library")
+        openFromHome("home.favorites", title: "Favourites")
+        XCTAssertTrue(app.staticTexts["No favourite songs yet. Hold a song and add it to your favourites."].waitForExistence(timeout: 10), "its songs are no favourites")
+        app.segmentedControls.buttons["Albums"].firstMatch.tap()
+        XCTAssertTrue(el("album.Alpha Album").waitForExistence(timeout: 10)); shot("favourites-albums-list")
+        el("favourites.layout").tap()
+        XCTAssertTrue(el("album.Alpha Album").waitForExistence(timeout: 10)); sleep(1); shot("favourites-albums-grid")
+    }
+
+    /// Every rule of a smart playlist is chosen, none is typed.
+    func testSmartPlaylistIsMadeByChoosing() {
+        launch()
+        tab("Library").tap()
+        openFromHome("home.playlists", title: "Playlists")
+        el("playlists.new").tap()
+        app.buttons["New Smart Playlist"].firstMatch.tap()
+        XCTAssertTrue(el("smart.field.ARTIST").waitForExistence(timeout: 15)); sleep(1); shot("smart-start")
+        el("smart.field.ARTIST").tap()
+        let ada = el("smart.choice.Ada Artist")
+        XCTAssertTrue(ada.waitForExistence(timeout: 15), "the library's artists are listed"); shot("smart-artists"); ada.tap()
+        XCTAssertTrue(el("smart.count").waitForExistence(timeout: 15)); sleep(2); shot("smart-one-rule")
+        let add = el("smart.addRule"); scrollTo(add, "Add a Rule"); add.tap()
+        let plays = el("smart.field.PLAY_COUNT")
+        XCTAssertTrue(plays.waitForExistence(timeout: 15)); shot("smart-add-rule"); plays.tap()
+        let condition = el("smart.condition.PLAY_COUNT")
+        XCTAssertTrue(condition.waitForExistence(timeout: 15)); sleep(1); condition.tap()
+        app.buttons["at most"].firstMatch.tap()
+        sleep(2); shot("smart-two-rules"); app.swipeUp(); sleep(1); shot("smart-songs")
+        el("smart.save").tap()
+        app.segmentedControls.buttons["Smart Playlists"].firstMatch.tap()
+        let made = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'smartPlaylist.Ada Artist'")).firstMatch
+        XCTAssertTrue(made.waitForExistence(timeout: 10), "saved under the suggested name")
     }
 
     /// Account › Following: the wall of followed artists, and the table of songs that are not here.

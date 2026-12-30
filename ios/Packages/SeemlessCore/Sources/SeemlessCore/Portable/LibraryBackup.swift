@@ -143,7 +143,7 @@ public enum LibraryBackup {
         var sections = ["library", "songs", "metadata", "loops", "playlists", "smartPlaylists", "analyses", "milestones", "settings", "history", "artwork"]
         if includeAudio { sections.append("audio") }
         if let info = artistInfo, !info.profiles.isEmpty { sections.append("artistInfo") }
-        sections += ["playlistFavorites", "playlistArtwork", "recognitions", "mixPreferences", "followedArtists", "rotation", "replays"]
+        sections += ["playlistFavorites", "playlistArtwork", "recognitions", "mixPreferences", "followedArtists", "favoriteAlbums", "rotation", "replays"]
         if summary != nil { sections.append("statistics") }
         if hasPhoto { sections.append("profilePhoto") }
         let manifest = Manifest(format: format, formatVersion: formatVersion, appVersion: appVersion, platform: platform, createdAt: now,
@@ -308,6 +308,7 @@ public enum LibraryBackup {
             out.mixPreferences.excludedArtistKeys.formUnion(b.mixPreferences.excludedArtistKeys)
             for (k, v) in b.mixPreferences.states where out.mixPreferences.states[k] == nil { out.mixPreferences.states[k] = v }
             for f in b.followedArtists where !out.followedArtists.contains(where: { $0.key == f.key }) { out.followedArtists.append(f) }
+            for f in b.favoriteAlbums where !out.favoriteAlbums.contains(where: { $0.key == f.key }) { out.favoriteAlbums.append(f) }
             if restoreSettings { out.settings = b.settings }
             // a profile without a name gets the backup's
             else if out.settings.profileName == nil { out.settings.profileName = b.settings.profileName }

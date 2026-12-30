@@ -12,8 +12,6 @@ struct PlaylistsView: View {
     @State private var editingSmart: SmartPlaylist?
     @State private var importingPackage = false
     @State private var pendingDelete: Playlist?
-    @EnvironmentObject var collections: PersonalCollections
-    @State private var openMix: String?
 
     var body: some View {
         let kind = library.settings.playlistKind
@@ -23,7 +21,6 @@ struct PlaylistsView: View {
             else { list }
         }
         .navigationTitle("Playlists")
-        .navigationDestination(isPresented: Binding(get: { openMix != nil }, set: { if !$0 { openMix = nil } })) { if let openMix { MixPage(id: openMix) } }
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 if kind == .playlists {
@@ -89,7 +86,6 @@ struct PlaylistsView: View {
         let list = sorted
         return ScrollView {
             kindPicker.padding(.horizontal, 16).padding(.top, 8)
-            madeForYou.padding(.top, 8)
             if list.isEmpty { emptyNote }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
                 ForEach(list) { p in
@@ -108,7 +104,6 @@ struct PlaylistsView: View {
         let list = sorted
         return ThemedList {
             kindPicker.listRowSeparator(.hidden)
-            madeForYou.listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0)).listRowSeparator(.hidden)
             if list.isEmpty { emptyNote.listRowSeparator(.hidden) }
             ForEach(list) { p in
                 NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
@@ -130,20 +125,9 @@ struct PlaylistsView: View {
         .listStyle(.plain)
     }
 
-    /// Seemless's own mixes: above the user's playlists, among them only when they were added.
-    @ViewBuilder private var madeForYou: some View {
-        if !library.settings.playlistFilterFavorites, !collections.shelf.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Made for You").font(.title3.weight(.bold)).padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
-                MixShelfRow(size: 230, prefix: "playlists") { openMix = $0 }
-            }
-        }
-    }
-
     private var smartList: some View {
         ThemedList {
             kindPicker.listRowSeparator(.hidden)
-            madeForYou.listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0)).listRowSeparator(.hidden)
             Button { newSmart() } label: { Label("New Smart Playlist", systemImage: "wand.and.stars") }
             ForEach(library.allSmartPlaylists) { p in
                 NavigationLink { SmartPlaylistDetailView(playlist: p) } label: {
@@ -161,7 +145,7 @@ struct PlaylistsView: View {
     }
 
     private func newSmart() {
-        editingSmart = SmartPlaylist(id: UUID().uuidString, name: "", matchAll: true, rules: [SmartRule(.favorite, .is, "true")])
+        editingSmart = SmartPlaylist(id: UUID().uuidString, name: "", matchAll: true, rules: [])
     }
 }
 
@@ -331,69 +315,6 @@ struct SmartPlaylistDetailView: View {
                 if !current.builtIn { Button("Edit") { editing = current } }
             }
             .sheet(item: $editing) { SmartPlaylistEditor(playlist: $0) }
-    }
-}
-
-struct SmartPlaylistEditor: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    @EnvironmentObject var library: LibraryModel
-    @Environment(\.dismiss) private var dismiss
-    @State var playlist: SmartPlaylist
-
-    var body: some View {
-        NavigationStack {
-            ThemedForm {
-                TextField("Name", text: $playlist.name)
-                Picker("Songs that match", selection: $playlist.matchAll) { Text("all rules").tag(true); Text("any rule").tag(false) }
-                Section("Rules") {
-                    ForEach(playlist.rules.indices, id: \.self) { i in RuleRow(rule: $playlist.rules[i]) }
-                        .onDelete { playlist.rules.remove(atOffsets: $0) }
-                    Button { playlist.rules.append(SmartRule(.artist, .contains, "")) } label: { Label("Add Rule", systemImage: "plus") }
-                }
-                Section {
-                    Picker("Sort", selection: $playlist.sort) { ForEach(SmartSort.allCases, id: \.self) { Text($0.label) } }
-                    Stepper(playlist.limit == 0 ? "No limit" : "At most \(playlist.limit) songs", value: $playlist.limit, in: 0...1000, step: 25)
-                }
-                Section { Text("\(library.evaluate(playlist).count) songs match now").foregroundStyle(Theme.secondaryText) }
-            }
-            .navigationTitle("Smart Playlist")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        if playlist.name.trimmingCharacters(in: .whitespaces).isEmpty { playlist.name = "Smart Playlist" }
-                        library.saveSmartPlaylist(playlist); dismiss()
-                    }
-                }
-            }
-        }
-    }
-
-    struct RuleRow: View {
-        @ObservedObject var themeObserver = ThemeState.shared
-        @Binding var rule: SmartRule
-        var body: some View {
-            VStack(alignment: .leading) {
-                HStack {
-                    Picker("Field", selection: $rule.field) { ForEach(SmartField.allCases, id: \.self) { Text($0.label) } }.labelsHidden()
-                    Picker("Condition", selection: $rule.op) { ForEach(SmartOp.forKind(rule.field.kind), id: \.self) { Text($0.label) } }.labelsHidden()
-                }
-                switch rule.field.kind {
-                case .flag:
-                    Picker("Value", selection: $rule.value) { Text("Yes").tag("true"); Text("No").tag("false") }.pickerStyle(.segmented)
-                case .choice:
-                    Picker("Value", selection: $rule.value) { ForEach(LoopState.allCases, id: \.self) { Text($0.label).tag($0.rawValue) } }
-                case .number:
-                    TextField("Number", text: $rule.value).keyboardType(.decimalPad)
-                case .text:
-                    TextField("Text", text: $rule.value)
-                }
-            }
-            .onChange(of: rule.field) { f in
-                if !SmartOp.forKind(f.kind).contains(rule.op) { rule.op = SmartOp.forKind(f.kind)[0] }
-                if f.kind == .flag { rule.value = "true" } else if f.kind == .choice { rule.value = LoopState.loopable.rawValue }
-            }
-        }
     }
 }
 

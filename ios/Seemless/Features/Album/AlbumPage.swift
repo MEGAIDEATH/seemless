@@ -80,7 +80,8 @@ struct AlbumDetailView: View {
         .toolbar {
             // the title stays the navigation bar's name (for VoiceOver and tests) but is not drawn over the artwork
             ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                AlbumHeart(album: album)
                 Menu { AlbumMenu(album: album, onEdit: { editingAlbum = true }) } label: {
                     Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 34, height: 34).background(Circle().fill(.ultraThinMaterial))
                 }
@@ -135,7 +136,7 @@ struct AlbumDetailView: View {
             else if original == nil, let d = SongDates.display(tracks.lazy.compactMap(\.dates.release).first) ?? album.year.map(String.init) { Text(d) }
             Text(AlbumFacts.length(count: album.trackCount, durationMs: album.durationMs))
             if let tech = AlbumFacts.technical(tracks) { Text(tech) }
-            if album.favoriteCount > 0 { Text("\(album.favoriteCount) favourite\(album.favoriteCount == 1 ? "" : "s")") }
+            if album.favoriteCount > 0 { Text("\(album.favoriteCount) favourite song\(album.favoriteCount == 1 ? "" : "s")") }
         }
         .font(.footnote).foregroundStyle(Theme.secondaryText)
         .padding(.horizontal, 16).padding(.top, 18).padding(.bottom, 28)
@@ -172,6 +173,22 @@ struct AlbumDetailView: View {
         let store = library.artworkStore
         let c = await Task.detached(priority: .userInitiated) { store.accent(id) }.value
         albumTint = c.map { ThemeState.shared.readable($0) }
+    }
+}
+
+/// The favourite heart of an album. Its songs keep their own.
+struct AlbumHeart: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    @EnvironmentObject var library: LibraryModel
+    let album: AlbumSummary
+    var body: some View {
+        let on = library.isFavorite(album)
+        Button { library.toggleFavorite(album) } label: {
+            Image(systemName: on ? "heart.fill" : "heart").font(.body.weight(.semibold)).foregroundStyle(on ? Theme.accent : Color.primary)
+                .frame(width: 34, height: 34).background(Circle().fill(.ultraThinMaterial))
+        }
+        .accessibilityLabel(on ? "Remove \(album.title) from favourite albums" : "Add \(album.title) to favourite albums")
+        .accessibilityIdentifier("albumDetail.heart")
     }
 }
 
