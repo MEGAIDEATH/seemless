@@ -109,6 +109,15 @@ final class SeemlessMixTests: XCTestCase {
         XCTAssertNil(try JSONDecoder.seemless.decode(Playlist.self, from: old).mix)
     }
 
+    /// The planet's round ends where it began, and something moves on the way.
+    func testPlanetsGoRoundWithoutASeam() {
+        for id in SeemlessMix.allCases.map(\.rawValue) + [SeemlessMix.rotation, "daily", "onRepeat", "rediscover", "discoveries", "genre.rock"] {
+            let start = MixCoverArt.render(id, size: 48, place: .page)
+            XCTAssertEqual(start, MixCoverArt.render(id, size: 48, place: .page, time: 1), id)
+            XCTAssertNotEqual(start, MixCoverArt.render(id, size: 48, place: .page, time: 0.3), id)
+        }
+    }
+
     func testEveryCoverIsItsOwn() {
         let ids = SeemlessMix.allCases.map(\.rawValue) + ["rotation", "rotation:fast", "rotation:slow", "rotation:genre:pop", "daily", "onRepeat"]
         let all = ids.map { MixCoverArt.render($0, size: 24) }

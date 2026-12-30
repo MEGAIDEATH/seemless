@@ -10,7 +10,7 @@ final class MixCoverCache {
     private let queue = DispatchQueue(label: "Seemless mix covers", qos: .userInitiated)
     /// Another number when the drawing changes. iOS may empty this folder; the pictures are then drawn again.
     private static let folder: URL? = {
-        guard let u = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("MixWorlds-2", isDirectory: true) else { return nil }
+        guard let u = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("MixWorlds-3", isDirectory: true) else { return nil }
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u
     }()

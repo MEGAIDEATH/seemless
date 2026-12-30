@@ -9,7 +9,10 @@ public enum MixCoverArt {
     public enum Place: String, Sendable { case cover, longName, page }
 
     /// `size` × `size` points, four bytes each (red, green, blue, 255).
-    public static func render(_ id: String, size: Int, place: Place = .cover) -> [UInt8] { draw(planet(id), max(size, 1), place) }
+    /// `time` runs from 0 to 1 through one slow round of the planet; 1 is 0 again, so a clip of it has no seam.
+    public static func render(_ id: String, size: Int, place: Place = .cover, time: Double = 0) -> [UInt8] { draw(planet(id), max(size, 1), place, time) }
+    /// How long one round takes, in seconds.
+    public static let round: Double = 30
 
     typealias V = SIMD3<Double>
     /// The one thing that tells a planet from the others.
@@ -114,24 +117,62 @@ public enum MixCoverArt {
         let p: Planet
         /// one point of the picture, in radii
         let e: Double
+        /// where in its round the planet is, as an angle
+        let a: Double
         /// how much of a point is inside, from its distance to the edge
         func cover(_ d: Double) -> Double { MixCoverArt.unit(0.5 - d / e) }
 
         /// a flat hoop around the planet: its half behind (`front` false) or before it
-        func hoop(_ c: V, _ u: Double, _ v: Double, _ dark: Double, _ a: Double, _ w: Double, _ flat: Double, _ front: Bool, _ alpha: Double) -> V {
+        func hoop(_ c: V, _ u: Double, _ v: Double, _ dark: Double, _ at: Double, _ w: Double, _ flat: Double, _ front: Bool, _ alpha: Double) -> V {
             if (v >= 0) != front { return c }
             let k: Double = length(u, v / flat)
             let across: Double = flat + (1 - flat) * abs(u) / max(k, 0.001)
-            let far: Double = abs((k - a) * across)
-            let thick: Double = flat + (1 - flat) * min(abs(u) / a, 1)
+            let far: Double = abs((k - at) * across)
+            let thick: Double = flat + (1 - flat) * min(abs(u) / at, 1)
+            // a soft light goes round with the ring
+            let light: Double = p.sign == .ring ? 0.5 + 0.5 * cos(atan2(v / flat, u) - a - 2.4) : 0
             let tone: V = mix(p.c, p.b, 0.25 + 0.3 * dark)
-            return mix(c, tone, cover(far - w * thick) * alpha)
+            let lit: V = mix(tone, V(1, 1, 1), 0.55 * light * light * light)
+            return mix(c, lit, cover(far - w * thick) * alpha)
         }
         func hoops(_ c: V, _ u: Double, _ v: Double, _ dark: Double, _ front: Bool) -> V {
-            if p.sign == .ring { return hoop(c, u, v, dark, 1.62, 0.17, 0.27, front, 1) }
+            if p.sign == .ring { return hoop(c, u, v, dark, 1.62, 0.17, 0.27 + 0.05 * sin(a), front, 1) }
             guard p.sign == .orbits else { return c }
             let one: V = hoop(c, u, v, dark, 1.38, 0.016, 0.30, front, 0.9)
             return hoop(one, u, v, dark, 1.72, 0.016, 0.30, front, 0.7)
+        }
+        /// what circles the planet: `front` is its half round before it
+        func satellites(_ c: V, _ x: Double, _ y: Double, _ u: Double, _ v: Double, _ front: Bool) -> V {
+            switch p.sign {
+            case .orbits:
+                let one: Double = 0.56 + 2 * a
+                let two: Double = 3.69 + a
+                var o: V = c
+                if (sin(one) >= 0) == front { o = mix(o, p.c, cover(disc(u, v, 1.38 * cos(one), 0.414 * sin(one), 0.10))) }
+                if (sin(two) >= 0) == front { o = mix(o, p.c, cover(disc(u, v, 1.72 * cos(two), 0.516 * sin(two), 0.07))) }
+                return o
+            case .moon:
+                if (sin(a) >= 0) != front { return c }
+                let along: Double = 1.28 * cos(a)
+                let over: Double = 0.42 * sin(a)
+                return ball(c, x, y, 0.741 * along + 0.672 * over, 0.741 * over - 0.672 * along, 0.25, 0.55)
+            case .twin:
+                let t: Double = 2.2 + a
+                if (sin(t) >= 0) != front { return c }
+                let along: Double = 1.5 * cos(t)
+                let over: Double = 0.5 * sin(t)
+                return ball(c, x, y, 0.94 * along + 0.34 * over, 0.94 * over - 0.34 * along, 0.46, 0.5)
+            default: return c
+            }
+        }
+        /// a hole on the turning ground, given by its place on the ball
+        func hole(_ g: V, _ x: Double, _ y: Double, _ back: Bool, _ size: Double) -> Double {
+            let s: Double = 1 - x * x - y * y
+            let z: Double = s.squareRoot()
+            let h: V = back ? V(-x, -y, -z) : V(x, y, z)
+            let d: V = g - h
+            let far: Double = (d.x * d.x + d.y * d.y + d.z * d.z).squareRoot()
+            return 0.75 * cover(far - size)
         }
         func ball(_ c: V, _ x: Double, _ y: Double, _ cx: Double, _ cy: Double, _ r: Double, _ shade: Double) -> V {
             let dark: Double = MixCoverArt.dim((x - cx) / r, (y - cy) / r)
@@ -141,71 +182,81 @@ public enum MixCoverArt {
         /// the planet itself with its sign
         func body(_ x: Double, _ y: Double, _ u: Double, _ v: Double, _ r: Double, _ dark: Double) -> V {
             var o: V = mix(p.a, p.b, dark)
+            let ca: Double = cos(a), sa: Double = sin(a)
+            // the same point on the ground of a ball that turns from left to right
+            let deep: Double = max(1 - x * x - y * y, 0).squareRoot()
+            let ground = V(x * ca - deep * sa, y, x * sa + deep * ca)
             switch p.sign {
             case .bands:
                 let tone: V = mix(p.c, p.b, 0.25)
-                let bend: Double = 0.10 * (1 - u * u)
+                let bend: Double = 0.10 * (1 - u * u) + 0.035 * sin(u * 3 - 2 * a)
                 o = mix(o, tone, 0.85 * cover(abs(v + bend + 0.42) - 0.11))
                 o = mix(o, tone, 0.85 * cover(abs(v + bend - 0.02) - 0.17))
                 o = mix(o, tone, 0.85 * cover(abs(v + bend - 0.50) - 0.09))
             case .waves:
                 for k in 0..<3 {
                     let n: Double = Double(k)
-                    let swell: Double = 0.07 * sin(x * 4.6 + n * 2.1)
+                    let swell: Double = 0.07 * sin(x * 4.6 + n * 2.1 + (3 - n) * 2 * a)
                     let level: Double = 0.37 * n - 0.12
                     o = mix(o, mix(p.b, p.c, 0.35 + 0.32 * n), cover(level + swell - y))
                 }
             case .cap:
-                let edge: Double = 0.16 * u * u - 0.06 * sin(u * 7)
+                let edge: Double = 0.16 * u * u - 0.06 * sin(u * 7 + 3 * a)
                 o = mix(o, p.c, cover(v + 0.52 + edge))
                 o = mix(o, p.c, cover(0.80 + 0.10 * u * u - v))
             case .crescent:
-                o = mix(p.b, mix(p.a, p.c, dark), cover(-disc(x, y, 0.36, 0.20, 0.94)))
+                // the shadow goes round, and the lit edge with it
+                let sx: Double = 0.36 * ca - 0.20 * sa
+                let sy: Double = 0.36 * sa + 0.20 * ca
+                o = mix(p.b, mix(p.a, p.c, dark), cover(-disc(x, y, sx, sy, 0.94)))
             case .core:
-                o = mix(o, mix(p.a, p.c, 0.34), cover(r - 0.74))
-                o = mix(o, mix(p.a, p.c, 0.68), cover(r - 0.50))
-                o = mix(o, p.c, cover(r - 0.27))
+                o = mix(o, mix(p.a, p.c, 0.34), cover(r - 0.74 - 0.035 * sin(4 * a)))
+                o = mix(o, mix(p.a, p.c, 0.68), cover(r - 0.50 - 0.035 * sin(4 * a + 0.9)))
+                o = mix(o, p.c, cover(r - 0.27 - 0.035 * sin(4 * a + 1.8)))
             case .craters:
                 let tone: V = mix(p.b, p.sky.0, 0.28)
-                o = mix(o, tone, 0.75 * cover(disc(x, y, -0.30, -0.28, 0.24)))
-                o = mix(o, tone, 0.75 * cover(disc(x, y, 0.34, 0.10, 0.17)))
-                o = mix(o, tone, 0.75 * cover(disc(x, y, -0.12, 0.46, 0.13)))
-                o = mix(o, tone, 0.75 * cover(disc(x, y, 0.22, -0.54, 0.09)))
+                for back in [false, true] {
+                    o = mix(o, tone, hole(ground, -0.30, -0.28, back, 0.24))
+                    o = mix(o, tone, hole(ground, 0.34, 0.10, back, 0.17))
+                    o = mix(o, tone, hole(ground, -0.12, 0.46, back, 0.13))
+                    o = mix(o, tone, hole(ground, 0.22, -0.54, back, 0.09))
+                }
             case .halves:
-                let shore: Double = 0.10 + 0.07 * sin(u * 3.4)
+                let shore: Double = 0.10 + 0.07 * sin(u * 3.4 + 2 * a)
                 o = mix(o, mix(p.c, p.sky.0, 0.30 * dark), cover(shore - v))
             case .swirl:
-                let s: Double = 0.5 + 0.5 * sin(atan2(y, x) * 2 + r * 5.2)
+                let s: Double = 0.5 + 0.5 * sin(atan2(y, x) * 2 + r * 5.2 - 2 * a)
                 let soft: Double = 0.5 * min(e * 3 / max(r, 0.05), 0.5)
                 o = mix(o, p.c, 0.62 * smooth(0.5 - soft, 0.5 + soft, s))
             case .heart:
-                o = mix(o, p.c, 0.95 * cover(heart(x / 1.05, (y - 0.04) / 1.05) * 1.05))
+                // one on each side, so one always comes round
+                let side: Double = ground.z >= 0 ? ground.x : -ground.x
+                o = mix(o, p.c, 0.95 * cover(heart(side / 1.05, (y - 0.04) / 1.05) * 1.05))
             case .eclipse:
                 o = mix(p.b, p.sky.0, 0.35)
             case .petals:
-                let w: Double = abs(cos(2.5 * (atan2(y, x) - 0.3)))
+                let w: Double = abs(cos(2.5 * (atan2(y, x) - 0.3 - a)))
                 let leaf: Double = 0.62 * (0.55 + 0.45 * pow(w, 0.8))
                 o = mix(o, p.c, cover(r - leaf))
                 o = mix(o, mix(p.a, V(1, 0.85, 0.35), 0.8), cover(r - 0.15))
             case .sunrise:
-                o = mix(o, p.c, 0.30 * cover(disc(x, y, -0.62, -0.62, 1.405)))
-                o = mix(o, p.c, 0.42 * cover(disc(x, y, -0.62, -0.62, 0.97)))
-                o = mix(o, p.c, 0.54 * cover(disc(x, y, -0.62, -0.62, 0.564)))
+                let lx: Double = -0.62 * (ca - sa)
+                let ly: Double = -0.62 * (sa + ca)
+                o = mix(o, p.c, 0.30 * cover(disc(x, y, lx, ly, 1.405)))
+                o = mix(o, p.c, 0.42 * cover(disc(x, y, lx, ly, 0.97)))
+                o = mix(o, p.c, 0.54 * cover(disc(x, y, lx, ly, 0.564)))
             case .ring, .orbits, .moon, .twin: break
             }
             return o
         }
-        /// what stands before the planet
-        func before(_ c: V, _ x: Double, _ y: Double, _ u: Double, _ v: Double, _ r: Double, _ on: Double) -> V {
+        /// the light that comes round a planet standing before its sun
+        func corona(_ c: V, _ x: Double, _ y: Double, _ r: Double, _ on: Double) -> V {
             switch p.sign {
-            case .orbits:
-                let one: V = mix(c, p.c, cover(disc(u, v, 1.17, 0.22, 0.10)))
-                return mix(one, p.c, cover(disc(u, v, -1.46, -0.27, 0.07)))
-            case .moon: return ball(c, x, y, 0.86, -0.78, 0.25, 0.55)
-            case .twin: return ball(c, x, y, -0.80, 0.62, 0.46, 0.5)
             case .eclipse:
                 let k: Double = max(r - 1, 0)
-                let side: Double = (x * 0.6 - y * 0.8) / max(r, 0.001)
+                let gx: Double = 0.6 * cos(a) + 0.8 * sin(a)
+                let gy: Double = 0.6 * sin(a) - 0.8 * cos(a)
+                let side: Double = (x * gx + y * gy) / max(r, 0.001)
                 let glow: Double = 0.95 * exp(-k / 0.035) + 0.40 * exp(-k / 0.22)
                 let lit: Double = 0.625 + 0.375 * side
                 return mix(c, p.c, (1 - on) * glow * lit)
@@ -218,7 +269,7 @@ public enum MixCoverArt {
     private static let pageStars: [V] = [V(0.10, 0.30, 1), V(0.88, 0.22, 0.8), V(0.20, 0.66, 0.7), V(0.84, 0.62, 1), V(0.13, 0.12, 0.6)]
     private static let coverStars: [V] = [V(0.90, 0.10, 1), V(0.74, 0.20, 0.6), V(0.94, 0.33, 0.7), V(0.12, 0.90, 0.9), V(0.28, 0.76, 0.6), V(0.09, 0.66, 0.6)]
 
-    private static func draw(_ p: Planet, _ n: Int, _ place: Place) -> [UInt8] {
+    private static func draw(_ p: Planet, _ n: Int, _ place: Place, _ time: Double) -> [UInt8] {
         let px: Double = 1 / Double(n)
         let wide: Bool = p.sign == .ring || p.sign == .orbits
         var radius: Double, cx: Double, cy: Double
@@ -228,8 +279,13 @@ public enum MixCoverArt {
         case .cover: radius = 0.27; cx = wide ? 0.63 : 0.66; cy = wide ? 0.71 : 0.675
         }
         if wide { radius *= 0.78 }
-        let pen = Pen(p: p, e: px / radius)
-        let ct: Double = cos(p.tilt), st: Double = sin(p.tilt)
+        // the whole planet goes round a very small circle
+        let a: Double = 2 * Double.pi * (time - time.rounded(.down))
+        cx += 0.012 * (cos(a) - 1)
+        cy += 0.012 * sin(a)
+        let lean: Double = p.sign == .ring ? p.tilt + 0.08 * sin(a) : p.tilt
+        let pen = Pen(p: p, e: px / radius, a: a)
+        let ct: Double = cos(lean), st: Double = sin(lean)
         let air: Double = p.sign == .crescent ? 0.11 : 0.22
         let stars: [V] = place == .page ? pageStars : coverStars
         let white = V(1, 1, 1)
@@ -253,9 +309,11 @@ public enum MixCoverArt {
                 let on: Double = pen.cover(r - 1)
                 let dark: Double = dim(qx, qy)
                 c = pen.hoops(c, u, v, dark, false)
+                c = pen.satellites(c, qx, qy, u, v, false)
                 if on > 0 { c = mix(c, pen.body(qx, qy, u, v, r, dark), on) }
                 c = pen.hoops(c, u, v, dark, true)
-                c = pen.before(c, qx, qy, u, v, r, on)
+                c = pen.satellites(c, qx, qy, u, v, true)
+                c = pen.corona(c, qx, qy, r, on)
                 let k: Int = 4 * (j * n + i)
                 out[k] = UInt8(unit(c.x) * 255)
                 out[k + 1] = UInt8(unit(c.y) * 255)

@@ -12,7 +12,7 @@
 - **Favourite artists** are chosen by themselves too: hold an artist, or use the three dots on their page.
 - **A page for a new playlist**: picture, name, description and songs in one place.
 - **Fewer buttons**: Albums, Artists, Songs, Playlists, Favourites and the Library page have one three-dots button for the layout, Favourites Only, sorting, selecting and new playlists. While only favourites are shown, a small button says so and ends it. The player no longer shows the file format; it is in the song’s info.
-- **Every mix is a world of its own**: a simple planet with one sign of its own, such as rings for the Rotations, waves for Chill and a heart for Favourites.
+- **Every mix is a world of its own**: a simple planet with one sign of its own, such as rings for the Rotations, waves for Chill and a heart for Favourites. On the mix's page the planet moves slowly, in a round of 30 seconds that Seemless draws once; until then, and with Reduce Motion, Low Power Mode, Battery Saver or a warm iPhone, it stands still.
 - **Album pages** have Play and Shuffle in the same size and no longer name the file format.
 - **Select** several songs or albums, and add them to a playlist, make them favourites or delete them.
 - **Albums** has Play and Shuffle for all the albums shown. Albums and Artists can be a grid or a list.
