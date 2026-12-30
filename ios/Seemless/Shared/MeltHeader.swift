@@ -47,7 +47,7 @@ struct MeltHeader<Content: View>: View {
             .padding(.top, max(top, 90))
             .background(alignment: .top) {
                 ZStack(alignment: .top) {
-                    if melts, !softened, MeltCanvas.isSupported, image != nil {
+                    if melts, !softened, MeltCanvas.isSupported, image != nil || moving {
                         MeltCanvas(image: image, clip: moving ? clip : nil, hero: hero)
                             .overlay {
                                 LinearGradient(stops: [.init(color: page.opacity(0), location: 0.45), .init(color: page.opacity(0.55), location: 0.78), .init(color: page, location: 1)], startPoint: .top, endPoint: .bottom)

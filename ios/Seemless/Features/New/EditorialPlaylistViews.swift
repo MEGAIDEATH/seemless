@@ -37,7 +37,7 @@ import SeemlessCore
         guard !BatterySaver.isOn, !MotionEnvironment.shared.lowPower else { return nil }
         while busy { try? await Task.sleep(nanoseconds: 300_000_000); if Task.isCancelled { return nil } }
         busy = true; defer { busy = false }
-        guard let m = try? await contents(p).motion, let d = try? await MotionArtwork(http: MotionFetcher(), interval: 0).clip(m, pixels: 720) else { return nil }
+        guard let m = try? await contents(p).motion, let d = try? await MotionArtwork(http: UITestCatalogue.isActive ? UITestCatalogue.http : MotionFetcher(), interval: 0).clip(m, pixels: 720) else { return nil }
         let f = file(p.id)
         try? FileManager.default.createDirectory(at: f.deletingLastPathComponent(), withIntermediateDirectories: true)
         makeRoom(in: f.deletingLastPathComponent())

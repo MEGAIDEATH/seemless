@@ -42,7 +42,7 @@ enum UITestCatalogue {
             }
             if url.path == "/lookup", ids.contains(11000), ids.contains(19001) {
                 let l = [(11000, "First Light"), (19001, "Alpha One"), (11002, "Harbour")].map { id, name -> [String: Any] in
-                    ["wrapperType": "track", "kind": "song", "trackId": id, "trackName": name, "artistId": 1, "artistName": artist, "collectionId": 102, "collectionName": "New Horizons", "trackTimeMillis": 200_000,
+                    ["wrapperType": "track", "kind": "song", "trackId": id, "trackName": name, "artistId": 1, "artistName": artist, "collectionId": 102, "collectionName": "New Horizons", "trackTimeMillis": id == 19001 ? 3000 : 200_000,
                      "previewUrl": "https://audio-ssl.itunes.apple.com/test.m4a"]
                 }
                 return (try JSONSerialization.data(withJSONObject: ["results": l]), 200)

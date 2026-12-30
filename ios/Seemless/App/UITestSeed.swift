@@ -51,6 +51,10 @@ enum UITestSeed {
                 if s == "Alpha One" {
                     t.lyrics = "[00:00.00]Every line here is a test\n[00:00.80]Sung over a single tone\n[00:01.60]The lyrics follow the song\n[00:02.40]And light up one by one"
                 }
+                // these hold the time of every word
+                if a.title == "Delta Album" {
+                    t.lyrics = "[00:00.20]<00:00.20>Every <00:01.00>word <00:02.00>has <00:03.00>its <00:03.80>time\n[00:04.50]<00:04.50>And <00:05.20>brightens <00:06.20>when <00:07.00>sung"
+                }
                 store.add(t)
             }
         }

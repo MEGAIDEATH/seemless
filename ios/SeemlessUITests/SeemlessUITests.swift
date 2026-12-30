@@ -1049,4 +1049,17 @@ final class SeemlessUITests: XCTestCase {
             goBack(from: name, to: "Playlists")
         }
     }
+
+    /// Words brighten one after the other while the line is sung.
+    func testLyricsFollowTheWords() {
+        launch()
+        openAlbums(); let delta = app.staticTexts["Delta Album"].firstMatch
+        scrollTo(delta, "Delta Album"); delta.tap()
+        XCTAssertTrue(el("albumDetail.play").waitForExistence(timeout: 15)); el("albumDetail.play").tap()
+        let mini = el("miniPlayer"); XCTAssertTrue(mini.waitForExistence(timeout: 20)); mini.tap()
+        let lyrics = app.buttons["nowPlaying.lyrics"].firstMatch
+        XCTAssertTrue(lyrics.waitForExistence(timeout: 15)); lyrics.tap()
+        for i in 1...6 { usleep(600_000); shot("lyrics-words-\(i)") }
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'word has its time' OR label CONTAINS 'brightens when sung'")).firstMatch.waitForExistence(timeout: 10))
+    }
 }
