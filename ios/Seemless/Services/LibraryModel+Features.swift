@@ -6,7 +6,7 @@ import SeemlessCore
 extension LibraryModel {
     /// The user heard that a song's file is broken: listed in Account › Broken Songs, left out of mixes.
     func setBroken(_ id: UUID, _ on: Bool) { update(id) { $0.brokenAt = on ? Date() : nil } }
-    func update(_ id: UUID, _ change: (inout Track) -> Void) { store.update(id, change); refresh(); scheduleSave() }
+    func update(_ id: UUID, _ change: (inout Track) -> Void) { store.update(id, change); refresh(only: id); scheduleSave() }
 
     func toggleFavorite(_ id: UUID) { if let t = track(id) { setFavorite([id], !t.favorite) } }
 
@@ -21,7 +21,8 @@ extension LibraryModel {
                 if on { t.disliked = false }
             }
         }
-        refresh(); scheduleSave()
+        if ids.count == 1 { refresh(only: ids[0]) } else { refresh() }
+        scheduleSave()
         favoritesChanged.send()
     }
     // MARK: favourite albums and artists
@@ -129,10 +130,12 @@ extension LibraryModel {
     func saveSmartPlaylist(_ p: SmartPlaylist) { store.saveSmartPlaylist(p); refresh(); scheduleSave() }
     func deleteSmartPlaylist(_ id: String) { store.deleteSmartPlaylist(id); refresh(); scheduleSave() }
 
-    func facts(_ t: Track) -> TrackFacts {
+    func facts(_ t: Track) -> TrackFacts { facts(t, looped: Set(loops.lazy.filter { $0.trackId == t.id }.map(\.trackId))) }
+    /// `looped`: the songs with saved loops.
+    private func facts(_ t: Track, looped: Set<UUID>) -> TrackFacts {
         let state: LoopState
         if t.unloopable { state = .unloopable }
-        else if !loops(for: t.id).isEmpty { state = .loopable }
+        else if looped.contains(t.id) { state = .loopable }
         else if let a = analysis(for: t.id) { state = a.result.outcome == .found ? .loopable : .noLoop }
         else { state = .awaiting }
         return TrackFacts(id: t.id, title: t.title, artist: t.artist, album: t.album, albumArtist: t.albumArtist, genre: t.genre, format: t.format,
@@ -144,7 +147,8 @@ extension LibraryModel {
 
     func evaluate(_ p: SmartPlaylist) -> [Track] {
         let now = Int64(Date().timeIntervalSince1970 * 1000)
-        return SmartPlaylists.evaluate(p, tracks.map(facts), now: now).compactMap { f in track(f.id) }
+        let looped = Set(loops.map(\.trackId))
+        return SmartPlaylists.evaluate(p, tracks.map { facts($0, looped: looped) }, now: now).compactMap { f in track(f.id) }
     }
 
     // MARK: lyrics

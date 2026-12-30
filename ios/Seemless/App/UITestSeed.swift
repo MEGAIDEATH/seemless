@@ -22,6 +22,21 @@ enum UITestSeed {
         Album(title: "Greatest Hits", artist: "Eve Artist", hue: 0.75, songs: ["Eve Hit"]),        // different artists
     ]
 
+    /// A library as large as a real one (11,000 songs without files, with lyrics), to see that no page keeps the user waiting.
+    static var isMany: Bool { isActive && ProcessInfo.processInfo.arguments.contains("-uiTestMany") }
+    private static func addMany(_ store: LibraryStore) {
+        let words = ["love", "night", "blue", "river", "sun", "moon", "fire", "heart", "summer", "road", "ghost", "light", "paper", "glass", "city", "rain"].map(\.capitalized)
+        let text = (0..<40).map { "Line \($0) of a song in a large library" }.joined(separator: "\n")
+        for i in 0..<11_000 {
+            let album = i / 12, artist = album / 4
+            let title = "\(words[i % 16]) \(words[(i / 16) % 16]) \(i)"
+            var t = Track(fileName: "many-\(i).wav", title: title, artist: "\(words[artist % 16]) Artist \(artist)", album: "\(words[album % 16]) Album \(album)", durationMs: 200_000,
+                          format: "FLAC", sampleRate: 44_100, channels: 2, fileSize: 1_000, hasArtwork: false, addedAt: Date(timeIntervalSince1970: 1_600_000_000 + Double(i)))
+            t.genre = words[album % 16]; t.trackNumber = i % 12 + 1; t.year = 1990 + album % 30; t.lyrics = text
+            store.add(t)
+        }
+    }
+
     static func prepareIfRequested(directory: URL) {
         guard isActive else { return }
         let fm = FileManager.default
@@ -101,8 +116,10 @@ enum UITestSeed {
             }
             try? history.save()
         }
+        if isMany { addMany(store) }
         var s = store.settings
         s.analyzeOnPlay = false
+        if isMany { s.theme = .cosmic }
         if UITestCatalogue.isActive { s.onlineDiscovery = true }
         store.settings = s
         try? store.save()

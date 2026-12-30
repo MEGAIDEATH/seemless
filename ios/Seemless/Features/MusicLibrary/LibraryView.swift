@@ -16,6 +16,7 @@ struct LibraryView: View {
     @State private var organizing = false
     @State private var selected: HomeItem?
     @State private var tiles = LibraryTileContent()
+    @State private var keptRecent = Kept<RecentKey, [RecentItem]>()
 
     static let importTypes: [UTType] = [.audio, .zip, UTType("org.xiph.flac"), UTType("org.xiph.ogg-audio"), UTType(filenameExtension: "ogg"),
                                         UTType(filenameExtension: "flac"), UTType(filenameExtension: "oga")].compactMap { $0 }
@@ -97,7 +98,8 @@ struct LibraryView: View {
                     // room to bring the last tile above the panel
                     TileOrganizer(content: tiles, selected: $selected).padding(.bottom, selected == nil ? 0 : 230)
                 } else { sectionTiles }
-                if !organizing, !recent.isEmpty {
+                let recent = organizing ? [] : self.recent
+                if !recent.isEmpty {
                     sectionTitle("Recently Added", subtitle: nil)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
                         ForEach(recent) { r in recentCell(r) }
@@ -188,8 +190,10 @@ struct LibraryView: View {
         let id: String, date: Date, kind: Kind
     }
 
+    private struct RecentKey: Equatable { let generation: Int, playlists: [Playlist] }
     /// Newest albums and playlists (simplicity: just what is new).
-    private var recent: [RecentItem] {
+    private var recent: [RecentItem] { keptRecent.value(RecentKey(generation: library.index.generation, playlists: library.playlists), findRecent) }
+    private func findRecent() -> [RecentItem] {
         var items: [RecentItem] = library.index.albums.values.map { RecentItem(id: "a" + $0.id.raw, date: $0.addedAt, kind: .album($0)) }
         items += library.playlists.map { RecentItem(id: "p" + $0.id.uuidString, date: $0.createdAt, kind: .playlist($0)) }
         items.sort { $0.date != $1.date ? $0.date > $1.date : $0.id < $1.id }

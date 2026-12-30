@@ -46,7 +46,7 @@ public final class LibraryStore {
     }
 
     /// Replaces the whole library document (restoring a backup). Call `save()` to write it.
-    public func replaceSnapshot(_ s: LibrarySnapshot) { snapshot = s }
+    public func replaceSnapshot(_ s: LibrarySnapshot) { snapshot = s; analysisPlaces = nil }
 
     public func noteHistoryCleared(at d: Date = Date()) { snapshot.historyClearedAt = Int64(d.timeIntervalSince1970 * 1000) }
     public var recognitions: [RecognitionRecord] { snapshot.recognitions }
@@ -136,6 +136,7 @@ public final class LibraryStore {
         }
         snapshot.tracks.removeAll { $0.id == id }
         snapshot.analyses.removeAll { $0.trackId == id }
+        analysisPlaces = nil
         if deleteLoops { snapshot.loops.removeAll { $0.trackId == id } }
     }
 
@@ -181,11 +182,19 @@ public final class LibraryStore {
 
     // MARK: analysis
 
-    public func analysis(for trackId: UUID) -> AnalysisRecord? { snapshot.analyses.first { $0.trackId == trackId } }
+    public func analysis(for trackId: UUID) -> AnalysisRecord? {
+        if analysisPlaces == nil || analysisPlaces!.count != snapshot.analyses.count {
+            analysisPlaces = Dictionary(snapshot.analyses.enumerated().map { ($1.trackId, $0) }, uniquingKeysWith: { a, _ in a })
+        }
+        return analysisPlaces![trackId].map { snapshot.analyses[$0] }
+    }
+    /// Where each song's analysis is: lists ask for every song they show. Nil: to be made again.
+    private var analysisPlaces: [UUID: Int]?
 
     public func setAnalysis(_ record: AnalysisRecord) {
         snapshot.analyses.removeAll { $0.trackId == record.trackId }
         snapshot.analyses.append(record)
+        analysisPlaces = nil
     }
 
     // MARK: playlists

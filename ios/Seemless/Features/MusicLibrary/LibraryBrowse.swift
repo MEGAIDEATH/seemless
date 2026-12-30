@@ -43,64 +43,33 @@ struct SortMenu: View {
     }
 }
 
-/// Sorts on a background task when the list is large, keeping the last result on screen meanwhile.
-struct SortedItems<Item: Sendable, Content: View>: View {
-    let items: [Item]
-    let key: String
-    let sort: @Sendable ([Item]) -> [Item]
-    @ViewBuilder let content: ([Item]) -> Content
-    @State private var result: [Item]?
-    @State private var resultKey: String?
-
-    var body: some View {
-        if items.count < 2000 {
-            content(sort(items))
-        } else {
-            content(result ?? [])
-                .overlay { if resultKey != key && result == nil { ProgressView() } }
-                .task(id: key) {
-                    let input = items, s = sort
-                    let r = await Task.detached(priority: .userInitiated) { s(input) }.value
-                    if !Task.isCancelled { result = r; resultKey = key }
-                }
-        }
-    }
-}
-
 // MARK: albums
 
 struct AlbumsView: View {
+    @EnvironmentObject var library: LibraryModel
+    var body: some View { AlbumsPage(list: library.lists.albums) }
+}
+
+private struct AlbumsPage: View {
     @ObservedObject var themeObserver = ThemeState.shared
+    @ObservedObject var list: PreparedList<AlbumSummary>
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @State private var query = ""
     @State private var selecting = false
     @State private var chosen: Set<AlbumID> = []
 
-    private var filtered: [AlbumSummary] {
-        var list = Array(library.index.albums.values)
-        if library.settings.albumFilterFavorites { 
-            let keys = Set(library.favoriteAlbums.map(\.key))
-            list = list.filter { keys.contains($0.id.raw) }
-        }
-        let q = TextKey.fold(query)
-        if !q.isEmpty { list = list.filter { TextKey.fold($0.title + " " + $0.artist).contains(q) } }
-        return list
-    }
-
     var body: some View {
-        let pref = library.settings.sort(.albums), seed = library.shuffleSeed
-        let list = filtered
-        SortedItems(items: list, key: "\(pref)\(seed)\(query)\(library.settings.albumFilterFavorites)\(list.count)\(library.index.generation)",
-                    sort: { LibrarySorter.albums($0, pref, seed: seed) }) { sorted in
-            Group { if library.settings.albumLayout == .grid { grid(sorted) } else { rows(sorted) } }
-                .sectionMove(library.settings.albumLayout)
-                .toolbar { toolbar(sorted) }
-                .safeAreaInset(edge: .bottom) { if selecting { bar(sorted.filter { chosen.contains($0.id) }) } }
-        }
-        .themedBackground()
-        .navigationTitle("Albums")
-        .searchable(text: $query, prompt: "Albums or artists")
+        let q = TextKey.fold(query), all = list.items ?? []
+        let sorted = q.isEmpty ? all : all.filter { TextKey.fold($0.title + " " + $0.artist).contains(q) }
+        Group { if library.settings.albumLayout == .grid { grid(sorted) } else { rows(sorted) } }
+            .sectionMove(library.settings.albumLayout)
+            .overlay { if list.items == nil { ProgressView() } }
+            .toolbar { toolbar(sorted) }
+            .safeAreaInset(edge: .bottom) { if selecting { bar(sorted.filter { chosen.contains($0.id) }) } }
+            .themedBackground()
+            .navigationTitle("Albums")
+            .searchable(text: $query, prompt: "Albums or artists")
     }
 
     @ToolbarContentBuilder private func toolbar(_ sorted: [AlbumSummary]) -> some ToolbarContent {
@@ -151,12 +120,15 @@ struct AlbumsView: View {
             if library.settings.albumFilterFavorites { FavoritesChip(on: $library.settings.albumFilterFavorites).listRowSeparator(.hidden) }
             note(sorted).listRowSeparator(.hidden)
             if !sorted.isEmpty && !selecting { buttons(sorted).listRowSeparator(.hidden) }
-            ForEach(sorted) { a in
-                if selecting {
+            // the choice is outside the rows: every row is one view, so the list need not build them all to count them
+            if selecting {
+                ForEach(sorted) { a in
                     Button { toggle(a) } label: { HStack { AlbumRow(album: a); Spacer(minLength: 8); SelectionMark(on: chosen.contains(a.id)) }.contentShape(Rectangle()) }
                         .buttonStyle(.plain).accessibilityAddTraits(chosen.contains(a.id) ? .isSelected : [])
                         .accessibilityIdentifier("select.\(a.title)")
-                } else {
+                }
+            } else {
+                ForEach(sorted) { a in
                     ZoomLink { AlbumDetailView(albumId: a.id) } label: { AlbumRow(album: a) }
                         .contextMenu { AlbumMenu(album: a) }
                         .accessibilityIdentifier("album.\(a.title)")
@@ -204,8 +176,6 @@ struct AlbumGrid: View {
 
 struct AlbumCell: View {
     @ObservedObject var themeObserver = ThemeState.shared
-    @EnvironmentObject var library: LibraryModel
-    @EnvironmentObject var player: PlayerController
     let album: AlbumSummary
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -289,29 +259,22 @@ struct ContentUnavailableNote: View {
 // MARK: artists
 
 struct ArtistsView: View {
+    @EnvironmentObject var library: LibraryModel
+    var body: some View { ArtistsPage(list: library.lists.artists) }
+}
+
+private struct ArtistsPage: View {
     @ObservedObject var themeObserver = ThemeState.shared
+    @ObservedObject var list: PreparedList<ArtistSummary>
     @EnvironmentObject var library: LibraryModel
     @State private var query = ""
 
-    private var filtered: [ArtistSummary] {
-        var list = Array(library.index.artists.values)
-        if library.settings.artistFilterFavorites {
-            let keys = Set(library.favoriteArtists.map(\.key))
-            list = list.filter { keys.contains($0.id.raw) }
-        }
-        let q = TextKey.fold(query)
-        if !q.isEmpty { list = list.filter { TextKey.fold($0.name).contains(q) } }
-        return list
-    }
-
     var body: some View {
-        let pref = library.settings.sort(.artists), seed = library.shuffleSeed
-        let list = filtered
-        SortedItems(items: list, key: "\(pref)\(seed)\(query)\(library.settings.artistFilterFavorites)\(list.count)\(library.index.generation)",
-                    sort: { LibrarySorter.artists($0, pref, seed: seed) }) { sorted in
-            Group { if library.settings.artistLayout == .grid { grid(sorted) } else { rows(sorted) } }
-                .sectionMove(library.settings.artistLayout)
-        }
+        let q = TextKey.fold(query), all = list.items ?? []
+        let sorted = q.isEmpty ? all : all.filter { TextKey.fold($0.name).contains(q) }
+        Group { if library.settings.artistLayout == .grid { grid(sorted) } else { rows(sorted) } }
+            .sectionMove(library.settings.artistLayout)
+            .overlay { if list.items == nil { ProgressView() } }
         .navigationTitle("Artists")
         .searchable(text: $query, prompt: "Artists")
         .toolbar {
@@ -407,7 +370,14 @@ struct ArtistFavoriteButton: View {
 
 /// All songs. No favourites filter here (by design): Favourites has its own list.
 struct SongsView: View {
+    @EnvironmentObject var library: LibraryModel
+    var body: some View { SongsPage(list: library.lists.songs) }
+}
+
+private struct SongsPage: View {
     @ObservedObject var themeObserver = ThemeState.shared
+    @ObservedObject var list: PreparedList<UUID>
+    @StateObject private var filter = SongFilter()
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @State private var query = ""
@@ -416,32 +386,22 @@ struct SongsView: View {
     @State private var pendingDelete: Track?
     @State private var editing: Track?
     @State private var info: Track?
-
-    private var filtered: [Track] {
-        let q = TextKey.fold(query)
-        guard !q.isEmpty else { return library.tracks }
-        let words = q.split(separator: " ").map(String.init)
-        return library.tracks.filter { t in
-            let hay = library.index.searchText[t.id] ?? TextKey.fold("\(t.title) \(t.artist ?? "") \(t.album ?? "")")
-            return words.allSatisfy { hay.contains($0) }
-        }
-    }
+    @State private var keys = Kept<Int, [SortKey]>()
 
     var body: some View {
-        let pref = library.settings.sort(.songs), seed = library.shuffleSeed
-        let list = filtered
-        SortedItems(items: list, key: "\(pref)\(seed)\(query)\(list.count)\(library.index.generation)",
-                    sort: { LibrarySorter.songs($0, pref, seed: seed) }) { sorted in
-            ThemedList {
-                if !selecting { ShuffleHeader(tracks: sorted) }
-                ForEach(sorted) { t in
-                    if selecting { selectRow(t) } else { row(t, in: sorted) }
-                }
-            }
-            .listStyle(.plain)
-            .toolbar { toolbar(sorted) }
-            .safeAreaInset(edge: .bottom) { if selecting { bar(sorted.filter { chosen.contains($0.id) }) } }
-        }
+        let all = list.items ?? []
+        let ids = TextKey.fold(query).isEmpty ? all : filter.found.items ?? all
+        SongList(ids: ids, selecting: selecting, chosen: chosen,
+                 play: { play(ids, from: $0) },
+                 shuffle: { play(ids, from: nil) },
+                 choose: { if chosen.remove($0) == nil { chosen.insert($0) } },
+                 remove: { pendingDelete = $0 }, edit: { editing = $0 }, info: { info = $0 })
+            .equatable()
+            .overlay { if list.items == nil { ProgressView() } }
+            .toolbar { toolbar(ids) }
+            .safeAreaInset(edge: .bottom) { if selecting { bar(ids) } }
+            .onChange(of: query) { filter.look(for: $0, in: all, library.index) }
+            .onChange(of: list.items) { filter.look(for: query, in: $0 ?? [], library.index) }
         .navigationTitle("Songs")
         .searchable(text: $query, prompt: "Songs, artists, albums")
         .sheet(item: $editing) { TagEditorView(trackId: $0.id) }
@@ -457,42 +417,94 @@ struct SongsView: View {
         } message: { Text("Seemless deletes its own copy of the file. The original in Files is not touched. Saved loops are kept.") }
     }
 
-    private func row(_ t: Track, in sorted: [Track]) -> some View {
-        Button { player.play(sorted, startAt: sorted.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("song.\(t.title)")
-            .swipeActions { Button(role: .destructive) { pendingDelete = t } label: { Label("Remove", systemImage: "trash") } }
-            .swipeActions(edge: .leading) {
-                Button { player.playNext([t.id]) } label: { Label("Play Next", systemImage: "text.insert") }.tint(Theme.accent)
-                Button { library.toggleFavorite(t.id) } label: { Label(t.favorite ? "Unfavourite" : "Favourite", systemImage: t.favorite ? "heart.slash" : "heart") }
-            }
-            .contextMenu { TrackMenu(track: t, onEditTags: { editing = t }, onInfo: { info = t }) }
+    /// Nil: mixed, beginning with any song.
+    private func play(_ ids: [UUID], from first: UUID?) {
+        let tracks = ids.compactMap(library.track)
+        guard !tracks.isEmpty else { return }
+        if let first { player.play(tracks, startAt: tracks.firstIndex { $0.id == first } ?? 0, shuffle: false) }
+        else { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) }
     }
 
-    private func selectRow(_ t: Track) -> some View {
-        let on = chosen.contains(t.id)
-        return Button { if chosen.remove(t.id) == nil { chosen.insert(t.id) } } label: {
-            HStack { TrackRow(track: t); SelectionMark(on: on) }.contentShape(Rectangle())
-        }
-        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityIdentifier("select.\(t.title)")
-    }
-
-    @ToolbarContentBuilder private func toolbar(_ sorted: [Track]) -> some ToolbarContent {
+    @ToolbarContentBuilder private func toolbar(_ ids: [UUID]) -> some ToolbarContent {
         ToolbarItemGroup(placement: .navigationBarTrailing) {
             if selecting {
-                SelectAllButton(all: chosen.count >= sorted.count) { chosen = $0 ? Set(sorted.map(\.id)) : [] }
+                SelectAllButton(all: chosen.count >= ids.count) { chosen = $0 ? Set(ids) : [] }
                 SelectDoneButton { chosen = []; selecting = false }
             } else {
-                PageMenu(id: "songs", sort: .songs, sortKeys: LibrarySorter.availableSongKeys(library.tracks), select: { chosen = []; selecting = true })
+                PageMenu(id: "songs", sort: .songs, sortKeys: keys.value(library.index.generation) { LibrarySorter.availableSongKeys(library.tracks) }, select: { chosen = []; selecting = true })
             }
         }
     }
 
-    private func bar(_ tracks: [Track]) -> some View {
-        let ids = tracks.map(\.id), all = !tracks.isEmpty && tracks.allSatisfy(\.favorite)
+    private func bar(_ shown: [UUID]) -> some View {
+        let ids = shown.filter(chosen.contains), tracks = ids.compactMap(library.track), all = !tracks.isEmpty && tracks.allSatisfy(\.favorite)
         return SelectionBar(count: tracks.count, what: "Song", name: "New Playlist", trackIds: ids, favorite: all,
                             onFavorite: { library.setFavorite(ids, !all) },
                             onDone: { withAnimation { selecting = false }; chosen = [] })
+    }
+}
+
+/// The rows of Songs. Drawn again only when the songs or the selection change, not with every change of the player or the
+/// library; and each song is exactly one view, so the list never builds thousands of rows to know how long it is.
+private struct SongList: View, Equatable {
+    let ids: [UUID]
+    let selecting: Bool
+    let chosen: Set<UUID>
+    let play: (UUID?) -> Void
+    let shuffle: () -> Void
+    let choose: (UUID) -> Void
+    let remove: (Track) -> Void
+    let edit: (Track) -> Void
+    let info: (Track) -> Void
+
+    static func == (a: SongList, b: SongList) -> Bool { a.selecting == b.selecting && a.ids == b.ids && a.chosen == b.chosen }
+
+    var body: some View {
+        ThemedList {
+            if !selecting && !ids.isEmpty {
+                PlayShuffleButtons(play: { play(ids.first) }, shuffle: shuffle).listRowSeparator(.hidden)
+            }
+            ForEach(ids, id: \.self) { id in
+                SongListRow(id: id, selecting: selecting, on: chosen.contains(id), play: play, choose: choose, remove: remove, edit: edit, info: info)
+            }
+        }
+        .listStyle(.plain)
+    }
+}
+
+private struct SongListRow: View {
+    @EnvironmentObject var library: LibraryModel
+    @EnvironmentObject var player: PlayerController
+    let id: UUID
+    let selecting: Bool
+    let on: Bool
+    let play: (UUID?) -> Void
+    let choose: (UUID) -> Void
+    let remove: (Track) -> Void
+    let edit: (Track) -> Void
+    let info: (Track) -> Void
+
+    var body: some View {
+        let t = library.track(id)
+        Button { if selecting { choose(id) } else { play(id) } } label: {
+            HStack {
+                if let t { TrackRow(track: t) }
+                if selecting { SelectionMark(on: on) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on && selecting ? .isSelected : [])
+        .accessibilityIdentifier((selecting ? "select." : "song.") + (t?.title ?? ""))
+        .swipeActions {
+            if !selecting, let t { Button(role: .destructive) { remove(t) } label: { Label("Remove", systemImage: "trash") } }
+        }
+        .swipeActions(edge: .leading) {
+            if !selecting, let t {
+                Button { player.playNext([id]) } label: { Label("Play Next", systemImage: "text.insert") }.tint(Theme.accent)
+                Button { library.toggleFavorite(id) } label: { Label(t.favorite ? "Unfavourite" : "Favourite", systemImage: t.favorite ? "heart.slash" : "heart") }
+            }
+        }
+        .contextMenu { if !selecting, let t { TrackMenu(track: t, onEditTags: { edit(t) }, onInfo: { info(t) }) } }
     }
 }

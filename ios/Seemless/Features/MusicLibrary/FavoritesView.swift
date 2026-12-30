@@ -9,9 +9,14 @@ struct FavoritesView: View {
     @EnvironmentObject var player: PlayerController
     @State private var editing: Track?
     @State private var info: Track?
+    private struct Shown: Equatable { let songs: Int, order: SortPreference, seed: UInt64 }
+    @State private var kept = Kept<Shown, [Track]>()
 
     var body: some View {
-        let songs = LibrarySorter.songs(library.tracks.filter(\.favorite), library.settings.sort(.favoriteSongs), seed: library.shuffleSeed)
+        let order = library.settings.sort(.favoriteSongs)
+        let songs = kept.value(Shown(songs: library.tracksVersion, order: order, seed: library.shuffleSeed)) {
+            LibrarySorter.songs(library.tracks.filter(\.favorite), order, seed: library.shuffleSeed)
+        }
         Group {
             if library.settings.favoritesLayout == .grid { grid(songs) } else { list(songs) }
         }
@@ -57,7 +62,7 @@ struct FavoritesView: View {
     }
 
     private func song<L: View>(_ t: Track, in songs: [Track], @ViewBuilder label: () -> L) -> some View {
-        Button { player.play(songs, startAt: songs.firstIndex(of: t) ?? 0, shuffle: false) } label: { label() }
+        Button { player.play(songs, startAt: songs.firstIndex { $0.id == t.id } ?? 0, shuffle: false) } label: { label() }
             .buttonStyle(.plain)
             .contextMenu { TrackMenu(track: t, onEditTags: { editing = t }, onInfo: { info = t }) }
             .accessibilityIdentifier("favourite.\(t.title)")

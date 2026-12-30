@@ -264,10 +264,18 @@ struct SongPicker: View {
     let done: ([UUID]) -> Void
     @State private var chosen: [UUID] = []
     @State private var query = ""
+    private struct Shown: Equatable { let songs: Int, query: String }
+    @State private var titles = Kept<Int, [Track]>()
+    @State private var kept = Kept<Shown, [Track]>()
 
     var body: some View {
         NavigationStack {
-            List(library.tracks.filter { query.isEmpty || TextKey.fold("\($0.title) \($0.artist ?? "")").contains(TextKey.fold(query)) }.sorted { $0.title < $1.title }) { t in
+            let shown = kept.value(Shown(songs: library.tracksVersion, query: TextKey.fold(query))) {
+                let q = TextKey.fold(query)
+                let sorted = titles.value(library.tracksVersion) { library.tracks.sorted { $0.title < $1.title } }
+                return q.isEmpty ? sorted : sorted.filter { TextKey.fold("\($0.title) \($0.artist ?? "")").contains(q) }
+            }
+            List(shown) { t in
                 Button {
                     if let i = chosen.firstIndex(of: t.id) { chosen.remove(at: i) } else { chosen.append(t.id) }
                 } label: {
@@ -294,10 +302,12 @@ struct SmartPlaylistDetailView: View {
     @EnvironmentObject var library: LibraryModel
     let playlist: SmartPlaylist
     @State private var editing: SmartPlaylist?
+    private struct Shown: Equatable { let songs: Int, loops: [SavedLoop], playlist: SmartPlaylist }
+    @State private var kept = Kept<Shown, [Track]>()
 
     var body: some View {
         let current = library.smartPlaylists.first { $0.id == playlist.id } ?? playlist
-        TrackListView(title: current.name, tracks: library.evaluate(current), showsLength: true)
+        TrackListView(title: current.name, tracks: kept.value(Shown(songs: library.tracksVersion, loops: library.loops, playlist: current)) { library.evaluate(current) }, showsLength: true)
             .toolbar {
                 Button("Edit") { editing = current }
             }

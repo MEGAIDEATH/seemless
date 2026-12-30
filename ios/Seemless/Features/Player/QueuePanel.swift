@@ -10,7 +10,11 @@ struct QueuePanel: View {
     @EnvironmentObject var player: PlayerController
     var secondary: Color = .white.opacity(0.6)
 
+    private struct Shown: Equatable { let songs: Int, index: Int, queue: [UUID] }
+    @State private var kept = Kept<Shown, [Row]>()
+
     var body: some View {
+        let rows = kept.value(Shown(songs: library.tracksVersion, index: player.index, queue: player.queue)) { Self.rows(player.upcoming) }
         VStack(alignment: .leading, spacing: 12) {
             pills
             List {
@@ -18,7 +22,7 @@ struct QueuePanel: View {
                     // rows are identified by song and occurrence (not position), so moves and removals
                     // animate the right row; in edit mode only the drag handles show (no red delete
                     // buttons, as in the design), and a song is removed from its menu
-                    ForEach(Self.rows(player.upcoming), id: \.key) { r in
+                    ForEach(rows, id: \.key) { r in
                         Button { player.jumpToUpcoming(r.index) } label: { row(r.track) }
                             .buttonStyle(.plain)
                             .listRowBackground(Color.clear)
@@ -39,18 +43,21 @@ struct QueuePanel: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .environment(\.editMode, .constant(.active))
-            .overlay { if player.upcoming.isEmpty { Text("Nothing more in the queue").font(.subheadline).foregroundStyle(secondary) } }
+            .overlay { if rows.isEmpty { Text("Nothing more in the queue").font(.subheadline).foregroundStyle(secondary) } }
             .accessibilityIdentifier("queue.list")
         }
     }
 
-    struct Row { let key: String, index: Int, track: Track }
+    struct Row {
+        struct Key: Hashable { let song: UUID, time: Int }
+        let key: Key, index: Int, track: Track
+    }
 
     static func rows(_ tracks: [Track]) -> [Row] {
         var seen: [UUID: Int] = [:]
         return tracks.enumerated().map { i, t in
             let n = seen[t.id, default: 0]; seen[t.id] = n + 1
-            return Row(key: "\(t.id.uuidString)#\(n)", index: i, track: t)
+            return Row(key: .init(song: t.id, time: n), index: i, track: t)
         }
     }
 

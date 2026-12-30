@@ -20,7 +20,7 @@ final class TagRefreshService {
 
     private func run() {
         guard !running, ResourceGovernor.shared.allowsUnseenWork else { return }
-        let jobs = TagRefresh.pending(library.tracks).filter { !skipped.contains($0) }.prefix(40).compactMap { id in library.track(id).map { (id, library.fileURL($0)) } }
+        let jobs = TagRefresh.pending(library.tracks).filter { !skipped.contains($0) }.prefix(library.tracks.count < 1500 ? 40 : 400).compactMap { id in library.track(id).map { (id, library.fileURL($0)) } }
         guard !jobs.isEmpty else { return }
         running = true
         DispatchQueue.global(qos: .utility).async { [weak self] in
@@ -33,7 +33,8 @@ final class TagRefreshService {
                 self.skipped.formUnion(missing)
                 self.library.updateAll { store in for (id, tags) in read { store.update(id) { $0.fill(from: tags) } } }
                 self.running = false
-                self.run()
+                // every change of the library is sorted and shown again: a large one gets time in between
+                if self.library.tracks.count < 1500 { self.run() } else { DispatchQueue.main.asyncAfter(deadline: .now() + 10) { self.run() } }
             }
         }
     }

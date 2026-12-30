@@ -44,6 +44,7 @@ struct RootView: View {
                 library.pendingPage = nil
                 paths[tab, default: NavigationPath()].append(page)
             }
+            .overlay(alignment: .topLeading) { if UITestSeed.isMany { StallsNote() } }
             .overlay(alignment: .top) {
                 MilestoneNotice(collections: collections)
             }
@@ -325,3 +326,13 @@ struct MiniPlayer: View {
 }
 
 struct PlaylistEditItem: Identifiable { let id: UUID }
+
+/// For the UI test with a large library: how long the app did not answer. A tap forgets it.
+private struct StallsNote: View {
+    @ObservedObject private var stalls = Stalls.shared
+    var body: some View {
+        let text = stalls.seen.map(String.init).joined(separator: " ")
+        Button { stalls.forget() } label: { Text(text.isEmpty ? "none" : text).font(.system(size: 9)).lineLimit(1).padding(4).background(.black).foregroundStyle(.white) }
+            .buttonStyle(.plain).accessibilityIdentifier("stalls").accessibilityLabel(text.isEmpty ? "none" : text)
+    }
+}

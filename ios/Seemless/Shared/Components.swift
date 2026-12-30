@@ -160,6 +160,8 @@ struct TrackRow: View {
     @EnvironmentObject var player: PlayerController
     @Environment(\.dynamicTypeSize) private var typeSize
     let track: Track
+    /// Looked up in the background once the row is seen: a file costs time, and rows are drawn while the list scrolls.
+    @State private var missing = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -179,13 +181,19 @@ struct TrackRow: View {
                     if track.unloopable { Image(systemName: "arrow.right.to.line").font(.caption2).foregroundStyle(Theme.secondaryText).accessibilityLabel("Never looped") }
                     else if hasLoop { Image(systemName: "infinity").font(.caption2).foregroundStyle(Theme.accent).accessibilityLabel("Has a loop") }
                     if track.isPlaceholder { Text("Not on this iPhone").font(.caption2).foregroundStyle(Theme.secondaryText) }
-                    else if !library.isAvailable(track) { Image(systemName: "exclamationmark.triangle.fill").font(.caption2).foregroundStyle(.yellow).accessibilityLabel("File missing") }
+                    else if missing { Image(systemName: "exclamationmark.triangle.fill").font(.caption2).foregroundStyle(.yellow).accessibilityLabel("File missing") }
                     if !typeSize.isAccessibilitySize { Text(track.format).font(.caption2).foregroundStyle(Theme.secondaryText) }
                 }
             }
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .task(id: track.fileName) {
+            guard !track.isPlaceholder else { return }
+            let url = library.fileURL(track)
+            let gone = await Task.detached(priority: .utility) { !FileManager.default.isReadableFile(atPath: url.path) }.value
+            if !Task.isCancelled, gone != missing { missing = gone }
+        }
     }
 
     private var hasLoop: Bool {

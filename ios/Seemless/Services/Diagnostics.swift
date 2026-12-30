@@ -50,6 +50,7 @@ final class Diagnostics: NSObject, ObservableObject, MXMetricManagerSubscriber {
 
     func start(state: @escaping () -> DiagnosticState) {
         self.state = state
+        Stalls.shared.start()
         MXMetricManager.shared.add(self)
         log.record(.app, "launched", detail: log.previous.map { "previous run ended \($0.ending.rawValue)" })
         let nc = NotificationCenter.default

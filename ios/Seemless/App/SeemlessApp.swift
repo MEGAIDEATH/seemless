@@ -60,7 +60,10 @@ struct SeemlessApp: App {
         }
         .onChange(of: phase) { p in
             if p != .active {
-                app.player?.saveQueue(); app.library?.saveNow()
+                app.player?.saveQueue()
+                // written in the background: the library is one large file, and leaving the app must not wait for it
+                let saving = UIApplication.shared.beginBackgroundTask(withName: "Library")
+                if let l = app.library { l.saveOnLeaving { UIApplication.shared.endBackgroundTask(saving) } } else { UIApplication.shared.endBackgroundTask(saving) }
                 // the widgets' data is written in the background: ask iOS for the time to finish it
                 let task = UIApplication.shared.beginBackgroundTask(withName: "Widgets")
                 if let w = app.widgets { w.update { UIApplication.shared.endBackgroundTask(task) } } else { UIApplication.shared.endBackgroundTask(task) }

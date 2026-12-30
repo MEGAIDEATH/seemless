@@ -48,6 +48,9 @@ final class PersonalCollections: ObservableObject {
     /// Made with `owned`; before that when it is first needed. Going through all songs again for every look is too slow.
     private lazy var resolver = PrimaryArtist(tracks: library.tracks)
     private var bag: Set<AnyCancellable> = []
+    /// Songs whose file was there at the last look: hundreds are asked for at once, and asking for each file costs time.
+    private var here: Set<UUID> = []
+    private func isHere(_ t: Track) -> Bool { here.contains(t.id) || library.isAvailable(t) }
     private var generation = 0, milestoneCheck = false, checkAgain = false, milestonesWaiting = false
 
     init(library: LibraryModel, artistInfo: ArtistInfoService? = nil, pages: ArtistPageService? = nil, mixes: MixService? = nil) {
@@ -89,7 +92,7 @@ final class PersonalCollections: ObservableObject {
         let loops = library.loops, found = finder.found
         let analysed = Dictionary(tracks.compactMap { t in (library.analysis(for: t.id)?.result.tempoBpm).map { (t.id, $0) } }, uniquingKeysWith: { a, _ in a })
         let artistGenres = artistInfo?.artistGenres ?? [:]
-        let files = tracks.map { ($0.id, library.fileURL($0)) }
+        let locate = library.locator()
         Self.queue.async { [weak self] in
             let today = LocalDate.today()
             let replays = Replays.all(records, today: today, stored: stored)
@@ -100,7 +103,7 @@ final class PersonalCollections: ObservableObject {
             var input = Rotation.Input(tracks: tracks, history: records, preferences: preferences, available: [], artistGenres: artistGenres,
                                        similar: found.similarKeys, tempo: tempo, catalogue: found.candidates)
             let fm = FileManager.default
-            input.available = Set(files.filter { fm.fileExists(atPath: $0.1.path) }.map(\.0))
+            input.available = Set(tracks.filter { fm.fileExists(atPath: locate($0).path) }.map(\.id))
             if force || Rotation.isDue(state, listens: records.reduce(0) { $0 + ($1.genuine ? 1 : 0) }, now: Date()) { next = Rotation.update(state, input) }
             let directions = Rotation.directions(tracks: tracks, artistGenres: artistGenres), owned = OwnedSongs(tracks), resolver = PrimaryArtist(tracks: tracks)
             let more = Rotation.more(next ?? state, shelf.rotations, input, force: force, directions: directions)
@@ -113,7 +116,7 @@ final class PersonalCollections: ObservableObject {
                 guard let self, self.generation == gen else { return }
                 let genres = directions.map(\.genre)
                 if genres != self.rotationGenres { self.rotationGenres = genres }
-                self.owned = owned; self.resolver = resolver
+                self.owned = owned; self.resolver = resolver; self.here = input.available
                 let finished = Replays.finished(replays)
                 var save = false
                 if finished != self.library.store.replays { self.library.store.replays = finished; save = true }
@@ -161,7 +164,7 @@ final class PersonalCollections: ObservableObject {
         s.excludedTrackIds = library.store.rotation.excludedTrackIds; s.refused = library.store.rotation.refused
         let list = Rotation.current(s, tracks: { library.track($0) }, preferences: library.store.mixPreferences, artistKey: artistKey)
         let out = Rotation.entries(s, songs: list) { [library, owned] i in
-            owned.find(i).flatMap { library.track($0) }.flatMap { library.isAvailable($0) && !s.excludedTrackIds.contains($0.id) ? $0 : nil }
+            owned.find(i).flatMap { library.track($0) }.flatMap { isHere($0) && !s.excludedTrackIds.contains($0.id) ? $0 : nil }
         }
         return out.count >= Rotation.minimum ? out : []
     }
@@ -186,7 +189,7 @@ final class PersonalCollections: ObservableObject {
                 if let n = SeemlessMix.name(id) { add(id, n, what + " With songs you don’t have yet.", Self.playable(l), count: l.count) }
             }
             for m in SeemlessMix.allCases {
-                let ids = (s.songs[m.rawValue] ?? []).filter { id in library.track(id).map { !$0.broken && !$0.disliked && !p.excludedTrackIds.contains(id) && library.isAvailable($0) } ?? false }
+                let ids = (s.songs[m.rawValue] ?? []).filter { id in library.track(id).map { !$0.broken && !$0.disliked && !p.excludedTrackIds.contains(id) && isHere($0) } ?? false }
                 add(m.rawValue, m.name, m.about, ids)
             }
             for m in mixes?.feed.mixes ?? [] {
@@ -250,7 +253,7 @@ final class PersonalCollections: ObservableObject {
                                     artistKey: { PrimaryArtist.key(resolver.resolve($0.albumArtist ?? $0.artist, explicit: $0.primaryArtist) ?? "") })
         let owned = owned, state = library.store.rotation
         let entries = Rotation.entries(state, songs: list) { [library] i in
-            owned.find(i).flatMap { library.track($0) }.flatMap { library.isAvailable($0) && !state.excludedTrackIds.contains($0.id) ? $0 : nil }
+            owned.find(i).flatMap { library.track($0) }.flatMap { isHere($0) && !state.excludedTrackIds.contains($0.id) ? $0 : nil }
         }
         let enough = entries.count >= Rotation.minimum
         let shown = enough ? entries.compactMap { e -> Track? in if case .song(let t) = e { return t }; return nil } : []
@@ -293,11 +296,15 @@ final class PersonalCollections: ObservableObject {
 
     func replay(_ id: String) -> Replay? { replays.first { $0.id == id } }
 
+    private let songKeys = Kept<Int, [String: UUID]>()
     /// A Replay's songs with the library song each one is (nil = no longer on this iPhone).
     func songs(_ r: Replay) -> [(song: Replay.Song, track: Track?)] {
-        var byKey: [String: UUID] = [:]
-        for t in library.tracks { byKey[TextKey.track(t.artist ?? t.albumArtist, t.title)] = t.id }
-        return Replays.tracks(r, byId: { library.track($0) }, byKey: byKey).map { s, t in (s, t.flatMap { library.isAvailable($0) ? $0 : nil }) }
+        let byKey = songKeys.value(library.tracksVersion) {
+            var l: [String: UUID] = [:]
+            for t in library.tracks { l[TextKey.track(t.artist ?? t.albumArtist, t.title)] = t.id }
+            return l
+        }
+        return Replays.tracks(r, byId: { library.track($0) }, byKey: byKey).map { s, t in (s, t.flatMap { isHere($0) ? $0 : nil }) }
     }
 
     /// The history was cleared: Replays are made from it, so they go with it. Milestones stay.

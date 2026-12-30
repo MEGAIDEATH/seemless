@@ -101,46 +101,6 @@ enum AudioEnergy {
 
 // MARK: Cosmic theme
 
-/// The Cosmic theme's sky: a deep gradient with a slowly drifting starfield. Still (drawn once) with
-/// Reduce Motion, Low Power Mode, in the background, or when the user turned the starfield off.
-struct CosmicSky: View {
-    @ObservedObject private var motion = MotionEnvironment.shared
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    var animatedAllowed: Bool
-    var tint: Color
-    var energy: (() -> Double)? = nil
-    @State private var visible = false
-    private static let field = Starfield(count: 140, seed: 2026)
-
-    var body: some View {
-        let policy = motion.policy(reduceMotion: reduceMotion, visible: visible)
-        let animate = animatedAllowed && policy.allowsContinuous
-        TimelineView(.animation(minimumInterval: policy.frameInterval(), paused: !animate)) { tl in
-            let t = animate ? tl.date.timeIntervalSinceReferenceDate : 0
-            Canvas { ctx, size in
-                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
-                    Gradient(colors: [Color(hex: 0x05040F), Color(hex: 0x0D0A26), Color(hex: 0x05040F)]),
-                    startPoint: .zero, endPoint: CGPoint(x: size.width * 0.3, y: size.height)))
-                ctx.fill(Path(ellipseIn: CGRect(x: -size.width * 0.3, y: size.height * 0.05, width: size.width * 1.2, height: size.height * 0.5)),
-                         with: .radialGradient(Gradient(colors: [tint.opacity(0.18), .clear]), center: CGPoint(x: size.width * 0.3, y: size.height * 0.3),
-                                               startRadius: 0, endRadius: size.width * 0.8))
-                let boost = 1 + (energy?() ?? 0) * 0.6
-                for s in Self.field.stars {
-                    let p = Starfield.position(s, time: t)
-                    let b = Starfield.brightness(s, time: t, animated: animate) * boost
-                    let r = (0.6 + 1.4 * s.depth) * (s.depth > 0.85 ? 1.3 : 1)
-                    ctx.fill(Path(ellipseIn: CGRect(x: p.x * size.width - r, y: p.y * size.height - r, width: 2 * r, height: 2 * r)),
-                             with: .color(.white.opacity(min(1, b))))
-                }
-            }
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
-        .onAppear { visible = true }
-        .onDisappear { visible = false }
-    }
-}
-
 /// Background of a screen in the current theme (the Cosmic theme shows its sky).
 struct ThemeBackdrop: View {
     @ObservedObject var themeObserver = ThemeState.shared

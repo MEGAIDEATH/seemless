@@ -22,6 +22,9 @@ struct SearchView: View {
     @StateObject private var charts = CatalogueCharts()
 
     static let landingCount = 6
+    private struct Landing: Equatable { let generation: Int, seed: UInt64 }
+    @State private var keptAlbums = Kept<Landing, [AlbumSummary]>()
+    @State private var keptGenres = Kept<Int, Bool>()
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -61,8 +64,8 @@ struct SearchView: View {
     // MARK: landing
 
     @ViewBuilder private var landing: some View {
-        let albums = library.index.randomAlbums(Self.landingCount, seed: landingSeed)
-        if library.tracks.contains(where: { TextKey.genre($0.genre) != nil }) {
+        let albums = keptAlbums.value(Landing(generation: library.index.generation, seed: landingSeed)) { library.index.randomAlbums(Self.landingCount, seed: landingSeed) }
+        if keptGenres.value(library.tracksVersion, { library.tracks.contains { TextKey.genre($0.genre) != nil } }) {
             GenreTileGrid(limit: 12).padding(.horizontal, 16)
         } else if albums.isEmpty {
             Text("Import songs to search them here.").foregroundStyle(Theme.secondaryText).padding(16)
@@ -173,7 +176,7 @@ struct SearchView: View {
         if !songs.isEmpty {
             header("Songs", count: results.totalSongs, all: songs.count > 10 ? "songs" : nil)
             ForEach(songs.prefix(whole.contains("songs") ? 200 : 10)) { t in
-                Button { player.play(songs, startAt: songs.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t).padding(.horizontal, 16).padding(.vertical, 4) }
+                Button { player.play(songs, startAt: songs.firstIndex { $0.id == t.id } ?? 0, shuffle: false) } label: { TrackRow(track: t).padding(.horizontal, 16).padding(.vertical, 4) }
                     .buttonStyle(.plain)
                     .contextMenu { TrackMenu(track: t) }
             }
