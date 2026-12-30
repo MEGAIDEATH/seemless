@@ -1004,7 +1004,11 @@ final class SeemlessUITests: XCTestCase {
         let loops = el("smart.field.LOOP_STATUS"); scrollTo(loops, "Loop"); loops.tap()
         let first = el("smart.pick.LOOP_STATUS.LOOPABLE"), third = el("smart.pick.LOOP_STATUS.AWAITING")
         scrollTo(first, "loop choices"); if !first.isSelected { first.tap() }
-        for _ in 0..<3 where !third.isHittable { first.swipeLeft() }  // the choices are a row that moves sideways
+        // the choices are a row that moves sideways; drag by the row's height, since the first choice leaves the screen
+        let height = (first.frame.midY - app.frame.minY) / app.frame.height
+        for _ in 0..<6 where !third.isHittable {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: height)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: height)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
         XCTAssertTrue(third.isHittable, "a choice further along can be reached"); if !third.isSelected { third.tap() }
         XCTAssertTrue(first.isSelected && third.isSelected, "several choices in one rule")
         sleep(1); shot("smart-several-choices"); app.swipeUp(); sleep(1); shot("smart-songs")
@@ -1046,6 +1050,8 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(miniPlayer.waitForExistence(timeout: 20)); miniPlayer.tap()
         XCTAssertTrue(el("nowPlaying.title").waitForExistence(timeout: 15))
         pauseInNowPlaying()
+        // the test songs last 3 seconds, so another one may be playing by now
+        let marked = el("nowPlaying.title").label
         el("nowPlaying.more").tap()
         let mark = app.buttons["Mark as Broken"].firstMatch
         XCTAssertTrue(mark.waitForExistence(timeout: 10)); mark.tap()
@@ -1054,7 +1060,7 @@ final class SeemlessUITests: XCTestCase {
         openAccount()
         scrollTo(el("account.broken"), "Broken Songs"); shot("account-broken"); el("account.broken").tap()
         XCTAssertTrue(app.navigationBars["Broken Songs"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["Alpha One"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts[marked].firstMatch.waitForExistence(timeout: 10), "\(marked) is listed")
         shot("broken-songs")
         el("broken.deleteAll").tap()
         let yes = app.buttons["Delete"].firstMatch
