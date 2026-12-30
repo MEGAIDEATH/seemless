@@ -989,7 +989,7 @@ final class SeemlessUITests: XCTestCase {
         app.staticTexts["Alpha Album"].firstMatch.tap()
         XCTAssertTrue(el("albumDetail.play").waitForExistence(timeout: 15))
         sleep(2); shot("motion-album-1"); usleep(700_000); shot("motion-album-2")
-        app.staticTexts["Ada Artist"].firstMatch.tap()
+        app.buttons["Ada Artist"].firstMatch.tap()
         XCTAssertTrue(el("artist.name").waitForExistence(timeout: 15)); sleep(2); shot("motion-artist")
         goBack(from: "Ada Artist", to: "Alpha Album")
         el("albumDetail.play").tap()

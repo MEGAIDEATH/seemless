@@ -25,6 +25,7 @@ enum UITestSeed {
     static func prepareIfRequested(directory: URL) {
         guard isActive else { return }
         let fm = FileManager.default
+        for k in ["tagFix.byItself", "motion.on", "motion.wifi", "motion.room"] { UserDefaults.standard.removeObject(forKey: k) }
         try? fm.removeItem(at: directory)
         try? fm.removeItem(at: LibraryModel.filesDirectory())
         guard let store = try? LibraryStore(directory: directory) else { return }
