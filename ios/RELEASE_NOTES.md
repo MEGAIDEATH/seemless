@@ -3,6 +3,7 @@
 ### Newest (30 December 2026)
 - **Short song menus**: in lists Favourite, Add to Playlist, Dislike, Edit Song Info, Share Song and Song Info; in the player Add to Playlist, Dislike, Mark as Broken, Fetch Metadata and Share Song.
 - **Artwork widget** (iOS 17 and later): only the cover of an album or a playlist, from edge to edge, small or large. Hold the widget › Edit Widget to choose it; a tap opens it in Seemless.
+- **Shortcuts app**: Play and Pause are two actions now, and so are Turn On and Turn Off Battery Saver.
 - **Ratings are gone** everywhere, with their stars. A smart playlist that had rules on ratings opens without them.
 - **The player**: Loop has its own button beside the heart, long names move along slowly (also in the mini player), and the whole cover floats on one calm colour of its own. It beats with the music, is large while playing and smaller when paused, and it travels into the corner when the queue or the lyrics open.
 - **Movement**: album, artist, playlist and mix pages grow out of the cover you tap, and the mini player grows into the player (iOS 18 and later). The tabs and the search bar turn into each other, and every change of tab or of a switch on a page fades softly. With Reduce Motion there is no movement.

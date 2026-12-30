@@ -21,7 +21,7 @@ Also:
 - **Live Activity / Dynamic Island** for the playing song (Settings › Widgets › Live Activity, **off by
   default** because iOS already shows playback controls on the Lock Screen). Play/pause button.
 - **Control Center controls** (iOS 18+): Play or Pause, Identify Song (opens the screen only).
-- **App Shortcuts / Siri** (iOS 17+): Play or pause, Play my favourites, Play my daily mix, Toggle
+- **App Shortcuts / Siri** (iOS 17+): Play, Pause, Turn On Battery Saver, Turn Off Battery Saver, Play my favourites, Play my daily mix, Toggle
   loop, Identify a song (opens the screen only).
 
 Widgets need **iOS 17** (the extension's minimum); the app itself still runs on iOS 16, where no

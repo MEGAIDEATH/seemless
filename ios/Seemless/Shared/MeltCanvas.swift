@@ -1,6 +1,7 @@
 import SwiftUI
 import AVFoundation
 import MetalKit
+import SeemlessCore
 
 /// The melting artwork of the pages. It is on until the user turns it off.
 enum Melt {

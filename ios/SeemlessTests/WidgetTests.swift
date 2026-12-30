@@ -103,6 +103,19 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(BatterySaverShare.takeAsked(in: dir), true); XCTAssertNil(BatterySaverShare.takeAsked(in: dir), "done once")
     }
 
+    /// Shortcuts has an action for each way, and none of them turns into its opposite.
+    @MainActor func testPlayPauseAndBatterySaverAreApartInShortcuts() async throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("intents need iOS 17") }
+        var asked: [SeemlessCommand] = []
+        let saved = SeemlessIntentBridge.handler
+        SeemlessIntentBridge.handler = { asked.append($0); return true }
+        defer { SeemlessIntentBridge.handler = saved }
+        _ = try await PlayIntent().perform(); _ = try await PauseIntent().perform()
+        _ = try await BatterySaverOnIntent().perform(); _ = try await BatterySaverOffIntent().perform()
+        XCTAssertEqual(asked, [.play, .pause, .batterySaver(true), .batterySaver(false)])
+        XCTAssertFalse(PlayPauseIntent.isDiscoverable, "the two together are only for the one button of widgets")
+    }
+
     func testIdentifyCommandOnlyNavigates() {
         let exp = expectation(forNotification: .seemlessDeepLink, object: nil) { ($0.object as? URL)?.absoluteString == "seemless://identify" }
         let saved = SeemlessIntentBridge.handler

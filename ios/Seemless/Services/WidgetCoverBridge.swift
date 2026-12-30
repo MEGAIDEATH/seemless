@@ -7,7 +7,7 @@ import WidgetKit
 /// Seemless comes to the front, never behind the music; only covers that are missing are made.
 final class WidgetCoverBridge {
     /// Where a cover comes from.
-    enum Source: Equatable { case none, art([UUID]), mix(String) }
+    enum Source: Equatable { case nothing, art([UUID]), mix(String) }
     struct Choice: Equatable { let cover: WidgetCover; let source: Source }
 
     private let library: LibraryModel
@@ -47,7 +47,7 @@ final class WidgetCoverBridge {
             } else {
                 let found = library.playlistArtwork(p)
                 let ids = found.count == 4 ? found : Array(found.prefix(1))
-                source = ids.isEmpty ? .none : .art(ids)
+                source = ids.isEmpty ? .nothing : .art(ids)
                 file = ids.isEmpty ? nil : (ids.count == 1 ? name(ids[0]) : ids.map { String(name($0).suffix(16)) }.joined(separator: "_")) + ".jpg"
             }
             return Choice(cover: WidgetCover(id: "p:" + p.id.uuidString, title: p.name, subtitle: "Playlist", file: file), source: source)
@@ -59,7 +59,7 @@ final class WidgetCoverBridge {
             }
             .map { a in
                 let id = a.artworkTrackId
-                return Choice(cover: WidgetCover(id: "a:" + a.id.raw, title: a.title, subtitle: a.artist, file: id.map { name($0) + ".jpg" }), source: id.map { .art([$0]) } ?? .none)
+                return Choice(cover: WidgetCover(id: "a:" + a.id.raw, title: a.title, subtitle: a.artist, file: id.map { name($0) + ".jpg" }), source: id.map { .art([$0]) } ?? Source.nothing)
             }
         return Array((playlists + albums).prefix(limit))
     }
@@ -96,7 +96,7 @@ final class WidgetCoverBridge {
     static func picture(_ s: Source, side: CGFloat, store: ArtworkStore) -> UIImage? {
         let parts: [UIImage]
         switch s {
-        case .none: return nil
+        case .nothing: return nil
         case .mix(let id):
             var made: UIImage?
             let done = DispatchSemaphore(value: 0)

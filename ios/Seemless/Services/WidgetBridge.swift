@@ -258,7 +258,9 @@ final class WidgetBridge {
 
     private func handle(_ c: SeemlessCommand) -> Bool {
         switch c {
-        case .playPause:
+        case .play where player.isPlaying: break
+        case .pause: if player.isPlaying { player.pause() }
+        case .playPause, .play:
             if player.current == nil, let t = library.recentlyPlayed.first { player.play([t], startAt: 0, shuffle: false) } else { player.togglePlayPause() }
         case .next: player.next()
         case .previous: player.previous()

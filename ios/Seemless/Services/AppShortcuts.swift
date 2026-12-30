@@ -4,8 +4,14 @@ import AppIntents
 @available(iOS 17.0, *)
 struct SeemlessShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: PlayPauseIntent(), phrases: ["Play or pause \(.applicationName)", "Pause \(.applicationName)"],
-                    shortTitle: "Play or Pause", systemImageName: "playpause.fill")
+        AppShortcut(intent: PlayIntent(), phrases: ["Play \(.applicationName)", "Resume \(.applicationName)"],
+                    shortTitle: "Play", systemImageName: "play.fill")
+        AppShortcut(intent: PauseIntent(), phrases: ["Pause \(.applicationName)"],
+                    shortTitle: "Pause", systemImageName: "pause.fill")
+        AppShortcut(intent: BatterySaverOnIntent(), phrases: ["Turn on Battery Saver in \(.applicationName)"],
+                    shortTitle: "Battery Saver On", systemImageName: "leaf.fill")
+        AppShortcut(intent: BatterySaverOffIntent(), phrases: ["Turn off Battery Saver in \(.applicationName)"],
+                    shortTitle: "Battery Saver Off", systemImageName: "leaf")
         AppShortcut(intent: PlayFavoritesIntent(), phrases: ["Play my favourites in \(.applicationName)", "Play favorite songs in \(.applicationName)"],
                     shortTitle: "Play Favourites", systemImageName: "heart.fill")
         AppShortcut(intent: PlayMixIntent(), phrases: ["Play my daily mix in \(.applicationName)"],
