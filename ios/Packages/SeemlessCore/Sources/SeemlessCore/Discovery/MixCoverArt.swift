@@ -88,11 +88,19 @@ public enum MixCoverArt {
             // sky: deep on top, its light gathers behind the world
             let cloud = fbm(V(x * 2.1, y * 2.6, w.seed), 4)
             let d0 = ((x - cx) * (x - cx) + (y - cy) * (y - cy)).squareRoot()
-            var c = ramp(w.sky, 0.92 * exp(-pow(d0 / 0.52, 2)) * (0.62 + 0.75 * cloud) + 0.30 * (y - 0.3) * cloud)
+            // short steps: the compiler on the Mac gives up on long sums of numbers and vectors
+            let halo: Double = 0.92 * exp(-pow(d0 / 0.52, 2)), veil: Double = 0.62 + 0.75 * cloud, low: Double = 0.30 * (y - 0.3) * cloud
+            var c: V = ramp(w.sky, halo * veil + low)
             // stars, fewer where it is bright
             for (cell, amt) in [(26.0, 0.8), (54.0, 0.45)] {
                 let gx = Int(x * cell), gy = Int(y * cell), a = h3(gx, gy, Int(w.seed)), b = h3(gy, gx, 77), k = h3(gx, gy, 9 + Int(w.seed * 10))
-                if k > 0.93 { let sx = (Double(gx) + 0.2 + 0.6 * a) / cell, sy = (Double(gy) + 0.2 + 0.6 * b) / cell, dd = ((x - sx) * (x - sx) + (y - sy) * (y - sy)).squareRoot(); c += V(repeating: amt * exp(-pow(dd / (0.0014 + 0.0016 * (k - 0.93) * 14), 2))) * (1 - 0.6 * sm(0.0, 0.4, 0.45 - d0)) }
+                if k > 0.93 {
+                    let sx: Double = (Double(gx) + 0.2 + 0.6 * a) / cell, sy: Double = (Double(gy) + 0.2 + 0.6 * b) / cell
+                    let ex: Double = x - sx, ey: Double = y - sy, dd: Double = (ex * ex + ey * ey).squareRoot()
+                    let wide: Double = 0.0014 + 0.0016 * (k - 0.93) * 14
+                    let glow: Double = amt * exp(-pow(dd / wide, 2)), dim: Double = 1 - 0.6 * sm(0.0, 0.4, 0.45 - d0)
+                    c += V(repeating: glow) * dim
+                }
             }
             let q = V((x - cx) / R, (y - cy) / R, 0), r = (q.x * q.x + q.y * q.y).squareRoot()
             let face = 0.5 + 0.5 * (r > 0 ? -(q.x * 0.73 + q.y * 0.68) / r : 0)
@@ -110,7 +118,10 @@ public enum MixCoverArt {
                 if v < 0 { c = mix(c, ringC, ringA) }
             }
             // light around the world
-            c += w.air * (0.55 * exp(-max(r - 1, 0) / 0.16) * (0.15 + 0.85 * face * face)) * (r > 1 ? 1 : 0)
+            if r > 1 {
+                let fade: Double = 0.55 * exp(-max(r - 1, 0) / 0.16), side: Double = 0.15 + 0.85 * face * face
+                c += w.air * (fade * side)
+            }
             let cover = min(max((1 - r) * R / px + 0.5, 0), 1)
             if cover > 0 {
                 let rc = min(r, 0.9999), z = (1 - rc * rc).squareRoot()
@@ -120,15 +131,16 @@ public enum MixCoverArt {
                 let warp = V(fbm(T * 2.2 + so, 4), fbm(T * 2.2 + so + V(5.2, 1.3, 2.8), 4), 0)
                 switch w.kind {
                 case .gas:
-                    let lat = T.y * 3.1 + 1.1 * (warp.x - 0.5) + 0.35 * (fbm(V(T.x * 3, T.y * 14, T.z * 3) + so, 4) - 0.5)
-                    s = ramp(twice, 0.5 + 0.5 * sin(lat * w.bands + w.shift)) * (0.90 + 0.25 * fbm(V(T.x * 4, T.y * 30, T.z * 4) + so, 3))
+                    let curl: Double = fbm(V(T.x * 3, T.y * 14, T.z * 3) + so, 4) - 0.5, lat: Double = T.y * 3.1 + 1.1 * (warp.x - 0.5) + 0.35 * curl
+                    let wave: Double = 0.5 + 0.5 * sin(lat * w.bands + w.shift), fine: Double = 0.90 + 0.25 * fbm(V(T.x * 4, T.y * 30, T.z * 4) + so, 3)
+                    s = ramp(twice, wave) * fine
                 case .swirl:
                     let f = fbm(T * 1.6 + warp * 3.4 + so, 5)
                     s = ramp(w.land, sm(0.24, 0.74, f))
                 case .ocean:
                     let f = fbm(T * 1.9 + warp * 1.1 + so, 5), cl = sm(0.50, 0.70, fbm(V(T.x * 2.2, T.y * 4.2, T.z * 2.2) + warp * 2.2 + so * 2, 5))
                     s = mix(ramp(three, sm(0.3, 0.7, f)), w.land[3], 0.92 * cl)
-                    let H = norm(L + V(0, 0, 1)); s += V(repeating: 0.45 * pow(max(dot(N, H), 0), 40) * (1 - cl))
+                    let H: V = norm(L + V(0, 0, 1)), gleam: Double = 0.45 * pow(max(dot(N, H), 0), 40) * (1 - cl); s += V(repeating: gleam)
                 case .ice:
                     let f = fbm(T * 2.0 + warp * 1.4 + so, 5), rg = 1 - abs(2 * fbm(T * 2.6 + warp + so * 3, 5) - 1)
                     s = mix(ramp(three, sm(0.28, 0.62, f)), w.land[3], 0.75 * sm(0.90, 0.99, rg))
@@ -140,12 +152,18 @@ public enum MixCoverArt {
                     let f = fbm(T * 1.8 + warp + so, 5); s = mix(w.land[1], w.land[3], sm(0.4, 0.62, f)) * 1.1
                     let gsz = 30.0, lo = atan2(T.x, T.z) * gsz * 0.5, la = asin(min(max(T.y, -1), 1)) * gsz * 0.6, a = h3(Int(lo.rounded(.down)), Int(la.rounded(.down)), 4)
                     let fx = lo - lo.rounded(.down) - 0.5, fy = la - la.rounded(.down) - 0.5
-                    own = w.land[2] * (sm(0.46, 0.60, f) * (a > 0.45 ? 1.25 : 0.1) * exp(-(fx * fx + fy * fy) / 0.045)) * (1 - 0.7 * lit) * sm(0.05, 0.4, z)
+                    let lamp: Double = a > 0.45 ? 1.25 : 0.1, spot: Double = exp(-(fx * fx + fy * fy) / 0.045)
+                    let night: Double = (1 - 0.7 * lit), edge: Double = sm(0.05, 0.4, z), town: Double = sm(0.46, 0.60, f) * lamp * spot
+                    own = w.land[2] * town * night * edge
                 }
-                var b = s * (0.13 + 1.0 * lit) + own + mix(w.sky[1], w.sky[2], 0.4) * (0.22 * (1 - lit) * (0.4 + 0.6 * pow(1 - z, 1.5)))
+                let day: Double = 0.13 + 1.0 * lit, rim: Double = 0.4 + 0.6 * pow(1 - z, 1.5), dusk: Double = 0.22 * (1 - lit) * rim
+                let bounce: V = mix(w.sky[1], w.sky[2], 0.4) * dusk
+                var b: V = s * day
+                b += own; b += bounce
                 if w.ring { // the ring's shadow on the world
                     let v2 = (T.y + 0.10) / 0.27, sh = exp(-pow((v2 - 0.35) / 0.42, 2)); b *= 1 - 0.38 * sh * lit }
-                b = mix(b, w.air, 0.80 * pow(1 - z, 2.6) * (0.12 + 0.88 * lit))
+                let haze: Double = 0.80 * pow(1 - z, 2.6), sunny: Double = 0.12 + 0.88 * lit
+                b = mix(b, w.air, haze * sunny)
                 c = mix(c, b, cover)
             }
             if w.ring, v >= 0 { c = mix(c, ringC, ringA) }
