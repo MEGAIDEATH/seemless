@@ -112,6 +112,7 @@ struct RootView: View {
         .onChange(of: tab) { [tab] new in
             if new == "search", tab != "search" { before = tab }
             fold(new == "search")
+            MiniPlayerSpace.Probe.move(from: tab, to: new, slides: !reduceMotion)
         }
         .overlay(alignment: .bottom) {
             GeometryReader { geo in
@@ -223,17 +224,28 @@ struct MiniPlayerSpace: UIViewRepresentable {
             }
             let bar = tbc.tabBar
             if (bar.alpha < 0.5) != searching {
-                // the pages cross-fade meanwhile
-                if let pages = tbc.selectedViewController?.view.superview {
-                    let t = CATransition(); t.type = .fade; t.duration = 0.3
-                    pages.layer.add(t, forKey: "search")
-                }
                 bar.isUserInteractionEnabled = !searching
                 UIView.animate(withDuration: 0.2, delay: searching ? 0 : 0.18) { bar.alpha = self.searching ? 0 : 1 }
             }
             bar.accessibilityElementsHidden = searching
             let top = bar.isHidden || bar.window == nil ? window.bounds.height - window.safeAreaInsets.bottom : bar.convert(bar.bounds, to: nil).minY
             if lastTop == nil || abs(lastTop! - top) > 0.5 { lastTop = top; let r = report; DispatchQueue.main.async { r?(top) } }
+        }
+
+        /// The page of the new tab fades in over the old one and settles a little from its side.
+        static func move(from old: String, to new: String, slides: Bool) {
+            let order = ["home", "new", "library", "search"]
+            guard old != new, let a = order.firstIndex(of: old), let b = order.firstIndex(of: new) else { return }
+            let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first(where: \.isKeyWindow) }.first
+            guard let page = tabBarController(in: window?.rootViewController)?.selectedViewController?.view, let pages = page.superview else { return }
+            let fade = CATransition()
+            fade.type = .fade; fade.duration = 0.25
+            pages.layer.add(fade, forKey: "tabs")
+            guard slides else { return }
+            let side = CABasicAnimation(keyPath: "transform.translation.x")
+            side.fromValue = b > a ? 22 : -22; side.toValue = 0
+            side.duration = 0.32; side.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.8, 0.2, 1)
+            pages.layer.add(side, forKey: "tabs.side")
         }
 
         static func tabBarController(in vc: UIViewController?) -> UITabBarController? {

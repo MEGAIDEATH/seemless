@@ -15,6 +15,7 @@ struct FavoritesView: View {
         Group {
             if library.settings.favoritesLayout == .grid { grid(songs) } else { list(songs) }
         }
+        .sectionMove(library.settings.favoritesLayout)
         .navigationTitle("Favourites")
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {

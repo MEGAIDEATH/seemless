@@ -30,6 +30,7 @@ struct SearchView: View {
                     if trimmed.isEmpty { landing } else { resultsView }
                 }
                 .padding(.top, 4).padding(.bottom, 24)
+                .sectionMove(trimmed.isEmpty)
             }
             .themedBackground()
             // only a drag by the user hides the keyboard (an immediate dismissal also fired when focusing

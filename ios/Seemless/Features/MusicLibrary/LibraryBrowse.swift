@@ -94,6 +94,7 @@ struct AlbumsView: View {
         SortedItems(items: list, key: "\(pref)\(seed)\(query)\(library.settings.albumFilterFavorites)\(list.count)\(library.index.generation)",
                     sort: { LibrarySorter.albums($0, pref, seed: seed) }) { sorted in
             Group { if library.settings.albumLayout == .grid { grid(sorted) } else { rows(sorted) } }
+                .sectionMove(library.settings.albumLayout)
                 .toolbar { toolbar(sorted) }
                 .safeAreaInset(edge: .bottom) { if selecting { bar(sorted.filter { chosen.contains($0.id) }) } }
         }
@@ -308,7 +309,8 @@ struct ArtistsView: View {
         let list = filtered
         SortedItems(items: list, key: "\(pref)\(seed)\(query)\(library.settings.artistFilterFavorites)\(list.count)\(library.index.generation)",
                     sort: { LibrarySorter.artists($0, pref, seed: seed) }) { sorted in
-            if library.settings.artistLayout == .grid { grid(sorted) } else { rows(sorted) }
+            Group { if library.settings.artistLayout == .grid { grid(sorted) } else { rows(sorted) } }
+                .sectionMove(library.settings.artistLayout)
         }
         .navigationTitle("Artists")
         .searchable(text: $query, prompt: "Artists")

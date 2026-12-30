@@ -265,7 +265,7 @@ struct AnimatedArtwork<Content: View>: View {
     @State private var visible = false
     init(mode: ArtworkAnimation, beats: Bool = true, @ViewBuilder content: () -> Content) { self.mode = mode; self.beats = beats; self.content = content() }
     /// XCTest waits for movement to end, so there is none under test, except where it is what is looked at.
-    private static let testable = !UITestSeed.isActive || ProcessInfo.processInfo.arguments.contains("-uiTestMarquee")
+    private static var testable: Bool { !UITestSeed.isActive || ProcessInfo.processInfo.arguments.contains("-uiTestMarquee") }
 
     var body: some View {
         let policy = motion.policy(reduceMotion: reduceMotion, visible: visible)

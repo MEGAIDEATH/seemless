@@ -37,6 +37,7 @@ struct RecapView: View {
             listening(r)
             more
         }
+        .sectionMove(period)
         .navigationTitle("Recap")
         .toolbar {
             if r.hasListening {

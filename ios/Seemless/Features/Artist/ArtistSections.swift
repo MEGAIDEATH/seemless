@@ -157,6 +157,7 @@ struct ArtistAlbumsPage: View {
                 ForEach(list) { a in AlbumLink(album: a) { ArtistAlbumCell(album: a, size: 158) } }
             }
             .padding(.horizontal, 16).padding(.bottom, 24)
+            .sectionMove(kind)
         }
         .themedBackground()
         .navigationTitle(title)

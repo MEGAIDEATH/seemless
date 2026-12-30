@@ -28,6 +28,7 @@ struct NewView: View {
                     }
                 }
                 .padding(.bottom, 24)
+                .sectionMove(page)
             }
             .refreshable { service.refresh(force: true); if page == .discover, library.settings.onlineDiscovery { await charts.load(force: true) } }
             .task(id: "\(page.rawValue)\(library.settings.onlineDiscovery)") { if page == .discover, library.settings.onlineDiscovery { await charts.load() } }

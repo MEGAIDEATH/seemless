@@ -35,6 +35,8 @@ private struct ZoomCover: ViewModifier {
 extension View {
     /// The cover a page grows out of.
     func zoomCover(_ corner: CGFloat) -> some View { modifier(ZoomCover(corner: corner)) }
+    /// The parts of a page fade into each other when its switch, its layout or its kind changes.
+    func sectionMove<V: Equatable>(_ value: V) -> some View { animation(.easeInOut(duration: 0.25), value: value) }
     func zoomSpace(_ space: Namespace.ID) -> some View { environment(\.zoomSpace, space) }
     @ViewBuilder func zoomed(in space: Namespace.ID) -> some View {
         if #available(iOS 18, *) { navigationTransition(.zoom(sourceID: "zoom", in: space)) } else { self }

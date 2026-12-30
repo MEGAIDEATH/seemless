@@ -60,6 +60,7 @@ struct TagFixView: View {
                 if list.count > 300 { Text("and \(list.count - 300) more").font(.footnote).foregroundStyle(Theme.secondaryText) }
             } footer: { if show == .unknown { Text("Tap a song to search for it yourself.") } }
         }
+        .sectionMove(show)
         .navigationTitle("Auto Fix Tags").navigationBarTitleDisplayMode(.inline)
         .onAppear { if fixed.isEmpty { show = .waiting } }
         .sheet(item: $search) { MetadataFetcherSheet(target: $0) }

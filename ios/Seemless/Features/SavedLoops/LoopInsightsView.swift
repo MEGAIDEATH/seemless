@@ -18,6 +18,7 @@ struct LoopsView: View {
             case .saved: SavedLoopsView(embedded: true)
             }
         }
+        .sectionMove(page)
         .navigationTitle(page == .insights ? "Loops" : "Saved Loops")
         .navigationBarTitleDisplayMode(.inline)
         .themedBackground()

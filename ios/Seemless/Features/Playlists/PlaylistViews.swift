@@ -19,6 +19,7 @@ struct PlaylistsView: View {
             else if library.settings.playlistLayout == .grid { grid }
             else { list }
         }
+        .sectionMove("\(kind)\(library.settings.playlistLayout)\(library.settings.playlistFilterFavorites)")
         .navigationTitle("Playlists")
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
