@@ -2,7 +2,7 @@ import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
 
-/// "Choose from Photos" and "Choose from Files" for a picture, a GIF or a video. A picture that is not square asks which part small covers show.
+/// "Choose Picture", one button that offers Photos and Files, for a picture, a GIF or a video. A picture that is not square asks which part small covers show.
 struct ArtworkPickButtons: View {
     var id = "artwork"
     /// Opens the choice by itself.
@@ -19,8 +19,11 @@ struct ArtworkPickButtons: View {
     var body: some View {
         Group {
             // everything that is presented hangs on this one row: on the group, every row would present it once more
-            presenting(Button { choosingPhoto = true } label: { Label("Choose from Photos", systemImage: "photo") }.accessibilityIdentifier("\(id).photos"))
-            Button { choosingFile = true } label: { Label("Choose from Files", systemImage: "folder") }.accessibilityIdentifier("\(id).files")
+            presenting(Menu {
+                Button { choosingPhoto = true } label: { Label("Photos", systemImage: "photo") }.accessibilityIdentifier("\(id).photos")
+                Button { choosingFile = true } label: { Label("Files", systemImage: "folder") }.accessibilityIdentifier("\(id).files")
+            } label: { Label("Choose Picture", systemImage: "photo").frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }
+                .accessibilityIdentifier("\(id).choose"))
             if working { HStack(spacing: 8) { ProgressView(); Text("Preparing…").foregroundStyle(Theme.secondaryText) } }
         }
         .disabled(working)

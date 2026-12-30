@@ -101,18 +101,20 @@ struct AlbumDetailView: View {
                 .padding(.horizontal, 20)
             NavigationLink { ArtistPage(artistId: album.artistId) } label: { Text(album.artist).font(.title3).foregroundStyle(accent) }
                 .buttonStyle(.plain)
-            HStack(spacing: 16) {
-                Button { if !tracks.isEmpty { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } } label: {
-                    Image(systemName: "shuffle").font(.body.weight(.semibold)).frame(width: 48, height: 48).background(Circle().fill(Theme.surface))
-                }
-                .accessibilityLabel("Shuffle")
+            // the same size: neither is the lesser way to play
+            HStack(spacing: 12) {
                 Button { player.play(tracks, startAt: 0, shuffle: false) } label: {
                     Label("Play", systemImage: "play.fill").font(.headline).foregroundStyle(Theme.isDark ? Color.black : Color.white)
-                        .frame(minWidth: 150, minHeight: 48).padding(.horizontal, 12)
-                        .background(Capsule().fill(Theme.isDark ? Color.white : accent))
+                        .frame(maxWidth: .infinity, minHeight: 48).background(Capsule().fill(Theme.isDark ? Color.white : accent))
                 }
                 .accessibilityIdentifier("albumDetail.play")
+                Button { if !tracks.isEmpty { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } } label: {
+                    Label("Shuffle", systemImage: "shuffle").font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 48).background(Capsule().fill(Theme.surface))
+                }
+                .accessibilityIdentifier("albumDetail.shuffle")
             }
+            .frame(maxWidth: 420).padding(.horizontal, 20)
             .tint(accent)
             .padding(.top, 8).padding(.bottom, 14)
         } }

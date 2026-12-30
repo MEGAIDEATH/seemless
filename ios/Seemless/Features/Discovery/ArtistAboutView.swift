@@ -76,9 +76,7 @@ struct ArtistAboutSection: View {
         let facts = [p.type, p.area ?? p.country, p.activeYears].compactMap { $0 }
         if !facts.isEmpty { Text(facts.joined(separator: " · ")).font(.subheadline).foregroundStyle(Theme.secondaryText) }
         if !p.genres.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack { ForEach(p.genres, id: \.self) { Pill(text: $0.capitalized, color: Theme.accent) } }
-            }
+            Text(p.genres.map(\.capitalized).joined(separator: ", ")).font(.subheadline).foregroundStyle(Theme.secondaryText)
         }
         if notes == nil, let s = p.summary {
             Text(s.extract).font(.subheadline).lineLimit(expanded ? nil : 4)

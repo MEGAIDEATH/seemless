@@ -899,7 +899,10 @@ final class SeemlessUITests: XCTestCase {
         let song = app.staticTexts["Alpha One"].firstMatch
         XCTAssertTrue(song.waitForExistence(timeout: 15)); song.tap(); app.buttons["Add"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Remove Alpha One"].firstMatch.waitForExistence(timeout: 10))
-        app.swipeDown(); name.tap(); name.typeText("Evening Drive"); sleep(1); shot("new-playlist-filled")
+        app.swipeDown(); el("newPlaylist.choose").tap()
+        XCTAssertTrue(app.buttons["Photos"].firstMatch.waitForExistence(timeout: 10) && app.buttons["Files"].firstMatch.exists, "one button offers both"); shot("new-playlist-picture")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap(); sleep(1)
+        name.tap(); name.typeText("Evening Drive"); sleep(1); shot("new-playlist-filled")
         el("newPlaylist.create").tap()
         let made = el("playlist.Evening Drive")
         XCTAssertTrue(made.waitForExistence(timeout: 10))
@@ -1200,7 +1203,8 @@ final class SeemlessUITests: XCTestCase {
         launch()
         openAlbums(); let delta = app.staticTexts["Delta Album"].firstMatch
         scrollTo(delta, "Delta Album"); delta.tap()
-        XCTAssertTrue(el("albumDetail.play").waitForExistence(timeout: 15)); el("albumDetail.play").tap()
+        XCTAssertTrue(el("albumDetail.play").waitForExistence(timeout: 15))
+        XCTAssertEqual(el("albumDetail.play").frame.width, el("albumDetail.shuffle").frame.width, accuracy: 1); shot("album-page"); el("albumDetail.play").tap()
         let mini = el("miniPlayer"); XCTAssertTrue(mini.waitForExistence(timeout: 20)); mini.tap()
         let lyrics = app.buttons["nowPlaying.lyrics"].firstMatch
         XCTAssertTrue(lyrics.waitForExistence(timeout: 15)); lyrics.tap()
