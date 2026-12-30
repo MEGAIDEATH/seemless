@@ -94,10 +94,7 @@ struct RotationView: View {
     private func song(_ t: Track, _ ts: [Track]) -> some View {
         Button { player.play(ts, startAt: ts.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
             .buttonStyle(.plain).padding(.horizontal, 16).padding(.vertical, 6)
-            .contextMenu {
-                TrackMenu(track: t)
-                Button { withAnimation { collections.removeFromRotation(t.id) } } label: { Label("Not in Rotation", systemImage: "hand.raised") }
-            }
+            .contextMenu { TrackMenu(track: t) }
     }
 
     @ViewBuilder private var missingLink: some View {

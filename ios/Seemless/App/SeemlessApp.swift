@@ -56,7 +56,7 @@ struct SeemlessApp: App {
                 if SharePackageType.isShare(url) { lib.pendingShareImport = url; return }
                 if url.pathExtension.lowercased() == ProtectedFile.fileExtension { lib.openBackup(url) } else { lib.importChosen([url]) }
             }
-            .onAppear { app.applyTheme(systemDark: Self.systemDark); ThemeState.shared.applyToWindows() }
+            .onAppear { Melt.prepare(); app.applyTheme(systemDark: Self.systemDark); ThemeState.shared.applyToWindows() }
         }
         .onChange(of: phase) { p in
             if p != .active {

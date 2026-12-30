@@ -38,6 +38,9 @@ final class LibraryModel: ObservableObject {
     @Published var pendingAlbumEdit: AlbumID?
     /// Asks the root view to open the Metadata Fetcher (menus cannot own a sheet).
     @Published var pendingFetch: FetchTarget?
+    /// A song whose information is to be edited, or shown.
+    @Published var pendingTags: Track?
+    @Published var pendingInfo: Track?
     /// Asks the root view for the Apple Music links of an artist or an album (menus cannot own a sheet).
     @Published var pendingLinks: LinkRequest?
     /// Asks the root view to open a page on the selected tab (Now Playing closes itself first).

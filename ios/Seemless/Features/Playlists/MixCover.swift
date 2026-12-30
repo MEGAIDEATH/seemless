@@ -10,7 +10,7 @@ final class MixCoverCache {
     private let queue = DispatchQueue(label: "Seemless mix covers", qos: .userInitiated)
     /// Another number when the drawing changes. iOS may empty this folder; the pictures are then drawn again.
     private static let folder: URL? = {
-        guard let u = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("MixWorlds-3", isDirectory: true) else { return nil }
+        guard let u = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("MixWorlds-4", isDirectory: true) else { return nil }
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u
     }()
@@ -156,7 +156,7 @@ struct MixCard: View {
     var size: CGFloat? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            MixCover(mix, size: size, corner: 12)
+            MixCover(mix, size: size, corner: 12).zoomCover(12)
             Text(mix.title).font(.subheadline.weight(.medium)).lineLimit(1)
             Text("\(mix.count) songs").font(.caption).foregroundStyle(Theme.secondaryText)
         }
@@ -234,7 +234,7 @@ struct MixShelfRow: View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 14) {
                 ForEach(collections.shelf) { m in
-                    NavigationLink { MixPage(id: m.id) } label: { MixCard(mix: m, size: size) }
+                    ZoomLink { MixPage(id: m.id) } label: { MixCard(mix: m, size: size) }
                     .buttonStyle(.plain).contextMenu { MixMenu(mix: m) }.accessibilityIdentifier("\(prefix).\(m.id)")
                 }
             }

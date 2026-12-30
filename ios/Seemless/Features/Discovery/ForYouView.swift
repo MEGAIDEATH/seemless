@@ -22,7 +22,7 @@ struct ForYouView: View {
                     if let note = mixes.feed.note { Text(note).font(.subheadline).foregroundStyle(Theme.secondaryText).padding(16) }
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
                         ForEach(collections.shelf) { m in
-                            NavigationLink { MixPage(id: m.id) } label: { MixCard(mix: m) }
+                            ZoomLink { MixPage(id: m.id) } label: { MixCard(mix: m) }
                                 .buttonStyle(.plain).accessibilityIdentifier("mix.\(m.id)").contextMenu { MixMenu(mix: m) }
                         }
                     }
@@ -85,7 +85,7 @@ struct ForYouView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(f.recommendedAlbums.compactMap { library.index.albums[$0] }) { a in
-                        NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a).frame(width: 150) }.buttonStyle(.plain)
+                        ZoomLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a).frame(width: 150) }.buttonStyle(.plain)
                     }
                 }.padding(.horizontal, 16)
             }
@@ -95,9 +95,9 @@ struct ForYouView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 14) {
                     ForEach(f.discoveredArtists.compactMap { library.index.artists[ArtistID($0)] }) { a in
-                        NavigationLink { ArtistPage(artistId: a.id) } label: {
+                        ZoomLink { ArtistPage(artistId: a.id) } label: {
                             VStack(spacing: 6) {
-                                ArtworkImage(trackId: a.artworkTrackId, size: 96, corner: 48)
+                                ArtworkImage(trackId: a.artworkTrackId, size: 96, corner: 48).zoomCover(48)
                                 Text(a.name).font(.caption).lineLimit(1).frame(width: 100)
                             }
                         }.buttonStyle(.plain)
@@ -172,13 +172,7 @@ struct MixDetailView: View {
                     ForEach(ts) { t in
                         Button { player.play(ts, startAt: ts.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
                             .buttonStyle(.plain).padding(.horizontal, 16).padding(.vertical, 6)
-                            .contextMenu {
-                                TrackMenu(track: t)
-                                Button { mixes.exclude(track: t.id) } label: { Label("Not in My Mixes", systemImage: "hand.raised") }
-                                Button { mixes.exclude(artistKey: PrimaryArtist.key(PrimaryArtist(tracks: library.tracks).resolve(t.albumArtist ?? t.artist, explicit: t.primaryArtist) ?? "")) } label: {
-                                    Label("No Songs by \(t.displayArtist)", systemImage: "person.crop.circle.badge.xmark")
-                                }
-                            }
+                            .contextMenu { TrackMenu(track: t) }
                         Divider().padding(.leading, 76)
                     }
                 }.padding(.bottom, 24)

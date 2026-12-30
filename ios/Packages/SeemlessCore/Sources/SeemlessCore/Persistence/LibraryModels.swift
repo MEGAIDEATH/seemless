@@ -33,6 +33,7 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
     public var favorite: Bool = false
     public var disliked: Bool = false
     /// 0 (none) to 5 stars.
+    /// No longer shown or set. Kept so that older libraries, backups and synced phones still read each other.
     public var rating: Int = 0
     public var skipCount: Int = 0
     /// Always play to the end (never loop), like Android's "unloopable".

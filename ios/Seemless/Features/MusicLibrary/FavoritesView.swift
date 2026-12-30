@@ -89,7 +89,7 @@ struct AlbumRow: View {
     let album: AlbumSummary
     var body: some View {
         HStack(spacing: 12) {
-            ArtworkImage(trackId: album.artworkTrackId, size: 56, corner: 6)
+            ArtworkImage(trackId: album.artworkTrackId, size: 56, corner: 6).zoomCover(6)
             VStack(alignment: .leading, spacing: 2) {
                 Text(album.title).lineLimit(1)
                 Text("\(album.artist) · \(album.trackCount) song\(album.trackCount == 1 ? "" : "s")").font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)

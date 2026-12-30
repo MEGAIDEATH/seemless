@@ -70,7 +70,6 @@ struct TrackInfoView: View {
                     Section("Listening") {
                         row("Plays", "\(t.playCount)")
                         row("Skips", "\(t.skipCount)")
-                        row("Rating", t.rating == 0 ? "None" : String(repeating: "★", count: t.rating))
                         row("Added", t.addedAt.formatted(date: .abbreviated, time: .shortened))
                         if let l = t.lastPlayedAt { row("Last played", l.formatted(date: .abbreviated, time: .shortened)) }
                     }

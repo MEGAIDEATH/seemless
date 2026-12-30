@@ -153,7 +153,7 @@ private struct FeaturedShelf: View {
             HStack(alignment: .top, spacing: 14) {
                 ForEach(items) { f in
                     Group {
-                        if f.item.kind == .album { NavigationLink { ReleaseView(release: f.item) } label: { card(f, w) } }
+                        if f.item.kind == .album { ZoomLink { ReleaseView(release: f.item) } label: { card(f, w) } }
                         else { Button { open(f.item) } label: { card(f, w) } }
                     }
                     .buttonStyle(.plain)
@@ -183,6 +183,7 @@ private struct FeaturedShelf: View {
             }
             .frame(width: w, height: w * 0.78)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .zoomCover(14)
             .padding(.top, 6)
         }
         .frame(width: w, alignment: .leading)

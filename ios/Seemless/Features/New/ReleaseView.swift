@@ -55,7 +55,7 @@ struct ReleaseView: View {
             Text(release.name).font(.title2.weight(.bold)).multilineTextAlignment(.center).padding(.top, 8)
                 .accessibilityAddTraits(.isHeader).accessibilityIdentifier("release.title")
             if let a = release.artist {
-                ArtistLink(artist: OnlineArtist(name: PrimaryArtist.withoutFeaturing(a), catalogueId: release.artistId)) { Text(a).font(.title3).foregroundStyle(Theme.accent) }
+                ArtistLink(artist: OnlineArtist(name: PrimaryArtist.withoutFeaturing(a), catalogueId: release.artistId), zooms: false) { Text(a).font(.title3).foregroundStyle(Theme.accent) }
             }
             HStack(spacing: 14) {
                 if !mine.isEmpty {

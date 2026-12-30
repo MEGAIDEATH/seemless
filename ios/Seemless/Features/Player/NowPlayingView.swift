@@ -5,7 +5,7 @@ import SeemlessCore
 /// controls, so they stay in step: the artwork (large, with title, artist, album, favourite and More), the
 /// lyrics (small artwork and title at the top, the sung line large in the middle) and the queue (pills for
 /// Shuffle, Repeat, loop playback and AutoMix, then Continue Playing). Lyrics and Queue are switched from
-/// the bottom row; loop controls are in the More menu. Pulling the screen down closes it.
+/// the bottom row; loop controls are in the button beside the heart. Pulling the screen down closes it.
 struct NowPlayingView: View {
     enum Pane: String { case artwork, lyrics, queue }
     @ObservedObject var themeObserver = ThemeState.shared
@@ -17,8 +17,7 @@ struct NowPlayingView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var pane: Pane = .artwork
     @ObservedObject private var own = OwnArtwork.shared
-    @ObservedObject private var motionState = MotionEnvironment.shared
-    @AppStorage(Melt.playerKey) private var melts = true
+    @AppStorage(Melt.playerKey) private var fills = true
     @State private var fullPicture: UIImage?
     @State private var sheet: NowPlayingSheet?
     @State private var share: ShareSubject?
@@ -77,7 +76,7 @@ struct NowPlayingView: View {
             NowPlayingBackdrop(mode: library.settings.nowPlayingBackground, palette: palette)
             // the design's smooth blurred artwork, over the artwork's colours
             if library.settings.nowPlayingBackground == .artworkGradient && t.hasArtwork { BlurredArtworkBackground(trackId: t.id) }
-            if pane == .artwork && melting(t) { melted(t) }
+            if pane == .artwork && filling(t) { cover(t) }
         }
         .clipShape(RoundedRectangle(cornerRadius: pull > 0 ? 38 : 0, style: .continuous))
         .ignoresSafeArea())
@@ -90,8 +89,6 @@ struct NowPlayingView: View {
             case .candidates: CandidatesView(track: t)
             case .loopEditor: LoopEditorView(track: t, editing: editingLoop)
             case .savedLoops: SavedLoopsView()
-            case .tags: TagEditorView(trackId: t.id)
-            case .info: TrackInfoView(trackId: t.id)
             case .fetcher: MetadataFetcherSheet(target: .track(t.id))
             }
         }
@@ -114,14 +111,18 @@ struct NowPlayingView: View {
             .accessibilityIdentifier("nowPlaying.close")
     }
 
-    /// Follows the finger down and closes past a quarter of a screen or with a quick flick.
+    /// From iOS 18 the screen shrinks back into the mini player and follows the finger by itself.
+    private static var followsFinger: Bool { if #available(iOS 18, *) { return true } else { return false } }
+
+    /// Before that: follows the finger down and closes past a quarter of a screen or with a quick flick.
     private var pullDown: some Gesture {
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { v in
-                guard v.translation.height > abs(v.translation.width) || pull > 0 else { return }
+                guard !Self.followsFinger, v.translation.height > abs(v.translation.width) || pull > 0 else { return }
                 pull = max(0, v.translation.height)
             }
             .onEnded { v in
+                guard !Self.followsFinger else { return }
                 if pull > 0 && (v.translation.height > 180 || v.predictedEndTranslation.height > 420) { dismiss() }
                 else { withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85)) { pull = 0 } }
             }
@@ -161,11 +162,15 @@ struct NowPlayingView: View {
     private func titleRow(_ t: Track) -> some View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(t.title).font(.title3.weight(.bold)).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                    .accessibilityIdentifier("nowPlaying.title")
+                Group {
+                    if typeSize.isAccessibilitySize { Text(t.title).font(.title3.weight(.bold)).lineLimit(3) }
+                    else { MarqueeText(text: t.title, style: .title3, weight: .bold, color: tinted ? .white : .primary) }
+                }
+                .accessibilityIdentifier("nowPlaying.title")
                 artistMenu(t)
             }
             Spacer(minLength: 4)
+            if library.settings.loopFeaturesEnabled { LoopMenu(track: t) { sheet = $0 } }
             favouriteButton(t)
             moreMenu(t)
         }
@@ -182,7 +187,7 @@ struct NowPlayingView: View {
                 .disabled(album?.isUnknownAlbum != false)
         } label: {
             HStack(spacing: 5) {
-                Text(t.displayArtist).font(.title3).lineLimit(1)
+                MarqueeText(text: t.displayArtist, style: .title3, color: secondary)
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold)).opacity(0.8)
             }
             .foregroundStyle(secondary)
@@ -204,8 +209,8 @@ struct NowPlayingView: View {
                 HStack(spacing: 12) {
                     CurrentArtwork(loader: player.artwork, track: t, size: 64, corner: 8)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(t.title).font(.headline).lineLimit(1)
-                        Text(t.displayArtist).font(.subheadline).foregroundStyle(secondary).lineLimit(1)
+                        MarqueeText(text: t.title, style: .headline, weight: .semibold, color: tinted ? .white : .primary)
+                        MarqueeText(text: t.displayArtist, style: .subheadline, color: secondary)
                     }
                 }
             }
@@ -219,10 +224,7 @@ struct NowPlayingView: View {
         .padding(.bottom, 12)
     }
 
-    private func circleLabel(_ symbol: String) -> some View {
-        Image(systemName: symbol).font(.body.weight(.semibold)).foregroundStyle(.primary)
-            .frame(width: 36, height: 36).background(Circle().fill(.white.opacity(0.18)))
-    }
+    private func circleLabel(_ symbol: String) -> some View { PlayerCircle(symbol: symbol) }
 
     private func favouriteButton(_ t: Track) -> some View {
         let fav = library.track(t.id)?.favorite == true
@@ -232,9 +234,7 @@ struct NowPlayingView: View {
 
     private func moreMenu(_ t: Track) -> some View {
         Menu {
-            if library.settings.loopFeaturesEnabled { LoopMenu(track: t) { sheet = $0 } }
-            TrackMenu(track: library.track(t.id) ?? t, onEditTags: { sheet = .tags }, onInfo: { sheet = .info }, onFetch: { sheet = .fetcher },
-                      onShare: { share = .track(t.id) })
+            TrackMenu(track: library.track(t.id) ?? t, place: .player, onFetch: { sheet = .fetcher }, onShare: { share = .track(t.id) })
         } label: { circleLabel("ellipsis") }
         .accessibilityLabel("More")
         .accessibilityIdentifier("nowPlaying.more")
@@ -305,7 +305,7 @@ struct NowPlayingView: View {
 
     @ViewBuilder private func artwork(_ t: Track, side: CGFloat) -> some View {
         let mode = library.settings.artworkAnimation
-        if melting(t) {
+        if filling(t) {
             // the cover is behind everything; here is only the room for it
             Color.clear.frame(width: side, height: side).contentShape(Rectangle())
                 .accessibilityElement().accessibilityLabel("Artwork for \(t.title)").accessibilityAddTraits(.isImage).accessibilityIdentifier("artwork")
@@ -325,20 +325,29 @@ struct NowPlayingView: View {
         } }
     }
 
-    /// The cover fills the top of the screen and melts down behind the controls. Not with the largest text sizes, where the parts scroll.
-    private func melting(_ t: Track) -> Bool { melts && tinted && MeltCanvas.isSupported && (fullPicture != nil || motion.cover(of: t).clip != nil) && !typeSize.isAccessibilitySize && animation?.trackId != t.id }
+    /// The cover fills the top of the screen. Not with the largest text sizes, where the parts scroll.
+    private func filling(_ t: Track) -> Bool { fills && tinted && (fullPicture != nil || motion.cover(of: t).clip != nil) && !typeSize.isAccessibilitySize && animation?.trackId != t.id }
 
-    private func melted(_ t: Track) -> some View {
+    /// The cover as wide as the screen in its own shape, sharp, with a soft lower end into its own blurred colours behind it.
+    private func cover(_ t: Track) -> some View {
         let c = motion.cover(of: t)
-        let moves = motionState.policy(reduceMotion: reduceMotion, visible: true).allowsContinuous && library.settings.artworkAnimation != .off
+        let moves = library.settings.artworkAnimation != .off
         return GeometryReader { g in
             let shape: CGFloat = c.aspect ?? (fullPicture?.shape ?? 1)
             let ratio: CGFloat = max(shape, 0.5)
-            MeltCanvas(image: fullPicture, clip: moves ? c.clip : nil, hero: g.size.width / ratio, playing: player.isPlaying)
-                .overlay {
-                    LinearGradient(stops: [.init(color: .black.opacity(0.35), location: 0), .init(color: .clear, location: 0.14), .init(color: .clear, location: 0.4),
-                                           .init(color: .black.opacity(0.45), location: 0.62), .init(color: .black.opacity(0.62), location: 1)], startPoint: .top, endPoint: .bottom)
+            let tall: CGFloat = g.size.width / ratio
+            ZStack(alignment: .top) {
+                ZStack {
+                    if let fullPicture { Image(uiImage: fullPicture).resizable().scaledToFill().frame(width: g.size.width, height: tall).clipped() }
+                    if moves { MotionVideo(url: c.clip, playing: player.isPlaying) }
                 }
+                .frame(width: g.size.width, height: tall)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.86), .init(color: .black.opacity(0.55), location: 0.94), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                // the clock over the picture, and the name and buttons where a tall picture reaches them, stay readable
+                LinearGradient(stops: [.init(color: .black.opacity(0.3), location: 0), .init(color: .clear, location: 0.12), .init(color: .clear, location: 0.45),
+                                       .init(color: .black.opacity(0.4), location: 0.64), .init(color: .black.opacity(0.4), location: 1)], startPoint: .top, endPoint: .bottom)
+            }
         }
         .accessibilityHidden(true)
     }
@@ -420,10 +429,20 @@ struct NowPlayingView: View {
     }
 }
 
+/// A round button beside the name in the player.
+struct PlayerCircle: View {
+    let symbol: String
+    var on = false
+    var body: some View {
+        Image(systemName: symbol).font(.body.weight(.semibold)).foregroundStyle(on ? Color.black : Color.primary)
+            .frame(width: 36, height: 36).background(Circle().fill(.white.opacity(on ? 0.9 : 0.18)))
+    }
+}
+
 extension View {
-    /// The screen behind shows while Now Playing is pulled down (iOS 16.4 and later).
+    /// The screen behind shows while Now Playing is pulled down (iOS 16.4 to 17; iOS 18 does it by itself).
     @ViewBuilder fileprivate func clearCoverBackground() -> some View {
-        if #available(iOS 16.4, *) { presentationBackground(.clear) } else { self }
+        if #available(iOS 18, *) { self } else if #available(iOS 16.4, *) { presentationBackground(.clear) } else { self }
     }
 }
 

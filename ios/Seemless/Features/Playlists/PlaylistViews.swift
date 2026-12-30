@@ -76,7 +76,7 @@ struct PlaylistsView: View {
             if list.isEmpty { emptyNote }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
                 ForEach(list) { p in
-                    NavigationLink { PlaylistDetailView(playlistId: p.id) } label: { PlaylistCard(playlist: p) }
+                    ZoomLink { PlaylistDetailView(playlistId: p.id) } label: { PlaylistCard(playlist: p) }
                         .buttonStyle(.plain)
                         .contextMenu { PlaylistMenu(playlist: p, onDelete: { pendingDelete = p }) }
                         .accessibilityIdentifier("playlist.\(p.name)")
@@ -94,9 +94,9 @@ struct PlaylistsView: View {
             if library.settings.playlistFilterFavorites { FavoritesChip(on: $library.settings.playlistFilterFavorites).listRowSeparator(.hidden) }
             if list.isEmpty { emptyNote.listRowSeparator(.hidden) }
             ForEach(list) { p in
-                NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
+                ZoomLink { PlaylistDetailView(playlistId: p.id) } label: {
                     HStack(spacing: 12) {
-                        PlaylistArtwork(playlist: p, size: p.mix == nil ? 56 : 88, corner: p.mix == nil ? 6 : 10)
+                        PlaylistArtwork(playlist: p, size: p.mix == nil ? 56 : 88, corner: p.mix == nil ? 6 : 10).zoomCover(p.mix == nil ? 6 : 10)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(p.name).lineLimit(1)
                             Text(PlaylistCard.count(p)).font(.subheadline).foregroundStyle(Theme.secondaryText)

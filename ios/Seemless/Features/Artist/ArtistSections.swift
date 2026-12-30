@@ -102,7 +102,7 @@ struct AlbumLink<Content: View>: View {
     let album: ArtistCatalogue.Album
     @ViewBuilder let label: () -> Content
     var body: some View {
-        NavigationLink {
+        ZoomLink {
             if let i = album.item { ReleaseView(release: i) } else if let id = album.local { AlbumDetailView(albumId: id) }
         } label: { label() }
         .buttonStyle(.plain)
@@ -128,7 +128,7 @@ struct ArtistAlbumCell: View {
     let size: CGFloat
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            AlbumPicture(album: album, size: size)
+            AlbumPicture(album: album, size: size).zoomCover(10)
             Text(album.title).font(.subheadline.weight(.medium)).lineLimit(1).padding(.top, 4)
             HStack(spacing: 4) {
                 Text([album.year.map(String.init), album.format].compactMap { $0 }.joined(separator: " · ")).lineLimit(1)

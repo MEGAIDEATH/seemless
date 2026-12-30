@@ -1,18 +1,22 @@
 **Seemless, version 1.00.** The app is called just Seemless, and Settings shows v1.00. The number starts over: this is newer than every 1.2.x build. The app file is `Seemless.ipa`, for **SideStore**, from the CI results (`refs/ci-results/ios`). No GitHub release has been published.
 
 ### Newest (30 December 2026)
+- **Short song menus**: in lists Favourite, Add to Playlist, Dislike, Edit Song Info, Share Song and Song Info; in the player Add to Playlist, Dislike, Mark as Broken, Fetch Metadata and Share Song.
+- **Ratings are gone** everywhere, with their stars. A smart playlist that had rules on ratings opens without them.
+- **The player**: Loop has its own button beside the heart, long names move along slowly (also in the mini player), and the cover fills the width without being stretched.
+- **Movement**: album, artist, playlist and mix pages grow out of the cover you tap, and the mini player grows into the player (iOS 18 and later). The tabs and the search bar turn into each other. With Reduce Motion there is no movement.
 - **Lyrics word by word**: each word brightens as it is sung. Lyrics that hold the time of every word use it; for the others the iPhone estimates it from the times of the lines, and the page says so.
 - **Playlists by Apple Music** in New: the playlists of Apple's editors, the same for everybody, as large cards whose covers move. Your own songs play; the others have a 30-second preview and an Apple Music link.
 - **Mixes are bigger** on Home: large cards. The For You page keeps its grid. A cover goes over the whole width on every mix's page, the same as on the playlist it becomes. The + Add to Playlists button is gone; hold a mix to add it.
 - **Your own artwork, in its own shape**: a tall or wide picture is no longer cut on its page. For the small covers you choose the part to show.
 - **GIFs and videos as artwork** (up to 30 seconds, without sound) for playlists, albums, songs and artists.
-- **Melting artwork**: the cover flows down behind the title and buttons, on pages and in the player. Two switches in your profile › Animated Artwork turn it off.
+- **Large covers**: on pages the cover flows down behind the title and buttons. Two switches in your profile › Animated Artwork turn the large covers off, one for pages and one for the player.
 - **Animated Artwork** searches every album and artist once and remembers it, found or not, also when Seemless is closed in the middle.
 - **Favourite albums** are apart from favourite songs: in the menu when you hold an album and in the three dots on its page. The Albums section shows only them with its filter; Library › Favourites has your favourite songs, as a grid or a list.
 - **Favourite artists** are chosen by themselves too: hold an artist, or use the three dots on their page.
 - **A page for a new playlist**: picture, name, description and songs in one place.
 - **Fewer buttons**: Albums, Artists, Songs, Playlists, Favourites and the Library page have one three-dots button for the layout, Favourites Only, sorting, selecting and new playlists. While only favourites are shown, a small button says so and ends it. The player no longer shows the file format; it is in the song’s info.
-- **Every mix is a world of its own**: a simple planet with one sign of its own, such as rings for the Rotations, waves for Chill and a heart for Favourites. On the mix's page the planet moves slowly, in a round of 30 seconds that Seemless draws once; until then, and with Reduce Motion, Low Power Mode, Battery Saver or a warm iPhone, it stands still.
+- **Every mix is a world of its own**: a simple planet with one sign of its own, such as rings for the Rotations, waves for Chill and a heart for Favourites. On the mix's page the planet moves from the first moment, in a round of 8 seconds without a jump. Only Reduce Motion keeps it still.
 - **Album pages** have Play and Shuffle in the same size and no longer name the file format.
 - **Select** several songs or albums, and add them to a playlist, make them favourites or delete them.
 - **Albums** has Play and Shuffle for all the albums shown. Albums and Artists can be a grid or a list.

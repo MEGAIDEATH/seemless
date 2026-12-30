@@ -142,9 +142,9 @@ struct CatalogueSearchView: View {
         case .track: SongEntryRow(entry: SongEntry(i, owned: news.owned.song(i)), play: { player.play([$0], startAt: 0, shuffle: false) }, open: { shown = $0 })
         case .album:
             HStack(spacing: 6) {
-                NavigationLink { ReleaseView(release: i) } label: {
+                ZoomLink { ReleaseView(release: i) } label: {
                     HStack(spacing: 12) {
-                        RemoteArtwork(url: i.artwork(pixels: 200), size: 56, corner: 6)
+                        RemoteArtwork(url: i.artwork(pixels: 200), size: 56, corner: 6).zoomCover(6)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(i.name).lineLimit(1)
                             Text(i.artist ?? "").font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
@@ -164,7 +164,7 @@ struct CatalogueSearchView: View {
                 ArtistLink(artist: OnlineArtist(name: i.name, catalogueId: i.artistId)) {
                     HStack(spacing: 12) {
                         // a picture for each result would take a request each; it is on the artist's page
-                        Image(systemName: "music.mic").font(.title3).foregroundStyle(Theme.accent).frame(width: 50, height: 50).background(Circle().fill(Theme.card))
+                        Image(systemName: "music.mic").font(.title3).foregroundStyle(Theme.accent).frame(width: 50, height: 50).background(Circle().fill(Theme.card)).zoomCover(25)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(i.name).lineLimit(1)
                             if let g = i.genre { Text(g).font(.subheadline).foregroundStyle(Theme.secondaryText) }
@@ -291,7 +291,7 @@ struct CatalogueAlbumList: View {
     var body: some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16, alignment: .top)], spacing: 20) {
-                ForEach(albums) { a in NavigationLink { ReleaseView(release: a) } label: { ReleaseCell(item: a, size: 150) }.buttonStyle(.plain).contextMenu { CatalogueMenu(item: a) } }
+                ForEach(albums) { a in ZoomLink { ReleaseView(release: a) } label: { ReleaseCell(item: a, size: 150) }.buttonStyle(.plain).contextMenu { CatalogueMenu(item: a) } }
             }
             .padding(16)
         }

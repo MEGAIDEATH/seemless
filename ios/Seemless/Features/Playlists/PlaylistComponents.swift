@@ -50,7 +50,7 @@ struct PlaylistCard: View {
     let playlist: Playlist
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            PlaylistArtwork(playlist: playlist)
+            PlaylistArtwork(playlist: playlist).zoomCover(8)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
                     Text(playlist.name).font(.subheadline.weight(.medium)).lineLimit(1)

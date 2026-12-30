@@ -13,6 +13,9 @@ struct SearchBar: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @ObservedObject private var state = SearchState.shared
     @FocusState private var focused: Bool
+    /// 0: the tabs, a wide bar with the round search button beside it. 1: one round button and the wide search bar.
+    let open: Bool
+    let width: CGFloat
     let backTitle: String
     let backIcon: String
     let back: () -> Void
@@ -20,18 +23,20 @@ struct SearchBar: View {
     let typed: () -> Void
 
     var body: some View {
+        let whole: CGFloat = max(width - 32, 200)
+        let wide: CGFloat = whole - Self.height - 12
         HStack(spacing: 12) {
             Button { focused = false; back() } label: {
                 Image(systemName: backIcon).font(.title2).foregroundStyle(Theme.accent)
-                    .frame(width: Self.height, height: Self.height).background(Circle().fill(.ultraThinMaterial))
-                    .overlay(Circle().strokeBorder(Color.primary.opacity(0.1))).contentShape(Circle())
+                    .frame(width: open ? Self.height : wide, height: Self.height).background(Capsule().fill(.ultraThinMaterial))
+                    .overlay(Capsule().strokeBorder(Color.primary.opacity(0.1))).contentShape(Capsule())
             }
             .buttonStyle(.plain).accessibilityLabel("Back to \(backTitle)").accessibilityIdentifier("search.back")
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.secondaryText).accessibilityHidden(true)
                 TextField("Songs and artists", text: $state.query)
                     .focused($focused).submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
-                    .lineLimit(1).accessibilityIdentifier("search.field")
+                    .lineLimit(1).accessibilityIdentifier("search.field").opacity(open ? 1 : 0)
                 if state.query.isEmpty {
                     inner("mic", "Identify Song", "search.identify") {
                         focused = false
@@ -43,13 +48,14 @@ struct SearchBar: View {
             }
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .padding(.leading, 16).padding(.trailing, 4)
-            .frame(height: Self.height)
+            .frame(width: open ? wide : Self.height, height: Self.height, alignment: .leading)
+            .clipShape(Capsule())
             .background(Capsule().fill(.ultraThinMaterial))
             .overlay(Capsule().strokeBorder(focused ? Theme.accent : Color.primary.opacity(0.1), lineWidth: focused ? 2 : 1))
             .contentShape(Capsule())
             .onTapGesture { focused = true }
         }
-        .padding(.horizontal, 16)
+        .frame(width: whole)
         .onChange(of: state.query) { q in if !q.isEmpty { typed() } }
     }
 

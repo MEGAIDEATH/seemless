@@ -5,6 +5,9 @@ import MetalKit
 /// Where the melting artwork is shown. Both are on until the user turns them off.
 enum Melt {
     static let pagesKey = "melt.pages", playerKey = "melt.player"
+
+    /// Builds the shaders ahead, so that the first mix moves as soon as its page is there.
+    static func prepare() { Task.detached(priority: .utility) { _ = MeltRenderer.shared } }
 }
 
 /// A cover, still or moving, at the top, and below it the cover's lower edge drawn out over the rest of the area, softer
@@ -12,6 +15,8 @@ enum Melt {
 struct MeltCanvas: UIViewRepresentable {
     let image: UIImage?
     var clip: URL? = nil
+    /// A mix whose planet goes round, drawn live in place of a clip.
+    var planet: String? = nil
     /// Height of the cover itself, in points, from the top.
     let hero: CGFloat
     var playing = true
@@ -19,13 +24,15 @@ struct MeltCanvas: UIViewRepresentable {
     static let isSupported = MeltRenderer.shared != nil
 
     func makeUIView(context: Context) -> MeltView { MeltView() }
-    func updateUIView(_ v: MeltView, context: Context) { v.hero = hero; v.show(image: image, clip: clip); v.wants = playing }
-    static func dismantleUIView(_ v: MeltView, coordinator: ()) { v.show(image: nil, clip: nil) }
+    func updateUIView(_ v: MeltView, context: Context) { v.hero = hero; v.show(image: image, clip: clip); v.show(planet: planet); v.wants = playing }
+    static func dismantleUIView(_ v: MeltView, coordinator: ()) { v.show(image: nil, clip: nil); v.show(planet: nil) }
 }
 
 private final class MeltRenderer {
     static let shared = MeltRenderer()
     let device: MTLDevice, queue: MTLCommandQueue, pipeline: MTLRenderPipelineState
+    /// Nil only if the shader could not be built; the planet then stands still.
+    let planets: MTLRenderPipelineState?
     var cache: CVMetalTextureCache?
 
     /// `seam`: how far down the cover the drawing out begins. The curve leaves the seam at the cover's own scale, so there is no edge.
@@ -67,8 +74,21 @@ private final class MeltRenderer {
         p.vertexFunction = lib.makeFunction(name: "melt_vertex"); p.fragmentFunction = lib.makeFunction(name: "melt_fragment")
         p.colorAttachments[0].pixelFormat = .bgra8Unorm
         guard let s = try? d.makeRenderPipelineState(descriptor: p) else { return nil }
+        let o = MTLRenderPipelineDescriptor()
+        if let own = try? d.makeLibrary(source: PlanetShader.source, options: nil) {
+            o.vertexFunction = own.makeFunction(name: "planet_vertex"); o.fragmentFunction = own.makeFunction(name: "planet_fragment")
+        }
+        o.colorAttachments[0].pixelFormat = .bgra8Unorm
+        planets = o.vertexFunction != nil && o.fragmentFunction != nil ? (try? d.makeRenderPipelineState(descriptor: o)) : nil
         device = d; queue = q; pipeline = s
         CVMetalTextureCacheCreate(nil, nil, d, nil, &cache)
+    }
+
+    /// The square a planet is drawn into before it melts like any other cover.
+    func canvas() -> MTLTexture? {
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: 900, height: 900, mipmapped: false)
+        d.usage = [.renderTarget, .shaderRead]; d.storageMode = .private
+        return device.makeTexture(descriptor: d)
     }
 
     /// Drawn into plain BGRA first: pictures come in many layouts.
@@ -91,6 +111,7 @@ final class MeltView: MTKView, MTKViewDelegate {
     var wants = false { didSet { if wants != oldValue { go() } } }
     private var picture: UIImage?, still: MTLTexture?, frame_: CVMetalTexture?, moving: MTLTexture?
     private(set) var clip: URL?
+    private var planet: String?, look: PlanetShader.Look?, world: MTLTexture?, began: CFTimeInterval = 0
     private var player: AVPlayer?, output: AVPlayerItemVideoOutput?, end: NSObjectProtocol?
 
     init() {
@@ -123,9 +144,19 @@ final class MeltView: MTKView, MTKViewDelegate {
         setNeedsDisplay(); go()
     }
 
+    /// The round starts at the still picture, so it sets off without a jump.
+    func show(planet id: String?) {
+        guard id != planet else { return }
+        planet = id
+        look = id.map { PlanetShader.Look(MixCoverArt.look($0)) }
+        world = id != nil && MeltRenderer.shared?.planets != nil ? MeltRenderer.shared?.canvas() : nil
+        began = CACurrentMediaTime()
+        setNeedsDisplay(); go()
+    }
+
     override func didMoveToWindow() { super.didMoveToWindow(); go() }
     private func go() {
-        let on = player != nil && wants && window != nil
+        let on = (player != nil || world != nil) && wants && window != nil
         enableSetNeedsDisplay = !on; isPaused = !on
         if on { player?.play() } else { player?.pause(); setNeedsDisplay() }
     }
@@ -143,9 +174,9 @@ final class MeltView: MTKView, MTKViewDelegate {
             }
         }
         // nothing changed since the last picture
-        if !isPaused, !fresh, moving != nil { return }
-        guard let texture = moving ?? still, let pass = currentRenderPassDescriptor, let drawable = currentDrawable,
-              let buffer = r.queue.makeCommandBuffer(), let e = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
+        if !isPaused, !fresh, moving != nil, world == nil { return }
+        guard let texture = world ?? moving ?? still, let pass = currentRenderPassDescriptor, let drawable = currentDrawable,
+              let buffer = r.queue.makeCommandBuffer(), drawWorld(r, buffer), let e = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         let place = Float(bounds.width / hero), own = Float(texture.width) / Float(max(texture.height, 1))
         let fit = own > place ? SIMD2<Float>(place / own, 1) : SIMD2<Float>(1, own / place)
         var shape = MeltRenderer.Shape(height: Float(bounds.height), hero: Float(hero), seam: 0.86, blur: 26, width: Float(bounds.width), fit: fit)
@@ -157,5 +188,21 @@ final class MeltView: MTKView, MTKViewDelegate {
         let keep = frame_
         buffer.addCompletedHandler { _ in _ = keep }
         buffer.present(drawable); buffer.commit()
+    }
+
+    /// False only if the planet could not be drawn into its square.
+    private func drawWorld(_ r: MeltRenderer, _ buffer: MTLCommandBuffer) -> Bool {
+        guard let world, let planets = r.planets, var look else { return true }
+        let d = MTLRenderPassDescriptor()
+        d.colorAttachments[0].texture = world; d.colorAttachments[0].loadAction = .dontCare; d.colorAttachments[0].storeAction = .store
+        guard let e = buffer.makeRenderCommandEncoder(descriptor: d) else { return false }
+        let turns: Double = (CACurrentMediaTime() - began) / MixCoverArt.round
+        let part: Double = turns - turns.rounded(.down)
+        look.more = SIMD4<Float>(look.more.x, look.more.y, Float(part), Float(world.width))
+        e.setRenderPipelineState(planets)
+        e.setFragmentBytes(&look, length: MemoryLayout<PlanetShader.Look>.stride, index: 0)
+        e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        e.endEncoding()
+        return true
     }
 }

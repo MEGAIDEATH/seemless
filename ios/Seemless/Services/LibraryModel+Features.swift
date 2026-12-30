@@ -2,7 +2,7 @@ import Foundation
 import UIKit
 import SeemlessCore
 
-/// Favourites, ratings, playlists, smart playlists, lyrics, tag editing and loop export/import on top of the library store. Main thread only.
+/// Favourites, playlists, smart playlists, lyrics, tag editing and loop export/import on top of the library store. Main thread only.
 extension LibraryModel {
     /// The user heard that a song's file is broken: listed in Account › Broken Songs, left out of mixes.
     func setBroken(_ id: UUID, _ on: Bool) { update(id) { $0.brokenAt = on ? Date() : nil } }
@@ -31,7 +31,6 @@ extension LibraryModel {
     func isFavorite(_ a: AlbumSummary) -> Bool { favoriteAlbums.contains { $0.key == a.id.raw } }
     func toggleFavorite(_ a: AlbumSummary) { store.setFavorite(a, !isFavorite(a)); refresh(); scheduleSave() }
 
-    func setRating(_ id: UUID, _ stars: Int) { update(id) { $0.rating = min(max(stars, 0), 5) } }
     func setUnloopable(_ id: UUID, _ on: Bool) { update(id) { $0.unloopable = on }; loopExclusionChanged.send(id) }
     func loopAvailability(_ t: Track) -> LoopAvailability {
         LoopAvailability.of(featuresEnabled: settings.loopFeaturesEnabled, excluded: t.unloopable, savedLoops: loops(for: t.id).count, analysis: analysis(for: t.id))
@@ -137,7 +136,7 @@ extension LibraryModel {
         else if let a = analysis(for: t.id) { state = a.result.outcome == .found ? .loopable : .noLoop }
         else { state = .awaiting }
         return TrackFacts(id: t.id, title: t.title, artist: t.artist, album: t.album, albumArtist: t.albumArtist, genre: t.genre, format: t.format,
-                          sampleRate: t.sampleRate, bitDepth: t.bitDepth, rating: t.rating, favorite: t.favorite, disliked: t.disliked,
+                          sampleRate: t.sampleRate, bitDepth: t.bitDepth, favorite: t.favorite, disliked: t.disliked,
                           playCount: t.playCount, skipCount: t.skipCount, dateAdded: Int64(t.addedAt.timeIntervalSince1970 * 1000),
                           lastPlayedAt: t.lastPlayedAt.map { Int64($0.timeIntervalSince1970 * 1000) }, loopStatus: state,
                           hasLyrics: t.effectiveLyrics != nil, hasArtwork: t.hasArtwork)

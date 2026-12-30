@@ -105,7 +105,7 @@ struct ArtistsProfileView: View {
     private func newest(_ n: ArtistCatalogue.Album) -> some View {
         AlbumLink(album: n) {
             HStack(spacing: 16) {
-                RemoteArtwork(url: n.item?.artwork(pixels: 600), size: 124, corner: 10)
+                RemoteArtwork(url: n.item?.artwork(pixels: 600), size: 124, corner: 10).zoomCover(10)
                 VStack(alignment: .leading, spacing: 4) {
                     if let f = n.item.flatMap({ i in monitor.monitor.found.first { $0.id == i.id } }), Date().timeIntervalSince(f.foundAt) < 14 * 86_400 { NewMark() }
                     if let d = n.date { Text(d.formatted(date: .abbreviated, time: .omitted).uppercased()).font(.caption.weight(.semibold)).foregroundStyle(Theme.secondaryText) }

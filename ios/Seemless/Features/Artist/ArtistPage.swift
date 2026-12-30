@@ -56,7 +56,7 @@ struct ArtistPage: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(alignment: .top, spacing: 14) {
                             ForEach(albums) { al in
-                                NavigationLink { AlbumDetailView(albumId: al.id) } label: { AlbumCell(album: al).frame(width: 150) }.buttonStyle(.plain)
+                                ZoomLink { AlbumDetailView(albumId: al.id) } label: { AlbumCell(album: al).frame(width: 150) }.buttonStyle(.plain)
                             }
                         }
                         .padding(.horizontal, 16)

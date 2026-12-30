@@ -99,7 +99,7 @@ final class FavoriteAlbumTests: XCTestCase {
         let p = SmartPlaylist(id: "x", name: "", matchAll: true, rules: [SmartRule.start(.artist), SmartRule.start(.favorite)])
         XCTAssertEqual(p.settled.rules.map(\.field), [.favorite])
         XCTAssertEqual(p.suggestedName, "Favourites")
-        XCTAssertEqual(SmartPlaylist(id: "y", name: "", matchAll: false, rules: [SmartRule(.artist, .is, "Air"), SmartRule(.rating, .gte, "4")]).suggestedName, "Air or Rating at least 4 stars")
+        XCTAssertEqual(SmartPlaylist(id: "y", name: "", matchAll: false, rules: [SmartRule(.artist, .is, "Air"), SmartRule(.playCount, .gte, "4")]).suggestedName, "Air or Plays at least 4 plays")
     }
 
     func testFavouriteAlbumsAreSortedAsChosen() {
@@ -112,7 +112,7 @@ final class FavoriteAlbumTests: XCTestCase {
 
     func testOneRuleCanHoldSeveralArtists() throws {
         func facts(_ artist: String) -> TrackFacts {
-            TrackFacts(id: UUID(), title: "t", artist: artist, album: nil, albumArtist: nil, genre: nil, format: nil, sampleRate: nil, bitDepth: nil, rating: 0, favorite: false, disliked: false,
+            TrackFacts(id: UUID(), title: "t", artist: artist, album: nil, albumArtist: nil, genre: nil, format: nil, sampleRate: nil, bitDepth: nil, favorite: false, disliked: false,
                        playCount: 0, skipCount: 0, dateAdded: 0, lastPlayedAt: nil, loopStatus: .awaiting, hasLyrics: nil, hasArtwork: false)
         }
         let all = ["Air", "Moby", "Bonobo"].map(facts)
@@ -130,20 +130,20 @@ final class FavoriteAlbumTests: XCTestCase {
         XCTAssertEqual(r.valueText, "Air, Moby or 2 more")
     }
 
-    /// Not only names: ratings, sample rates and loops too. Ranges have one value.
+    /// Not only names: bit depths, sample rates and loops too. Ranges have one value.
     func testOtherRulesHoldSeveralValuesToo() {
-        XCTAssertEqual(SmartField.allCases.filter { SmartRule($0, SmartRule.start($0).op, "1").takesSeveral }, [.artist, .album, .genre, .title, .format, .rating, .sampleRate, .bitDepth, .loopStatus])
-        func facts(_ rating: Int, _ loop: LoopState) -> TrackFacts {
-            TrackFacts(id: UUID(), title: "\(rating)", artist: nil, album: nil, albumArtist: nil, genre: nil, format: nil, sampleRate: nil, bitDepth: nil, rating: rating, favorite: false, disliked: false,
+        XCTAssertEqual(SmartField.allCases.filter { SmartRule($0, SmartRule.start($0).op, "1").takesSeveral }, [.artist, .album, .genre, .title, .format, .sampleRate, .bitDepth, .loopStatus])
+        func facts(_ bits: Int, _ loop: LoopState) -> TrackFacts {
+            TrackFacts(id: UUID(), title: "\(bits)", artist: nil, album: nil, albumArtist: nil, genre: nil, format: nil, sampleRate: nil, bitDepth: bits, favorite: false, disliked: false,
                        playCount: 0, skipCount: 0, dateAdded: 0, lastPlayedAt: nil, loopStatus: loop, hasLyrics: nil, hasArtwork: false)
         }
         let all = [facts(1, .loopable), facts(3, .failed), facts(5, .noLoop)]
         func hits(_ r: SmartRule) -> [String] { SmartPlaylists.evaluate(SmartPlaylist(id: "x", name: "", matchAll: true, rules: [r]), all, now: 0).map(\.title) }
-        let r = SmartRule(.rating, .eq, "5").toggling("1")
+        let r = SmartRule(.bitDepth, .eq, "5").toggling("1")
         XCTAssertEqual(r.values, ["1", "5"]); XCTAssertEqual(hits(r), ["1", "5"])
-        XCTAssertEqual(r.sentence, "Rating exactly 1 star or 5 stars")
+        XCTAssertEqual(r.sentence, "Bit Depth exactly 1-bit or 5-bit")
         XCTAssertEqual(r.toggling("5").values, ["1"]); XCTAssertEqual(r.toggling("5").toggling("1").values, ["1"], "one value stays")
-        XCTAssertEqual(r.asking(.gte), SmartRule(.rating, .gte, "1")); XCTAssertEqual(r.asking(.lte), SmartRule(.rating, .lte, "5"))
+        XCTAssertEqual(r.asking(.gte), SmartRule(.bitDepth, .gte, "1")); XCTAssertEqual(r.asking(.lte), SmartRule(.bitDepth, .lte, "5"))
         let loops = SmartRule(.loopStatus, .is, "LOOPABLE").toggling("FAILED")
         XCTAssertEqual(hits(loops), ["1", "3"]); XCTAssertEqual(hits(loops.asking(.isNot)), ["5"])
     }

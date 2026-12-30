@@ -193,42 +193,43 @@ struct TrackRow: View {
     }
 }
 
-/// The context menu shared by every song list.
+/// What can be done with a song: the user's own choice of entries and their order, one list for songs in lists and one
+/// for the player. Nothing else belongs in here.
 struct TrackMenu: View {
+    enum Place { case list, player }
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
-    @EnvironmentObject var player: PlayerController
     let track: Track
+    var place = Place.list
+    /// Where the menu is inside a sheet, that sheet opens the pages; elsewhere the root view does.
     var onEditTags: (() -> Void)?
     var onInfo: (() -> Void)?
-    /// Where the menu is inside a sheet, that sheet opens the Metadata Fetcher; elsewhere the root view does.
     var onFetch: (() -> Void)?
-    /// The same for sharing.
     var onShare: (() -> Void)?
-    @State private var newPlaylist = false
 
     var body: some View {
-        Button { library.toggleFavorite(track.id) } label: {
-            Label(track.favorite ? "Remove from Favourites" : "Add to Favourites", systemImage: track.favorite ? "heart.slash" : "heart")
+        if place == .list {
+            Button { library.toggleFavorite(track.id) } label: {
+                Label(track.favorite ? "Remove from Favourites" : "Add to Favourites", systemImage: track.favorite ? "heart.slash" : "heart")
+            }
         }
         AddToPlaylistMenu(title: "Add to Playlist", systemImage: "music.note.list", newName: track.title) { [track.id] }
-        Menu {
-            ForEach(0...5, id: \.self) { n in Button(n == 0 ? "No rating" : String(repeating: "★", count: n)) { library.setRating(track.id, n) } }
-        } label: { Label("Rate", systemImage: "star") }
         Button { library.update(track.id) { $0.disliked.toggle(); if $0.disliked { $0.favorite = false } } } label: {
             Label(track.disliked ? "Remove Dislike" : "Dislike", systemImage: track.disliked ? "hand.thumbsdown.fill" : "hand.thumbsdown")
         }
-        if library.settings.loopFeaturesEnabled {
-            Button { library.setUnloopable(track.id, !track.unloopable); player.applyLoop() } label: {
-                Label(track.unloopable ? "Allow Looping Again" : "Never Loop This Song", systemImage: track.unloopable ? "infinity" : "arrow.right.to.line")
-            }
+        if place == .list {
+            Button { if let onEditTags { onEditTags() } else { library.pendingTags = track } } label: { Label("Edit Song Info…", systemImage: "pencil") }
+            share
+            Button { if let onInfo { onInfo() } else { library.pendingInfo = track } } label: { Label("Song Info", systemImage: "info.circle") }
+        } else {
+            Button { library.setBroken(track.id, !track.broken) } label: { Label(track.broken ? "Not Broken" : "Mark as Broken", systemImage: track.broken ? "checkmark" : "waveform.badge.exclamationmark") }
+            Button { if let onFetch { onFetch() } else { library.pendingFetch = .track(track.id) } } label: { Label("Fetch Metadata…", systemImage: "text.magnifyingglass") }
+            share
         }
-        Button { library.setBroken(track.id, !track.broken) } label: { Label(track.broken ? "Not Broken" : "Mark as Broken", systemImage: track.broken ? "checkmark" : "waveform.badge.exclamationmark") }
-        if let onEditTags { Button(action: onEditTags) { Label("Edit Song Info…", systemImage: "pencil") } }
-        Button { if let onFetch { onFetch() } else { library.pendingFetch = .track(track.id) } } label: { Label("Fetch Metadata…", systemImage: "text.magnifyingglass") }
-        Button { AppleMusicLinks.copy(track, library: library) } label: { Label("Copy Apple Music Link", systemImage: "link") }
+    }
+
+    private var share: some View {
         Button { if let onShare { onShare() } else { library.pendingShare = .track(track.id) } } label: { Label("Share Song…", systemImage: "square.and.arrow.up") }
-        if let onInfo { Button(action: onInfo) { Label("Song Info", systemImage: "info.circle") } }
     }
 }
 

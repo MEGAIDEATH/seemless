@@ -58,6 +58,15 @@ enum UITestSeed {
                 store.add(t)
             }
         }
+        // names that do not fit on one line, only for the test that watches them move
+        if ProcessInfo.processInfo.arguments.contains("-uiTestMarquee"), let png = testImage(hue: 0.55, label: "L") {
+            let name = "\(UUID().uuidString).wav", wav = tone(seconds: 40, frequency: 260)
+            try? wav.write(to: store.musicDirectory.appendingPathComponent(name))
+            let t = Track(fileName: name, title: "A Very Long Song Title That Does Not Fit on One Line", artist: "An Artist With a Rather Long Name and Friends",
+                          album: "Long Names", albumArtist: "Lee Artist", genre: "Test", trackNumber: 1, discNumber: 1, year: 2021, durationMs: 40_000, format: "WAV",
+                          sampleRate: 44_100, channels: 1, bitDepth: 16, fileSize: Int64(wav.count), hasArtwork: true, addedAt: Date(timeIntervalSince1970: 1_730_000_000))
+            try? png.write(to: store.artworkURL(for: t.id)); store.add(t)
+        }
         // filler so every list scrolls: 25 songs (titles sort last), 12 albums, 20 playlists, listening history
         let fillerAlbums = (1...12).map { String(format: "Zeta Album %02d", $0) }
         var ids: [UUID] = []

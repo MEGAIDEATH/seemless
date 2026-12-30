@@ -20,7 +20,7 @@ public enum SmartGroup: String, CaseIterable, Sendable {
     public var fields: [SmartField] {
         switch self {
         case .music: return [.artist, .album, .genre, .title]
-        case .listening: return [.favorite, .rating, .playCount, .playedDaysAgo, .neverPlayed, .skipCount, .disliked]
+        case .listening: return [.favorite, .playCount, .playedDaysAgo, .neverPlayed, .skipCount, .disliked]
         case .file: return [.addedDaysAgo, .format, .sampleRate, .bitDepth, .hasArtwork, .hasLyrics, .loopStatus]
         }
     }
@@ -33,7 +33,7 @@ extension SmartField {
         case .playCount: return "Plays"; case .skipCount: return "Skips"; case .sampleRate: return "Sample Rate"; case .bitDepth: return "Bit Depth"
         case .addedDaysAgo: return "Date Added"; case .playedDaysAgo: return "Last Played"; case .format: return "File Format"
         case .hasLyrics: return "Lyrics"; case .hasArtwork: return "Artwork"; case .neverPlayed: return "Never Played"; case .loopStatus: return "Loop"
-        case .artist, .album, .genre, .title, .rating, .favorite, .disliked: return label
+        case .artist, .album, .genre, .title, .favorite, .disliked: return label
         }
     }
 
@@ -43,7 +43,7 @@ extension SmartField {
         switch self {
         case .artist, .album, .genre, .title: l = [.is, .isNot, .contains, .notContains]
         case .format, .loopStatus: l = [.is, .isNot]
-        case .rating, .playCount, .skipCount, .sampleRate, .bitDepth: l = [.gte, .eq, .lte]
+        case .playCount, .skipCount, .sampleRate, .bitDepth: l = [.gte, .eq, .lte]
         case .addedDaysAgo, .playedDaysAgo: l = [.lte, .gt]
         case .favorite, .disliked, .hasLyrics, .hasArtwork, .neverPlayed: l = []
         }
@@ -57,7 +57,7 @@ extension SmartField {
             switch op {
             case .lte: return "in the last"; case .lt: return "less than"; case .gt: return "more than"; case .gte: return "at least"; default: return "exactly"
             }
-        case .rating, .playCount, .skipCount, .sampleRate, .bitDepth:
+        case .playCount, .skipCount, .sampleRate, .bitDepth:
             switch op {
             case .gte: return "at least"; case .gt: return "more than"; case .lte: return "at most"; case .lt: return "less than"; default: return "exactly"
             }
@@ -81,7 +81,6 @@ extension SmartField {
     public func numbers(present: [Int] = [], current: [Int] = []) -> [Int] {
         let l: [Int]
         switch self {
-        case .rating: l = Array(0...5)
         case .playCount, .skipCount: l = Array(0...10) + [15, 20, 25, 30, 40, 50, 75, 100, 200, 500]
         case .addedDaysAgo, .playedDaysAgo: l = [1, 2, 3, 7, 14, 21, 30, 60, 90, 180, 365, 730]
         case .sampleRate: l = present.isEmpty ? [44_100, 48_000, 96_000, 192_000] : present
@@ -94,7 +93,6 @@ extension SmartField {
     public func valueLabel(_ value: String) -> String {
         let n = Int(value.trimmingCharacters(in: .whitespaces))
         switch self {
-        case .rating: return n.map { $0 == 0 ? "no stars" : $0 == 1 ? "1 star" : "\($0) stars" } ?? value
         case .playCount: return n.map { $0 == 1 ? "1 play" : "\($0) plays" } ?? value
         case .skipCount: return n.map { $0 == 1 ? "1 skip" : "\($0) skips" } ?? value
         case .addedDaysAgo, .playedDaysAgo:
@@ -119,7 +117,6 @@ extension SmartRule {
     public static func start(_ f: SmartField) -> SmartRule {
         switch f {
         case .artist, .album, .genre, .title, .format: return SmartRule(f, .is, "")
-        case .rating: return SmartRule(f, .eq, "4", more: ["5"])
         case .playCount: return SmartRule(f, .gte, "5")
         case .skipCount: return SmartRule(f, .lte, "0")
         case .sampleRate: return SmartRule(f, .eq, "96000")
@@ -213,7 +210,6 @@ public struct SmartIdea: Equatable, Identifiable, Sendable {
         SmartIdea(name: "New This Month", rules: [SmartRule(.addedDaysAgo, .lte, "30")], sort: .recentlyAdded),
         SmartIdea(name: "New and Unheard", rules: [SmartRule(.addedDaysAgo, .lte, "90"), SmartRule(.neverPlayed, .is, "true")], sort: .recentlyAdded),
         SmartIdea(name: "On Repeat Lately", rules: [SmartRule(.playedDaysAgo, .lte, "30"), SmartRule(.playCount, .gte, "5")], sort: .mostPlayed, limit: 50),
-        SmartIdea(name: "Top Rated", rules: [SmartRule(.rating, .gte, "4")], sort: .rating),
         SmartIdea(name: "Never Skipped", rules: [SmartRule(.skipCount, .lte, "0"), SmartRule(.playCount, .gte, "3")], sort: .mostPlayed),
         SmartIdea(name: "Best Quality", rules: [SmartRule(.bitDepth, .gte, "24")], sort: .artist),
     ]

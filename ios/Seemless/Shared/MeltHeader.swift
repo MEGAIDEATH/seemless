@@ -30,7 +30,6 @@ struct MeltHeader<Content: View>: View {
     var softened = false
     @ViewBuilder let content: () -> Content
     @State private var image: UIImage?
-    @State private var world: URL?
     @State private var visible = true
     @State private var width: CGFloat = 0
 
@@ -43,21 +42,23 @@ struct MeltHeader<Content: View>: View {
         let hero = w / ratio
         // the name stands on the picture's lower edge, so nothing of a tall picture is cut
         let top = hero - 44
-        let film: URL? = clip ?? world
+        let film: URL? = clip
         let still = !motion.policy(reduceMotion: reduceMotion, visible: true).allowsContinuous
         let moving = film != nil && visible && !still
+        // a planet costs next to nothing, so only Reduce Motion stops it
+        let planet: String? = visible && !reduceMotion && film == nil && !UITestSeed.isActive ? mix : nil
         content()
             .frame(maxWidth: .infinity)
             .padding(.top, max(top, 90))
             .background(alignment: .top) {
                 ZStack(alignment: .top) {
-                    if melts, !softened, MeltCanvas.isSupported, image != nil || moving {
-                        MeltCanvas(image: image, clip: moving ? film : nil, hero: hero)
+                    if melts, !softened, MeltCanvas.isSupported, image != nil || moving || planet != nil {
+                        MeltCanvas(image: image, clip: moving ? film : nil, planet: planet, hero: hero)
                             .overlay {
                                 LinearGradient(stops: [.init(color: page.opacity(0), location: 0.45), .init(color: page.opacity(0.55), location: 0.78), .init(color: page, location: 1)], startPoint: .top, endPoint: .bottom)
                             }
                     } else {
-                        plain(film: moving ? film : nil).frame(width: w, height: hero).clipped()
+                        plain(film: moving ? film : nil, planet: planet, hero: hero).frame(width: w, height: hero).clipped()
                             .overlay {
                                 LinearGradient(stops: [.init(color: page.opacity(0), location: 0.45), .init(color: page.opacity(0.8), location: 0.82), .init(color: page, location: 1)], startPoint: .top, endPoint: .bottom)
                             }
@@ -72,18 +73,11 @@ struct MeltHeader<Content: View>: View {
             .frame(maxWidth: limit).frame(maxWidth: .infinity)
             .onAppear { visible = true }.onDisappear { visible = false }
             .task(id: "\(picture.hashValue)#\(library.artworkRevision)") { image = await load() }
-            // drawn while the page is open and the iPhone is neither warm nor saving power
-            .task(id: "\(mix ?? "-")#\(still)") {
-                world = nil
-                guard let mix, clip == nil, !still, !UITestSeed.isActive else { return }
-                let made = await MixClips.shared.clip(mix)
-                if !Task.isCancelled { world = made }
-            }
     }
 
     private var mix: String? { if case .mix(let id) = picture { return id }; return nil }
 
-    @ViewBuilder private func plain(film: URL?) -> some View {
+    @ViewBuilder private func plain(film: URL?, planet: String?, hero: CGFloat) -> some View {
         ZStack {
             page
             if let image {
@@ -91,6 +85,8 @@ struct MeltHeader<Content: View>: View {
                 else { Image(uiImage: image).resizable().scaledToFill() }
             } else { Image(systemName: "music.note").font(.system(size: 90)).foregroundStyle(Theme.secondaryText) }
             if let film { MotionVideo(url: film) }
+            // as tall as the cover itself: nothing is drawn out
+            if let planet, !softened, MeltCanvas.isSupported { MeltCanvas(image: image, planet: planet, hero: hero) }
         }
     }
 

@@ -40,7 +40,7 @@ audio/<file name>        only when "Include audio files" was on
 
 `data/library.json` is Seemless's own library document, so everything in it comes back exactly:
 songs and their information (including edits made in Seemless only, and which fields those are),
-favourites with their dates, ratings, play/skip counts, dislikes, "unloopable" marks, chosen loops,
+favourites with their dates, play/skip counts, dislikes, "unloopable" marks, chosen loops,
 user lyrics, manual gain, loudness and AutoMix analyses, saved loops (with repetition counts and last
 use), playlists, smart playlists, loop-detection results, achievements, the Library home layout, and
 every setting — theme, accent mode and colour, sort order per section, album/artist favourite filters,
@@ -111,7 +111,7 @@ with confirmation).
 2. **Choose.** The summary shows when and by which version the backup was made and what it holds.
    - **Merge** (default): everything already in this library stays. Songs from the backup are added;
      a song already here (same id, or the same audio by content hash) is kept once, with the higher
-     play/skip counts, favourites and ratings from either side, and the backup's edits only where this
+     play/skip counts, favourites from either side, and the backup's edits only where this
      copy has none. Loops, playlists, history and analyses are added and pointed at the kept song.
      Settings stay unless "Also restore settings and appearance" is on.
    - **Replace**: the library becomes exactly the backup's. The screen says how many songs here would

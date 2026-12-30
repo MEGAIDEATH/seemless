@@ -148,12 +148,12 @@ struct LibraryView: View {
     @ViewBuilder private func recentCell(_ r: RecentItem) -> some View {
         switch r.kind {
         case .album(let a):
-            NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a) }.buttonStyle(.plain).contextMenu { AlbumMenu(album: a) }
+            ZoomLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a) }.buttonStyle(.plain).contextMenu { AlbumMenu(album: a) }
                 .accessibilityIdentifier("recent.\(a.title)")
         case .playlist(let p):
-            NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
+            ZoomLink { PlaylistDetailView(playlistId: p.id) } label: {
                 VStack(alignment: .leading, spacing: 6) {
-                    PlaylistArtwork(playlist: p, corner: 8)
+                    PlaylistArtwork(playlist: p, corner: 8).zoomCover(8)
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(p.name).font(.subheadline.weight(.medium)).lineLimit(1)

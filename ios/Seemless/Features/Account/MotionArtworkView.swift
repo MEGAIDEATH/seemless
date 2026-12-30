@@ -40,8 +40,8 @@ struct MotionArtworkView: View {
             } footer: { Text("They move in the player, on album pages and on artist pages. They stand still with Battery Saver, Low Power Mode and Reduce Motion.") }
             Section {
                 Toggle("On Pages", isOn: $meltsPages).accessibilityIdentifier("melt.pages")
-                Toggle("In the Player", isOn: $meltsPlayer).accessibilityIdentifier("melt.player")
-            } header: { Text("Melting Artwork") } footer: { Text("The cover, moving or still, flows down behind the title and the buttons. Off: it ends in a plain fade on pages, and is a framed picture in the player.") }
+                Toggle("Large Cover in the Player", isOn: $meltsPlayer).accessibilityIdentifier("melt.player")
+            } header: { Text("Melting Artwork") } footer: { Text("The cover, moving or still, flows down behind the title and the buttons of a page. Off: it ends in a plain fade. In the player it fills the width of the screen; off, it is a framed picture.") }
             if !albums.isEmpty {
                 Section {
                     ForEach(albums.prefix(200)) { a in

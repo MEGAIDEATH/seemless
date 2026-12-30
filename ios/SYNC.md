@@ -47,8 +47,8 @@ pretends to use it.
 
 ## What is synchronized
 
-Profile name and picture, settings, playlists (name, description, picture, order, favourite), smart playlists, favourites
-and ratings, followed artists, Rotation and For You choices, listens, play counts, milestones, song information with
+Profile name and picture, settings, playlists (name, description, picture, order, favourite), smart playlists, favourites,
+followed artists, Rotation and For You choices, listens, play counts, milestones, song information with
 edits and original dates, artist information, saved loops and chosen loops.
 
 Not synchronized: **music files**, Last.fm/ListenBrainz sign-ins and the Apify token (Keychain), music folders, the queue,

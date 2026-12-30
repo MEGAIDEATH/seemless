@@ -74,10 +74,11 @@ struct EditorialCard: View {
     let size: CGFloat
     @State private var clip: URL?
     var body: some View {
-        NavigationLink { EditorialPlaylistView(playlist: playlist) } label: {
+        ZoomLink { EditorialPlaylistView(playlist: playlist) } label: {
             VStack(alignment: .leading, spacing: 6) {
                 RemoteArtwork(url: playlist.artwork(pixels: 800), size: size, corner: 16)
                     .overlay { MotionVideo(url: clip).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)) }
+                    .zoomCover(16)
                 Text(playlist.name).font(.subheadline.weight(.medium)).lineLimit(1)
             }
             .frame(width: size, alignment: .leading).contentShape(Rectangle())

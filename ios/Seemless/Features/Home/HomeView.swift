@@ -87,7 +87,7 @@ struct HomeView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(alignment: .top, spacing: 14) {
                             ForEach(played) { a in
-                                NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a).frame(width: 150) }
+                                ZoomLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a).frame(width: 150) }
                                     .buttonStyle(.plain).contextMenu { AlbumMenu(album: a) }
                             }
                         }
@@ -252,13 +252,14 @@ struct TopPickCard: View {
 
     var body: some View {
         if let item = resolved {
-            NavigationLink { item.destination } label: {
+            ZoomLink { item.destination } label: {
                 VStack(alignment: .leading, spacing: 0) {
                     Group {
                         if let c = item.cover { MixCover(id: c.id, bold: c.bold, light: c.light, size: Self.width - 28, corner: 10) }
                         else if let ids = item.mosaic { MixArtwork(trackIds: ids, size: Self.width - 28) }
                         else { ArtworkImage(trackId: item.artwork, size: Self.width - 28, corner: pick.kind == .artist ? (Self.width - 28) / 2 : 10) }
                     }
+                    .zoomCover(pick.kind == .artist ? (Self.width - 28) / 2 : 10)
                     .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
                     .padding(14)
                     VStack(alignment: .leading, spacing: 3) {

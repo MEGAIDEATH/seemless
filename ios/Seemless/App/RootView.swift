@@ -7,6 +7,8 @@ struct RootView: View {
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var collections: PersonalCollections
     @State private var showNowPlaying = false
+    /// The mini player grows into the player.
+    @Namespace private var playerSpace
 
     /// The selected tab is kept here (and saved), so nothing — a theme change included — can send the
     /// user back to the first tab.
@@ -25,6 +27,8 @@ struct RootView: View {
                 AlbumEditorView(albumId: $0.id)
             }
             .sheet(item: $library.pendingFetch) { MetadataFetcherSheet(target: $0) }
+            .sheet(item: $library.pendingTags) { TagEditorView(trackId: $0.id) }
+            .sheet(item: $library.pendingInfo) { TrackInfoView(trackId: $0.id) }
             .sheet(item: $library.pendingLinks) { LinksView(request: $0) }
             .sheet(item: $library.pendingShare) { ShareSheetView(subject: $0) }
             .sheet(item: Binding(get: { library.pendingPlaylistEdit.map(PlaylistEditItem.init) }, set: { if $0 == nil { library.pendingPlaylistEdit = nil } })) {
@@ -34,7 +38,7 @@ struct RootView: View {
                 if SongListImportView.reads($0.url) { SongListImportView(url: $0.url) } else { ShareImportView(url: $0.url) }
             }
             .sheet(item: Binding(get: { library.pendingFile.map(ShareItem.init) }, set: { if $0 == nil { library.pendingFile = nil } })) { ShareSheet(items: [$0.url]) }
-            .fullScreenCover(isPresented: $showNowPlaying) { NowPlayingView() }
+            .fullScreenCover(isPresented: $showNowPlaying) { NowPlayingView().zoomed(in: playerSpace) }
             .onChange(of: library.pendingPage) { page in
                 guard let page else { return }
                 library.pendingPage = nil
@@ -69,6 +73,11 @@ struct RootView: View {
     /// The tab Search was opened from.
     @SceneStorage("tabBeforeSearch") private var before = "library"
 
+    /// The tabs fold into the search bar's round button and unfold again.
+    @State private var searchOpen = false
+    @State private var searchShown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private var showsMini: Bool { player.current != nil && !keyboardUp }
     private var searching: Bool { tab == "search" }
     private static let names: [String: (title: String, icon: String)] = ["home": ("Home", "house"), "new": ("New", "square.grid.2x2"), "library": ("Library", "music.note.house")]
@@ -78,7 +87,7 @@ struct RootView: View {
         let from = Self.names[before] ?? ("Library", "music.note.house")
         let low = screen.maxY - top > 60 // no home button: there is room below
         let y: CGFloat = keyboardTop.map { $0 - 8 - SearchBar.height / 2 } ?? (top + (low ? 30 : 22))
-        return SearchBar(backTitle: from.title, backIcon: from.icon, back: { tab = Self.names[before] == nil ? "library" : before },
+        return SearchBar(open: searchOpen, width: screen.width, backTitle: from.title, backIcon: from.icon, back: { tab = Self.names[before] == nil ? "library" : before },
                          typed: { if !(paths["search"]?.isEmpty ?? true) { paths["search"] = NavigationPath() } })
             .position(x: screen.width / 2, y: y - screen.minY)
     }
@@ -95,15 +104,21 @@ struct RootView: View {
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag("search")
         }
         // tabs saved by an older version (Recap, Settings and Loops now live in Account, on Home)
-        .onAppear { if !["home", "new", "library", "search"].contains(tab) { tab = "home" } }
+        .onAppear {
+            if !["home", "new", "library", "search"].contains(tab) { tab = "home" }
+            searchShown = searching; searchOpen = searching
+        }
         .background(MiniPlayerSpace(inset: showsMini ? miniHeight : 0, searching: searching, tabBarTop: $tabBarTop))
-        .onChange(of: tab) { [tab] new in if new == "search", tab != "search" { before = tab } }
+        .onChange(of: tab) { [tab] new in
+            if new == "search", tab != "search" { before = tab }
+            fold(new == "search")
+        }
         .overlay(alignment: .bottom) {
             GeometryReader { geo in
-                if searching, let top = tabBarTop { searchBar(top, geo.frame(in: .global)).transition(.opacity) }
+                if searchShown, let top = tabBarTop { searchBar(top, geo.frame(in: .global)).transition(.opacity).allowsHitTesting(searching).accessibilityHidden(!searching) }
                 if showsMini, let top = tabBarTop {
                     let screen = geo.frame(in: .global)
-                    MiniPlayer(style: .floating, open: openNowPlaying)
+                    MiniPlayer(style: .floating, open: openNowPlaying).zoomSpace(playerSpace)
                         .background(GeometryReader { g in Color.clear.preference(key: MiniHeightKey.self, value: g.size.height) })
                         .frame(maxWidth: .infinity)
                         .position(x: geo.size.width / 2, y: top - screen.minY - miniHeight / 2 - (searching ? MiniPlayerSpace.searchGap : 0))
@@ -121,6 +136,21 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardUp = false
             withAnimation(.easeOut(duration: 0.25)) { keyboardTop = nil }
+        }
+    }
+
+    /// The bar is there at once in the shape of the tabs and takes its own from there; the same way back, then it is gone.
+    private func fold(_ on: Bool) {
+        guard on != searchOpen || on != searchShown else { return }
+        if reduceMotion {
+            searchOpen = on
+            withAnimation(.easeInOut(duration: 0.25)) { searchShown = on }
+            return
+        }
+        if on { searchShown = true }
+        DispatchQueue.main.async { withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { searchOpen = searching } }
+        if !on {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { if !searching { withAnimation(.easeOut(duration: 0.15)) { searchShown = false } } }
         }
     }
 
@@ -193,8 +223,13 @@ struct MiniPlayerSpace: UIViewRepresentable {
             }
             let bar = tbc.tabBar
             if (bar.alpha < 0.5) != searching {
+                // the pages cross-fade meanwhile
+                if let pages = tbc.selectedViewController?.view.superview {
+                    let t = CATransition(); t.type = .fade; t.duration = 0.3
+                    pages.layer.add(t, forKey: "search")
+                }
                 bar.isUserInteractionEnabled = !searching
-                UIView.animate(withDuration: 0.2) { bar.alpha = self.searching ? 0 : 1 }
+                UIView.animate(withDuration: 0.2, delay: searching ? 0 : 0.18) { bar.alpha = self.searching ? 0 : 1 }
             }
             bar.accessibilityElementsHidden = searching
             let top = bar.isHidden || bar.window == nil ? window.bounds.height - window.safeAreaInsets.bottom : bar.convert(bar.bounds, to: nil).minY
@@ -235,12 +270,12 @@ struct MiniPlayer: View {
             HStack(spacing: 12) {
                 CurrentArtwork(loader: player.artwork, track: t, size: style == .accessory ? 32 : 40, corner: 5)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(t.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    MarqueeText(text: t.title, style: .subheadline, weight: .semibold)
                         .accessibilityIdentifier("miniPlayer.title")
                     HStack(spacing: 4) {
                         if player.isLooping { Image(systemName: "infinity").foregroundStyle(Theme.accent) }
                         if player.mixing { Image(systemName: "waveform.path").foregroundStyle(Theme.accent) }
-                        Text(t.displayArtist).lineLimit(1)
+                        MarqueeText(text: t.displayArtist, style: .caption1, color: Theme.secondaryText)
                     }
                     .font(.caption).foregroundStyle(Theme.secondaryText)
                 }
@@ -258,6 +293,7 @@ struct MiniPlayer: View {
             .background {
                 if style == .floating { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.ultraThinMaterial) }
             }
+            .zoomCover(14)
             .padding(.horizontal, style == .floating ? 8 : 0).padding(.bottom, style == .floating ? 4 : 0)
             .contentShape(Rectangle())
             .onTapGesture(perform: open)

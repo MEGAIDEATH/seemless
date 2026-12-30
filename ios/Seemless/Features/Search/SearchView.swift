@@ -153,9 +153,9 @@ struct SearchView: View {
         if !artists.isEmpty {
             header("Artists", count: results.totalArtists, all: artists.count > 4 ? "artists" : nil)
             ForEach(artists.prefix(whole.contains("artists") ? 50 : 4)) { a in
-                NavigationLink { ArtistPage(artistId: a.id) } label: {
+                ZoomLink { ArtistPage(artistId: a.id) } label: {
                     HStack(spacing: 12) {
-                        ArtworkImage(trackId: a.artworkTrackId, size: 44, corner: 22)
+                        ArtworkImage(trackId: a.artworkTrackId, size: 44, corner: 22).zoomCover(22)
                         Text(a.name).foregroundStyle(.primary)
                         Spacer()
                         Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.secondaryText)
@@ -182,7 +182,7 @@ struct SearchView: View {
             // the same columns as the albums above, so their covers have the same size
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
                 ForEach(lists) { p in
-                    NavigationLink { PlaylistDetailView(playlistId: p.id) } label: { PlaylistCard(playlist: p) }
+                    ZoomLink { PlaylistDetailView(playlistId: p.id) } label: { PlaylistCard(playlist: p) }
                         .buttonStyle(.plain)
                         .contextMenu { PlaylistMenu(playlist: p) }
                         .accessibilityIdentifier("search.playlist.\(p.name)")

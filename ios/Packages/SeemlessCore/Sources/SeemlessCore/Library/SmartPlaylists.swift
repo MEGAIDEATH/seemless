@@ -19,15 +19,15 @@ public enum LoopState: String, Codable, CaseIterable, Sendable {
 public struct TrackFacts: Equatable, Sendable {
     public var id: UUID, title: String, artist: String?, album: String?, albumArtist: String?, genre: String?
     public var format: String?, sampleRate: Int?, bitDepth: Int?
-    public var rating: Int, favorite: Bool, disliked: Bool, playCount: Int, skipCount: Int
+    public var favorite: Bool, disliked: Bool, playCount: Int, skipCount: Int
     /// Epoch ms.
     public var dateAdded: Int64, lastPlayedAt: Int64?
     public var loopStatus: LoopState, hasLyrics: Bool?, hasArtwork: Bool
     public init(id: UUID, title: String, artist: String?, album: String?, albumArtist: String?, genre: String?, format: String?, sampleRate: Int?,
-                bitDepth: Int?, rating: Int, favorite: Bool, disliked: Bool, playCount: Int, skipCount: Int, dateAdded: Int64, lastPlayedAt: Int64?,
+                bitDepth: Int?, favorite: Bool, disliked: Bool, playCount: Int, skipCount: Int, dateAdded: Int64, lastPlayedAt: Int64?,
                 loopStatus: LoopState, hasLyrics: Bool?, hasArtwork: Bool) {
         self.id = id; self.title = title; self.artist = artist; self.album = album; self.albumArtist = albumArtist; self.genre = genre
-        self.format = format; self.sampleRate = sampleRate; self.bitDepth = bitDepth; self.rating = rating; self.favorite = favorite
+        self.format = format; self.sampleRate = sampleRate; self.bitDepth = bitDepth; self.favorite = favorite
         self.disliked = disliked; self.playCount = playCount; self.skipCount = skipCount; self.dateAdded = dateAdded
         self.lastPlayedAt = lastPlayedAt; self.loopStatus = loopStatus; self.hasLyrics = hasLyrics; self.hasArtwork = hasArtwork
     }
@@ -35,7 +35,7 @@ public struct TrackFacts: Equatable, Sendable {
 
 public enum SmartField: String, Codable, CaseIterable, Sendable {
     case artist = "ARTIST", album = "ALBUM", genre = "GENRE", title = "TITLE", format = "FORMAT"
-    case rating = "RATING", playCount = "PLAY_COUNT", skipCount = "SKIP_COUNT", sampleRate = "SAMPLE_RATE", bitDepth = "BIT_DEPTH"
+    case playCount = "PLAY_COUNT", skipCount = "SKIP_COUNT", sampleRate = "SAMPLE_RATE", bitDepth = "BIT_DEPTH"
     case addedDaysAgo = "ADDED_DAYS_AGO", playedDaysAgo = "PLAYED_DAYS_AGO"
     case favorite = "FAVORITE", disliked = "DISLIKED", hasLyrics = "HAS_LYRICS", hasArtwork = "HAS_ARTWORK", neverPlayed = "NEVER_PLAYED"
     case loopStatus = "LOOP_STATUS"
@@ -44,7 +44,7 @@ public enum SmartField: String, Codable, CaseIterable, Sendable {
     public var kind: Kind {
         switch self {
         case .artist, .album, .genre, .title, .format: return .text
-        case .rating, .playCount, .skipCount, .sampleRate, .bitDepth, .addedDaysAgo, .playedDaysAgo: return .number
+        case .playCount, .skipCount, .sampleRate, .bitDepth, .addedDaysAgo, .playedDaysAgo: return .number
         case .favorite, .disliked, .hasLyrics, .hasArtwork, .neverPlayed: return .flag
         case .loopStatus: return .choice
         }
@@ -52,7 +52,7 @@ public enum SmartField: String, Codable, CaseIterable, Sendable {
     public var label: String {
         switch self {
         case .artist: return "Artist"; case .album: return "Album"; case .genre: return "Genre"; case .title: return "Title"
-        case .format: return "File format"; case .rating: return "Rating"; case .playCount: return "Play count"; case .skipCount: return "Skip count"
+        case .format: return "File format"; case .playCount: return "Play count"; case .skipCount: return "Skip count"
         case .sampleRate: return "Sample rate (Hz)"; case .bitDepth: return "Bit depth"; case .addedDaysAgo: return "Added (days ago)"
         case .playedDaysAgo: return "Last played (days ago)"; case .favorite: return "Favourite"; case .disliked: return "Disliked"
         case .hasLyrics: return "Has lyrics"; case .hasArtwork: return "Has artwork"; case .neverPlayed: return "Never played"
@@ -100,11 +100,11 @@ public struct SmartRule: Codable, Equatable, Hashable, Sendable {
 
 public enum SmartSort: String, Codable, CaseIterable, Sendable {
     case title = "TITLE", artist = "ARTIST", recentlyAdded = "RECENTLY_ADDED", mostPlayed = "MOST_PLAYED", leastPlayed = "LEAST_PLAYED"
-    case mostSkipped = "MOST_SKIPPED", rating = "RATING", recentlyPlayed = "RECENTLY_PLAYED"
+    case mostSkipped = "MOST_SKIPPED", recentlyPlayed = "RECENTLY_PLAYED"
     public var label: String {
         switch self {
         case .title: return "Title"; case .artist: return "Artist"; case .recentlyAdded: return "Recently added"; case .mostPlayed: return "Most played"
-        case .leastPlayed: return "Least played"; case .mostSkipped: return "Most skipped"; case .rating: return "Rating"; case .recentlyPlayed: return "Recently played"
+        case .leastPlayed: return "Least played"; case .mostSkipped: return "Most skipped"; case .recentlyPlayed: return "Recently played"
         }
     }
 }
@@ -136,6 +136,8 @@ public struct SmartPlaylist: Codable, Equatable, Identifiable, Sendable {
             guard let f = r.field.flatMap(SmartField.init(rawValue:)), let o = r.op.flatMap(SmartOp.init(rawValue:)) else { return nil }
             return SmartRule(f, o, r.value ?? "", more: r.more ?? [])
         }
+        // Ratings are gone. A playlist that asked for nothing else would now hold the whole library: it holds the favourites.
+        if rules.isEmpty, loose.contains(where: { $0.field == "RATING" }) { rules = [SmartRule(.favorite, .is, "true")] }
         sort = (try? c.decodeIfPresent(String.self, forKey: .sort)).flatMap { $0 }.flatMap(SmartSort.init(rawValue:)) ?? .title
         limit = (try? c.decodeIfPresent(Int.self, forKey: .limit)).flatMap { $0 } ?? 0
         builtIn = (try? c.decodeIfPresent(Bool.self, forKey: .builtIn)).flatMap { $0 } ?? false
@@ -181,7 +183,6 @@ public enum SmartPlaylists {
         case .genre: return text(t.genre)
         case .title: return text(t.title)
         case .format: return text(t.format)
-        case .rating: return num(Int64(t.rating))
         case .playCount: return num(Int64(t.playCount))
         case .skipCount: return num(Int64(t.skipCount))
         case .sampleRate: return num(t.sampleRate.map(Int64.init))
@@ -214,7 +215,6 @@ public enum SmartPlaylists {
         case .mostPlayed: sorted = hits.stableSorted { $0.playCount != $1.playCount ? $0.playCount > $1.playCount : lc($0.title) < lc($1.title) }
         case .leastPlayed: sorted = hits.stableSorted { $0.playCount != $1.playCount ? $0.playCount < $1.playCount : lc($0.title) < lc($1.title) }
         case .mostSkipped: sorted = hits.stableSorted { $0.skipCount != $1.skipCount ? $0.skipCount > $1.skipCount : lc($0.title) < lc($1.title) }
-        case .rating: sorted = hits.stableSorted { $0.rating != $1.rating ? $0.rating > $1.rating : lc($0.title) < lc($1.title) }
         case .recentlyPlayed: sorted = hits.stableSorted { ($0.lastPlayedAt ?? 0) > ($1.lastPlayedAt ?? 0) }
         }
         return p.limit > 0 ? Array(sorted.prefix(p.limit)) : sorted
@@ -230,7 +230,6 @@ public enum SmartPlaylists {
         SmartPlaylist(id: "b:most", name: "Most Played", matchAll: true, rules: [SmartRule(.playCount, .gt, "0")], sort: .mostPlayed, limit: 50, builtIn: true),
         SmartPlaylist(id: "b:least", name: "Least Played", matchAll: true, rules: [], sort: .leastPlayed, limit: 50, builtIn: true),
         SmartPlaylist(id: "b:skipped", name: "Most Skipped", matchAll: true, rules: [SmartRule(.skipCount, .gt, "0")], sort: .mostSkipped, limit: 50, builtIn: true),
-        SmartPlaylist(id: "b:rated", name: "Highly Rated", matchAll: true, rules: [SmartRule(.rating, .gte, "4")], sort: .rating, builtIn: true),
         SmartPlaylist(id: "b:nolyrics", name: "Songs Without Lyrics", matchAll: true, rules: [SmartRule(.hasLyrics, .is, "false")], sort: .artist, builtIn: true),
         SmartPlaylist(id: "b:noart", name: "Songs Without Artwork", matchAll: true, rules: [SmartRule(.hasArtwork, .is, "false")], sort: .artist, builtIn: true),
         SmartPlaylist(id: "b:flac", name: "FLAC Collection", matchAll: true, rules: [SmartRule(.format, .is, "FLAC")], sort: .artist, builtIn: true),

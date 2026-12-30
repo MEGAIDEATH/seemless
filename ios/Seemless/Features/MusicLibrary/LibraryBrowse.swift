@@ -156,7 +156,7 @@ struct AlbumsView: View {
                         .buttonStyle(.plain).accessibilityAddTraits(chosen.contains(a.id) ? .isSelected : [])
                         .accessibilityIdentifier("select.\(a.title)")
                 } else {
-                    NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumRow(album: a) }
+                    ZoomLink { AlbumDetailView(albumId: a.id) } label: { AlbumRow(album: a) }
                         .contextMenu { AlbumMenu(album: a) }
                         .accessibilityIdentifier("album.\(a.title)")
                 }
@@ -192,7 +192,7 @@ struct AlbumGrid: View {
     var body: some View {
         LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 20) {
             ForEach(albums) { a in
-                NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a) }
+                ZoomLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a) }
                     .buttonStyle(.plain)
                     .contextMenu { AlbumMenu(album: a) }
                     .accessibilityIdentifier("album.\(a.title)")
@@ -208,7 +208,7 @@ struct AlbumCell: View {
     let album: AlbumSummary
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ArtworkImage(trackId: album.artworkTrackId, corner: 8)
+            ArtworkImage(trackId: album.artworkTrackId, corner: 8).zoomCover(8)
             VStack(alignment: .leading, spacing: 1) {
                 Text(album.title).font(.subheadline.weight(.medium)).lineLimit(1)
                 Text(album.artist).font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
@@ -327,9 +327,9 @@ struct ArtistsView: View {
                     .listRowSeparator(.hidden)
             }
             ForEach(sorted) { a in
-                NavigationLink { ArtistPage(artistId: a.id) } label: {
+                ZoomLink { ArtistPage(artistId: a.id) } label: {
                     HStack(spacing: 12) {
-                        ArtworkImage(trackId: a.artworkTrackId, size: 48, corner: 24)
+                        ArtworkImage(trackId: a.artworkTrackId, size: 48, corner: 24).zoomCover(24)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(a.name).lineLimit(1)
                             Text(detail(a)).font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
@@ -351,9 +351,9 @@ struct ArtistsView: View {
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], spacing: 20) {
                 ForEach(sorted) { a in
-                    NavigationLink { ArtistPage(artistId: a.id) } label: {
+                    ZoomLink { ArtistPage(artistId: a.id) } label: {
                         VStack(spacing: 6) {
-                            ArtworkImage(trackId: a.artworkTrackId, corner: 0).aspectRatio(1, contentMode: .fit).clipShape(Circle())
+                            ArtworkImage(trackId: a.artworkTrackId, corner: 0).aspectRatio(1, contentMode: .fit).clipShape(Circle()).zoomCover(80)
                             Text(a.name).font(.subheadline.weight(.medium)).lineLimit(1)
                             Text(detail(a)).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
                         }
@@ -408,7 +408,6 @@ struct SongsView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
-    @EnvironmentObject var analysis: AnalysisService
     @State private var query = ""
     @State private var selecting = false
     @State private var chosen: Set<UUID> = []
@@ -465,11 +464,7 @@ struct SongsView: View {
                 Button { player.playNext([t.id]) } label: { Label("Play Next", systemImage: "text.insert") }.tint(Theme.accent)
                 Button { library.toggleFavorite(t.id) } label: { Label(t.favorite ? "Unfavourite" : "Favourite", systemImage: t.favorite ? "heart.slash" : "heart") }
             }
-            .contextMenu {
-                TrackMenu(track: t, onEditTags: { editing = t }, onInfo: { info = t })
-                Button { analysis.analyze(t, force: true) } label: { Label("Find Loops Again", systemImage: "wand.and.stars") }
-                Button(role: .destructive) { pendingDelete = t } label: { Label("Remove from Seemless", systemImage: "trash") }
-            }
+            .contextMenu { TrackMenu(track: t, onEditTags: { editing = t }, onInfo: { info = t }) }
     }
 
     private func selectRow(_ t: Track) -> some View {

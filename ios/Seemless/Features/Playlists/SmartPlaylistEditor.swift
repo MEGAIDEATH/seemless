@@ -358,8 +358,6 @@ private struct SmartRuleCard: View {
         case .number:
             if rule.takesSeveral {
                 VStack(alignment: .leading, spacing: 8) { conditions; several(numbers.map(String.init)) }
-            } else if rule.field == .rating {
-                VStack(alignment: .leading, spacing: 8) { conditions; stars }
             } else {
                 HStack(spacing: 8) {
                     conditions
@@ -411,19 +409,6 @@ private struct SmartRuleCard: View {
             Text(rule.field.answer(false)).tag(false)
         }
         .pickerStyle(.segmented)
-    }
-
-    private var stars: some View {
-        let n = Int(rule.value) ?? 0
-        return HStack(spacing: 6) {
-            ForEach(1...5, id: \.self) { i in
-                // the first star, tapped again, stands for no stars
-                Button { var r = rule; r.value = String(i == 1 && n == 1 ? 0 : i); set(r) } label: {
-                    Image(systemName: i <= n ? "star.fill" : "star").font(.title3).foregroundStyle(i <= n ? Color.yellow : Theme.secondaryText).frame(width: 36, height: 36).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).accessibilityLabel(rule.field.valueLabel(String(i)))
-            }
-        }
     }
 }
 
@@ -616,7 +601,7 @@ private extension SmartField {
     var icon: String {
         switch self {
         case .artist: return "music.mic"; case .album: return "square.stack.fill"; case .genre: return "guitars.fill"; case .title: return "music.note"
-        case .favorite: return "heart.fill"; case .rating: return "star.fill"; case .playCount: return "play.fill"; case .playedDaysAgo: return "clock.fill"
+        case .favorite: return "heart.fill"; case .playCount: return "play.fill"; case .playedDaysAgo: return "clock.fill"
         case .neverPlayed: return "sparkles"; case .skipCount: return "forward.fill"; case .disliked: return "hand.thumbsdown.fill"
         case .addedDaysAgo: return "calendar"; case .format: return "doc.fill"; case .sampleRate: return "waveform"; case .bitDepth: return "slider.vertical.3"
         case .hasArtwork: return "photo.fill"; case .hasLyrics: return "quote.bubble.fill"; case .loopStatus: return "infinity"
@@ -625,7 +610,7 @@ private extension SmartField {
     var color: Color {
         switch self {
         case .artist: return .pink; case .album: return .purple; case .genre: return .orange; case .title: return .blue
-        case .favorite: return .red; case .rating: return Color(hex: 0xE0A000); case .playCount: return .green; case .playedDaysAgo: return .teal
+        case .favorite: return .red; case .playCount: return .green; case .playedDaysAgo: return .teal
         case .neverPlayed: return .indigo; case .skipCount: return .brown; case .disliked: return .gray
         case .addedDaysAgo: return .cyan; case .format: return .blue; case .sampleRate: return .mint; case .bitDepth: return .green
         case .hasArtwork: return .purple; case .hasLyrics: return .orange; case .loopStatus: return .pink
