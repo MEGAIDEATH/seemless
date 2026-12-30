@@ -137,11 +137,35 @@ final class ListeningAppTests: XCTestCase {
         lib.saveNow()
         let again = try LibraryModel(directory: dir)
         XCTAssertEqual(again.playlists.first?.trackIds, [ids[1], ids[0]])
-        XCTAssertEqual(again.evaluate(again.allSmartPlaylists.first { $0.id == "b:fav" }!).map(\.id), [ids[0]])
+        XCTAssertEqual(again.evaluate(SmartPlaylists.builtIn.first { $0.id == "b:fav" }!).map(\.id), [ids[0]])
         XCTAssertEqual(again.evaluate(again.smartPlaylists[0]).count, 1)
     }
 
     /// A favourite album says nothing about its songs, and stays one when the album is renamed.
+    /// Behind the music nothing is sorted or mixed again; it is done once when the app is open again.
+    func testNothingIsWorkedOutAgainInTheBackground() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let lib = try LibraryModel(directory: dir), governor = ResourceGovernor.shared
+        defer { governor.setInBackground(false) }
+        lib.updateAll { $0.add(Track(fileName: "a.mp3", title: "One", artist: "A", album: "X", durationMs: 1_000, format: "MP3", sampleRate: 44_100, channels: 2, fileSize: 1)) }
+        let id = try XCTUnwrap(lib.tracks.first?.id), before = lib.index.generation
+        var runs = 0
+        let paced = PacedWork(interval: { 0 }) { done in runs += 1; done() }
+        func pass(_ s: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+        pass(0.1)
+        governor.setInBackground(true)
+        pass(0.1)
+        for n in 1...5 { lib.updateFromPlayback(id) { $0.playCount = n }; lib.updateAll { $0.update(id) { $0.title = "Title \(n)" } }; paced.ask() }
+        pass(3.5)
+        XCTAssertEqual(lib.index.generation, before); XCTAssertEqual(runs, 0)
+        XCTAssertEqual(lib.track(id)?.title, "Title 5", "the change itself is there at once")
+        governor.setInBackground(false)
+        let end = Date().addingTimeInterval(10)
+        while lib.index.tracks[id]?.title != "Title 5" || runs == 0, Date() < end { pass(0.05) }
+        XCTAssertEqual(lib.index.tracks[id]?.title, "Title 5"); XCTAssertEqual(lib.index.tracks[id]?.playCount, 5)
+        XCTAssertEqual(runs, 1, "five changes are one update")
+    }
+
     func testFavouriteAlbumPersistsAndFollowsARename() throws {
         let lib = try LibraryModel(directory: dir)
         let exp = expectation(description: "import")

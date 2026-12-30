@@ -120,7 +120,6 @@ extension LibraryModel {
 
     func saveSmartPlaylist(_ p: SmartPlaylist) { store.saveSmartPlaylist(p); refresh(); scheduleSave() }
     func deleteSmartPlaylist(_ id: String) { store.deleteSmartPlaylist(id); refresh(); scheduleSave() }
-    var allSmartPlaylists: [SmartPlaylist] { SmartPlaylists.builtIn + smartPlaylists }
 
     func facts(_ t: Track) -> TrackFacts {
         let state: LoopState

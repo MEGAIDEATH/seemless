@@ -114,7 +114,7 @@ struct PlaylistsView: View {
                             Text(PlaylistCard.count(p)).font(.subheadline).foregroundStyle(Theme.secondaryText)
                         }
                         Spacer(minLength: 4)
-                        PlaylistHeart(playlist: p)
+                        if p.favorite { Image(systemName: "heart.fill").font(.caption).foregroundStyle(Theme.accent).accessibilityLabel("Favourite") }
                     }
                 }
                 .accessibilityIdentifier("playlist.\(p.name)")
@@ -129,16 +129,19 @@ struct PlaylistsView: View {
         ThemedList {
             kindPicker.listRowSeparator(.hidden)
             Button { newSmart() } label: { Label("New Smart Playlist", systemImage: "wand.and.stars") }
-            ForEach(library.allSmartPlaylists) { p in
+            if library.smartPlaylists.isEmpty {
+                Text("A smart playlist fills itself with the songs that match its rules, and keeps itself up to date.")
+                    .font(.subheadline).foregroundStyle(Theme.secondaryText).listRowSeparator(.hidden)
+            }
+            ForEach(library.smartPlaylists) { p in
                 NavigationLink { SmartPlaylistDetailView(playlist: p) } label: {
-                    Label { Text(p.name) } icon: { Image(systemName: p.builtIn ? "gearshape.2" : "wand.and.stars").foregroundStyle(Theme.accent) }
+                    Label { Text(p.name) } icon: { Image(systemName: "wand.and.stars").foregroundStyle(Theme.accent) }
                 }
                 .accessibilityIdentifier("smartPlaylist.\(p.name)")
-                .deleteDisabled(p.builtIn)
             }
             .onDelete { offsets in
-                let all = library.allSmartPlaylists
-                for i in offsets where !all[i].builtIn { library.deleteSmartPlaylist(all[i].id) }
+                let all = library.smartPlaylists
+                for i in offsets { library.deleteSmartPlaylist(all[i].id) }
             }
         }
         .listStyle(.plain)
@@ -164,6 +167,7 @@ struct PlaylistDetailView: View {
     @State private var editingTrack: Track?
     @State private var trackInfo: Track?
     @State private var artColor: UIColor?
+    @State private var arranging = EditMode.inactive
     @ObservedObject private var own = OwnArtwork.shared
 
     var body: some View {
@@ -198,6 +202,7 @@ struct PlaylistDetailView: View {
                 if !tracks.isEmpty { ListLength(tracks: tracks).listRowBackground(Color.clear) }
             }
             .listStyle(.plain)
+            .environment(\.editMode, $arranging)
             .scrollContentBackground(.hidden)
             .tint(tint)
             .background { if let page { page.ignoresSafeArea() } }
@@ -216,12 +221,10 @@ struct PlaylistDetailView: View {
                 // the name stays the navigation bar's title (for VoiceOver and tests) but is not drawn over the artwork
                 ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    PlaylistHeart(playlist: p, onArtwork: true)
-                    // iOS 26 puts it on its own glass and drops the dark capsule, on which white could be read
-                    if #available(iOS 26.0, *) { EditButton().tint(Theme.accent) }
-                    else { EditButton().font(.subheadline.weight(.semibold)).tint(.white).padding(.horizontal, 12).frame(height: 34).background(Capsule().fill(.black.opacity(0.45))) }
+                    // reordering and removing songs starts in the menu; this ends it
+                    if arranging == .active { Button("Done") { withAnimation { arranging = .inactive } }.fontWeight(.semibold).tint(Theme.accent).accessibilityIdentifier("playlist.arranged") }
                     Menu {
-                        PlaylistMenu(playlist: p, onAddMusic: { adding = true }, onRename: { name = p.name; renaming = true }, onDelete: { deleting = true })
+                        PlaylistMenu(playlist: p, onAddMusic: { adding = true }, onArrange: { withAnimation { arranging = .active } }, onRename: { name = p.name; renaming = true }, onDelete: { deleting = true })
                     } label: {
                         Image(systemName: "ellipsis").font(.subheadline.weight(.semibold)).foregroundStyle(.white).frame(width: 34, height: 34).background(Circle().fill(.black.opacity(0.45)))
                     }
@@ -309,32 +312,12 @@ struct SmartPlaylistDetailView: View {
     @State private var editing: SmartPlaylist?
 
     var body: some View {
-        let current = library.allSmartPlaylists.first { $0.id == playlist.id } ?? playlist
+        let current = library.smartPlaylists.first { $0.id == playlist.id } ?? playlist
         TrackListView(title: current.name, tracks: library.evaluate(current), showsLength: true)
             .toolbar {
-                if !current.builtIn { Button("Edit") { editing = current } }
+                Button("Edit") { editing = current }
             }
             .sheet(item: $editing) { SmartPlaylistEditor(playlist: $0) }
-    }
-}
-
-/// The favourite heart for a playlist: toggles at once.
-struct PlaylistHeart: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    @EnvironmentObject var library: LibraryModel
-    let playlist: Playlist
-    /// White on a dark circle, over a picture.
-    var onArtwork = false
-    var body: some View {
-        Button { library.togglePlaylistFavorite(playlist.id) } label: {
-            Image(systemName: playlist.favorite ? "heart.fill" : "heart").font(onArtwork ? .subheadline.weight(.semibold) : .body)
-                .foregroundStyle(onArtwork ? Color.white : playlist.favorite ? Theme.accent : Theme.secondaryText)
-                .frame(width: onArtwork ? 34 : 36, height: onArtwork ? 34 : 36).contentShape(Rectangle())
-                .background { if onArtwork { Circle().fill(.black.opacity(0.45)) } }
-        }
-        .buttonStyle(.borderless)
-        .accessibilityLabel(playlist.favorite ? "Remove \(playlist.name) from favourites" : "Add \(playlist.name) to favourites")
-        .accessibilityIdentifier("playlistHeart.\(playlist.name)")
     }
 }
 
@@ -344,6 +327,8 @@ struct PlaylistMenu: View {
     let playlist: Playlist
     /// Only on the playlist's own page.
     var onAddMusic: (() -> Void)? = nil
+    /// The same: moving and removing its songs.
+    var onArrange: (() -> Void)? = nil
     /// Without it the editor opens at the name.
     var onRename: (() -> Void)? = nil
     var onDelete: (() -> Void)? = nil
@@ -357,6 +342,7 @@ struct PlaylistMenu: View {
             Label(playlist.favorite ? "Remove from Favourites" : "Add to Favourites", systemImage: playlist.favorite ? "heart.slash" : "heart")
         }
         Section {
+            if let onArrange { Button(action: onArrange) { Label("Edit Songs", systemImage: "arrow.up.arrow.down") }.disabled(tracks.isEmpty).accessibilityIdentifier("playlist.arrange") }
             Button { library.openPlaylistEditor(playlist.id) } label: { Label("Edit Playlist…", systemImage: "slider.horizontal.3") }
                 .accessibilityIdentifier("playlist.edit")
             Button { library.openPlaylistEditor(playlist.id, .artwork) } label: { Label("Change Artwork…", systemImage: "photo") }

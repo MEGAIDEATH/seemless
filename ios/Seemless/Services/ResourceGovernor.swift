@@ -25,6 +25,10 @@ final class ResourceGovernor: ObservableObject {
     @Published private(set) var thermal: ThermalLevel
     /// Battery Saver, as set in Account (see `BatterySaver`).
     @Published private(set) var batterySaver = false
+    /// Nobody can see the app; only the music goes on.
+    @Published private(set) var inBackground = false
+    /// Whether things that are only for the eye (mixes, lists, numbers) may be worked out now.
+    var allowsUnseenWork: Bool { !inBackground && policy.allowsDeferrable }
     /// iOS asked for memory back: caches and decoded animations are released.
     let memoryWarning = PassthroughSubject<Void, Never>()
     private var observers: [NSObjectProtocol] = []
@@ -42,6 +46,8 @@ final class ResourceGovernor: ObservableObject {
         observers.append(nc.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
             self?.memoryWarning.send()
         })
+        observers.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.setInBackground(true) })
+        observers.append(nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.setInBackground(false) })
     }
 
     deinit { observers.forEach { NotificationCenter.default.removeObserver($0) } }
@@ -51,6 +57,18 @@ final class ResourceGovernor: ObservableObject {
         guard level != thermal else { return }
         thermal = level
         work.setMode(policy.backgroundWork)
+    }
+
+    /// Also called by tests.
+    func setInBackground(_ on: Bool) {
+        guard on != inBackground else { return }
+        inBackground = on
+        work.setHoldsScans(on)
+    }
+
+    /// Long lookups wait here while the iPhone is hot.
+    @MainActor func untilCool() async {
+        while thermal >= .serious, !Task.isCancelled { try? await Task.sleep(nanoseconds: 10_000_000_000) }
     }
 
     func setBatterySaver(_ on: Bool) {

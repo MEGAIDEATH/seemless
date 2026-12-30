@@ -4,8 +4,8 @@ import UIKit
 import SeemlessCore
 
 /// What Seemless makes from the user's own listening: Rotation, the monthly and yearly Replays, and
-/// Milestones. Worked out off the main thread after the history or the library changed (at most once a
-/// minute while music plays), and kept until then, so opening a page never recomputes anything.
+/// Milestones. Worked out off the main thread after the history or the library changed (every two
+/// minutes at most, and never while nobody can see the app), and kept until then, so opening a page never recomputes anything.
 final class PersonalCollections: ObservableObject {
     /// A mix as it is shown, whatever made it.
     struct MixItem: Identifiable, Equatable {
@@ -45,28 +45,42 @@ final class PersonalCollections: ObservableObject {
     private weak var artistInfo: ArtistInfoService?
     private let finder: RotationFinder
     private var owned = OwnedSongs([])
+    /// Made with `owned`; before that when it is first needed. Going through all songs again for every look is too slow.
+    private lazy var resolver = PrimaryArtist(tracks: library.tracks)
     private var bag: Set<AnyCancellable> = []
-    private var generation = 0, milestoneCheck = false, checkAgain = false
+    private var generation = 0, milestoneCheck = false, checkAgain = false, milestonesWaiting = false
 
     init(library: LibraryModel, artistInfo: ArtistInfoService? = nil, pages: ArtistPageService? = nil, mixes: MixService? = nil) {
         self.mixes = mixes
         self.library = library; self.artistInfo = artistInfo; finder = RotationFinder(library: library, pages: pages)
-        let listened = library.$historyVersion.dropFirst().map { _ in () }.throttle(for: .seconds(60), scheduler: DispatchQueue.main, latest: true)
-        library.contentChanged.merge(with: listened).debounce(for: .seconds(2), scheduler: DispatchQueue.main)
-            .sink { [weak self] in self?.refresh() }.store(in: &bag)
+        library.contentChanged.merge(with: library.$historyVersion.dropFirst().map { _ in () }).debounce(for: .seconds(2), scheduler: DispatchQueue.main)
+            .sink { [weak self] in self?.paced.ask() }.store(in: &bag)
         library.$settings.map(\.onlineDiscovery).removeDuplicates().dropFirst().debounce(for: .seconds(1), scheduler: DispatchQueue.main)
             .sink { [weak self] on in if on { self?.refresh() } }.store(in: &bag)
         mixes?.$feed.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.showMixes() }.store(in: &bag)
         // a new day: other songs, and a mix nobody opened may go
         NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification).sink { [weak self] _ in
             guard let self else { return }
-            if self.library.store.mixShelf.madeOn != LocalDate.today().epochDay { self.refresh() } else { self.showMixes() }
+            if self.milestonesWaiting { self.milestonesWaiting = false; self.checkMilestones() }
+            if self.library.store.mixShelf.madeOn != LocalDate.today().epochDay { self.paced.ask() } else { self.showMixes() }
         }.store(in: &bag)
         DispatchQueue.main.async { [weak self] in self?.refresh() }
     }
 
+    /// What follows changes by itself. An empty library that gets its first songs does not wait long.
+    private lazy var paced = PacedWork(interval: { [weak self] in self?.shelf.isEmpty == false ? 120 : 5 }) { [weak self] done in
+        guard let self else { return done() }
+        self.compute(force: false, remake: false, done)
+    }
+    private static let queue = DispatchQueue(label: "Seemless personal collections", qos: .utility)
+
     /// `remake`: also the other mixes, which otherwise change once a day.
     func refresh(updateRotation force: Bool = false, remake: Bool = false) {
+        paced.noteDone()
+        compute(force: force, remake: remake) {}
+    }
+
+    private func compute(force: Bool, remake: Bool, _ done: @escaping () -> Void) {
         generation += 1
         let gen = generation
         let tracks = library.tracks, records = library.history.records, stored = library.store.replays, earned = library.store.milestones
@@ -76,7 +90,7 @@ final class PersonalCollections: ObservableObject {
         let analysed = Dictionary(tracks.compactMap { t in (library.analysis(for: t.id)?.result.tempoBpm).map { (t.id, $0) } }, uniquingKeysWith: { a, _ in a })
         let artistGenres = artistInfo?.artistGenres ?? [:]
         let files = tracks.map { ($0.id, library.fileURL($0)) }
-        DispatchQueue.global(qos: .utility).async { [weak self] in
+        Self.queue.async { [weak self] in
             let today = LocalDate.today()
             let replays = Replays.all(records, today: today, stored: stored)
             let milestones = Milestones.evaluate(Self.inputs(tracks, records, loops), stored: earned)
@@ -88,15 +102,18 @@ final class PersonalCollections: ObservableObject {
             let fm = FileManager.default
             input.available = Set(files.filter { fm.fileExists(atPath: $0.1.path) }.map(\.0))
             if force || Rotation.isDue(state, listens: records.reduce(0) { $0 + ($1.genuine ? 1 : 0) }, now: Date()) { next = Rotation.update(state, input) }
-            let more = Rotation.more(next ?? state, shelf.rotations, input, force: force)
+            let directions = Rotation.directions(tracks: tracks, artistGenres: artistGenres), owned = OwnedSongs(tracks), resolver = PrimaryArtist(tracks: tracks)
+            let more = Rotation.more(next ?? state, shelf.rotations, input, force: force, directions: directions)
             var made: [String: [UUID]]?
             if shelf.madeOn != today.epochDay || remake || shelf.songs.isEmpty {
                 made = SeemlessMix.make(.init(tracks: tracks, history: records, preferences: preferences, available: input.available, artistGenres: artistGenres, tempo: tempo))
             }
-            let directions = Rotation.directions(tracks: tracks, artistGenres: artistGenres), owned = OwnedSongs(tracks)
             DispatchQueue.main.async {
+                defer { done() }
                 guard let self, self.generation == gen else { return }
-                self.rotationGenres = directions.map(\.genre); self.owned = owned
+                let genres = directions.map(\.genre)
+                if genres != self.rotationGenres { self.rotationGenres = genres }
+                self.owned = owned; self.resolver = resolver
                 let finished = Replays.finished(replays)
                 var save = false
                 if finished != self.library.store.replays { self.library.store.replays = finished; save = true }
@@ -120,7 +137,7 @@ final class PersonalCollections: ObservableObject {
     private func lookFurther(_ input: Rotation.Input) {
         Task { @MainActor [weak self] in
             guard let self else { return }
-            let all = [self.library.store.rotation] + self.library.store.mixShelf.rotations.sorted { $0.key < $1.key }.filter { $0.key.hasPrefix(SeemlessMix.genreRotation) }.map(\.value)
+            let all = [self.library.store.rotation] + self.library.store.mixShelf.rotations.sorted { $0.key < $1.key }.filter { $0.key.hasPrefix(SeemlessMix.genreRotation) && !($0.value.trackIds.isEmpty && $0.value.missing.isEmpty) }.map(\.value)
             guard let state = all.first(where: { self.finder.isDue($0) }) else { return }
             let main = state.direction == all[0].direction
             self.searching = true
@@ -152,8 +169,8 @@ final class PersonalCollections: ObservableObject {
 
     /// Gathers all mixes, decides which are on show, and passes new songs on to the playlists that follow a mix.
     private func showMixes() {
-        let s = library.store.mixShelf, p = library.store.mixPreferences
-        let resolver = PrimaryArtist(tracks: library.tracks), key: (Track) -> String = { PrimaryArtist.key(resolver.resolve($0.albumArtist ?? $0.artist, explicit: $0.primaryArtist) ?? "") }
+        let s = library.store.mixShelf, p = library.store.mixPreferences, resolver = resolver
+        let key: (Track) -> String = { PrimaryArtist.key(resolver.resolve($0.albumArtist ?? $0.artist, explicit: $0.primaryArtist) ?? "") }
         let more = s.rotations.mapValues { entries($0, artistKey: key) }.filter { !$0.value.isEmpty }
         if more != moreRotations { moreRotations = more }
         var all: [String: MixItem] = [:]
@@ -228,7 +245,7 @@ final class PersonalCollections: ObservableObject {
     }
 
     private func showFirstRotation() {
-        let resolver = PrimaryArtist(tracks: library.tracks)
+        let resolver = resolver
         let list = Rotation.current(library.store.rotation, tracks: { library.track($0) }, preferences: library.store.mixPreferences,
                                     artistKey: { PrimaryArtist.key(resolver.resolve($0.albumArtist ?? $0.artist, explicit: $0.primaryArtist) ?? "") })
         let owned = owned, state = library.store.rotation
@@ -296,10 +313,12 @@ final class PersonalCollections: ObservableObject {
     /// After a listen. Checks never overlap: listens that end meanwhile share one more check, a little later
     /// (a short loop can finish a pass every few seconds).
     func checkMilestones() {
+        // reached behind the music: told when the app is open again
+        if ResourceGovernor.shared.inBackground { milestonesWaiting = true; return }
         if milestoneCheck { checkAgain = true; return }
         milestoneCheck = true
         let tracks = library.tracks, records = library.history.records, loops = library.loops, stored = library.store.milestones
-        DispatchQueue.global(qos: .utility).async { [weak self] in
+        Self.queue.async { [weak self] in
             let states = Milestones.evaluate(Self.inputs(tracks, records, loops), stored: stored)
             DispatchQueue.main.async {
                 guard let self else { return }

@@ -101,6 +101,8 @@ final class MotionArtworkService: ObservableObject {
         } catch { result = "The clips cannot be saved. \(error.localizedDescription)"; return }
         var failures = 0, problem = "", full = false
         for w in open {
+            await ResourceGovernor.shared.untilCool()
+            if Task.isCancelled { return }
             if room > 0, index.bytes >= room << 20 { full = true; break }
             do { try await one(w); failures = 0 } catch {
                 if Task.isCancelled { return }

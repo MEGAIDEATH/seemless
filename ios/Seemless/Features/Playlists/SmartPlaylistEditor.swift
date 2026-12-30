@@ -114,7 +114,12 @@ struct SmartPlaylistEditor: View {
 
     private var firstRule: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("What should be in it?").font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
+            Text("Start with an Idea").font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) { ForEach(SmartIdea.all) { i in SmartIdeaCard(idea: i) { start(i) } } }.padding(.horizontal, 16)
+            }
+            .padding(.horizontal, -16)
+            Text("Or Pick the First Rule").font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader).padding(.top, 6)
             SmartFieldTiles { choose($0) }
         }
     }
@@ -144,6 +149,12 @@ struct SmartPlaylistEditor: View {
         }
     }
 
+    private func start(_ i: SmartIdea) {
+        if base.name.trimmingCharacters(in: .whitespaces).isEmpty { base.name = i.name }
+        base.matchAll = true; base.sort = i.sort; base.limit = i.limit
+        withAnimation(.snappyOrDefault) { rows = i.rules.map { Row(rule: $0) } }
+    }
+
     private func set(_ id: UUID, _ rule: SmartRule) {
         guard let i = rows.firstIndex(where: { $0.id == id }) else { return }
         rows[i].rule = rule
@@ -167,7 +178,7 @@ struct SmartPlaylistEditor: View {
             SmartAddSheet { rule in withAnimation(.snappyOrDefault) { rows.append(Row(rule: rule)) }; picking = nil }
         case .value(let f, let op, let row):
             NavigationStack {
-                SmartValueList(field: f, op: op, chosen: rows.first { $0.id == row }?.rule.value) { rule in
+                SmartValueList(field: f, op: op, chosen: rows.first { $0.id == row }?.rule.values ?? []) { rule in
                     if let row { set(row, rule) } else { withAnimation(.snappyOrDefault) { rows.append(Row(rule: rule)) } }
                     picking = nil
                 }
@@ -333,7 +344,7 @@ private struct SmartRuleCard: View {
         case .text:
             VStack(alignment: .leading, spacing: 8) {
                 conditions
-                Button(action: pick) { SmartChip(text: rule.isOpen ? "Choose" : rule.value, strong: true) }.buttonStyle(.plain).accessibilityIdentifier("smart.value.\(rule.field.rawValue)")
+                Button(action: pick) { SmartChip(text: rule.isOpen ? "Choose" : rule.valueText, strong: true) }.buttonStyle(.plain).accessibilityIdentifier("smart.value.\(rule.field.rawValue)")
             }
         case .choice:
             VStack(alignment: .leading, spacing: 8) {
@@ -404,6 +415,26 @@ private struct SmartIcon: View {
     }
 }
 
+/// A ready-made start, in the colour of its first rule.
+private struct SmartIdeaCard: View {
+    let idea: SmartIdea
+    let action: () -> Void
+    var body: some View {
+        let field = idea.rules[0].field
+        Button(action: action) {
+            VStack(alignment: .leading) {
+                Image(systemName: field.icon).font(.title2.weight(.semibold))
+                Spacer(minLength: 12)
+                Text(idea.name).font(.headline).multilineTextAlignment(.leading).lineLimit(3)
+            }
+            .foregroundStyle(.white).padding(14)
+            .frame(width: 150, alignment: .leading).frame(minHeight: 130)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(LinearGradient(colors: [field.color, field.color.mix(.black, 0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)))
+        }
+        .buttonStyle(.plain).accessibilityLabel(idea.name).accessibilityIdentifier("smart.idea.\(idea.name)")
+    }
+}
+
 /// Every rule there is, in three groups.
 private struct SmartFieldTiles: View {
     @ObservedObject var themeObserver = ThemeState.shared
@@ -455,24 +486,41 @@ private struct SmartAddSheet: View {
             .navigationTitle("Add a Rule").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             .navigationDestination(isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
-                if let naming { SmartValueList(field: naming, op: .is, chosen: nil, done: add) }
+                if let naming { SmartValueList(field: naming, op: .is, chosen: [], done: add) }
             }
         }
         .presentationDetents([.large])
     }
 }
 
-/// The artists, albums, genres, titles or formats in the library, to choose one. A part of a name can be searched for
+/// The artists, albums, genres, titles or formats in the library, to choose one or several. A part of a name can be searched for
 /// and taken as it is, for "contains".
 private struct SmartValueList: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     let field: SmartField
     let op: SmartOp
-    let chosen: String?
     let done: (SmartRule) -> Void
+    @State private var chosen: [String]
     @State private var choices: [SmartChoice]?
     @State private var query = ""
+
+    init(field: SmartField, op: SmartOp, chosen: [String], done: @escaping (SmartRule) -> Void) {
+        self.field = field; self.op = op; self.done = done
+        _chosen = State(initialValue: chosen.filter { !$0.isEmpty })
+    }
+
+    private func isChosen(_ v: String) -> Bool { let k = TextKey.fold(v); return chosen.contains { TextKey.fold($0) == k } }
+    private func toggle(_ v: String) {
+        let k = TextKey.fold(v)
+        if isChosen(v) { chosen.removeAll { TextKey.fold($0) == k } } else { chosen.append(v) }
+    }
+    /// Parts of names chosen earlier, which are no names of their own.
+    private var parts: [String] {
+        guard let choices, query.isEmpty else { return [] }
+        let names = Set(choices.map { TextKey.fold($0.value) })
+        return chosen.filter { !names.contains(TextKey.fold($0)) }
+    }
 
     private var shown: [SmartChoice] {
         let q = TextKey.fold(query)
@@ -489,8 +537,11 @@ private struct SmartValueList: View {
                 }
                 .accessibilityIdentifier("smart.contains")
             }
+            ForEach(parts, id: \.self) { v in
+                Button { toggle(v) } label: { HStack { Text("“\(v)”"); Spacer(); check(true) }.contentShape(Rectangle()) }.buttonStyle(.plain)
+            }
             ForEach(shown) { c in
-                Button { done(SmartRule(field, op, c.value)) } label: { row(c) }
+                Button { toggle(c.value) } label: { row(c) }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("smart.choice.\(c.value)")
             }
@@ -501,17 +552,28 @@ private struct SmartValueList: View {
             else if choices?.isEmpty == true { Text("Your songs have no \(field.name.lowercased()) in their tags.").foregroundStyle(Theme.secondaryText).padding() }
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: field.name)
-        .navigationTitle("Choose \(field == .artist || field == .album ? "an" : "a") \(field.name)")
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") { var r = SmartRule(field, op, ""); r.values = chosen; done(r) }
+                    .fontWeight(.semibold).disabled(chosen.isEmpty).accessibilityIdentifier("smart.choices.done")
+            }
+        }
         .task {
             let tracks = library.tracks, f = field
             choices = await Task.detached(priority: .userInitiated) { SmartChoices.of(f, in: tracks) }.value
         }
     }
 
+    private var title: String { chosen.isEmpty ? "Choose \(field.name)s" : "\(chosen.count) Chosen" }
+
+    private func check(_ on: Bool) -> some View {
+        Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(on ? Theme.accent : Theme.secondaryText)
+    }
+
     private func row(_ c: SmartChoice) -> some View {
-        let isChosen = chosen.map { TextKey.fold($0) == TextKey.fold(c.value) } ?? false
-        return HStack(spacing: 12) {
+        HStack(spacing: 12) {
             if field == .genre || field == .format { SmartIcon(field: field, size: 44) }
             else { ArtworkImage(trackId: c.trackId, size: 44, corner: field == .artist ? 22 : 6) }
             VStack(alignment: .leading, spacing: 1) {
@@ -519,9 +581,10 @@ private struct SmartValueList: View {
                 Text("\(c.songs) song\(c.songs == 1 ? "" : "s")").font(.subheadline).foregroundStyle(Theme.secondaryText)
             }
             Spacer(minLength: 0)
-            if isChosen { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Theme.accent) }
+            check(isChosen(c.value))
         }
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine).accessibilityAddTraits(isChosen(c.value) ? .isSelected : [])
     }
 }
 

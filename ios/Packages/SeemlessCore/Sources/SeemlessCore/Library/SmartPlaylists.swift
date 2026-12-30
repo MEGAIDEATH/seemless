@@ -80,7 +80,22 @@ public enum SmartOp: String, Codable, CaseIterable, Sendable {
 
 public struct SmartRule: Codable, Equatable, Hashable, Sendable {
     public var field: SmartField, op: SmartOp, value: String
-    public init(_ field: SmartField, _ op: SmartOp, _ value: String) { self.field = field; self.op = op; self.value = value }
+    /// Further values of a rule on names: "is" asks for any of them, "is not" for none.
+    public var more: [String]
+    public init(_ field: SmartField, _ op: SmartOp, _ value: String, more: [String] = []) { self.field = field; self.op = op; self.value = value; self.more = more }
+
+    enum CodingKeys: String, CodingKey { case field, op, value, more }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        field = try c.decode(SmartField.self, forKey: .field); op = try c.decode(SmartOp.self, forKey: .op); value = try c.decode(String.self, forKey: .value)
+        more = (try? c.decodeIfPresent([String].self, forKey: .more)) ?? []
+    }
+    /// A rule with one value is written as it always was.
+    public func encode(to e: Encoder) throws {
+        var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(field, forKey: .field); try c.encode(op, forKey: .op); try c.encode(value, forKey: .value)
+        if !more.isEmpty { try c.encode(more, forKey: .more) }
+    }
 }
 
 public enum SmartSort: String, Codable, CaseIterable, Sendable {
@@ -115,11 +130,11 @@ public struct SmartPlaylist: Codable, Equatable, Identifiable, Sendable {
         id = try c.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? "Smart playlist"
         matchAll = try c.decodeIfPresent(Bool.self, forKey: .matchAll) ?? true
-        struct LooseRule: Decodable { let field: String?; let op: String?; let value: String? }
+        struct LooseRule: Decodable { let field: String?; let op: String?; let value: String?; let more: [String]? }
         let loose = (try? c.decodeIfPresent([LooseRule].self, forKey: .rules)) ?? []
         rules = loose.compactMap { r in
             guard let f = r.field.flatMap(SmartField.init(rawValue:)), let o = r.op.flatMap(SmartOp.init(rawValue:)) else { return nil }
-            return SmartRule(f, o, r.value ?? "")
+            return SmartRule(f, o, r.value ?? "", more: r.more ?? [])
         }
         sort = (try? c.decodeIfPresent(String.self, forKey: .sort)).flatMap { $0 }.flatMap(SmartSort.init(rawValue:)) ?? .title
         limit = (try? c.decodeIfPresent(Int.self, forKey: .limit)).flatMap { $0 } ?? 0
@@ -131,6 +146,10 @@ public enum SmartPlaylists {
     private static let day: Int64 = 86_400_000
 
     public static func matches(_ r: SmartRule, _ t: TrackFacts, now: Int64) -> Bool {
+        if !r.more.isEmpty {
+            let each = r.values.lazy.map { matches(SmartRule(r.field, r.op, $0), t, now: now) }
+            return r.op == .isNot || r.op == .notContains ? each.allSatisfy { $0 } : each.contains(true)
+        }
         func text(_ v: String?) -> Bool {
             let a = TextKey.fold(v ?? ""), b = TextKey.fold(r.value)
             switch r.op {

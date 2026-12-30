@@ -40,6 +40,11 @@ final class FavoriteAlbumTests: XCTestCase {
         let saved = Data(#"{"homeItems":["songs","recap","achievements","favorites","songs","something new"]}"#.utf8)
         XCTAssertEqual(try JSONDecoder().decode(PlayerSettings.self, from: saved).homeItems, [.songs, .favorites])
         XCTAssertEqual(try JSONDecoder().decode(PlayerSettings.self, from: Data("{}".utf8)).homeItems, HomeItem.defaults)
+        // Favourites comes into an older library once, and stays away when it is removed
+        var s = try JSONDecoder().decode(PlayerSettings.self, from: Data(#"{"homeItems":["songs"]}"#.utf8))
+        XCTAssertEqual(s.homeItems, [.songs, .favorites])
+        s.homeItems = [.songs]
+        XCTAssertEqual(try JSONDecoder().decode(PlayerSettings.self, from: JSONEncoder().encode(s)).homeItems, [.songs])
         XCTAssertFalse(HomeItem.allCases.contains { ["recap", "achievements"].contains($0.rawValue) })
     }
 
@@ -61,6 +66,42 @@ final class FavoriteAlbumTests: XCTestCase {
         XCTAssertEqual(p.settled.rules.map(\.field), [.favorite])
         XCTAssertEqual(p.suggestedName, "Favourites")
         XCTAssertEqual(SmartPlaylist(id: "y", name: "", matchAll: false, rules: [SmartRule(.artist, .is, "Air"), SmartRule(.rating, .gte, "4")]).suggestedName, "Air or Rating at least 4 stars")
+    }
+
+    func testFavouriteAlbumsAreSortedAsChosen() {
+        let all = Array(LibraryIndex(tracks: [song("a", "Air", "Moon"), song("b", "Moby", "Play"), song("c", "Beck", "Zoo")]).albums.values)
+        func id(_ t: String) -> String { all.first { $0.title == t }!.id.raw }
+        let dates = [id("Moon"): Date(timeIntervalSince1970: 2), id("Play"): Date(timeIntervalSince1970: 3), id("Zoo"): Date(timeIntervalSince1970: 1)]
+        XCTAssertEqual(LibrarySorter.albums(all, SortSection.favoriteAlbums.defaultPreference, favorited: dates).map(\.title), ["Play", "Moon", "Zoo"])
+        XCTAssertEqual(LibrarySorter.albums(all, SortPreference(key: .albumTitle, ascending: true), favorited: dates).map(\.title), ["Moon", "Play", "Zoo"])
+    }
+
+    func testOneRuleCanHoldSeveralArtists() throws {
+        func facts(_ artist: String) -> TrackFacts {
+            TrackFacts(id: UUID(), title: "t", artist: artist, album: nil, albumArtist: nil, genre: nil, format: nil, sampleRate: nil, bitDepth: nil, rating: 0, favorite: false, disliked: false,
+                       playCount: 0, skipCount: 0, dateAdded: 0, lastPlayedAt: nil, loopStatus: .awaiting, hasLyrics: nil, hasArtwork: false)
+        }
+        let all = ["Air", "Moby", "Bonobo"].map(facts)
+        func hits(_ r: SmartRule) -> [String?] { SmartPlaylists.evaluate(SmartPlaylist(id: "x", name: "", matchAll: true, rules: [r]), all, now: 0).map(\.artist) }
+        var r = SmartRule(.artist, .is, "Air", more: ["moby"])
+        XCTAssertEqual(hits(r), ["Air", "Moby"])
+        XCTAssertEqual(r.valueText, "Air or moby")
+        let p = SmartPlaylist(id: "x", name: "n", matchAll: true, rules: [r, SmartRule(.genre, .is, "House")])
+        let data = try JSONEncoder().encode(p)
+        XCTAssertEqual(try JSONDecoder().decode(SmartPlaylist.self, from: data), p)
+        XCTAssertEqual(String(decoding: data, as: UTF8.self).components(separatedBy: "more").count, 2, "a rule with one value is written as before")
+        r.op = .isNot
+        XCTAssertEqual(hits(r), ["Bonobo"])
+        r.values = ["Air", "Moby", "Bonobo", "X"]; r.op = .is
+        XCTAssertEqual(r.valueText, "Air, Moby or 2 more")
+    }
+
+    func testIdeasAreRulesThePageCanShow() {
+        XCTAssertEqual(Set(SmartIdea.all.map(\.name)).count, SmartIdea.all.count)
+        for r in SmartIdea.all.flatMap(\.rules) {
+            XCTAssertFalse(r.isOpen)
+            if r.field.kind != .flag { XCTAssertTrue(r.field.ops().contains(r.op), r.sentence) }
+        }
     }
 
     func testChoicesComeFromTheLibrary() {

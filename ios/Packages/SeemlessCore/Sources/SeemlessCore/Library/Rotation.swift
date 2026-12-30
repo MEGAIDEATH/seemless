@@ -388,28 +388,32 @@ public enum Rotation {
 
     /// The Rotations beside the first one: other genres of the library that do not go with it, and the first one's
     /// kind of music only fast or only slow. Each is chosen by the same rules and keeps its own songs. By mix id.
-    public static func more(_ main: RotationState, _ states: [String: RotationState], _ given: Input, genres: Int = 3, force: Bool = false) -> [String: RotationState] {
+    public static func more(_ main: RotationState, _ states: [String: RotationState], _ given: Input, genres: Int = 3, force: Bool = false,
+                            directions known: [(genre: Genre, songs: Int)]? = nil) -> [String: RotationState] {
         let listens = given.history.reduce(0) { $0 + ($1.genuine ? 1 : 0) }
-        var out: [String: RotationState] = [:]
+        var out: [String: RotationState] = [:], good = 0
         func make(_ id: String, direction: String?, range: ClosedRange<Double>? = nil) {
             var s = states[id] ?? RotationState()
             // what the user took out of Rotation stays out of all of them
-            let same = s.excludedTrackIds == main.excludedTrackIds && s.refused == main.refused && s.direction == direction
+            let same = s.excludedTrackIds == main.excludedTrackIds && s.refused == main.refused && (direction == nil || s.direction == direction)
             s.excludedTrackIds = main.excludedTrackIds; s.refused = main.refused
-            s.direction = direction; s.directionChosen = direction != nil
-            if force || !same || isDue(s, listens: listens, now: given.now) {
+            if direction != nil || !same { s.direction = direction; s.directionChosen = direction != nil }
+            // one that could not be made is kept empty, and tried again on another day: not after every change
+            let failed = s.trackIds.isEmpty && s.missing.isEmpty && s.rules == rules && s.updatedAt.map { Calendar.current.isDate($0, inSameDayAs: given.now) } ?? false
+            if force || !same || (!failed && isDue(s, listens: listens, now: given.now)) {
                 var i = given; i.tempoRange = range
                 s = update(s, i)
                 // missing songs are tracked in one list
                 s.wanted = []
             }
-            if s.trackIds.count + s.missing.count >= minimum { out[id] = s }
+            if s.trackIds.count + s.missing.count >= minimum { good += 1 }
+            out[id] = s
         }
         var taken = [main.direction.flatMap(GenreTaxonomy.genre(id:))].compactMap { $0 }
-        let all = directions(tracks: given.tracks, artistGenres: given.artistGenres).filter { $0.songs >= 8 }.map(\.genre)
+        let all = (known ?? directions(tracks: given.tracks, artistGenres: given.artistGenres)).filter { $0.songs >= 8 }.map(\.genre)
         // those there were stay; an exact genre comes before a broad one
-        let order = all.filter { states[SeemlessMix.genreRotation + $0.id] != nil } + all.filter { !$0.broad } + all.filter(\.broad)
-        for g in order where out.count < genres && !taken.contains(where: { GenreTaxonomy.relation($0, g) != .unrelated }) {
+        let order = all.filter { g in states[SeemlessMix.genreRotation + g.id].map { !($0.trackIds.isEmpty && $0.missing.isEmpty) } ?? false } + all.filter { !$0.broad } + all.filter(\.broad)
+        for g in order where good < genres && !taken.contains(where: { GenreTaxonomy.relation($0, g) != .unrelated }) {
             taken.append(g)
             make(SeemlessMix.genreRotation + g.id, direction: g.id)
         }
@@ -515,8 +519,11 @@ public enum Rotation {
             albumOf[t.id] = TextKey.album(t.albumArtist ?? t.artist, t.album) ?? t.id.uuidString
         }
         let g = LibraryGenres(tracks: tracks, artistOf: artistOf, albumOf: albumOf, artistGenres: artistGenres)
-        let present = Set(tracks.compactMap { g[$0.id]?.primary })
-        return present.map { d in (d, tracks.reduce(0) { $0 + ((g[$1.id]?.fit(d).relation ?? .unrelated) != .unrelated ? 1 : 0) }) }
+        // songs of one kind of music are judged once, not one by one for every genre
+        var kinds: [String: (profile: GenreProfile, songs: Int)] = [:]
+        for t in tracks { if let p = g[t.id] { kinds[p.mark, default: (p, 0)].songs += 1 } }
+        let present = Set(kinds.values.map(\.profile.primary))
+        return present.map { d in (d, kinds.values.reduce(0) { $0 + ($1.profile.fit(d).relation != .unrelated ? $1.songs : 0) }) }
             .filter { $0.1 >= minimum }.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.name < $1.0.name }
     }
 

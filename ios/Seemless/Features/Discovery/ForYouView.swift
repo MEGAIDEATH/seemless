@@ -192,9 +192,10 @@ struct MixDetailView: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
                         Button { newName = m.title; renaming = true } label: { Label("Rename", systemImage: "pencil") }
+                        if collections.savedPlaylist(m.id) == nil { Button { collections.save(m.id) } label: { Label("Add to Playlists", systemImage: "plus") } }
                         Button { collections.renew(m.id) } label: { Label("Update Now", systemImage: "arrow.clockwise") }
                         Button(role: .destructive) { mixes.remove(m.id) } label: { Label("Remove Mix", systemImage: "trash") }
-                    } label: { BarCircle() }.accessibilityLabel("Mix actions")
+                    } label: { BarCircle() }.accessibilityLabel("Mix actions").accessibilityIdentifier("mix.menu")
                 }
             }
             .alert("Rename Mix", isPresented: $renaming) {

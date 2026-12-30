@@ -87,18 +87,7 @@ struct AlbumsView: View {
         let list = filtered
         SortedItems(items: list, key: "\(pref)\(seed)\(query)\(library.settings.albumFilterFavorites)\(list.count)\(library.index.generation)",
                     sort: { LibrarySorter.albums($0, pref, seed: seed) }) { sorted in
-            ScrollView {
-                if library.settings.albumFilterFavorites && sorted.isEmpty {
-                    EmptyFilterNote(text: "No favourite albums yet. Tap the heart on an album’s page, or hold an album.")
-                }
-                if !sorted.isEmpty {
-                    PlayShuffleButtons(play: { play(sorted, shuffle: false) }, shuffle: { play(sorted, shuffle: true) })
-                        .padding(.horizontal, 16).padding(.top, 8)
-                        .accessibilityElement(children: .contain).accessibilityIdentifier("albums.play")
-                }
-                AlbumGrid(albums: sorted)
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-            }
+            if library.settings.albumLayout == .grid { grid(sorted) } else { rows(sorted) }
         }
         .themedBackground()
         .navigationTitle("Albums")
@@ -108,8 +97,40 @@ struct AlbumsView: View {
                 FavoritesFilterButton(on: Binding(get: { library.settings.albumFilterFavorites }, set: { library.settings.albumFilterFavorites = $0 }),
                                       what: "albums")
                 SortMenu(section: .albums)
+                LayoutButton(layout: $library.settings.albumLayout, id: "albums.layout")
             }
         }
+    }
+
+    private func grid(_ sorted: [AlbumSummary]) -> some View {
+        ScrollView {
+            note(sorted)
+            if !sorted.isEmpty { buttons(sorted).padding(.horizontal, 16).padding(.top, 8) }
+            AlbumGrid(albums: sorted).padding(.horizontal, 16).padding(.vertical, 12)
+        }
+    }
+
+    private func rows(_ sorted: [AlbumSummary]) -> some View {
+        ThemedList {
+            note(sorted).listRowSeparator(.hidden)
+            if !sorted.isEmpty { buttons(sorted).listRowSeparator(.hidden) }
+            ForEach(sorted) { a in
+                NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumRow(album: a) }
+                    .contextMenu { AlbumMenu(album: a) }
+                    .accessibilityIdentifier("album.\(a.title)")
+            }
+        }
+        .listStyle(.plain)
+    }
+
+    @ViewBuilder private func note(_ sorted: [AlbumSummary]) -> some View {
+        if library.settings.albumFilterFavorites && sorted.isEmpty {
+            EmptyFilterNote(text: "No favourite albums yet. Hold an album, or tap the three dots on its page.")
+        }
+    }
+
+    private func buttons(_ sorted: [AlbumSummary]) -> some View {
+        PlayShuffleButtons(play: { play(sorted, shuffle: false) }, shuffle: { play(sorted, shuffle: true) })
     }
 
     /// Every album shown, one after the other as they are sorted, or all their songs mixed.
@@ -146,17 +167,14 @@ struct AlbumCell: View {
         VStack(alignment: .leading, spacing: 6) {
             ArtworkImage(trackId: album.artworkTrackId, corner: 8)
             VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 4) {
-                    Text(album.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                    if library.isFavorite(album) { Image(systemName: "heart.fill").font(.caption2).foregroundStyle(Theme.accent) }
-                }
+                Text(album.title).font(.subheadline.weight(.medium)).lineLimit(1)
                 Text(album.artist).font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(album.title), \(album.artist)\(library.isFavorite(album) ? ", favourite" : "")")
+        .accessibilityLabel("\(album.title), \(album.artist)")
     }
 }
 
@@ -177,10 +195,6 @@ struct AlbumMenu: View {
         let favorite = library.isFavorite(album)
         Button { library.toggleFavorite(album) } label: {
             Label(favorite ? "Remove Album from Favourites" : "Add Album to Favourites", systemImage: favorite ? "heart.slash" : "heart")
-        }
-        let allFav = album.favoriteCount == album.trackCount
-        Button { library.setFavorite(album.trackIds, !allFav) } label: {
-            Label(allFav ? "Remove Songs from Favourites" : "Add All Songs to Favourites", systemImage: allFav ? "minus.circle" : "music.note")
         }
         if let onEdit { Button(action: onEdit) { Label("Edit Album Info…", systemImage: "pencil") } }
         else { AlbumEditLink(album: album) }
@@ -264,25 +278,7 @@ struct ArtistsView: View {
         let list = filtered
         SortedItems(items: list, key: "\(pref)\(seed)\(query)\(library.settings.artistFilterFavorites)\(list.count)\(library.index.generation)",
                     sort: { LibrarySorter.artists($0, pref, seed: seed) }) { sorted in
-            ThemedList {
-                if library.settings.artistFilterFavorites && sorted.isEmpty {
-                    EmptyFilterNote(text: "No favourite artists yet. An artist appears here once one of their songs is a favourite.")
-                        .listRowSeparator(.hidden)
-                }
-                ForEach(sorted) { a in
-                    NavigationLink { ArtistPage(artistId: a.id) } label: {
-                        HStack(spacing: 12) {
-                            ArtworkImage(trackId: a.artworkTrackId, size: 48, corner: 24)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(a.name).lineLimit(1)
-                                Text(detail(a)).font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
-                            }
-                        }
-                    }
-                    .accessibilityIdentifier("artist.\(a.name)")
-                }
-            }
-            .listStyle(.plain)
+            if library.settings.artistLayout == .grid { grid(sorted) } else { rows(sorted) }
         }
         .navigationTitle("Artists")
         .searchable(text: $query, prompt: "Artists")
@@ -291,8 +287,55 @@ struct ArtistsView: View {
                 FavoritesFilterButton(on: Binding(get: { library.settings.artistFilterFavorites }, set: { library.settings.artistFilterFavorites = $0 }),
                                       what: "artists")
                 SortMenu(section: .artists)
+                LayoutButton(layout: $library.settings.artistLayout, id: "artists.layout")
             }
         }
+    }
+
+    private func rows(_ sorted: [ArtistSummary]) -> some View {
+        ThemedList {
+            if library.settings.artistFilterFavorites && sorted.isEmpty {
+                EmptyFilterNote(text: "No favourite artists yet. An artist appears here once one of their songs is a favourite.")
+                    .listRowSeparator(.hidden)
+            }
+            ForEach(sorted) { a in
+                NavigationLink { ArtistPage(artistId: a.id) } label: {
+                    HStack(spacing: 12) {
+                        ArtworkImage(trackId: a.artworkTrackId, size: 48, corner: 24)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(a.name).lineLimit(1)
+                            Text(detail(a)).font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("artist.\(a.name)")
+            }
+        }
+        .listStyle(.plain)
+    }
+
+    private func grid(_ sorted: [ArtistSummary]) -> some View {
+        ScrollView {
+            if library.settings.artistFilterFavorites && sorted.isEmpty {
+                EmptyFilterNote(text: "No favourite artists yet. An artist appears here once one of their songs is a favourite.")
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], spacing: 20) {
+                ForEach(sorted) { a in
+                    NavigationLink { ArtistPage(artistId: a.id) } label: {
+                        VStack(spacing: 6) {
+                            ArtworkImage(trackId: a.artworkTrackId, corner: 0).aspectRatio(1, contentMode: .fit).clipShape(Circle())
+                            Text(a.name).font(.subheadline.weight(.medium)).lineLimit(1)
+                            Text(detail(a)).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
+                        }
+                        .contentShape(Rectangle()).accessibilityElement(children: .combine)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("artist.\(a.name)")
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+        }
+        .themedBackground()
     }
 
     private func detail(_ a: ArtistSummary) -> String {

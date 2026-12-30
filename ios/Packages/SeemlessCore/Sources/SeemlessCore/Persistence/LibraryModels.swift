@@ -274,6 +274,8 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var visualizerStyle: VisualizerStyle = .bars
     public var historyEnabled: Bool = true
     public var homeItems: [HomeItem] = HomeItem.defaults
+    /// Favourites was put among the sections of a library from before it was one of the first. Once: removed, it stays away.
+    public var favoritesOffered: Bool = true
     /// Online lyrics lookups (LRCLIB) need this permission; nothing is sent without it.
     public var onlineLyrics: Bool = false
     /// Missing cover art from MusicBrainz / Cover Art Archive (off until the user allows it).
@@ -307,9 +309,11 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     /// Playlists as a grid (default) or a list, and which kind is browsed.
     public var playlistLayout: PlaylistLayout = .grid
     public var playlistKind: PlaylistKind = .playlists
-    /// Library › Favourites: songs or albums, as a list or a grid.
+    /// Library › Favourites: songs or albums, as a grid or a list.
     public var favoritesKind: FavoritesKind = .songs
-    public var favoritesLayout: PlaylistLayout = .list
+    public var favoritesLayout: PlaylistLayout = .grid
+    public var albumLayout: PlaylistLayout = .grid
+    public var artistLayout: PlaylistLayout = .list
     /// The local profile's name on Account (no online account; the picture is a file beside the library).
     public var profileName: String? = nil
     /// New: look up catalogue releases and songs (sends only artist names). Off until the user allows it.
@@ -331,9 +335,9 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         case loopPlayback, useDetectedLoopByDefault, analyzeOnPlay, playIntroOnce, crossfadeOverrideMs
         case repeatMode, shuffle, shuffleSettings, gapless, normalizationEnabled, normalizationMode, normalizationTargetLufs, eqEnabled, eqProfile
         case eqCustomPresets, autoMix, theme, themeMode, accentColor, accentFromArtwork, customBackground, visualizer, visualizerStyle, historyEnabled
-        case homeItems, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
+        case homeItems, favoritesOffered, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
         case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites, loopFeaturesEnabled, onlineMetadata, artistInfoAutoDownload, artistInfoForNewArtists
-        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind, favoritesKind, favoritesLayout, profileName, onlineDiscovery
+        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind, favoritesKind, favoritesLayout, albumLayout, artistLayout, profileName, onlineDiscovery
         case monitorReleases, notifyReleases, autoAddToAppleMusic, batterySaver
     }
 
@@ -351,7 +355,9 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         autoMix = v(.autoMix, def.autoMix); theme = v(.theme, def.theme); themeMode = v(.themeMode, def.themeMode); accentColor = v(.accentColor, def.accentColor)
         accentFromArtwork = v(.accentFromArtwork, def.accentFromArtwork); customBackground = v(.customBackground, def.customBackground)
         visualizer = v(.visualizer, def.visualizer); visualizerStyle = v(.visualizerStyle, def.visualizerStyle); historyEnabled = v(.historyEnabled, def.historyEnabled)
-        homeItems = HomeItem.known((try? c.decodeIfPresent([String].self, forKey: .homeItems)) ?? nil); onlineLyrics = v(.onlineLyrics, def.onlineLyrics); onlineArtwork = v(.onlineArtwork, def.onlineArtwork); lastFmEnabled = v(.lastFmEnabled, def.lastFmEnabled)
+        homeItems = HomeItem.known((try? c.decodeIfPresent([String].self, forKey: .homeItems)) ?? nil)
+        if !v(.favoritesOffered, false), !homeItems.contains(.favorites) { homeItems.append(.favorites) }
+        onlineLyrics = v(.onlineLyrics, def.onlineLyrics); onlineArtwork = v(.onlineArtwork, def.onlineArtwork); lastFmEnabled = v(.lastFmEnabled, def.lastFmEnabled)
         listenBrainzEnabled = v(.listenBrainzEnabled, def.listenBrainzEnabled); achievementNotices = v(.achievementNotices, def.achievementNotices)
         sorts = v(.sorts, def.sorts); albumFilterFavorites = v(.albumFilterFavorites, false); artistFilterFavorites = v(.artistFilterFavorites, false)
         playlistFilterFavorites = v(.playlistFilterFavorites, false)
@@ -361,7 +367,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         cosmicStarfield = v(.cosmicStarfield, true); artworkAnimation = v(.artworkAnimation, .subtle); nowPlayingBackground = v(.nowPlayingBackground, .artworkGradient)
         liveActivity = v(.liveActivity, false)
         playlistLayout = v(.playlistLayout, .grid); playlistKind = v(.playlistKind, .playlists)
-        favoritesKind = v(.favoritesKind, .songs); favoritesLayout = v(.favoritesLayout, .list)
+        favoritesKind = v(.favoritesKind, .songs); favoritesLayout = v(.favoritesLayout, .grid); albumLayout = v(.albumLayout, .grid); artistLayout = v(.artistLayout, .list)
         profileName = (try? c.decodeIfPresent(String.self, forKey: .profileName)) ?? nil
         onlineDiscovery = v(.onlineDiscovery, false)
         monitorReleases = v(.monitorReleases, true); notifyReleases = v(.notifyReleases, false); autoAddToAppleMusic = v(.autoAddToAppleMusic, false)
@@ -530,7 +536,7 @@ public enum VisualizerStyle: String, Codable, CaseIterable, Sendable {
 }
 public enum HomeItem: String, Codable, CaseIterable, Sendable {
     case playlists, artists, albums, songs, genres, favorites, savedLoops
-    public static let defaults: [HomeItem] = [.playlists, .artists, .albums, .songs]
+    public static let defaults: [HomeItem] = [.playlists, .artists, .albums, .songs, .favorites]
     /// A saved list without what is no longer offered (Listening Recap and Milestones are in the profile only), each once.
     static func known(_ saved: [String]?) -> [HomeItem] {
         guard let saved else { return defaults }

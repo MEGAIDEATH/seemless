@@ -120,6 +120,7 @@ final class TagFixService: ObservableObject {
 
     /// Writes the new tags into the files off the main thread, then changes the library once for all of them.
     @MainActor private func keep(_ ready: [(UUID, CatalogueItem)], unknown: [UUID]) async {
+        await ResourceGovernor.shared.untilCool()
         while isBusy(), !Task.isCancelled { try? await Task.sleep(nanoseconds: 500_000_000) }
         for n in stride(from: 0, to: max(ready.count, 1), by: 10) {
             let jobs = ready.dropFirst(n).prefix(10).compactMap { id, i -> (Track, Track, URL, Bool)? in

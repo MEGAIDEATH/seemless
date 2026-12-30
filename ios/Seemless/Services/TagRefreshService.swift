@@ -19,7 +19,7 @@ final class TagRefreshService {
     }
 
     private func run() {
-        guard !running, ResourceGovernor.shared.policy.allowsDeferrable else { return }
+        guard !running, ResourceGovernor.shared.allowsUnseenWork else { return }
         let jobs = TagRefresh.pending(library.tracks).filter { !skipped.contains($0) }.prefix(40).compactMap { id in library.track(id).map { (id, library.fileURL($0)) } }
         guard !jobs.isEmpty else { return }
         running = true

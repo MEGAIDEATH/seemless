@@ -131,6 +131,22 @@ extension SmartRule {
         }
     }
 
+    /// Every value, the first one included.
+    public var values: [String] {
+        get { [value] + more }
+        set { value = newValue.first ?? ""; more = Array(newValue.dropFirst()) }
+    }
+
+    /// The values in a few words: "Air", "Air or Moby", "Air, Moby or 3 more".
+    public var valueText: String {
+        let l = values.map { field.valueLabel($0) }, last = op == .isNot || op == .notContains ? "nor" : "or"
+        switch l.count {
+        case 1: return l[0]
+        case 2: return "\(l[0]) \(last) \(l[1])"
+        default: return "\(l[0]), \(l[1]) \(last) \(l.count - 2) more"
+        }
+    }
+
     /// Still waits for something to be chosen.
     public var isOpen: Bool { field.kind == .text && value.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -140,7 +156,7 @@ extension SmartRule {
     /// The rule in words: "Last Played more than 3 months ago".
     public var sentence: String {
         if field.kind == .flag { return field.answer(isYes) }
-        let v = isOpen ? "…" : field.valueLabel(value)
+        let v = isOpen ? "…" : valueText
         let ago = field == .addedDaysAgo || field == .playedDaysAgo
         return [field.name, field.phrase(op), v].joined(separator: " ") + (ago && op != .lte ? " ago" : "")
     }
@@ -153,10 +169,30 @@ extension SmartPlaylist {
     /// A name for a playlist that was given none: what its first two rules ask for.
     public var suggestedName: String {
         let parts = settled.rules.prefix(2).map { r -> String in
-            r.op == .is && r.field.kind == .text ? (r.field == .format ? r.value.uppercased() : r.value) : r.sentence
+            r.op == .is && r.field.kind == .text ? r.valueText : r.sentence
         }
         return parts.isEmpty ? "Smart Playlist" : parts.joined(separator: matchAll ? ", " : " or ")
     }
+}
+
+/// A ready-made start: its rules are on the page afterwards and can be changed like any other.
+public struct SmartIdea: Equatable, Identifiable, Sendable {
+    public let name: String
+    public let rules: [SmartRule]
+    public var sort: SmartSort = .title
+    public var limit = 0
+    public var id: String { name }
+
+    public static let all: [SmartIdea] = [
+        SmartIdea(name: "Not Heard for 3 Months", rules: [SmartRule(.playedDaysAgo, .gt, "90")], sort: .mostPlayed),
+        SmartIdea(name: "Favourites I Forgot", rules: [SmartRule(.favorite, .is, "true"), SmartRule(.playedDaysAgo, .gt, "30")], sort: .mostPlayed),
+        SmartIdea(name: "New This Month", rules: [SmartRule(.addedDaysAgo, .lte, "30")], sort: .recentlyAdded),
+        SmartIdea(name: "New and Unheard", rules: [SmartRule(.addedDaysAgo, .lte, "90"), SmartRule(.neverPlayed, .is, "true")], sort: .recentlyAdded),
+        SmartIdea(name: "On Repeat Lately", rules: [SmartRule(.playedDaysAgo, .lte, "30"), SmartRule(.playCount, .gte, "5")], sort: .mostPlayed, limit: 50),
+        SmartIdea(name: "Top Rated", rules: [SmartRule(.rating, .gte, "4")], sort: .rating),
+        SmartIdea(name: "Never Skipped", rules: [SmartRule(.skipCount, .lte, "0"), SmartRule(.playCount, .gte, "3")], sort: .mostPlayed),
+        SmartIdea(name: "Best Quality", rules: [SmartRule(.bitDepth, .gte, "24")], sort: .artist),
+    ]
 }
 
 public enum SmartChoices {

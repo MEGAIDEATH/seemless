@@ -64,16 +64,17 @@ final class MixService: ObservableObject {
 
     var preferences: ForYouPreferences { library.store.mixPreferences }
 
-    private var waitingForCool: AnyCancellable?
-    /// Automatic updates wait while the device is hot or saves battery; what the user asks for (`refresh`) does not.
-    func refreshWhenCool() {
-        if ResourceGovernor.shared.policy.allowsDeferrable { waitingForCool = nil; refresh(); return }
-        guard waitingForCool == nil else { return }
-        waitingForCool = ResourceGovernor.shared.$thermal.combineLatest(ResourceGovernor.shared.$batterySaver).filter { ResourcePolicy(thermal: $0, batterySaver: $1).allowsDeferrable }.first()
-            .receive(on: DispatchQueue.main).sink { [weak self] _ in self?.waitingForCool = nil; self?.refresh() }
+    /// Automatic updates: at most every two minutes, not in the background, and not while the device is hot or saves
+    /// battery. What the user asks for (`refresh`) is done at once.
+    private lazy var paced = PacedWork(interval: { [weak self] in self?.feed.mixes.isEmpty == false ? 120 : 5 }) { [weak self] done in
+        guard let self else { return done() }
+        self.make(done)
     }
+    func refreshWhenCool() { paced.ask() }
 
-    func refresh() {
+    func refresh() { paced.noteDone(); make {} }
+
+    private func make(_ done: @escaping () -> Void) {
         generation += 1
         let gen = generation
         let input = MixEngine.Input(tracks: library.tracks, history: library.history.records, loops: library.loops, playlists: library.playlists,
@@ -82,6 +83,7 @@ final class MixService: ObservableObject {
         Task.detached(priority: .utility) {
             let f = MixEngine.feed(input)
             await MainActor.run {
+                defer { done() }
                 guard gen == self.generation else { return }
                 self.feed = f; self.computing = false
                 var p = self.library.store.mixPreferences

@@ -10,9 +10,13 @@ struct FavoritesView: View {
     @State private var info: Track?
 
     private var songs: [Track] {
-        LibrarySorter.songs(library.tracks.filter(\.favorite), SortPreference(key: .dateFavorited, ascending: false))
+        LibrarySorter.songs(library.tracks.filter(\.favorite), library.settings.sort(.favoriteSongs), seed: library.shuffleSeed)
     }
-    private var albums: [AlbumSummary] { library.favoriteAlbums.compactMap { library.index.albums[AlbumID($0.key)] } }
+    private var albums: [AlbumSummary] {
+        let dates = Dictionary(library.favoriteAlbums.map { ($0.key, $0.favoritedAt) }, uniquingKeysWith: { a, _ in a })
+        let list = library.favoriteAlbums.compactMap { library.index.albums[AlbumID($0.key)] }
+        return LibrarySorter.albums(list, library.settings.sort(.favoriteAlbums), seed: library.shuffleSeed, favorited: dates)
+    }
 
     var body: some View {
         let albumsShown = library.settings.favoritesKind == .albums
@@ -22,12 +26,9 @@ struct FavoritesView: View {
         }
         .navigationTitle("Favourites")
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button { library.settings.favoritesLayout = isGrid ? .list : .grid } label: {
-                    Image(systemName: isGrid ? "list.bullet" : "square.grid.2x2")
-                }
-                .accessibilityLabel(isGrid ? "Show as List" : "Show as Grid")
-                .accessibilityIdentifier("favourites.layout")
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                LayoutButton(layout: $library.settings.favoritesLayout, id: "favourites.layout")
+                SortMenu(section: albumsShown ? .favoriteAlbums : .favoriteSongs)
             }
         }
         .sheet(item: $editing) { TagEditorView(trackId: $0.id) }
@@ -43,7 +44,7 @@ struct FavoritesView: View {
     }
 
     private func note(_ albumsShown: Bool) -> some View {
-        EmptyFilterNote(text: albumsShown ? "No favourite albums yet. Tap the heart on an album’s page, or hold an album."
+        EmptyFilterNote(text: albumsShown ? "No favourite albums yet. Hold an album, or tap the three dots on its page."
                                           : "No favourite songs yet. Hold a song and add it to your favourites.")
             .frame(maxWidth: .infinity)
     }
@@ -86,7 +87,7 @@ struct FavoritesView: View {
             if tracks.isEmpty { note(albumsShown).listRowSeparator(.hidden) } else { buttons(tracks).listRowSeparator(.hidden) }
             if albumsShown {
                 ForEach(albums) { a in
-                    NavigationLink { AlbumDetailView(albumId: a.id) } label: { row(a) }
+                    NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumRow(album: a) }
                         .contextMenu { AlbumMenu(album: a) }
                         .accessibilityIdentifier("album.\(a.title)")
                 }
@@ -100,16 +101,6 @@ struct FavoritesView: View {
             }
         }
         .listStyle(.plain)
-    }
-
-    private func row(_ a: AlbumSummary) -> some View {
-        HStack(spacing: 12) {
-            ArtworkImage(trackId: a.artworkTrackId, size: 56, corner: 6)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(a.title).lineLimit(1)
-                Text("\(a.artist) · \(a.trackCount) song\(a.trackCount == 1 ? "" : "s")").font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
-            }
-        }
     }
 }
 
@@ -130,5 +121,31 @@ struct SongCard: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(track.title), \(track.displayArtist)")
+    }
+}
+
+/// An album as a row of a list.
+struct AlbumRow: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    let album: AlbumSummary
+    var body: some View {
+        HStack(spacing: 12) {
+            ArtworkImage(trackId: album.artworkTrackId, size: 56, corner: 6)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(album.title).lineLimit(1)
+                Text("\(album.artist) · \(album.trackCount) song\(album.trackCount == 1 ? "" : "s")").font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1)
+            }
+        }
+    }
+}
+
+/// Switches a section between a grid and a list; the choice is remembered.
+struct LayoutButton: View {
+    @Binding var layout: PlaylistLayout
+    let id: String
+    var body: some View {
+        Button { layout = layout == .grid ? .list : .grid } label: { Image(systemName: layout == .grid ? "list.bullet" : "square.grid.2x2") }
+            .accessibilityLabel(layout == .grid ? "Show as List" : "Show as Grid")
+            .accessibilityIdentifier(id)
     }
 }

@@ -74,6 +74,10 @@ final class LibraryModel: ObservableObject {
         settings = store.settings
         refresh()
         folders = MusicFolderService(library: self)
+        visible = ResourceGovernor.shared.$inBackground.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] hidden in
+            guard let self, !hidden, self.indexStale else { return }
+            self.rebuildIndex(self.tracks, inBackground: true)
+        }
     }
 
     /// On My iPhone › Seemless › Music
@@ -131,6 +135,7 @@ final class LibraryModel: ObservableObject {
     }
 
     private var indexWork: DispatchWorkItem?
+    private var visible: AnyCancellable?
     private func scheduleIndexRebuild() {
         guard indexWork == nil else { return }
         let w = DispatchWorkItem { [weak self] in
@@ -139,19 +144,30 @@ final class LibraryModel: ObservableObject {
             self.rebuildIndex(self.tracks, inBackground: true)
         }
         indexWork = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: w)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: w)
     }
 
     /// Small libraries are indexed at once (so the UI never shows a stale album); large ones in the background.
+    /// While nobody can see the app it waits until it is opened again, and never more than one is being built.
     private func rebuildIndex(_ list: [Track], inBackground: Bool = false) {
+        if ResourceGovernor.shared.inBackground, !index.tracks.isEmpty { indexStale = true; return }
+        indexStale = false
         indexGeneration += 1
         let gen = indexGeneration
         if list.count < 1500 && !inBackground { take(LibraryIndex(tracks: list, generation: gen)); return }
+        if indexBuilding { indexAgain = true; return }
+        indexBuilding = true
         indexQueue.async { [weak self] in
             let built = LibraryIndex(tracks: list, generation: gen)
-            DispatchQueue.main.async { if let self, self.indexGeneration == gen { self.take(built) } }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.indexBuilding = false
+                if built.generation > self.index.generation { self.take(built) }
+                if self.indexAgain { self.indexAgain = false; self.rebuildIndex(self.tracks, inBackground: true) }
+            }
         }
     }
+    private var indexStale = false, indexBuilding = false, indexAgain = false
     private func take(_ new: LibraryIndex) {
         let old = index
         index = new
@@ -163,18 +179,28 @@ final class LibraryModel: ObservableObject {
         if l != favoriteAlbums { favoriteAlbums = l }
     }
 
-    /// Saves shortly after the last change (several edits in a row are written once), off the main thread.
+    /// Saves shortly after the last change (several edits in a row are written once), off the main thread. The library
+    /// is one file that is written as a whole, so while changes keep coming (tags being fixed) it is written less often.
+    /// Leaving the app saves at once.
     func scheduleSave() {
         saveWork?.cancel()
+        let hidden = ResourceGovernor.shared.inBackground, now = Date()
+        recentSaves.removeAll { abs(now.timeIntervalSince($0)) > 60 }
+        let gap: TimeInterval = hidden ? 60 : recentSaves.count < 6 ? 0 : 8, since = now.timeIntervalSince(lastLibrarySave)
+        let wait = since >= 0 && since < gap ? max(0.4, gap - since) : 0.4
         let w = DispatchWorkItem { [weak self] in self?.saveInBackground() }
         saveWork = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: w)
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: w)
     }
 
-    private var lastPlaybackSave = Date.distantPast
+    private var lastLibrarySave = Date.distantPast { didSet { recentSaves.append(lastLibrarySave) } }
+    private var recentSaves: [Date] = []
+    /// Writes now what is still waiting to be written.
+    func savePending() { if saveWork != nil || librarySavePending { saveInBackground() } }
     private var playbackSavePending = false
     /// Counts and positions change all the time while music plays: new listens are written at once (they
-    /// are small), the whole library at most every 20 seconds.
+    /// are small), the whole library every two minutes, in the background every five. The
+    /// listens are what counts: the library only repeats how often and when a song was played.
     private func schedulePlaybackSave() {
         guard !playbackSavePending else { return }
         playbackSavePending = true
@@ -183,13 +209,13 @@ final class LibraryModel: ObservableObject {
             self.playbackSavePending = false
             let write = self.history.saveJob(full: false)
             self.saveQueue.async { [weak self] in self?.perform(write) }
-            let wait = 20 - Date().timeIntervalSince(self.lastPlaybackSave)
-            if wait <= 0 { self.lastPlaybackSave = Date(); self.saveInBackground() }
+            let since = Date().timeIntervalSince(self.lastLibrarySave)
+            let wait = (ResourceGovernor.shared.inBackground ? 300 : 120) - max(0, since)
+            if wait <= 0 { self.saveInBackground() }
             else if !self.librarySavePending {
                 self.librarySavePending = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
                     guard let self, self.librarySavePending else { return }
-                    self.lastPlaybackSave = Date()
                     self.saveInBackground()
                 }
             }
@@ -199,6 +225,8 @@ final class LibraryModel: ObservableObject {
 
     private func saveInBackground() {
         librarySavePending = false
+        saveWork?.cancel(); saveWork = nil
+        lastLibrarySave = Date()
         let jobs = [store.saveJob(), history.saveJob(full: false)]
         saveQueue.async { [weak self] in for j in jobs { self?.perform(j) } }
     }
@@ -213,8 +241,9 @@ final class LibraryModel: ObservableObject {
 
     /// Writes everything and returns when it is on disk (leaving the app, before a backup, after an import).
     func saveNow() {
-        saveWork?.cancel()
+        saveWork?.cancel(); saveWork = nil
         librarySavePending = false
+        lastLibrarySave = Date()
         let library = store.saveJob(), listens = history.saveJob(full: true)
         do { try saveQueue.sync { try library(); try listens() } } catch { importMessages.append("Could not save the library: \(error.localizedDescription)") }
     }

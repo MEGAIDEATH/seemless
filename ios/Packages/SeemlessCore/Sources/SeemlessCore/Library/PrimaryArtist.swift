@@ -15,6 +15,8 @@ import Foundation
 /// compilation grouping. The full credit is always kept for display.
 public struct PrimaryArtist: Sendable {
     let known: Set<String>
+    /// Credits that were resolved already: a library has far fewer of them than songs, and is gone through many times.
+    private let resolved = Memo<String, String?>()
 
     static let featuring = try! NSRegularExpression(pattern: #"\s*[\(\[]?\s*\b(feat\.?|ft\.?|featuring)\s+.*$"#, options: [.caseInsensitive])
     static let collaboration = [" & ", " and ", ", ", " x ", " × ", " vs. ", " vs ", " with ", " + "]
@@ -23,14 +25,13 @@ public struct PrimaryArtist: Sendable {
 
     /// `tracks`: the whole library, so a name is "known" if it is credited alone somewhere.
     public init(tracks: [Track]) {
-        var k = Set<String>()
+        var credits = Set<String>()
         for t in tracks {
-            for credit in [t.artist, t.albumArtist, t.primaryArtist] {
-                guard let c = credit else { continue }
-                k.insert(Self.key(Self.ordered(Self.withoutFeaturing(c)).first ?? c))
-            }
+            if let c = t.artist { credits.insert(c) }
+            if let c = t.albumArtist { credits.insert(c) }
+            if let c = t.primaryArtist { credits.insert(c) }
         }
-        known = k
+        known = Set(credits.map { Self.key(Self.ordered(Self.withoutFeaturing($0)).first ?? $0) })
     }
 
     public static func key(_ name: String) -> String {
@@ -88,7 +89,12 @@ public struct PrimaryArtist: Sendable {
     /// The name the credit is listed under.
     public func resolve(_ credit: String?, explicit: String? = nil) -> String? {
         if let e = explicit?.trimmingCharacters(in: .whitespaces), !e.isEmpty { return e }
-        guard let raw = credit?.trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return nil }
+        guard let credit else { return nil }
+        return resolved.value(credit) { lead(credit) }
+    }
+    private func lead(_ credit: String) -> String? {
+        let raw = credit.trimmingCharacters(in: .whitespaces)
+        guard !raw.isEmpty else { return nil }
         if Self.compilations.contains(TextKey.fold(raw)) { return raw }
         let first = Self.ordered(Self.withoutFeaturing(raw))[0]
         // earliest collaboration separator

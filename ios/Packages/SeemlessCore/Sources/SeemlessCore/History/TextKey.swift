@@ -15,7 +15,34 @@ public enum TextKey {
         re.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: with)
     }
 
+    private static let folded = Memo<String, String>(), artists = Memo<String, String?>()
+
     public static func fold(_ s: String) -> String {
+        if let plain = foldPlain(s) { return plain }
+        // names come again and again, long texts (a song with all its fields) do not
+        return s.utf8.count > 80 ? foldAny(s) : folded.value(s) { foldAny(s) }
+    }
+
+    /// The same result for plain ASCII text without Unicode tables and regular expressions; nil for other text.
+    private static func foldPlain(_ s: String) -> String? {
+        var out: [UInt8] = []
+        out.reserveCapacity(s.utf8.count + 8)
+        var gap = false
+        func space() { if !out.isEmpty { gap = true } }
+        func put(_ c: UInt8) { if gap { out.append(32); gap = false }; out.append(c) }
+        for c in s.utf8 {
+            switch c {
+            case 128...: return nil
+            case 65...90: put(c + 32)
+            case 97...122, 48...57: put(c)
+            case 38: space(); put(97); put(110); put(100); space()   // "&" is read as "and"
+            default: space()
+            }
+        }
+        return String(decoding: out, as: UTF8.self)
+    }
+
+    static func foldAny(_ s: String) -> String {
         var x = s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().decomposedStringWithCompatibilityMapping
         x = replace(marks, x, "")
         x = x.replacingOccurrences(of: "&", with: " and ")
@@ -25,6 +52,9 @@ public enum TextKey {
 
     public static func artist(_ name: String?) -> String? {
         guard let name else { return nil }
+        return artists.value(name) { lead(name) }
+    }
+    private static func lead(_ name: String) -> String? {
         let first = name.split(omittingEmptySubsequences: false, whereSeparator: { $0 == ";" || $0 == "/" || $0 == "\u{0}" }).first.map(String.init) ?? ""
         let primary = replace(featuring, replace(bracketedFeat, first, ""), "")
         var k = fold(primary)

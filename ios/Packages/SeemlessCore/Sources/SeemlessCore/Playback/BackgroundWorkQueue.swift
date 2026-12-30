@@ -48,6 +48,7 @@ public final class BackgroundWorkQueue: @unchecked Sendable {
     private var order = 0
     private var mode = Mode.normal
     private var started = 0
+    private var holdsScans = false
 
     public init(label: String = "Seemless background work", qos: DispatchQoS = .utility) {
         queue = DispatchQueue(label: label, qos: qos)
@@ -99,11 +100,17 @@ public final class BackgroundWorkQueue: @unchecked Sendable {
         pump()
     }
 
+    /// While nobody can see the app, scans wait: only what the playing music needs is analysed.
+    public func setHoldsScans(_ on: Bool) {
+        lock.lock(); holdsScans = on; lock.unlock()
+        pump()
+    }
+
     private func pump() {
         lock.lock()
         guard running == nil else { lock.unlock(); return }
         let now = Date()
-        let allowed = waiting.filter { mode == .normal || $0.priority == .requested }
+        let allowed = waiting.filter { (mode == .normal && !(holdsScans && $0.priority == .scan)) || $0.priority == .requested }
         let ready = allowed.filter { $0.notBefore <= now || $0.priority == .requested }
         guard let job = ready.max(by: { $0.priority != $1.priority ? $0.priority < $1.priority : $0.order > $1.order }) else {
             let wake = allowed.map(\.notBefore).min()

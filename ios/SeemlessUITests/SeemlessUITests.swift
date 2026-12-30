@@ -668,6 +668,10 @@ final class SeemlessUITests: XCTestCase {
         let menu = app.buttons["playlist.menu"].firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 15))
         menu.tap()
+        let arrange = app.buttons["playlist.arrange"].firstMatch
+        XCTAssertTrue(arrange.waitForExistence(timeout: 10), "editing its songs starts in the menu"); shot("playlist-menu"); arrange.tap()
+        let arranged = app.buttons["playlist.arranged"].firstMatch
+        XCTAssertTrue(arranged.waitForExistence(timeout: 10)); shot("playlist-arranging"); arranged.tap(); menu.tap()
         let add = app.buttons["playlist.addMusic"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 10))
         add.tap()
@@ -788,7 +792,10 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(el("mix.title").waitForExistence(timeout: 15))
         XCTAssertFalse(app.buttons["Add to Playlists"].exists, "the page has no button for it")
         sleep(2); shot("mix-page")
-        // holding a mix offers it, and the playlist it becomes has the same large picture
+        el("mix.menu").tap()
+        XCTAssertTrue(app.buttons["Add to Playlists"].firstMatch.waitForExistence(timeout: 10), "it is in the three dots"); shot("mix-menu")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9)).tap(); sleep(1)
+        // holding a mix offers it too, and the playlist it becomes has the same large picture
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(mix.waitForExistence(timeout: 15))
         mix.press(forDuration: 1.2)
@@ -818,34 +825,39 @@ final class SeemlessUITests: XCTestCase {
             XCTAssertTrue(add.waitForExistence(timeout: 10), "and goes back below")
             XCTAssertFalse(remove.exists)
         }
-        el("homeEditor.remove.songs").tap(); el("homeEditor.add.favorites").tap()
+        el("homeEditor.remove.songs").tap(); el("homeEditor.add.genres").tap()
         app.buttons["Done"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["home.favorites"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["home.genres"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["home.songs"].exists)
     }
 
     /// The heart of an album makes the album a favourite, not its songs; Favourites shows both, as a list or a grid.
     func testFavouriteAlbumsAreApartFromFavouriteSongs() {
         launch()
-        tab("Library").tap(); editLibrary()
-        el("homeEditor.add.favorites").tap(); app.buttons["Done"].firstMatch.tap()
+        tab("Library").tap()
         openFromHome("home.albums", title: "Albums")
         XCTAssertTrue(app.buttons["Shuffle"].firstMatch.waitForExistence(timeout: 10)); shot("albums-play")
         app.buttons["Shuffle"].firstMatch.tap()
         XCTAssertTrue(miniPlayer.waitForExistence(timeout: 15), "all albums play")
         let album = el("album.Alpha Album")
         scrollTo(album, "an album"); album.tap()
-        let heart = el("albumDetail.heart")
-        XCTAssertTrue(heart.waitForExistence(timeout: 15)); heart.tap(); sleep(1); shot("album-favourite")
-        XCTAssertTrue(heart.label.hasPrefix("Remove"))
+        el("albumDetail.menu").tap()
+        let make = app.buttons["Add Album to Favourites"].firstMatch
+        XCTAssertTrue(make.waitForExistence(timeout: 15)); shot("album-menu"); make.tap(); sleep(1)
         app.navigationBars.buttons.firstMatch.tap()
         goBack(from: "Albums", to: "Library")
         openFromHome("home.favorites", title: "Favourites")
         XCTAssertTrue(app.staticTexts["No favourite songs yet. Hold a song and add it to your favourites."].waitForExistence(timeout: 10), "its songs are no favourites")
         app.segmentedControls.buttons["Albums"].firstMatch.tap()
-        XCTAssertTrue(el("album.Alpha Album").waitForExistence(timeout: 10)); shot("favourites-albums-list")
+        XCTAssertTrue(el("album.Alpha Album").waitForExistence(timeout: 10)); shot("favourites-albums-grid")
         el("favourites.layout").tap()
-        XCTAssertTrue(el("album.Alpha Album").waitForExistence(timeout: 10)); sleep(1); shot("favourites-albums-grid")
+        XCTAssertTrue(el("album.Alpha Album").waitForExistence(timeout: 10)); sleep(1); shot("favourites-albums-list")
+        goBack(from: "Favourites", to: "Library")
+        openFromHome("home.albums", title: "Albums"); el("albums.layout").tap(); sleep(1); shot("albums-list")
+        XCTAssertTrue(app.buttons["Shuffle"].firstMatch.exists)
+        goBack(from: "Albums", to: "Library")
+        openFromHome("home.artists", title: "Artists"); el("artists.layout").tap()
+        XCTAssertTrue(el("artist.Ada Artist").waitForExistence(timeout: 10)); sleep(1); shot("artists-grid")
     }
 
     /// Every rule of a smart playlist is chosen, none is typed.
@@ -858,7 +870,9 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(el("smart.field.ARTIST").waitForExistence(timeout: 15)); sleep(1); shot("smart-start")
         el("smart.field.ARTIST").tap()
         let ada = el("smart.choice.Ada Artist")
-        XCTAssertTrue(ada.waitForExistence(timeout: 15), "the library's artists are listed"); shot("smart-artists"); ada.tap()
+        XCTAssertTrue(ada.waitForExistence(timeout: 15), "the library's artists are listed"); ada.tap()
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'smart.choice.' AND identifier != 'smart.choice.Ada Artist'")).firstMatch.tap()
+        shot("smart-artists"); el("smart.choices.done").tap()
         XCTAssertTrue(el("smart.count").waitForExistence(timeout: 15)); sleep(2); shot("smart-one-rule")
         let add = el("smart.addRule"); scrollTo(add, "Add a Rule"); add.tap()
         let plays = el("smart.field.PLAY_COUNT")

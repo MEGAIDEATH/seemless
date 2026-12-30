@@ -83,6 +83,7 @@ struct RotationView: View {
                 Menu {
                     Button { player.addToQueue(ts.map(\.id)) } label: { Label("Add to Queue", systemImage: "text.append") }
                     Button { collections.refresh(updateRotation: true) } label: { Label("Update Now", systemImage: "arrow.clockwise") }
+                    if collections.savedPlaylist(id) == nil { Button { collections.save(id) } label: { Label("Add to Playlists", systemImage: "plus") } }
                     if collections.hasRotationExclusions { Button { collections.allowAllInRotation() } label: { Label("Allow All Songs Again", systemImage: "hand.raised.slash") } }
                 } label: { BarCircle() }
                 .accessibilityLabel("Rotation actions").accessibilityIdentifier("rotation.menu")
