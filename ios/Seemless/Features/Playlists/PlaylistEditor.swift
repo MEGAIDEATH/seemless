@@ -60,6 +60,7 @@ struct PlaylistEditor: View {
             SongPicker { ids in places += PlaylistAdding.newTracks(ids, existing: places.map(\.track)).map { Place(track: $0) } }.environmentObject(library)
         }
         .navigationTitle("Edit Playlist")
+        .interactiveDismissDisabled(changed(p))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -72,6 +73,11 @@ struct PlaylistEditor: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if start == .artwork { choosingPicture = true } else if start != .all { field = start } }
         }
         .alert("Seemless", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("OK") {} } message: { Text(message ?? "") }
+    }
+
+    private func changed(_ p: Playlist) -> Bool {
+        if case .keep = choice { return name != p.name || details != (p.details ?? "") || places.map(\.track) != before }
+        return true
     }
 
     private var length: String {

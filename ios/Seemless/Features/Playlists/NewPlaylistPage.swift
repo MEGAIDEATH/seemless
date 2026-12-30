@@ -37,6 +37,8 @@ struct NewPlaylistPage: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Create") { create() }.fontWeight(.semibold).accessibilityIdentifier("newPlaylist.create") }
             }
             .task(id: covers.first) { await loadTint() }
+            // pulled down by accident, the page would take everything with it: Cancel stays
+            .interactiveDismissDisabled(!name.isEmpty || !details.isEmpty || !songs.isEmpty || picture != nil)
             .sheet(isPresented: $adding) { SongPicker { ids in songs = songs + PlaylistAdding.newTracks(ids, existing: songs) }.environmentObject(library) }
             .alert("Seemless", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil; dismiss() } })) { Button("OK") {} } message: { Text(message ?? "") }
         }

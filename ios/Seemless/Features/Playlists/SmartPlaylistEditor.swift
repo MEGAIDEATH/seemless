@@ -55,6 +55,7 @@ struct SmartPlaylistEditor: View {
             }
             .task(id: current) { await count() }
             .task(id: covers.first) { await loadTint() }
+            .interactiveDismissDisabled(!rows.isEmpty)
             .sheet(item: $picking) { p in sheet(p).environmentObject(library) }
         }
         .tint(Theme.accent)

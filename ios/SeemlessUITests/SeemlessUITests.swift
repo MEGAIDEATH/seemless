@@ -899,7 +899,7 @@ final class SeemlessUITests: XCTestCase {
         let song = app.staticTexts["Alpha One"].firstMatch
         XCTAssertTrue(song.waitForExistence(timeout: 15)); song.tap(); app.buttons["Add"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Remove Alpha One"].firstMatch.waitForExistence(timeout: 10))
-        app.swipeDown(); el("newPlaylist.choose").tap()
+        el("newPlaylist.choose").tap()
         XCTAssertTrue(app.buttons["Photos"].firstMatch.waitForExistence(timeout: 10) && app.buttons["Files"].firstMatch.exists, "one button offers both"); shot("new-playlist-picture")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap(); sleep(1)
         name.tap(); name.typeText("Evening Drive"); sleep(1); shot("new-playlist-filled")

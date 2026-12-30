@@ -188,7 +188,7 @@ struct MixHeader<Below: View>: View {
             VStack(spacing: 10) {
                 Text(title).font(.largeTitle.weight(.bold)).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader).accessibilityIdentifier("mix.title")
-                PlayShuffleButtons(play: { player.play(tracks, startAt: 0, shuffle: false) },
+                PlayShuffleButtons(tint: ThemeState.shared.readable(MixCoverCache.color(id)), play: { player.play(tracks, startAt: 0, shuffle: false) },
                                    shuffle: { if !tracks.isEmpty { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } })
                     .disabled(tracks.isEmpty)
                 if !about.isEmpty { Text(about).font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center) }
