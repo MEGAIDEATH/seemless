@@ -699,6 +699,12 @@ final class SeemlessUITests: XCTestCase {
         let e = el("\(page).\(entry)")
         XCTAssertTrue(e.waitForExistence(timeout: 10), "\(entry) is in the menu of \(page)"); shot("menu-\(page)"); e.tap()
     }
+    /// An entry of a menu that may still be opening: until it stands still it has no point to tap.
+    private func tapEntry(_ e: XCUIElement) {
+        XCTAssertTrue(e.waitForExistence(timeout: 15))
+        _ = XCTWaiter.wait(for: [expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: e)], timeout: 15)
+        e.tap()
+    }
     private func scrollTo(_ e: XCUIElement, _ what: String) {
         _ = e.waitForExistence(timeout: 15)
         for _ in 0..<10 where !(e.exists && e.isHittable) { app.swipeUp(velocity: .slow) }
@@ -824,7 +830,7 @@ final class SeemlessUITests: XCTestCase {
     private func organizeLibrary() {
         app.navigationBars["Library"].buttons["More"].firstMatch.tap()
         let organize = el("library.organize")
-        XCTAssertTrue(organize.waitForExistence(timeout: 10)); organize.tap()
+        tapEntry(organize)
         XCTAssertTrue(app.buttons["library.done"].firstMatch.waitForExistence(timeout: 10))
     }
 
@@ -874,7 +880,7 @@ final class SeemlessUITests: XCTestCase {
         scrollTo(album, "an album"); album.tap()
         el("albumDetail.menu").tap()
         let make = app.buttons["Add Album to Favourites"].firstMatch
-        XCTAssertTrue(make.waitForExistence(timeout: 15)); shot("album-menu"); make.tap(); sleep(1)
+        XCTAssertTrue(make.waitForExistence(timeout: 15)); shot("album-menu"); tapEntry(make); sleep(1)
         app.navigationBars.buttons.firstMatch.tap()
         goBack(from: "Albums", to: "Library")
         organizeLibrary()
