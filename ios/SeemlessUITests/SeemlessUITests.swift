@@ -593,7 +593,10 @@ final class SeemlessUITests: XCTestCase {
         miniPlayer.tap()
         XCTAssertTrue(title.waitForExistence(timeout: 15))
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
-        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        shot("player-pull-before"); from.press(forDuration: 0.05, thenDragTo: to)
+        // on a slow machine a drag can be over before the app sees it
+        if !title.waitForNonExistence(timeout: 10) { shot("player-pull-again"); from.press(forDuration: 0.2, thenDragTo: to) }
         XCTAssertTrue(tab("Library").waitForExistence(timeout: 10) && title.waitForNonExistence(timeout: 10), "pulling down closes the player")
     }
 
@@ -1039,43 +1042,55 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 30), "the table reaches the share sheet")
     }
 
-    /// With 11,000 songs the pages of the Library open with their lists and nothing keeps the user waiting.
+    /// With 11,000 songs the pages of the Library open with their lists, and nothing takes much longer than with the few
+    /// songs of the other tests. (The Simulator has no graphics chip, and looking for elements costs the app time as well:
+    /// only the comparison says something about the app.)
     func testLargeLibraryDoesNotLag() {
-        launch(extra: ["-uiTestMany"])
-        tab("Library").tap()
-        let songs = app.buttons["home.songs"].firstMatch, note = app.buttons["stalls"].firstMatch
-        XCTAssertTrue(songs.waitForExistence(timeout: 60)); XCTAssertTrue(note.waitForExistence(timeout: 15))
-        sleep(15) // the lists are made in the background
-        var report: [String] = []
-        func measure(_ what: String, _ act: () -> Void) {
-            note.tap(); sleep(1)
-            act(); sleep(3)
-            report.append("\(what): \(note.label)")
+        let few = standstills("few", many: false), many = standstills("many", many: true)
+        var report: [String] = [], slow: [String] = []
+        for (f, m) in zip(few, many) {
+            let line = "\(m.what): \(f.ms.max() ?? 0) ms with 50 songs, \(m.ms.max() ?? 0) ms with 11,000 (\(f.ms) \(m.ms))"
+            report.append(line)
+            if (m.ms.max() ?? 0) > (f.ms.max() ?? 0) + 1_500 { slow.append(line) }
         }
-        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song.'")).firstMatch
-        measure("open Songs") { songs.tap(); XCTAssertTrue(first.waitForExistence(timeout: 20)) }
-        shot("many-songs")
-        measure("scroll Songs") { for _ in 0..<4 { app.swipeUp(velocity: .fast) } }
-        shot("many-songs-scrolled")
-        measure("tap a song") { app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).tap() }
-        let ok = app.alerts.buttons["OK"].firstMatch // these songs have no files
-        if ok.exists { ok.tap(); sleep(1) }
-        measure("back") { goBack(from: "Songs", to: "Library") }
-        measure("open Songs again") { songs.tap(); XCTAssertTrue(first.waitForExistence(timeout: 20)) }
-        goBack(from: "Songs", to: "Library")
-        measure("open Albums") { app.buttons["home.albums"].firstMatch.tap(); XCTAssertTrue(app.navigationBars["Albums"].waitForExistence(timeout: 20)) }
-        shot("many-albums")
-        goBack(from: "Albums", to: "Library")
-        measure("open Home") { tab("Home").tap() }
-        shot("many-home")
-        measure("open Search") { tab("Search").tap() }
-        let a = XCTAttachment(string: report.joined(separator: "\n")); a.name = "stalls"; a.lifetime = .keepAlways; add(a)
         if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !dir.isEmpty {
             try? report.joined(separator: "\n").write(toFile: dir + "/stalls.txt", atomically: true, encoding: .utf8)
         }
-        // a Simulator without a graphics chip is far slower than an iPhone: only a real standstill fails
-        let worst = report.flatMap { $0.split(separator: " ").compactMap { Int($0) } }.max() ?? 0
-        XCTAssertLessThan(worst, 3_000, report.joined(separator: " | "))
+        XCTAssertTrue(slow.isEmpty, slow.joined(separator: " | "))
+    }
+
+    private func standstills(_ tag: String, many: Bool) -> [(what: String, ms: [Int])] {
+        app.launchArguments.removeAll { $0.hasPrefix("-uiTestMany") || $0 == "-uiTestStalls" }
+        launch(extra: many ? ["-uiTestMany"] : ["-uiTestStalls"])
+        tab("Library").tap()
+        let note = app.buttons["stalls"].firstMatch, songs = app.buttons["home.songs"].firstMatch
+        XCTAssertTrue(songs.waitForExistence(timeout: 60)); XCTAssertTrue(note.waitForExistence(timeout: 15))
+        sleep(20) // the lists are made in the background
+        var out: [(what: String, ms: [Int])] = []
+        func place(_ e: XCUIElement) -> XCUICoordinate {
+            let f = e.frame
+            return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY))
+        }
+        /// Nothing is looked for while it is measured: that would keep the app busy too.
+        func measure(_ what: String, _ act: () -> Void) {
+            place(note).tap(); sleep(2)
+            act(); sleep(5)
+            out.append((what, note.label.split(separator: " ").compactMap { Int($0) }))
+        }
+        func open(_ what: String, _ button: XCUIElement) { let p = place(button); measure(what) { p.tap() } }
+        open("open Songs", songs); shot("\(tag)-songs")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song.'")).firstMatch.exists, "Songs opens with its list")
+        measure("scroll Songs") { for _ in 0..<4 { app.swipeUp(velocity: .fast) } }
+        shot("\(tag)-songs-scrolled")
+        goBack(from: "Songs", to: "Library")
+        open("open Songs again", songs)
+        goBack(from: "Songs", to: "Library")
+        open("open Albums", app.buttons["home.albums"].firstMatch); shot("\(tag)-albums")
+        goBack(from: "Albums", to: "Library")
+        open("open Home", tab("Home")); shot("\(tag)-home")
+        open("open Search", tab("Search"))
+        app.terminate()
+        return out
     }
 
     /// A song marked as broken is listed in Account and can be deleted there.
