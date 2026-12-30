@@ -75,7 +75,8 @@ final class MotionArtworkService: ObservableObject {
 
     func deleteAll() {
         stop(); isOn = false; index.forgetClips(); result = nil
-        try? FileManager.default.removeItem(at: folder)
+        for f in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] where f.pathExtension == "mp4" { try? FileManager.default.removeItem(at: f) }
+        save()
     }
 
     private func look(quiet: Bool) {
@@ -127,20 +128,25 @@ final class MotionArtworkService: ObservableObject {
             case .album(let title, let artist): number = try await catalogue.albums.find(title: title, artist: artist)?.albumId
             case .artist(let name): number = try await catalogue.artists.identifier(name)
             }
-            index.learn(w, number: number)
+            if Task.isCancelled { return }
+            index.learn(w, number: number); save()
             s = index.subject(w)
         } else if let n = w.number { index.learn(w, number: n) }
         guard let s, index.answers[s.name]?.bytes == nil else { return }
         let source = source, url = url(s.name)
         // on this iPhone an artist's picture fills the width, a cover too
-        let size = try await Task.detached(priority: .utility) { () -> Int? in
-            guard let a = try await source.address(s), let d = try await source.clip(a, pixels: 900) else { return nil }
-            try d.write(to: url, options: .atomic)
-            return d.count
-        }.value
+        var size: Int?
+        do {
+            size = try await Task.detached(priority: .utility) { () -> Int? in
+                guard let a = try await source.address(s), let d = try await source.clip(a, pixels: 900) else { return nil }
+                try d.write(to: url, options: .atomic)
+                return d.count
+            }.value
+        } catch { guard MotionIndex.isFinal(error) else { throw error } }
         if Task.isCancelled { try? FileManager.default.removeItem(at: url); return }
-        index.answers[s.name] = .init(at: Date(), bytes: size)
-        if size != nil { progress?.found += 1; save() }
+        // written down at once, found or not: when iOS ends Seemless in the middle, nothing is searched twice
+        index.answers[s.name] = .init(at: Date(), bytes: size); save()
+        if size != nil { progress?.found += 1 }
     }
 
     private func save() { if let d = try? JSONEncoder().encode(index) { try? d.write(to: file, options: .atomic) } }

@@ -30,7 +30,7 @@ struct MotionArtworkView: View {
                     Button { motion.start() } label: { Label("Download Animated Artwork", systemImage: "arrow.down.circle") }.accessibilityIdentifier("motion.start")
                     if let r = motion.result { Text(r).font(.footnote).foregroundStyle(Theme.secondaryText).accessibilityIdentifier("motion.result") }
                 }
-            } footer: { Text("Only the album’s or artist’s name and number are sent. This takes a while for a large library and goes on where it stopped whenever Seemless is open.") }
+            } footer: { Text("Only the album’s or artist’s name and number are sent. Each is searched once, whether something is found or not. This takes a while for a large library and goes on where it stopped whenever Seemless is open.") }
             Section {
                 Toggle("Show Animated Artwork", isOn: $motion.isOn).accessibilityIdentifier("motion.on")
                 Toggle("Download on Wi-Fi Only", isOn: $motion.wifiOnly)

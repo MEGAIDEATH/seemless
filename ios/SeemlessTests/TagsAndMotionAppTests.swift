@@ -85,6 +85,8 @@ import AVFoundation
         let file = try XCTUnwrap(motion.clip(of: song))
         XCTAssertEqual(try Data(contentsOf: file), clip); XCTAssertEqual(motion.index.clips, 1)
         XCTAssertNil(motion.clip(artist: "ada"), "not every artist has one")
+        let kept = try JSONDecoder().decode(MotionIndex.self, from: Data(contentsOf: file.deletingLastPathComponent().appendingPathComponent("index.json")))
+        XCTAssertEqual(kept, motion.index, "also what was not found is written down")
 
         // it really plays, over and over
         let view = LoopingVideoView(frame: CGRect(x: 0, y: 0, width: 200, height: 200)), window = UIWindow(frame: view.frame)
@@ -102,6 +104,9 @@ import AVFoundation
         XCTAssertEqual(web.count, asked)
         later.deleteAll()
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path)); XCTAssertNil(later.clip(of: song))
+        // the artist without a clip is not searched again, the deleted cover can be
+        let again = MotionArtworkService(library: lib, catalogue: AppleMusicCatalogService(http: web, cache: nil), http: web, interval: 0)
+        XCTAssertEqual(MotionIndex.wishes(lib.index, followed: []).filter { again.index.isDue($0) }.count, 1)
     }
 
     /// With Apple's real server, only when this test is asked for by name (it then has a place for screenshots).

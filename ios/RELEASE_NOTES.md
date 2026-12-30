@@ -7,6 +7,7 @@
 - **Your own artwork, in its own shape**: a tall or wide picture is no longer cut on its page. For the small covers you choose the part to show.
 - **GIFs and videos as artwork** (up to 30 seconds, without sound) for playlists, albums, songs and artists.
 - **Melting artwork**: the cover flows down behind the title and buttons, on pages and in the player. Two switches in your profile › Animated Artwork turn it off.
+- **Animated Artwork** searches every album and artist once and remembers it, found or not, also when Seemless is closed in the middle.
 - **AutoMix with a repeated song** searches for the place where the cut sounds best, and plays at least half the song before it.
 
 ### The round before

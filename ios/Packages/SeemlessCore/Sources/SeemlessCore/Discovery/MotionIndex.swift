@@ -15,9 +15,6 @@ public struct MotionIndex: Codable, Equatable, Sendable {
         public let key: String, kind: Kind
         public let number: Int?
     }
-    /// Covers appear on Apple's side long after a release: asked again after this time.
-    public static let patience: TimeInterval = 45 * 86_400
-
     public var answers: [String: Answer] = [:]
     public private(set) var albums: [String: Int] = [:]
     public private(set) var artists: [String: Int] = [:]
@@ -46,13 +43,25 @@ public struct MotionIndex: Codable, Equatable, Sendable {
         if case .album = w.kind { albums[w.key] = number } else { artists[w.key] = number }
     }
 
-    public func isDue(_ w: Wish, now: Date = Date()) -> Bool {
-        func old(_ d: Date) -> Bool { now.timeIntervalSince(d) > Self.patience }
-        if let s = subject(w) { return answers[s.name].map { $0.bytes == nil && old($0.at) } ?? true }
-        return strangers[w.key].map(old) ?? true
+    /// Every album and artist is searched once, whether something was found or not, also when its songs carry another number later.
+    public func isDue(_ w: Wish) -> Bool {
+        if strangers[w.key] != nil { return false }
+        let earlier: MotionArtwork.Subject?
+        if case .album = w.kind { earlier = albums[w.key].map { .album($0) } } else { earlier = artists[w.key].map { .artist($0) } }
+        return ![subject(w), earlier].compactMap({ $0 }).contains { answers[$0.name] != nil }
     }
 
-    public mutating func forgetClips() { answers = [:]; strangers = [:] }
+    /// The saved clips can be downloaded again; what has none stays known.
+    public mutating func forgetClips() { answers = answers.filter { $0.value.bytes == nil } }
+
+    /// Whether a failure says something about this album or artist (then it counts as searched), not about the connection or Apple's service.
+    public static func isFinal(_ e: Error) -> Bool {
+        switch e as? OnlineError {
+        case .notFound, .badResponse: return true
+        case .unavailable(_, let code): return code < 500 && ![401, 403, 408, 425, 429].contains(code)
+        default: return false
+        }
+    }
 
     /// Albums the user plays most first, then artists; compilations have no artist.
     public static func wishes(_ index: LibraryIndex, followed: [FollowedArtist]) -> [Wish] {

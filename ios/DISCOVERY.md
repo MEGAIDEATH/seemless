@@ -80,7 +80,7 @@ library only. `originalTags` allows Put Back. About 20 questions a minute; three
 Source: Apple's **public** album and artist pages (`music.apple.com/<country>/album|artist/<id>`), which name the clip they show. No account, no
 token; Apple's private web token must not be used. Protected streams are refused. The best H.264/HEVC variant near 900 pixels is joined into
 one MP4 (about 5 MB) in `Motion/` beside the library, not in backups. `Motion/index.json` keeps which number belongs to which album or artist, what was
-asked and when; "has none" is asked again after 45 days. Default: off until the user taps Download, Wi-Fi only, 1 GB. Views show the clip over the still
+asked and when; every album and artist is searched once, found or not, and the answer is written down at once (user's wish, 2026-12-30); only a lost connection or an answer like 503 leaves it open. Default: off until the user taps Download, Wi-Fi only, 1 GB. Views show the clip over the still
 cover, muted, in a loop, and nothing with Reduce Motion, Low Power Mode, Battery Saver or heat. A cover chosen by the user is never covered.
 The idea for both features came from an app the owner tried (Erhu, GPL-3.0): no code was copied.
 
