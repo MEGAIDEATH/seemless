@@ -8,7 +8,7 @@ final class Stalls: ObservableObject {
     /// For the UI test with a large library: every long turn since the last look, in milliseconds.
     @Published private(set) var seen: [Int] = []
     private var began: CFAbsoluteTime = 0, observer: CFRunLoopObserver?, noted = 0
-    private let counts = ProcessInfo.processInfo.arguments.contains("-uiTestMany")
+    let counts = ProcessInfo.processInfo.arguments.contains { ["-uiTestMany", "-uiTestStalls"].contains($0) }
 
     func start() {
         guard observer == nil else { return }

@@ -119,7 +119,7 @@ enum UITestSeed {
         if isMany { addMany(store) }
         var s = store.settings
         s.analyzeOnPlay = false
-        if isMany { s.theme = .cosmic }
+        if isMany || Stalls.shared.counts { s.theme = .cosmic }
         if UITestCatalogue.isActive { s.onlineDiscovery = true }
         store.settings = s
         try? store.save()

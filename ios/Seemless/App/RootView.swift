@@ -44,7 +44,7 @@ struct RootView: View {
                 library.pendingPage = nil
                 paths[tab, default: NavigationPath()].append(page)
             }
-            .overlay(alignment: .topLeading) { if UITestSeed.isMany { StallsNote() } }
+            .overlay(alignment: .topLeading) { if UITestSeed.isActive, Stalls.shared.counts { StallsNote() } }
             .overlay(alignment: .top) {
                 MilestoneNotice(collections: collections)
             }
