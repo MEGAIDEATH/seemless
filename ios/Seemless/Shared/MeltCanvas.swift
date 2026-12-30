@@ -2,9 +2,9 @@ import SwiftUI
 import AVFoundation
 import MetalKit
 
-/// Where the melting artwork is shown. Both are on until the user turns them off.
+/// The melting artwork of the pages. It is on until the user turns it off.
 enum Melt {
-    static let pagesKey = "melt.pages", playerKey = "melt.player"
+    static let pagesKey = "melt.pages"
 
     /// Builds the shaders ahead, so that the first mix moves as soon as its page is there.
     static func prepare() { Task.detached(priority: .utility) { _ = MeltRenderer.shared } }

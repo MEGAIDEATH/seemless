@@ -1246,7 +1246,7 @@ final class SeemlessUITests: XCTestCase {
         sleep(3); shot("apple-playlist-page"); app.swipeUp(); sleep(1); shot("apple-playlist-songs")
     }
 
-    /// Melting artwork on a page and in the player, and both without it.
+    /// Melting artwork on a page and the page without it, and the player: playing, paused, with the queue and the lyrics.
     func testMeltingArtworkCanBeTurnedOff() {
         launch()
         func look(_ name: String) {
@@ -1258,8 +1258,16 @@ final class SeemlessUITests: XCTestCase {
             sleep(2); shot("player-\(name)")
         }
         look("melting")
+        pauseInNowPlaying(); sleep(1); shot("player-paused")
+        let title = el("nowPlaying.title"), pause = app.buttons["Play"].firstMatch.frame
+        el("nowPlaying.queue").tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 10)); sleep(1); shot("player-queue")
+        XCTAssertEqual(app.buttons["Play"].firstMatch.frame.midY, pause.midY, accuracy: 1, "the controls stay where they are")
+        el("nowPlaying.lyrics").tap(); sleep(1); shot("player-lyrics")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: 58, dy: app.descendants(matching: .any)["nowPlaying.close"].firstMatch.frame.maxY + 32)).tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "a tap on the small cover brings the large one back")
         app.terminate()
-        launch(extra: ["-melt.pages", "NO", "-melt.player", "NO"])
+        launch(extra: ["-melt.pages", "NO"])
         look("plain")
     }
 

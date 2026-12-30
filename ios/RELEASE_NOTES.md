@@ -3,14 +3,14 @@
 ### Newest (30 December 2026)
 - **Short song menus**: in lists Favourite, Add to Playlist, Dislike, Edit Song Info, Share Song and Song Info; in the player Add to Playlist, Dislike, Mark as Broken, Fetch Metadata and Share Song.
 - **Ratings are gone** everywhere, with their stars. A smart playlist that had rules on ratings opens without them.
-- **The player**: Loop has its own button beside the heart, long names move along slowly (also in the mini player), and the cover fills the width without being stretched.
+- **The player**: Loop has its own button beside the heart, long names move along slowly (also in the mini player), and the whole cover floats on one calm colour of its own. It beats with the music, is large while playing and smaller when paused, and it travels into the corner when the queue or the lyrics open.
 - **Movement**: album, artist, playlist and mix pages grow out of the cover you tap, and the mini player grows into the player (iOS 18 and later). The tabs and the search bar turn into each other. With Reduce Motion there is no movement.
 - **Lyrics word by word**: each word brightens as it is sung. Lyrics that hold the time of every word use it; for the others the iPhone estimates it from the times of the lines, and the page says so.
 - **Playlists by Apple Music** in New: the playlists of Apple's editors, the same for everybody, as large cards whose covers move. Your own songs play; the others have a 30-second preview and an Apple Music link.
 - **Mixes are bigger** on Home: large cards. The For You page keeps its grid. A cover goes over the whole width on every mix's page, the same as on the playlist it becomes. The + Add to Playlists button is gone; hold a mix to add it.
 - **Your own artwork, in its own shape**: a tall or wide picture is no longer cut on its page. For the small covers you choose the part to show.
 - **GIFs and videos as artwork** (up to 30 seconds, without sound) for playlists, albums, songs and artists.
-- **Large covers**: on pages the cover flows down behind the title and buttons. Two switches in your profile › Animated Artwork turn the large covers off, one for pages and one for the player.
+- **Large covers**: on pages the cover flows down behind the title and buttons. A switch in your profile › Animated Artwork turns this off.
 - **Animated Artwork** searches every album and artist once and remembers it, found or not, also when Seemless is closed in the middle.
 - **Favourite albums** are apart from favourite songs: in the menu when you hold an album and in the three dots on its page. The Albums section shows only them with its filter; Library › Favourites has your favourite songs, as a grid or a list.
 - **Favourite artists** are chosen by themselves too: hold an artist, or use the three dots on their page.

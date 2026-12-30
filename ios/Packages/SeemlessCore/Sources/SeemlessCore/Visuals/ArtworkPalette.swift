@@ -19,7 +19,21 @@ public struct ArtworkPalette: Codable, Equatable, Sendable {
     public var primary: RGB, secondary: RGB, tertiary: RGB
     /// A dark shade of the primary colour, so white text stays readable on top of it.
     public var deep: RGB
-    public init(primary: RGB, secondary: RGB, tertiary: RGB, deep: RGB) { self.primary = primary; self.secondary = secondary; self.tertiary = tertiary; self.deep = deep }
+    /// The colour of the whole picture taken together.
+    public var average: RGB?
+    public init(primary: RGB, secondary: RGB, tertiary: RGB, deep: RGB, average: RGB? = nil) {
+        self.primary = primary; self.secondary = secondary; self.tertiary = tertiary; self.deep = deep; self.average = average
+    }
+
+    /// The two ends of the player's page: the average colour, dark enough for white text on any artwork and never black.
+    public var page: (top: RGB, bottom: RGB) {
+        let a: RGB = average ?? primary
+        let bright: Double = max(a.r, a.g, a.b)
+        let top: Double = min(0.40, max(0.20, bright * 0.62))
+        let k: Double = bright > 0.02 ? top / bright : 0
+        let t: RGB = k > 0 ? RGB(a.r * k, a.g * k, a.b * k) : RGB(top, top, top)
+        return (t, RGB(t.r * 0.56, t.g * 0.56, t.b * 0.56))
+    }
 
     /// Used when a song has no artwork: calm and theme-neutral.
     public static let fallback = ArtworkPalette(primary: RGB(0.25, 0.27, 0.36), secondary: RGB(0.16, 0.17, 0.24), tertiary: RGB(0.10, 0.10, 0.15), deep: RGB(0.05, 0.05, 0.08))
@@ -66,7 +80,10 @@ public struct ArtworkPalette: Codable, Equatable, Sendable {
         let primary = ranked[0]
         let secondary = ranked.count > 1 ? ranked[1] : primary.mixed(with: RGB(0, 0, 0), 0.35)
         let tertiary = ranked.count > 2 ? ranked[2] : secondary.mixed(with: RGB(0, 0, 0), 0.35)
-        return ArtworkPalette(primary: primary, secondary: secondary, tertiary: tertiary, deep: darkened(primary, toLuminance: 0.03))
+        var all = RGB(0, 0, 0)
+        for p in px { all = RGB(all.r + p.r, all.g + p.g, all.b + p.b) }
+        let average = RGB(all.r / total, all.g / total, all.b / total)
+        return ArtworkPalette(primary: primary, secondary: secondary, tertiary: tertiary, deep: darkened(primary, toLuminance: 0.03), average: average)
     }
 
     /// Mixes `c` toward black until its luminance is at most `target`.

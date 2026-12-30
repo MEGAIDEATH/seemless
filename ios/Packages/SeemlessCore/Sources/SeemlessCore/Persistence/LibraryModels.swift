@@ -458,9 +458,9 @@ public enum ArtworkAnimation: String, Codable, CaseIterable, Sendable {
     public var explanation: String {
         switch self {
         case .off: return "The artwork stays still."
-        case .subtle: return "The artwork grows slightly while playing and settles when paused."
+        case .subtle: return "The artwork beats softly with the music and is smaller while paused."
         case .cinematic: return "A slow pan and zoom across the artwork, like a film still."
-        case .audioReactive: return "The artwork kicks on each beat of the music and settles between beats."
+        case .audioReactive: return "The artwork beats strongly with the music and is smaller while paused."
         }
     }
     /// Modes that redraw continuously (paused when the screen is hidden, off with Reduce Motion / Low Power Mode).
@@ -493,6 +493,14 @@ public struct MotionPolicy: Equatable, Sendable {
     /// Continuous animation runs only when visible, with neither Reduce Motion nor Low Power Mode on,
     /// and never while the device is critically hot.
     public var allowsContinuous: Bool { visible && !reduceMotion && !lowPower && thermal < .critical }
+    /// Pictures per second for the cover that beats with the music (0 = still). One small movement, so Low Power Mode or a warm
+    /// iPhone halve it and only both together stop it; Seemless's own Battery Saver stops it.
+    public func beatRate(batterySaver: Bool) -> Double {
+        guard visible, !reduceMotion, !batterySaver, thermal < .critical else { return 0 }
+        let warm = thermal >= .serious
+        if lowPower && warm { return 0 }
+        return lowPower || warm ? 20 : 40
+    }
     /// Frames per second for a continuous effect (0 = draw once, still); halved while the device is hot.
     public func frameRate(preferred: Double = 30) -> Double { allowsContinuous ? (thermal >= .serious ? preferred / 2 : preferred) : 0 }
     /// Seconds between frames for a `TimelineView` (a long interval when nothing moves).

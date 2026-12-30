@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import AVFoundation
 import Combine
 import SeemlessCore
 
@@ -66,6 +67,9 @@ final class PaletteCache {
 enum AudioEnergy {
     private static var last = Date.distantPast, value: Double = 0
     private static var beat = BeatPulse()
+    /// The last pulses with their times: headphones without a cable play the sound later than the app hands it over.
+    private static var past: [(at: Date, pulse: Double)] = []
+    private static var late: TimeInterval = 0, lateRead = Date.distantPast
 
     /// The analyser with fresh levels. However many effects are on screen, the spectrum is computed at
     /// most 40 times a second, once for all of them.
@@ -78,14 +82,21 @@ enum AudioEnergy {
             let low = sp.levels.prefix(8).reduce(0, +) / 8, all = sp.levels.reduce(0, +) / Float(max(sp.levels.count, 1))
             value = Double(low * 0.7 + all * 0.3)
             beat.step(levels: sp.levels, dt: dt, playing: player.isPlaying)
+            past.append((now, beat.shown))
+            if past.count > 40 { past.removeFirst(past.count - 40) }
+            if now.timeIntervalSince(lateRead) > 2 { lateRead = now; late = min(0.5, max(0, AVAudioSession.sharedInstance().outputLatency)) }
         }
         return sp
     }
 
     static func current(_ player: PlayerController) -> Double { analyser(player) == nil ? 0 : value }
 
-    /// The beat pulse (0…1): jumps on each detected beat and falls away between beats.
-    static func pulse(_ player: PlayerController) -> Double { analyser(player) == nil ? 0 : beat.value }
+    /// The beat pulse (0…1) at the moment it is heard: swells on each detected beat and falls away between beats.
+    static func pulse(_ player: PlayerController) -> Double {
+        guard analyser(player) != nil else { return 0 }
+        let heard = Date().addingTimeInterval(-late)
+        return past.last { $0.at <= heard }?.pulse ?? 0
+    }
 }
 
 // MARK: Cosmic theme
@@ -169,8 +180,8 @@ struct NowPlayingBackdrop: View {
             case .cosmic:
                 CosmicSky(animatedAllowed: animated, tint: palette.primary.color, energy: animated ? { AudioEnergy.current(player) } : nil)
             case .artworkGradient:
-                LinearGradient(colors: [palette.primary.color.opacity(0.9), palette.secondary.color.opacity(0.55), palette.deep.color],
-                               startPoint: .top, endPoint: .bottom)
+                // one calm colour, a little lighter at the top
+                LinearGradient(colors: [palette.page.top.color, palette.page.bottom.color], startPoint: .top, endPoint: .bottom)
             case .animatedGradient, .nebula, .audioReactive:
                 TimelineView(.animation(minimumInterval: policy.frameInterval(), paused: !animated)) { tl in
                     let t = tl.date.timeIntervalSinceReferenceDate
@@ -185,7 +196,7 @@ struct NowPlayingBackdrop: View {
                 }
             }
         }
-        .overlay(Color.black.opacity(shown == .staticColor ? 0 : 0.25))
+        .overlay(Color.black.opacity(shown == .staticColor || shown == .artworkGradient ? 0 : 0.25))
         .animation(.easeInOut(duration: 0.6), value: palette)
         .ignoresSafeArea()
         .accessibilityHidden(true)
@@ -248,21 +259,23 @@ struct AnimatedArtwork<Content: View>: View {
     @ObservedObject private var motion = MotionEnvironment.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let mode: ArtworkAnimation
+    /// False for the small cover, which does not beat.
+    let beats: Bool
     let content: Content
     @State private var visible = false
-    init(mode: ArtworkAnimation, @ViewBuilder content: () -> Content) { self.mode = mode; self.content = content() }
+    init(mode: ArtworkAnimation, beats: Bool = true, @ViewBuilder content: () -> Content) { self.mode = mode; self.beats = beats; self.content = content() }
+    /// XCTest waits for movement to end, so there is none under test, except where it is what is looked at.
+    private static let testable = !UITestSeed.isActive || ProcessInfo.processInfo.arguments.contains("-uiTestMarquee")
 
     var body: some View {
         let policy = motion.policy(reduceMotion: reduceMotion, visible: visible)
         let effective = policy.artwork(mode)
+        let rate = policy.beatRate(batterySaver: BatterySaver.isOn)
+        let moves = beats && player.isPlaying && rate > 0 && Self.testable
         Group {
             switch effective {
             case .off:
-                content
-            case .subtle:
-                content
-                    .scaleEffect(player.isPlaying ? 1 : 0.9)
-                    .animation(.spring(response: 0.4, dampingFraction: 0.8), value: player.isPlaying)
+                content   // growing and settling with play and pause is the player's own
             case .cinematic:
                 TimelineView(.animation(minimumInterval: policy.frameInterval(), paused: !player.isPlaying)) { tl in
                     let t = tl.date.timeIntervalSinceReferenceDate
@@ -271,14 +284,14 @@ struct AnimatedArtwork<Content: View>: View {
                         .rotation3DEffect(.degrees(3 * sin(t / 11)), axis: (x: 0.2, y: 1, z: 0), perspective: 0.6)
                         .offset(x: 4 * sin(t / 13), y: 3 * cos(t / 10))
                 }
-            case .audioReactive:
-                // on the beat: a quick kick of up to 6 % that falls back between beats (see `BeatPulse`);
-                // 40 frames a second so the attack is seen, 20 when the device is warm
+            case .subtle, .audioReactive:
+                // on the beat: it swells by up to 3.4 % (6 % when chosen) and falls back between beats (see `BeatPulse`);
+                // 40 frames a second so the attack is seen, 20 when the device is warm or saves power
                 // paused, the timeline stops: the artwork eases back to its resting size instead of
                 // staying wherever the last frame left it
-                TimelineView(.animation(minimumInterval: policy.frameInterval(preferred: 40), paused: !player.isPlaying)) { _ in
-                    let p = player.isPlaying ? AudioEnergy.pulse(player) : 0
-                    content.scaleEffect(1 + 0.06 * p)
+                TimelineView(.animation(minimumInterval: rate > 0 ? 1 / rate : 1, paused: !moves)) { _ in
+                    let p: Double = moves ? AudioEnergy.pulse(player) : 0
+                    content.scaleEffect(1 + (mode == .audioReactive ? 0.06 : 0.034) * p)
                 }
                 .animation(.easeOut(duration: 0.25), value: player.isPlaying)
             }
