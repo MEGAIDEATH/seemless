@@ -274,8 +274,10 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var visualizerStyle: VisualizerStyle = .bars
     public var historyEnabled: Bool = true
     public var homeItems: [HomeItem] = HomeItem.defaults
-    /// Favourites was put among the sections of a library from before it was one of the first. Once: removed, it stays away.
-    public var favoritesOffered: Bool = true
+    /// How each section's tile looks (key: `HomeItem.rawValue`), where the user changed it.
+    public var libraryTiles: [String: LibraryTile] = [:]
+    /// The Library page was given its tiles. Once, and only where the sections were still the first ones of an older version.
+    public var libraryArranged: Bool = true
     /// Online lyrics lookups (LRCLIB) need this permission; nothing is sent without it.
     public var onlineLyrics: Bool = false
     /// Missing cover art from MusicBrainz / Cover Art Archive (off until the user allows it).
@@ -313,8 +315,6 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var favoritesLayout: PlaylistLayout = .grid
     public var albumLayout: PlaylistLayout = .grid
     public var artistLayout: PlaylistLayout = .list
-    /// The sections on the Library page: rows, or tiles with pictures.
-    public var libraryLayout: PlaylistLayout = .list
     /// The local profile's name on Account (no online account; the picture is a file beside the library).
     public var profileName: String? = nil
     /// New: look up catalogue releases and songs (sends only artist names). Off until the user allows it.
@@ -332,13 +332,21 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public func sort(_ s: SortSection) -> SortPreference { sorts[s.rawValue] ?? s.defaultPreference }
     public mutating func setSort(_ p: SortPreference, for s: SortSection) { sorts[s.rawValue] = p }
 
+    public func tile(_ i: HomeItem) -> LibraryTile { libraryTiles[i.rawValue] ?? i.firstTile }
+    public mutating func changeTile(_ i: HomeItem, _ change: (inout LibraryTile) -> Void) { var t = tile(i); change(&t); libraryTiles[i.rawValue] = t }
+    /// Puts a section where another one is; the ones between move up or down.
+    public mutating func moveSection(_ i: HomeItem, to other: HomeItem) {
+        guard i != other, let a = homeItems.firstIndex(of: i), let b = homeItems.firstIndex(of: other) else { return }
+        homeItems.remove(at: a); homeItems.insert(i, at: b)
+    }
+
     enum CodingKeys: String, CodingKey {
         case loopPlayback, useDetectedLoopByDefault, analyzeOnPlay, playIntroOnce, crossfadeOverrideMs
         case repeatMode, shuffle, shuffleSettings, gapless, normalizationEnabled, normalizationMode, normalizationTargetLufs, eqEnabled, eqProfile
         case eqCustomPresets, autoMix, theme, themeMode, accentColor, accentFromArtwork, customBackground, visualizer, visualizerStyle, historyEnabled
-        case homeItems, favoritesOffered, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
+        case homeItems, libraryTiles, libraryArranged, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
         case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites, loopFeaturesEnabled, onlineMetadata, artistInfoAutoDownload, artistInfoForNewArtists
-        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind, favoritesLayout, albumLayout, artistLayout, libraryLayout, profileName, onlineDiscovery
+        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind, favoritesLayout, albumLayout, artistLayout, profileName, onlineDiscovery
         case monitorReleases, notifyReleases, autoAddToAppleMusic, batterySaver
     }
 
@@ -357,7 +365,8 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         accentFromArtwork = v(.accentFromArtwork, def.accentFromArtwork); customBackground = v(.customBackground, def.customBackground)
         visualizer = v(.visualizer, def.visualizer); visualizerStyle = v(.visualizerStyle, def.visualizerStyle); historyEnabled = v(.historyEnabled, def.historyEnabled)
         homeItems = HomeItem.known((try? c.decodeIfPresent([String].self, forKey: .homeItems)) ?? nil)
-        if !v(.favoritesOffered, false), !homeItems.contains(.favorites) { homeItems.append(.favorites) }
+        if !v(.libraryArranged, false), homeItems.filter({ $0 != .favorites }) == [.playlists, .artists, .albums, .songs] { homeItems = HomeItem.defaults }
+        libraryTiles = v(.libraryTiles, [:])
         onlineLyrics = v(.onlineLyrics, def.onlineLyrics); onlineArtwork = v(.onlineArtwork, def.onlineArtwork); lastFmEnabled = v(.lastFmEnabled, def.lastFmEnabled)
         listenBrainzEnabled = v(.listenBrainzEnabled, def.listenBrainzEnabled); achievementNotices = v(.achievementNotices, def.achievementNotices)
         sorts = v(.sorts, def.sorts); albumFilterFavorites = v(.albumFilterFavorites, false); artistFilterFavorites = v(.artistFilterFavorites, false)
@@ -368,7 +377,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         cosmicStarfield = v(.cosmicStarfield, true); artworkAnimation = v(.artworkAnimation, .subtle); nowPlayingBackground = v(.nowPlayingBackground, .artworkGradient)
         liveActivity = v(.liveActivity, false)
         playlistLayout = v(.playlistLayout, .grid); playlistKind = v(.playlistKind, .playlists)
-        favoritesLayout = v(.favoritesLayout, .grid); albumLayout = v(.albumLayout, .grid); artistLayout = v(.artistLayout, .list); libraryLayout = v(.libraryLayout, .list)
+        favoritesLayout = v(.favoritesLayout, .grid); albumLayout = v(.albumLayout, .grid); artistLayout = v(.artistLayout, .list)
         profileName = (try? c.decodeIfPresent(String.self, forKey: .profileName)) ?? nil
         onlineDiscovery = v(.onlineDiscovery, false)
         monitorReleases = v(.monitorReleases, true); notifyReleases = v(.notifyReleases, false); autoAddToAppleMusic = v(.autoAddToAppleMusic, false)
@@ -535,9 +544,42 @@ public enum VisualizerStyle: String, Codable, CaseIterable, Sendable {
         switch self { case .bars: return "Frequency bars"; case .spectrum: return "Spectrum"; case .waveform: return "Waveform"; case .circular: return "Circular"; case .ambient: return "Ambient" }
     }
 }
+/// A section's tile on the Library page.
+public struct LibraryTile: Codable, Equatable, Sendable {
+    public enum Picture: String, Codable, CaseIterable, Sendable {
+        /// a drawing made for the section, one cover, a record, many covers, or a planet as on the mixes
+        case own, cover, record, wall, planet
+        public var label: String {
+            switch self {
+            case .own: return "Its Own Drawing"; case .cover: return "One Large Cover"; case .record: return "A Record"
+            case .wall: return "A Wall of Covers"; case .planet: return "A Planet"
+            }
+        }
+    }
+    public var picture: Picture
+    /// 0xRRGGBB
+    public var color: Int
+    public var wide: Bool
+    public init(picture: Picture = .own, color: Int, wide: Bool = false) { self.picture = picture; self.color = color; self.wide = wide }
+    public static let colors = [0x8A5BD6, 0x1A7F93, 0xD95F1E, 0xD4358A, 0xE0304F, 0x3A6AD0, 0x2F9A63, 0xC9942A, 0x4A4F63]
+}
+
 public enum HomeItem: String, Codable, CaseIterable, Sendable {
     case playlists, artists, albums, songs, genres, favorites, savedLoops
-    public static let defaults: [HomeItem] = [.playlists, .artists, .albums, .songs, .favorites]
+    /// The arrangement the user chose on 2026-12-30.
+    public static let defaults: [HomeItem] = [.playlists, .albums, .artists, .songs]
+    /// The tile before the user changes it.
+    public var firstTile: LibraryTile {
+        switch self {
+        case .playlists: return LibraryTile(color: 0x8A5BD6, wide: true)
+        case .albums: return LibraryTile(color: 0x1A7F93)
+        case .artists: return LibraryTile(color: 0xD95F1E)
+        case .songs: return LibraryTile(color: 0xD4358A, wide: true)
+        case .favorites: return LibraryTile(color: 0xE0304F, wide: true)
+        case .genres: return LibraryTile(color: 0x4E8A40)
+        case .savedLoops: return LibraryTile(color: 0x4A5BB5)
+        }
+    }
     /// A saved list without what is no longer offered (Listening Recap and Milestones are in the profile only), each once.
     static func known(_ saved: [String]?) -> [HomeItem] {
         guard let saved else { return defaults }

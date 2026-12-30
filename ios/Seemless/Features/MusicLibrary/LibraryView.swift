@@ -2,8 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 import SeemlessCore
 
-/// The Library: browsing and managing music. The title, a "…" menu (Edit, Import, Find Loops), icon rows
-/// for Playlists, Artists, Albums and Songs (editable), and what was added recently. Recently Played and
+/// The Library: browsing and managing music. The title, a "…" menu (Organize, Import, Find Loops), a tile for each
+/// section (`LibraryTiles.swift`), and what was added recently. Recently Played and
 /// For You are on Home.
 struct LibraryView: View {
     @ObservedObject var themeObserver = ThemeState.shared
@@ -13,7 +13,9 @@ struct LibraryView: View {
     @Binding var path: NavigationPath
     @State private var importing = false
     @State private var receiving = false
-    @State private var editing = false
+    @State private var organizing = false
+    @State private var selected: HomeItem?
+    @State private var tiles = LibraryTileContent()
 
     static let importTypes: [UTType] = [.audio, .zip, UTType("org.xiph.flac"), UTType("org.xiph.ogg-audio"), UTType(filenameExtension: "ogg"),
                                         UTType(filenameExtension: "flac"), UTType(filenameExtension: "oga")].compactMap { $0 }
@@ -27,12 +29,12 @@ struct LibraryView: View {
             .navigationTitle("Library")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
+                    if organizing {
+                        Button("Done") { selected = nil; withAnimation { organizing = false } }.fontWeight(.semibold).accessibilityIdentifier("library.done")
+                    } else {
                     Menu {
-                        Button { editing = true } label: { Label("Edit", systemImage: "slider.horizontal.3") }
                         if !library.tracks.isEmpty {
-                            let isGrid = library.settings.libraryLayout == .grid
-                            Button { library.settings.libraryLayout = isGrid ? .list : .grid } label: { Label(isGrid ? "Show as List" : "Show as Grid", systemImage: isGrid ? "list.bullet" : "square.grid.2x2") }
-                                .accessibilityIdentifier("library.layout")
+                            Button { withAnimation { organizing = true } } label: { Label("Organize", systemImage: "square.grid.2x2") }.accessibilityIdentifier("library.organize")
                         }
                         Button { importing = true } label: { Label("Import Songs or ZIP", systemImage: "square.and.arrow.down") }
                         Button { receiving = true } label: { Label("Receive from Computer", systemImage: "desktopcomputer") }.accessibilityIdentifier("library.receive")
@@ -43,9 +45,13 @@ struct LibraryView: View {
                     } label: { Image(systemName: "ellipsis.circle") }
                     .accessibilityLabel("More")
                     .disabled(library.importing)
+                    }
                 }
             }
-            .sheet(isPresented: $editing) { HomeEditor() }
+            .sheet(isPresented: Binding(get: { organizing && selected != nil }, set: { if !$0 { selected = nil } })) {
+                if let item = selected { TilePanel(content: tiles, item: item) { selected = nil }.tilePanelSheet() }
+            }
+            .onChange(of: library.tracks.isEmpty) { empty in if empty { organizing = false; selected = nil } }
             .sheet(isPresented: $receiving) { ReceiveView(importer: library.archives) }
 
             .fileImporter(isPresented: $importing, allowedContentTypes: Self.importTypes, allowsMultipleSelection: true) { result in
@@ -87,8 +93,11 @@ struct LibraryView: View {
     private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if library.settings.libraryLayout == .grid { sectionTiles } else { sectionRows }
-                if !recent.isEmpty {
+                if organizing {
+                    // room to bring the last tile above the panel
+                    TileOrganizer(content: tiles, selected: $selected).padding(.bottom, selected == nil ? 0 : 230)
+                } else { sectionTiles }
+                if !organizing, !recent.isEmpty {
                     sectionTitle("Recently Added", subtitle: nil)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
                         ForEach(recent) { r in recentCell(r) }
@@ -99,53 +108,33 @@ struct LibraryView: View {
             .padding(.bottom, 24)
         }
         .themedBackground()
+        .task(id: tileKey) { await loadTiles() }
     }
 
-    private var sectionRows: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(library.settings.homeItems, id: \.self) { item in
-                NavigationLink { destination(item) } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: item.icon).font(.title3).foregroundStyle(Theme.accent).frame(width: 30)
-                        Text(item.title).font(.title3).foregroundStyle(.primary)
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondaryText)
-                    }
-                    .frame(minHeight: 48)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("home.\(item.rawValue)")
-                Divider().padding(.leading, 44)
-            }
-        }
-        .padding(.horizontal, 16)
+    private var tileKey: LibraryTileContent.Key {
+        LibraryTileContent.Key(generation: library.index.generation, playlists: library.playlists.count + library.smartPlaylists.count, loops: library.loops.count, first: playlistCovers)
+    }
+    private var playlistCovers: [UUID] {
+        var out: [UUID] = []
+        for p in library.playlists { if out.count == 12 { break }; if let c = library.playlistArtwork(p).first, !out.contains(c) { out.append(c) } }
+        return out
+    }
+    private func loadTiles() async {
+        let index = library.index, tracks = library.tracks, loops = library.loops, covers = playlistCovers, count = library.playlists.count + library.smartPlaylists.count
+        let made = await Task.detached(priority: .userInitiated) { LibraryTileContent.make(index: index, tracks: tracks, loops: loops, playlists: covers, playlistCount: count) }.value
+        if !Task.isCancelled, made != tiles { tiles = made }
     }
 
     private var sectionTiles: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 12)], spacing: 12) {
+        TileLayout {
             ForEach(library.settings.homeItems, id: \.self) { item in
-                NavigationLink { destination(item) } label: { SectionTile(item: item, picture: picture(item)) }
+                NavigationLink { destination(item) } label: { LibraryTileView(item: item, tile: library.settings.tile(item), content: tiles) }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("home.\(item.rawValue)")
+                    .layoutValue(key: TileLayout.Wide.self, value: library.settings.tile(item).wide)
             }
         }
-        .padding(.horizontal, 16).padding(.top, 8)
-    }
-
-    /// A song whose cover stands for the section.
-    private func picture(_ item: HomeItem) -> UUID? {
-        let index = library.index
-        func played(_ a: Date?, _ b: Date?) -> Bool { (a ?? .distantPast) < (b ?? .distantPast) }
-        switch item {
-        case .playlists: return library.playlists.lazy.compactMap { library.playlistArtwork($0).first }.first
-        case .artists: return index.artists.values.filter { $0.artworkTrackId != nil }.max { $0.playCount != $1.playCount ? $0.playCount < $1.playCount : $0.id.raw > $1.id.raw }?.artworkTrackId
-        case .albums: return index.albums.values.filter { $0.artworkTrackId != nil }.max { $0.addedAt != $1.addedAt ? $0.addedAt < $1.addedAt : $0.id.raw > $1.id.raw }?.artworkTrackId
-        case .songs: return library.tracks.filter(\.hasArtwork).max { played($0.lastPlayedAt, $1.lastPlayedAt) }?.id
-        case .genres: return library.tracks.first { $0.hasArtwork && $0.genre != nil }?.id
-        case .favorites: return library.tracks.last { $0.hasArtwork && $0.favorite }?.id
-        case .savedLoops: return library.loops.lazy.compactMap { library.track($0.trackId) }.first { $0.hasArtwork }?.id
-        }
+        .padding(.horizontal, 16).padding(.top, 4)
     }
 
     private func sectionTitle(_ title: String, subtitle: String?) -> some View {
@@ -208,33 +197,6 @@ struct LibraryView: View {
     }
 }
 
-/// A Library section as a tile: its name on a cover that belongs to it.
-private struct SectionTile: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    let item: HomeItem
-    let picture: UUID?
-    var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            if let picture {
-                Color.clear.overlay { ArtworkImage(trackId: picture, size: 240, corner: 0) }
-                LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
-            } else {
-                Theme.surface
-            }
-            HStack(spacing: 8) {
-                Image(systemName: item.icon).font(.headline)
-                Text(item.title).font(.headline).lineLimit(2)
-            }
-            .foregroundStyle(picture == nil ? Color.primary : .white)
-            .padding(12)
-        }
-        .frame(height: 112).frame(maxWidth: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .accessibilityElement(children: .ignore).accessibilityLabel(item.title)
-    }
-}
-
 extension HomeItem {
     var title: String {
         switch self {
@@ -246,57 +208,6 @@ extension HomeItem {
         switch self {
         case .playlists: return "music.note.list"; case .artists: return "music.mic"; case .albums: return "square.stack"; case .songs: return "music.note"
         case .genres: return "guitars"; case .favorites: return "heart"; case .savedLoops: return "infinity"
-        }
-    }
-}
-
-/// "…" → Edit: which shortcuts the Library shows, and in what order. The list's own delete buttons were missing on a
-/// section added a moment ago (the list took its row over from "More"), so every row has its own button, and a section
-/// is another row in each part.
-struct HomeEditor: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    @EnvironmentObject var library: LibraryModel
-    @Environment(\.dismiss) private var dismiss
-
-    private struct Row: Identifiable { let id: String, item: HomeItem }
-    private var shown: [Row] { library.settings.homeItems.map { Row(id: "shown." + $0.rawValue, item: $0) } }
-    private var more: [Row] { HomeItem.allCases.filter { !library.settings.homeItems.contains($0) }.map { Row(id: "more." + $0.rawValue, item: $0) } }
-
-    private func sign(_ icon: String, _ color: Color, _ label: String, _ id: String, action: @escaping () -> Void) -> some View {
-        Button { withAnimation { action() } } label: { Image(systemName: icon).font(.title2).foregroundStyle(.white, color).frame(width: 36, height: 36).contentShape(Rectangle()) }
-            .buttonStyle(.borderless).accessibilityLabel(label).accessibilityIdentifier(id)
-    }
-
-    var body: some View {
-        NavigationStack {
-            ThemedList(grouped: true) {
-                Section {
-                    ForEach(shown) { row in
-                        HStack(spacing: 14) {
-                            sign("minus.circle.fill", .red, "Remove \(row.item.title)", "homeEditor.remove.\(row.item.rawValue)") {
-                                library.settings.homeItems.removeAll { $0 == row.item }
-                            }
-                            Label(row.item.title, systemImage: row.item.icon)
-                        }
-                    }
-                    .onMove { library.settings.homeItems.move(fromOffsets: $0, toOffset: $1) }
-                } header: { Text("Shown") } footer: { Text("Drag to change the order.") }
-                if !more.isEmpty {
-                    Section("More") {
-                        ForEach(more) { row in
-                            HStack(spacing: 14) {
-                                sign("plus.circle.fill", .green, "Add \(row.item.title)", "homeEditor.add.\(row.item.rawValue)") {
-                                    if !library.settings.homeItems.contains(row.item) { library.settings.homeItems.append(row.item) }
-                                }
-                                Label(row.item.title, systemImage: row.item.icon)
-                            }
-                        }
-                    }
-                }
-            }
-            .environment(\.editMode, .constant(.active))
-            .navigationTitle("Edit Library")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
     }
 }

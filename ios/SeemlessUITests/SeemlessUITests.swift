@@ -27,7 +27,12 @@ final class SeemlessUITests: XCTestCase {
     }
 
     // Waits are generous (15 s): CI simulators are sometimes slow to settle after a tap.
-    private func tab(_ label: String) -> XCUIElement { app.tabBars.buttons[label].firstMatch }
+    /// On Search the tabs are folded into one button, which brings them back first.
+    private func tab(_ label: String) -> XCUIElement {
+        let back = app.buttons["search.back"].firstMatch
+        if label != "Search", back.exists { back.tap(); _ = app.tabBars.buttons[label].firstMatch.waitForExistence(timeout: 10) }
+        return app.tabBars.buttons[label].firstMatch
+    }
 
     /// Home › avatar › Account (Recap and Settings live there since the overhaul).
     private func openAccount() {
@@ -281,7 +286,12 @@ final class SeemlessUITests: XCTestCase {
             let t = tab(name)
             XCTAssertTrue(t.isHittable, "\(name) tab can be tapped")
             t.tap()
-            XCTAssertTrue(t.isSelected, "\(name) tab opened")
+            if name == "Search" {
+                let field = el("search.field"), back = app.buttons["search.back"].firstMatch
+                XCTAssertTrue(field.waitForExistence(timeout: 15) && back.isHittable, "the search bar takes the place of the tabs")
+                XCTAssertFalse(miniPlayer.frame.intersects(field.frame) || miniPlayer.frame.intersects(back.frame), "the mini-player is above the search bar")
+                XCTAssertEqual(back.label, "Back to New"); sleep(1); shot("search-bar")
+            } else { XCTAssertTrue(t.isSelected, "\(name) tab opened") }
             if let nav { XCTAssertTrue(app.navigationBars[nav].waitForExistence(timeout: 15)) }
         }
     }
@@ -298,7 +308,7 @@ final class SeemlessUITests: XCTestCase {
         launch()
         startPlaying()
         tab("Search").tap()
-        let field = app.searchFields.firstMatch
+        let field = el("search.field")
         XCTAssertTrue(field.waitForExistence(timeout: 15))
         // the tab switch can still be animating: tap until the field has the keyboard focus
         let focused = NSPredicate(format: "hasKeyboardFocus == true")
@@ -311,8 +321,12 @@ final class SeemlessUITests: XCTestCase {
         shot("search-keyboard")
         if app.keyboards.firstMatch.exists {
             let mini = app.descendants(matching: .any)["miniPlayer"].firstMatch
+            XCTAssertLessThanOrEqual(field.frame.maxY, app.keyboards.firstMatch.frame.minY + 1, "the search bar stands on the keyboard")
             if mini.exists { XCTAssertFalse(mini.frame.intersects(app.keyboards.firstMatch.frame), "the mini-player is not under the keyboard") }
         }
+        el("search.clear").tap()
+        XCTAssertTrue(app.buttons["genre.test"].firstMatch.waitForExistence(timeout: 15), "the tiles are back")
+        XCTAssertTrue(el("search.identify").exists)
     }
 
     // MARK: search
@@ -807,33 +821,44 @@ final class SeemlessUITests: XCTestCase {
         tab("Library").tap(); sleep(1); shot("playlists-with-saved-mix")
     }
 
-    private func editLibrary() {
+    private func organizeLibrary() {
         app.navigationBars["Library"].buttons["More"].firstMatch.tap()
-        let edit = app.buttons["Edit"].firstMatch
-        XCTAssertTrue(edit.waitForExistence(timeout: 10)); edit.tap()
-        XCTAssertTrue(app.navigationBars["Edit Library"].waitForExistence(timeout: 10))
+        let organize = el("library.organize")
+        XCTAssertTrue(organize.waitForExistence(timeout: 10)); organize.tap()
+        XCTAssertTrue(app.buttons["library.done"].firstMatch.waitForExistence(timeout: 10))
     }
 
-    /// A section added a moment ago can be removed again, and Listening Recap and Milestones are not offered.
-    func testLibrarySectionsCanBeAddedAndRemoved() {
+    /// Organize: sections are added, removed, resized, moved and given another picture and colour, right on the page.
+    func testLibraryTilesCanBeOrganized() {
         launch()
-        tab("Library").tap(); editLibrary()
-        XCTAssertFalse(app.staticTexts["Listening Recap"].exists); XCTAssertFalse(app.staticTexts["Milestones"].exists)
+        tab("Library").tap()
+        let songs = app.buttons["home.songs"].firstMatch, albums = app.buttons["home.albums"].firstMatch
+        XCTAssertTrue(songs.waitForExistence(timeout: 15)); sleep(1); shot("library-tiles")
+        XCTAssertGreaterThan(songs.frame.width, albums.frame.width * 1.5, "Songs is wide, Albums small")
+        XCTAssertFalse(app.buttons["home.favorites"].exists)
+        organizeLibrary()
+        XCTAssertFalse(app.buttons["Add Listening Recap"].exists); XCTAssertFalse(app.buttons["Add Milestones"].exists)
         for _ in 0..<2 {
             let add = el("homeEditor.add.genres")
-            XCTAssertTrue(add.waitForExistence(timeout: 10)); add.tap()
+            scrollTo(add, "the section to add"); add.tap()
             let remove = el("homeEditor.remove.genres")
             XCTAssertTrue(remove.waitForExistence(timeout: 10), "an added section has its remove button at once")
-            shot("library-editor"); remove.tap()
+            scrollTo(remove, "its remove button"); remove.tap()
             XCTAssertTrue(add.waitForExistence(timeout: 10), "and goes back below")
-            XCTAssertFalse(remove.exists)
         }
-        el("homeEditor.remove.songs").tap(); el("homeEditor.add.genres").tap()
-        app.buttons["Done"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["home.genres"].firstMatch.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["home.songs"].exists)
-        app.navigationBars["Library"].buttons["More"].firstMatch.tap(); el("library.layout").tap()
-        XCTAssertTrue(app.buttons["home.genres"].firstMatch.waitForExistence(timeout: 10)); sleep(1); shot("library-tiles")
+        for _ in 0..<3 where !el("tile.size.albums").isHittable { app.swipeDown() }
+        let small = el("tile.albums").frame.width
+        el("tile.size.albums").tap(); sleep(1)
+        XCTAssertGreaterThan(el("tile.albums").frame.width, small * 1.5, "the arrows make it wide")
+        el("tile.albums").tap()
+        XCTAssertTrue(el("tile.earlier").waitForExistence(timeout: 10)); sleep(1); shot("library-organize")
+        el("tile.earlier").tap(); sleep(1)
+        XCTAssertLessThan(el("tile.albums").frame.minY, el("tile.playlists").frame.minY, "Albums is first now")
+        el("tile.picture.record").tap(); el("tile.color.2f9a63").tap(); sleep(1); shot("library-organize-record")
+        el("tile.close").tap()
+        XCTAssertTrue(el("tile.close").waitForNonExistence(timeout: 10))
+        app.buttons["library.done"].firstMatch.tap()
+        XCTAssertTrue(albums.waitForExistence(timeout: 10)); sleep(1); shot("library-tiles-changed")
         openFromHome("home.albums", title: "Albums")
     }
 
@@ -852,6 +877,10 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(make.waitForExistence(timeout: 15)); shot("album-menu"); make.tap(); sleep(1)
         app.navigationBars.buttons.firstMatch.tap()
         goBack(from: "Albums", to: "Library")
+        organizeLibrary()
+        let favourites = el("homeEditor.add.favorites")
+        scrollTo(favourites, "Favourites among the sections to add"); favourites.tap()
+        app.buttons["library.done"].firstMatch.tap()
         openFromHome("home.favorites", title: "Favourites")
         XCTAssertTrue(app.staticTexts["No favourite songs yet. Hold a song and add it to your favourites."].waitForExistence(timeout: 10), "its songs are no favourites")
         XCTAssertFalse(app.segmentedControls.firstMatch.exists, "songs only"); shot("favourites")

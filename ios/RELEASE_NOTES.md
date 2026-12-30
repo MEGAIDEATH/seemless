@@ -11,11 +11,13 @@
 - **Favourite albums** are apart from favourite songs: in the menu when you hold an album and in the three dots on its page. The Albums section shows only them with its filter; Library › Favourites has your favourite songs, as a grid or a list.
 - **Favourite artists** are chosen by themselves too: hold an artist, or use the three dots on their page.
 - **A page for a new playlist**: picture, name, description and songs in one place.
-- **Fewer buttons**: Albums, Artists, Songs, Playlists, Favourites and the Library page have one three-dots button for grid or list, Favourites Only, sorting, selecting and new playlists. While only favourites are shown, a small button says so and ends it. The player no longer shows the file format; it is in the song’s info.
-- **Every mix is a world of its own**: a planet drawn by Seemless, ringed for the Rotations, an ocean for Chill, lava for Energy, a lit-up night side for Late Night.
+- **Fewer buttons**: Albums, Artists, Songs, Playlists, Favourites and the Library page have one three-dots button for the layout, Favourites Only, sorting, selecting and new playlists. While only favourites are shown, a small button says so and ends it. The player no longer shows the file format; it is in the song’s info.
+- **Every mix is a world of its own**: a simple planet with one sign of its own, such as rings for the Rotations, waves for Chill and a heart for Favourites.
 - **Album pages** have Play and Shuffle in the same size and no longer name the file format.
 - **Select** several songs or albums, and add them to a playlist, make them favourites or delete them.
-- **Albums** has Play and Shuffle for all the albums shown. Albums and Artists can be a grid or a list, and the sections on the Library page can be rows or tiles with pictures.
+- **Albums** has Play and Shuffle for all the albums shown. Albums and Artists can be a grid or a list.
+- **Library** has a tile for every section, each in its own colour with its own drawing. Three dots › Organize: hold and drag to move a tile, tap it for its picture and colour, use the arrows to make it small or wide, remove it or add another section.
+- **Search** has its bar at the bottom. The tabs fold into one button that takes you back where you came from, and the microphone in the bar names the song playing around you. The filters are gone; long groups of results have Show All.
 - **Library sections**: a section you just added can be removed again. Listening Recap and Milestones are in your profile only.
 - **New smart playlist page**: start with an idea or pick rules from tiles, menus and your own artists, albums and genres, several at once, with the cover and the songs changing as you choose. The name has a suggestion. The 14 ready-made smart playlists are gone from the list.
 - **The mixes** are on Home only (For You), and in Playlists only when you added them.

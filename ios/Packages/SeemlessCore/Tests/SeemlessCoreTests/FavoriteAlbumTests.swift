@@ -58,12 +58,28 @@ final class FavoriteAlbumTests: XCTestCase {
         let saved = Data(#"{"homeItems":["songs","recap","achievements","favorites","songs","something new"]}"#.utf8)
         XCTAssertEqual(try JSONDecoder().decode(PlayerSettings.self, from: saved).homeItems, [.songs, .favorites])
         XCTAssertEqual(try JSONDecoder().decode(PlayerSettings.self, from: Data("{}".utf8)).homeItems, HomeItem.defaults)
-        // Favourites comes into an older library once, and stays away when it is removed
-        var s = try JSONDecoder().decode(PlayerSettings.self, from: Data(#"{"homeItems":["songs"]}"#.utf8))
-        XCTAssertEqual(s.homeItems, [.songs, .favorites])
-        s.homeItems = [.songs]
-        XCTAssertEqual(try JSONDecoder().decode(PlayerSettings.self, from: JSONEncoder().encode(s)).homeItems, [.songs])
+        // an older library that kept the first sections gets the new arrangement once; a list of one's own stays
+        func read(_ s: String) throws -> PlayerSettings { try JSONDecoder().decode(PlayerSettings.self, from: Data(s.utf8)) }
+        XCTAssertEqual(try read(#"{"homeItems":["songs"]}"#).homeItems, [.songs])
+        var s = try read(#"{"homeItems":["playlists","artists","albums","songs","favorites"]}"#)
+        XCTAssertEqual(s.homeItems, [.playlists, .albums, .artists, .songs])
+        s.homeItems = [.playlists, .artists, .albums, .songs]
+        XCTAssertEqual(try JSONDecoder().decode(PlayerSettings.self, from: JSONEncoder().encode(s)).homeItems, s.homeItems)
         XCTAssertFalse(HomeItem.allCases.contains { ["recap", "achievements"].contains($0.rawValue) })
+    }
+
+    func testLibraryTiles() throws {
+        var s = PlayerSettings()
+        XCTAssertTrue(s.tile(.playlists).wide); XCTAssertFalse(s.tile(.albums).wide)
+        s.changeTile(.albums) { $0.wide = true; $0.picture = .planet; $0.color = 0x2F9A63 }
+        s.moveSection(.songs, to: .playlists)
+        XCTAssertEqual(s.homeItems, [.songs, .playlists, .albums, .artists])
+        s.moveSection(.songs, to: .albums)
+        XCTAssertEqual(s.homeItems, [.playlists, .albums, .songs, .artists])
+        let back = try JSONDecoder().decode(PlayerSettings.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(back.homeItems, s.homeItems)
+        XCTAssertEqual(back.tile(.albums), LibraryTile(picture: .planet, color: 0x2F9A63, wide: true))
+        XCTAssertEqual(back.tile(.songs), HomeItem.songs.firstTile)
     }
 
     func testRulesAreChosenNotTyped() {

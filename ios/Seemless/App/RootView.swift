@@ -64,8 +64,24 @@ struct RootView: View {
     @State private var miniHeight: CGFloat = 0
     @State private var tabBarTop: CGFloat?
     @State private var keyboardUp = false
+    /// Where the keyboard begins on the screen, while it is open.
+    @State private var keyboardTop: CGFloat?
+    /// The tab Search was opened from.
+    @SceneStorage("tabBeforeSearch") private var before = "library"
 
     private var showsMini: Bool { player.current != nil && !keyboardUp }
+    private var searching: Bool { tab == "search" }
+    private static let names: [String: (title: String, icon: String)] = ["home": ("Home", "house"), "new": ("New", "square.grid.2x2"), "library": ("Library", "music.note.house")]
+
+    /// The search bar covers the place of the tab bar, a little above it; with the keyboard open it stands on that.
+    private func searchBar(_ top: CGFloat, _ screen: CGRect) -> some View {
+        let from = Self.names[before] ?? ("Library", "music.note.house")
+        let low = screen.maxY - top > 60 // no home button: there is room below
+        let y: CGFloat = keyboardTop.map { $0 - 8 - SearchBar.height / 2 } ?? (top + (low ? 30 : 22))
+        return SearchBar(backTitle: from.title, backIcon: from.icon, back: { tab = Self.names[before] == nil ? "library" : before },
+                         typed: { if !(paths["search"]?.isEmpty ?? true) { paths["search"] = NavigationPath() } })
+            .position(x: screen.width / 2, y: y - screen.minY)
+    }
 
     @ViewBuilder private var tabs: some View {
         TabView(selection: $tab) {
@@ -80,15 +96,17 @@ struct RootView: View {
         }
         // tabs saved by an older version (Recap, Settings and Loops now live in Account, on Home)
         .onAppear { if !["home", "new", "library", "search"].contains(tab) { tab = "home" } }
-        .background(MiniPlayerSpace(inset: showsMini ? miniHeight : 0, tabBarTop: $tabBarTop))
+        .background(MiniPlayerSpace(inset: showsMini ? miniHeight : 0, searching: searching, tabBarTop: $tabBarTop))
+        .onChange(of: tab) { [tab] new in if new == "search", tab != "search" { before = tab } }
         .overlay(alignment: .bottom) {
             GeometryReader { geo in
+                if searching, let top = tabBarTop { searchBar(top, geo.frame(in: .global)).transition(.opacity) }
                 if showsMini, let top = tabBarTop {
                     let screen = geo.frame(in: .global)
                     MiniPlayer(style: .floating, open: openNowPlaying)
                         .background(GeometryReader { g in Color.clear.preference(key: MiniHeightKey.self, value: g.size.height) })
                         .frame(maxWidth: .infinity)
-                        .position(x: geo.size.width / 2, y: top - screen.minY - miniHeight / 2)
+                        .position(x: geo.size.width / 2, y: top - screen.minY - miniHeight / 2 - (searching ? MiniPlayerSpace.searchGap : 0))
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
@@ -96,7 +114,14 @@ struct RootView: View {
         }
         .onPreferenceChange(MiniHeightKey.self) { h in if abs(h - miniHeight) > 0.5 { miniHeight = h } }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { n in
+            guard let f = n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            withAnimation(.easeOut(duration: 0.25)) { keyboardTop = f.height > 0 && f.minY < UIScreen.main.bounds.height - 1 ? f.minY : nil }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardUp = false
+            withAnimation(.easeOut(duration: 0.25)) { keyboardTop = nil }
+        }
     }
 
     private func openNowPlaying() { showNowPlaying = true }
@@ -140,10 +165,14 @@ private struct MiniHeightKey: PreferenceKey {
 /// coordinates). Works on the UITabBarController that SwiftUI's TabView uses on every supported iOS.
 struct MiniPlayerSpace: UIViewRepresentable {
     let inset: CGFloat
+    /// The search bar has the tab bar's place. The tab bar keeps its space and is only not seen, so nothing jumps.
+    var searching = false
+    static let searchGap: CGFloat = 8
     @Binding var tabBarTop: CGFloat?
 
     final class Probe: UIView {
         var inset: CGFloat = 0
+        var searching = false
         var report: ((CGFloat) -> Void)?
         private var lastTop: CGFloat?
         override func didMoveToWindow() { super.didMoveToWindow(); DispatchQueue.main.async { self.apply() } }
@@ -157,10 +186,17 @@ struct MiniPlayerSpace: UIViewRepresentable {
                 if lastTop == nil || abs(lastTop! - top) > 0.5 { lastTop = top; let r = report; DispatchQueue.main.async { r?(top) } }
                 return
             }
-            for vc in tbc.viewControllers ?? [] where abs(vc.additionalSafeAreaInsets.bottom - inset) > 0.5 {
-                vc.additionalSafeAreaInsets.bottom = inset
+            // Search is the last tab
+            for (i, vc) in (tbc.viewControllers ?? []).enumerated() {
+                let own = inset + (i == 3 ? MiniPlayerSpace.searchGap : 0)
+                if abs(vc.additionalSafeAreaInsets.bottom - own) > 0.5 { vc.additionalSafeAreaInsets.bottom = own }
             }
             let bar = tbc.tabBar
+            if (bar.alpha < 0.5) != searching {
+                bar.isUserInteractionEnabled = !searching
+                UIView.animate(withDuration: 0.2) { bar.alpha = self.searching ? 0 : 1 }
+            }
+            bar.accessibilityElementsHidden = searching
             let top = bar.isHidden || bar.window == nil ? window.bounds.height - window.safeAreaInsets.bottom : bar.convert(bar.bounds, to: nil).minY
             if lastTop == nil || abs(lastTop! - top) > 0.5 { lastTop = top; let r = report; DispatchQueue.main.async { r?(top) } }
         }
@@ -179,6 +215,7 @@ struct MiniPlayerSpace: UIViewRepresentable {
     }
     func updateUIView(_ p: Probe, context: Context) {
         p.inset = inset
+        p.searching = searching
         p.report = { top in if tabBarTop.map({ abs($0 - top) > 0.5 }) ?? true { tabBarTop = top } }
         p.apply()
     }
