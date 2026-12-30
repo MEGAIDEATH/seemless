@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 import UIKit
 import SeemlessCore
@@ -133,5 +134,20 @@ final class ZipImportAppTests: XCTestCase {
         XCTAssertEqual(last?.state, .done, last?.text ?? "")
         XCTAssertEqual(lib.tracks.count, 3)
         XCTAssertEqual(r.items.first?.name, "album.zip")
+        XCTAssertFalse(r.isBusy)
+        if #available(iOS 16.1, *) {
+            // what the lock screen says at the end
+            let shown = r.activityState()
+            XCTAssertEqual(shown.step, .done); XCTAssertEqual(shown.name, "album.zip"); XCTAssertTrue(shown.detail.contains("3 songs added"), shown.detail)
+        }
+        r.pageClosed()
+        let closed = expectation(for: NSPredicate { _, _ in r.address == nil }, evaluatedWith: nil)
+        wait(for: [closed], timeout: 20)
+    }
+
+    /// The silence that keeps Seemless running while songs arrive is a file iOS can play.
+    func testSilenceIsPlayable() throws {
+        let p = try AVAudioPlayer(data: KeepRunning.wav)
+        XCTAssertEqual(p.duration, 2, accuracy: 0.01)
     }
 }

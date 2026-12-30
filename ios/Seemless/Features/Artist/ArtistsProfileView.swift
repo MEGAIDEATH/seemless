@@ -13,6 +13,7 @@ struct ArtistsProfileView: View {
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var info: ArtistInfoService
     @EnvironmentObject var pages: ArtistPageService
+    @EnvironmentObject var motion: MotionArtworkService
     @EnvironmentObject var monitor: ReleaseMonitorService
     @Environment(\.openURL) private var openURL
     let artist: OnlineArtist
@@ -26,15 +27,16 @@ struct ArtistsProfileView: View {
         let mine = library.index.tracks(local?.trackIds ?? [])
         let profile = info.profile(key)
         let catalogueId = live.catalogueId ?? artist.catalogueId ?? profile?.catalogueId
-        let all = ArtistCatalogue.profile(albums: (local?.albumIds ?? []).compactMap { library.index.albums[$0] }, tracks: mine, discography: live.discography, popular: live.popular)
+        let all = ArtistCatalogue.profile(albums: (local?.albumIds ?? []).compactMap { library.index.albums[$0] }, tracks: mine, discography: pages.discography(of: artist), popular: pages.popularSongs(of: artist), latest: pages.latestSongs(of: artist), songLimit: 40)
         let appleURL = pages.pictureURL(key, pixels: 1200)
         let wikiURL = profile.flatMap { $0.uncertain ? nil : $0.summary?.imageURL }
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                ArtistHero(name: name, catalogueId: catalogueId, photo: photo, backdropId: nil, fallbackURL: all.newest?.item?.artwork(pixels: 600), tracks: mine)
+                ArtistHero(name: name, catalogueId: catalogueId, photo: photo, backdropId: nil, fallbackURL: all.newest?.item?.artwork(pixels: 600), clip: motion.clip(artist: key, number: catalogueId), tracks: mine)
                 if let local { localLink(local) }
                 if let n = all.newest { newest(n) }
-                if !all.topSongs.isEmpty { topSongs(name, all.topSongs) }
+                if !all.latestSongs.isEmpty { songs("Latest Songs", name, all.latestSongs, dated: true) }
+                if !all.topSongs.isEmpty { songs("Top Songs", name, all.topSongs) }
                 if !all.albums.isEmpty { releases(name, all.albums) }
                 status(live)
                 ArtistAboutSection(name: name, key: key, notes: live.artist?.notes)
@@ -43,6 +45,7 @@ struct ArtistsProfileView: View {
             }
             .padding(.bottom, 28)
         }
+        .refreshable { await pages.reload(artist) }
         .themedBackground()
         .ignoresSafeArea(edges: .top)
         .navigationTitle(name)
@@ -118,12 +121,14 @@ struct ArtistsProfileView: View {
         .padding(.horizontal, 16).padding(.top, 26)
     }
 
-    @ViewBuilder private func topSongs(_ name: String, _ songs: [ArtistCatalogue.Song]) -> some View {
+    /// `dated`: with the day a song came out instead of its year.
+    @ViewBuilder private func songs(_ title: String, _ name: String, _ songs: [ArtistCatalogue.Song], dated: Bool = false) -> some View {
         let entries = songs.map { s in
-            SongEntry(id: s.id, title: s.item?.name ?? s.title, subtitle: [s.item?.album?.replacingOccurrences(of: " - Single", with: ""), s.item?.year.map(String.init)].compactMap { $0 }.joined(separator: " · "),
+            let when = dated ? NewMusic.date(s.item?.releaseDate)?.formatted(date: .abbreviated, time: .omitted) : s.item?.year.map(String.init)
+            return SongEntry(id: s.id, title: s.item?.name ?? s.title, subtitle: [s.item?.album?.replacingOccurrences(of: " - Single", with: ""), when].compactMap { $0 }.joined(separator: " · "),
                       durationMs: nil, local: s.local, item: s.item)
         }
-        sectionLink("Top Songs") { CatalogueSongList(title: "\(name): Top Songs", entries: entries) }
+        sectionLink(title) { CatalogueSongList(title: "\(name): \(title)", entries: entries) }
         RowColumns(items: entries) { e in SongEntryRow(entry: e, play: { player.play([$0], startAt: 0, shuffle: false) }, open: { shown = $0 }) }
     }
 

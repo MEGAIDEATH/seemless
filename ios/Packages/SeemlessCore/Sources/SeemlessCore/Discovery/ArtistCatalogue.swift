@@ -27,12 +27,15 @@ public struct ArtistCatalogue: Equatable, Sendable {
     }
 
     /// The newest album by release date: an album or EP that is out; a single only when there is nothing else.
+    /// On the Artists Profile: the newest release of any kind.
     public let newest: Album?
     /// Songs in the library first (the catalogue's favourites among them, then the most played), then the
     /// catalogue's most popular ones that are not in the library.
     public let topSongs: [Song]
     /// Newest first; undated ones last.
     public let albums: [Album]
+    /// Songs of the last year, newest first. Only on the Artists Profile.
+    public var latestSongs: [Song] = []
 
     public static func make(albums local: [AlbumSummary], tracks: [Track], discography: [CatalogueItem], popular: [CatalogueItem], now: Date = Date(), songLimit: Int = 20) -> ArtistCatalogue {
         var left = Dictionary(grouping: local.filter { !$0.isUnknownAlbum }, by: { NewMusic.base($0.title) })
@@ -79,13 +82,14 @@ public struct ArtistCatalogue: Equatable, Sendable {
     }
 
     /// The Artists Profile: only what the catalogue has, in its own order. The library just marks what is there already.
-    public static func profile(albums local: [AlbumSummary], tracks: [Track], discography: [CatalogueItem], popular: [CatalogueItem], now: Date = Date(), songLimit: Int = 20) -> ArtistCatalogue {
+    /// `latest`: the artist's newest songs, those that New found among them.
+    public static func profile(albums local: [AlbumSummary], tracks: [Track], discography: [CatalogueItem], popular: [CatalogueItem], latest: [CatalogueItem] = [], now: Date = Date(), songLimit: Int = 20) -> ArtistCatalogue {
         let all = make(albums: local, tracks: tracks, discography: discography, popular: popular, now: now, songLimit: .max)
         var place: [String: Int] = [:]
         for (n, p) in popular.enumerated() where place[p.id] == nil { place[p.id] = n }
         let songs = all.topSongs.filter { $0.item != nil }.sorted { place[$0.item!.id] ?? .max < place[$1.item!.id] ?? .max }
         let albums = all.albums.filter { $0.item != nil }
-        return ArtistCatalogue(newest: albums.first { $0.format != "Single" && $0.date != nil } ?? albums.first, topSongs: Array(songs.prefix(songLimit)), albums: albums)
+        return ArtistCatalogue(newest: albums.first, topSongs: Array(songs.prefix(songLimit)), albums: albums, latestSongs: Self.latest(latest, tracks: tracks, now: now, limit: 40))
     }
 
     private static func discographyHas(_ d: [CatalogueItem], only base: String) -> Bool { d.filter { $0.releaseFormat != "Single" && NewMusic.base($0.name) == base }.count == 1 }

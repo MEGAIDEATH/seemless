@@ -16,6 +16,8 @@ final class NewMusicService: ObservableObject {
     @Published private(set) var songs: [NewMusic.SongPick] = []
     @Published private(set) var following = FollowingFeed()
     @Published private(set) var updatedAt: Date?
+    /// Every release and song of the last refresh and of release monitoring, for the Artists Profiles.
+    @Published private(set) var news = CatalogueNews()
     /// What of the catalogue is in the library.
     @Published private(set) var owned = OwnedCatalogue()
 
@@ -135,7 +137,14 @@ final class NewMusicService: ObservableObject {
         for f in finds where ids[f.artistKey] == nil { ids[f.artistKey] = f.item.artistId }
         let feed = FollowingFeed.build(followed: library.store.followedArtists, ids: ids, albums: finds.map(\.item).filter { !there.contains($0.id) } + answers.albums, songs: answers.recent, log: followingLog)
         if feed != following { following = feed }
+        let a = answers, f = finds.map(\.item)
+        newsWork?.cancel()
+        newsWork = Task { @MainActor [weak self] in
+            let n = await Task.detached(priority: .utility) { CatalogueNews(releases: a.albums + f, songs: a.recent + a.popular) }.value
+            if !Task.isCancelled, let self, n != self.news { self.news = n }
+        }
     }
+    private var newsWork: Task<Void, Never>?
 
     /// Following was changed: who is no longer followed disappears at once, somebody new is looked up.
     @MainActor func followsChanged() {

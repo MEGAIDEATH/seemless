@@ -39,6 +39,9 @@ final class ArchiveImportService: ObservableObject {
     private var waiting = 0
     private var background = UIBackgroundTaskIdentifier.invalid
 
+    /// Receive from Computer goes on when its page is closed or Seemless is left.
+    lazy var receiver = ComputerReceiver(importer: self)
+
     init(library: LibraryModel) { self.library = library }
 
     // MARK: opening

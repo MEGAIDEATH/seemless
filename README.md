@@ -29,7 +29,7 @@ A working branch may exist while something is being built. Merge it into `ios/ma
 ```bash
 git fetch origin refs/ci-results/ios && git show FETCH_HEAD:SUMMARY.txt          # last full run of ios/main
 git show FETCH_HEAD:FAILURES.txt                                                 # what failed, if anything
-git show FETCH_HEAD:Seemless-iOS-1.2.2-unsigned.ipa > Seemless.ipa               # the app
+git show FETCH_HEAD:Seemless.ipa > Seemless.ipa               # the app
 ```
 
 Others: `ios-preview` (working branches), `android`, `desktop`, `reference`.

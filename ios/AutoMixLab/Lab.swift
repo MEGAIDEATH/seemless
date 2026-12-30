@@ -201,7 +201,7 @@ struct LabMix {
         let fa = Decoders.factory(a.url), fb = Decoders.factory(b.url)
         let plan = TransitionPlanner.plan(ma, mb, sameAlbumInOrder: album)
         let m = try LiveMix.classic(plan, a: fa, b: fb, beatSec: ma.beatSec)
-        return try finish(m, fa, fb, kind: plan.style.label, notes: [plan.explanation], folder)
+        return try finish(m, fa, fb, kind: plan.style == .beatMatched ? "Beat-matched mix" : plan.style.label, notes: [plan.explanation], folder)
     }
 
     nonisolated private static func finish(_ m: RenderedMix, _ fa: @escaping PcmSourceFactory, _ fb: @escaping PcmSourceFactory, kind: String, notes: [String], _ folder: URL) throws -> LabMix {

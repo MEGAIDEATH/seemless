@@ -206,8 +206,7 @@ jobs:
             codesign --force --sign - --entitlements SeemlessWidgets/SeemlessWidgets.entitlements "$P/PlugIns/SeemlessWidgets.appex"
           fi
           codesign --force --sign - --entitlements Seemless/Resources/Seemless.entitlements "$P"
-          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
-          (cd build/ipa && zip -qry "$GITHUB_WORKSPACE/Seemless-iOS-$VERSION-unsigned.ipa" Payload)
+          (cd build/ipa && zip -qry "$GITHUB_WORKSPACE/Seemless.ipa" Payload)
           # the app that tries the new AutoMix, on its own: one bundle, no extension, no entitlements
           xcodebuild -project Seemless.xcodeproj -scheme AutoMixLab -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath build/dd \
@@ -215,12 +214,12 @@ jobs:
           rm -rf build/lab && mkdir -p build/lab/Payload && cp -R build/dd/Build/Products/Release-iphoneos/AutoMixLab.app build/lab/Payload/
           codesign --force --sign - build/lab/Payload/AutoMixLab.app
           (cd build/lab && zip -qry "$GITHUB_WORKSPACE/AutoMixLab-iOS-unsigned.ipa" Payload)
-          (cd "$GITHUB_WORKSPACE" && shasum -a 256 "Seemless-iOS-$VERSION-unsigned.ipa" AutoMixLab-iOS-unsigned.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          (cd "$GITHUB_WORKSPACE" && shasum -a 256 "Seemless.ipa" AutoMixLab-iOS-unsigned.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)
       - name: Verify the IPA
         if: always()
         run: |
           set -e
-          IPA=$(ls Seemless-iOS-*-unsigned.ipa)
+          IPA=Seemless.ipa
           shasum -a 256 -c SHA256SUMS.txt
           rm -rf /tmp/v && mkdir /tmp/v && unzip -q "$IPA" -d /tmp/v
           APP=/tmp/v/Payload/Seemless.app
@@ -252,7 +251,7 @@ jobs:
         with:
           name: Seemless-iOS-unsigned-ipa
           path: |
-            Seemless-iOS-*-unsigned.ipa
+            Seemless.ipa
             AutoMixLab-iOS-unsigned.ipa
             SHA256SUMS.txt
             ipa-verify.txt
@@ -264,7 +263,7 @@ jobs:
           path: |
             *.log
             *.json
-            Seemless-iOS-*-unsigned.ipa
+            Seemless.ipa
             AutoMixLab-iOS-unsigned.ipa
             SHA256SUMS.txt
             ipa-verify.txt

@@ -53,6 +53,37 @@ final class SyncFolderTests: XCTestCase {
         XCTAssertTrue(f.hasPicture(k, in: f.pictureNames()))
     }
 
+    func testSongListIsReadableAndUnusedPicturesGo() throws {
+        let f = SyncFolder(root: dir)
+        var t = Track(fileName: "a.mp3", title: "Song/A", artist: "Band", album: "LP", durationMs: 201_000, format: "MP3", sampleRate: 48_000, channels: 2, fileSize: 77)
+        t.favorite = true; t.userLyrics = "secret words"; t.hasArtwork = true
+        let data = try SyncSongList(device: "My: Phone", tracks: [t]).encoded(), text = String(decoding: data, as: UTF8.self)
+        XCTAssertTrue(text.contains("\"title\" : \"Song/A\"")); XCTAssertTrue(text.contains("\"count\" : 1"))
+        for no in ["secret", "rtwork", "a.mp3"] { XCTAssertFalse(text.contains(no), no) }
+        XCTAssertEqual(try JSONDecoder().decode(SyncSongList.self, from: data).songs.first?.seconds, 201)
+        let d = try f.writeSongList(data, deviceName: "My: Phone", last: nil), u = dir.appendingPathComponent("Songs on My- Phone.json")
+        XCTAssertEqual(try Data(contentsOf: u), data)
+        try Data("x".utf8).write(to: u); _ = try f.writeSongList(data, deviceName: "My: Phone", last: d)
+        XCTAssertEqual(try Data(contentsOf: u), Data("x".utf8), "written only when it changed")
+        XCTAssertTrue(f.others(than: "me").names.isEmpty, "the list is not taken for a device")
+
+        try f.addPicture("keep", Data([1])); try f.addPicture("song", Data([2])); try f.addPicture("old", Data([3]))
+        var doc = SyncDocument(device: "A", deviceName: "A", appVersion: "1")
+        doc.entries["playlist/x"] = .init(v: .init(1, "A"), knows: [:], deleted: nil, value: "{\"picture\":\"keep\",\"name\":\"n\"}")
+        doc.entries["song/h1/artwork"] = .init(v: .init(1, "A"), knows: [:], deleted: nil, value: "{\"picture\":\"song\",\"chosen\":false}")
+        XCTAssertEqual(SyncFolder.pictures(in: [doc]), ["keep", "song"])
+        XCTAssertEqual(f.removePictures(except: ["keep", "song"]), 1); XCTAssertEqual(f.pictureNames(), ["keep.img", "song.img"])
+    }
+
+    func testMissingPicturesAreLookedUpOncePerAlbum() {
+        func t(_ n: String, _ album: String?, art: Bool = false, edited: Bool = false) -> Track {
+            var t = Track(fileName: n, title: n, artist: "Band", album: album, durationMs: 1000, format: "MP3", sampleRate: 1, channels: 2, fileSize: 1); t.hasArtwork = art; t.artworkEdited = edited; return t
+        }
+        let l = [t("1", "LP"), t("2", "LP"), t("3", "Other", art: true), t("4", "Other"), t("5", nil), t("6", nil), t("7", "Gone", edited: true)], m = MissingArtwork.list(l)
+        XCTAssertEqual(m.map(\.trackIds), [[l[0].id, l[1].id], [l[3].id], [l[4].id], [l[5].id]])
+        XCTAssertEqual(m[1].sibling, l[2].id); XCTAssertNil(m[0].sibling); XCTAssertEqual(m[0].album, "LP")
+    }
+
     func testMemorySurvivesRestart() throws {
         var m = SyncMemory(); m.enabled = true; m.ledger.pending["photo"] = "x"; m.bookmark = Data([1]); m.lastSuccess = Date(timeIntervalSince1970: 100)
         let u = dir.appendingPathComponent("sync.json"); try m.save(u)

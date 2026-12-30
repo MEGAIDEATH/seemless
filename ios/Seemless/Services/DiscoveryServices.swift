@@ -34,7 +34,7 @@ final class OnlineSources: @unchecked Sendable {
     let fetcherBudget: RunBudget
     /// Apart from the other cache: these results count against the user's Apify usage.
     let fetcherCache: ResponseCache
-    static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.2" }
+    static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.00" }
 
     private init() {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Seemless/Metadata", isDirectory: true)
@@ -102,6 +102,4 @@ final class MixService: ObservableObject {
     func exclude(artistKey: String) { change { $0.excludedArtistKeys.insert(artistKey) } }
     func clearExclusions() { change { $0.excludedTrackIds = []; $0.excludedArtistKeys = [] } }
     func setEnabled(_ on: Bool) { change { $0.enabled = on } }
-    /// Saves a mix as an ordinary playlist (it stops changing).
-    @discardableResult func save(_ m: Mix) -> Playlist { library.createPlaylist(m.title, trackIds: m.trackIds) }
 }

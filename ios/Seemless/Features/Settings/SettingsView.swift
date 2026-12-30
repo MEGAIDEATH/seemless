@@ -111,7 +111,7 @@ struct SettingsView: View {
                     LabeledContent("Storage used", value: ByteCountFormatter.string(fromByteCount: library.tracks.reduce(0) { $0 + $1.fileSize }, countStyle: .file))
                 }
                 Section("About") {
-                    LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+                    LabeledContent("Version", value: "v\(OnlineSources.version)").accessibilityIdentifier("settings.version")
                     LabeledContent("Loop detector", value: "Seemless 1.0 algorithm (v\(loopAlgorithmVersion))")
                     if player.engine.underruns.value > 0 {
                         LabeledContent("Audio dropouts this session", value: "\(player.engine.underruns.value)")

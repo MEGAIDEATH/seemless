@@ -65,12 +65,25 @@ final class LiveMixTests: XCTestCase {
             for k in (i - 3000)..<(i + 3000) where abs(k - i) > 4 { usual = max(usual, abs(e.samples[2 * k] - e.samples[2 * k - 2])) }
             XCTAssertLessThan(jump, usual * 1.1 + 0.01, "seam at \(at)")
         }
+        // the position a player shows meets both songs at the seams
+        XCTAssertEqual(m.positionB(at: m.seconds), m.bFromSec, accuracy: 0.3); XCTAssertGreaterThan(m.swapSec, m.leadSec); XCTAssertLessThan(m.swapSec, m.leadSec + m.overlapSec)
         let old = TransitionPlanner.plan(ma, mb, sameAlbumInOrder: false), today = try LiveMix.classic(old, a: a, b: b, beatSec: ma.beatSec)
         XCTAssertEqual(today.seconds, old.overlapSec + old.returnSec + old.leadSec, accuracy: 1); XCTAssertGreaterThan(today.bFromSec, old.inStartSec)
         XCTAssertFalse(plan.notes[0].contains("half"))
         XCTAssertEqual(m.lanes.map(\.name), ["Voice", "Music", "Drums", "Bass"])
         let bass = m.lanes[3]
         XCTAssertFalse(zip(bass.ending, bass.next).contains { $0 > 0.8 && $1 > 0.8 }, "never two basslines at once")
+    }
+
+    /// Repeat one: the end of a song is mixed into its own beginning.
+    func testASongMixesIntoItself() throws {
+        let open = Self.factory(Self.song(bpm: 118, bars: 40, voice: Set(12..<28)))
+        let whole = try MixAnalyzer.analyze(open)
+        let plan = LiveMixPlanner.plan(try LiveMix.analyse(open, ending: true, known: whole), try LiveMix.analyse(open, ending: false, known: whole), .init(genreA: "Pop", genreB: "Pop"))
+        XCTAssertEqual(plan.kind, .matched, plan.notes.joined()); XCTAssertEqual(plan.speedA, 1, accuracy: 0.001)
+        let m = try LiveMix.render(plan, a: open, b: open)
+        XCTAssertLessThan(abs(try XCTUnwrap(m.checks.beatOffsetMs)), 6)
+        XCTAssertGreaterThan(m.aUntilSec, m.bFromSec, "it can repeat again and again")
     }
 
     func testASongThatSpeedsUpIsMeasuredWhereItMatters() throws {

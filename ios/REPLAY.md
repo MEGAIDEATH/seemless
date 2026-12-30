@@ -46,3 +46,14 @@ hold totals and top lists, never single listens.
 
 `ReplayTests`, `RotationTests` (core), `PersonalAppTests.testEveryKindHasAPicture` (Simulator), UI tests
 `testReplayAndMilestones` and `testRotationOpensAndPlays`.
+
+## Mixes (since 2026-12-29)
+
+- `SeemlessMix` (core): Favorites, Chill, New Music, Energy, Late Night, Winter, Spring, Summer, Fall, made from the user's own songs by tempo,
+  loudness, genre, year of release and season. A mix needs enough suitable songs, else it is not shown. At most a part changes each day.
+- `Rotation.more`: further Rotations under the same three rules, by tempo (fast, slow) and by genre (up to three).
+- `MixShelf`: ten places. A mix not opened on three days on which Seemless was used makes room for one that rested; it can be brought back
+  in For You. Saved mixes always stay.
+- Saving makes a playlist with `Playlist.mix`. It is updated with the mix; songs the user added stay, songs the user removed do not come back.
+  "Stop Updating" makes it an ordinary playlist.
+- Covers are drawn by `MixCoverArt` (no picture files): silk for Rotations, rings for moods, a season's own shapes.

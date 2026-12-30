@@ -26,7 +26,12 @@ and sends ZIP files, songs or folders. No Windows program is needed, so there is
 - No code (the user's decision, 2026-12-29): while the page is open on the iPhone, any device on that network can send songs.
   Other websites open in the computer's browser cannot: a request needs the header `X-Seemless`, which a website may not send
   to another address without permission (never given), and `Host` must be an address, not a name (DNS rebinding).
-- It listens only while its page is open and Seemless is in front, never over mobile data. The connection is plain HTTP inside
+- It goes on when the iPhone is locked, another app is used or the page is closed. iOS stops an app about half a minute after it is
+  left unless it plays audio, so `KeepRunning` plays silence beside other apps' music for as long as songs can arrive. It ends by itself: 90 seconds after the last
+  song when the page was closed, ten minutes after it in the background. Closing Seemless in the app switcher ends it at once.
+- `ReceivingAttributes` / `ReceivingLiveActivity`: progress on the lock screen and in the Dynamic Island (iOS 16.2 and later; the widget extension
+  needs iOS 17). iOS lets an app start it only in front, so it starts with the first file or when Seemless is left.
+- Never over mobile data. The connection is plain HTTP inside
   the user's own network: someone on the same network could read what is sent.
 - Accepting connections needs no Local Network permission (Apple TN3179).
 - Files are written to the temporary folder and removed after the import; the computer has the originals.
@@ -53,4 +58,4 @@ It is the only copy: the app plays this file. That covers imported, received, co
 
 Core `MusicShelfTests`, `SongArchiveTests`, `ReceiverTests` (fixtures: `scripts/make_song_zips.py`); app `ZipImportAppTests` (import, second import, songs in
 Files, refusals, a ZIP sent over a real connection). The page was tried in Chromium on Linux against the core's `ReceiverConnection`.
-Not tried on a physical iPhone.
+Not tried on a physical iPhone, and that goes for receiving with a locked iPhone in particular.

@@ -33,6 +33,14 @@ final class AppleMusicLinkListTests: XCTestCase {
         XCTAssertEqual(rows[2][6], "No")
     }
 
+    func testSongsMissingFromAFollowedArtist() {
+        func song(_ n: String, _ id: Int, by: String, of total: Int) -> CatalogueItem { var i = item(.track, n, id); i.artist = by; i.trackCount = total; return i }
+        let l = [song("Tide", 1, by: "Ada", of: 1), song("Tide", 2, by: "Ada", of: 10), song("Owned", 3, by: "Ada", of: 10),
+                 song("Guest", 4, by: "Ada feat. Ben", of: 10), song("Stranger", 5, by: "Cleo", of: 10), song("Duet", 6, by: "Ben & Ada", of: 2)]
+        let m = AppleMusicLinkList.missing(l, by: "Ada") { $0.name == "Owned" }
+        XCTAssertEqual(m.map(\.trackId), [2, 4, 6], "once, from the album; not what is here, and not another artist's song on a shared album")
+    }
+
     func testHowMuchIsThere() {
         XCTAssertEqual(AppleMusicLinkList.Presence(have: 0, total: 10), .none)
         XCTAssertEqual(AppleMusicLinkList.Presence(have: 4, total: 10), .part(4))

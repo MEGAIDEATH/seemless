@@ -39,7 +39,6 @@ final class PlayerController: ObservableObject {
     @Published private(set) var shuffleOn = false
     @Published private(set) var repeatMode: RepeatMode = .off
     /// The AutoMix transition offered into the next song (nil: gapless or none).
-    @Published private(set) var upcomingMix: (trackId: UUID, plan: MixPlan)?
     @Published private(set) var mixing = false
     @Published var errorMessage: String?
 
@@ -414,7 +413,6 @@ final class PlayerController: ObservableObject {
         openingNext.cancel()
         requestedNext = nil
         offeredNext = nil
-        if upcomingMix != nil { upcomingMix = nil }
     }
 
     /// Opens the following song in the engine: gapless, or with an AutoMix transition when enabled.
@@ -428,7 +426,7 @@ final class PlayerController: ObservableObject {
         let start: Int64 = (loopOn && !library.settings.playIntroOnce) ? r!.region.startFrame : 0
         var prefs = library.settings.autoMix
         if library.settings.batterySaver { prefs.enabled = false }
-        let request = NextRequest(trackId: nt.id, index: ni, region: r?.region, loopOn: loopOn, start: start, mix: prefs.enabled && ni != index ? prefs : nil)
+        let request = NextRequest(trackId: nt.id, index: ni, region: r?.region, loopOn: loopOn, start: start, mix: prefs.enabled && !isLooping ? prefs : nil)
         if request == requestedNext {
             if let o = offeredNext { engine.setGain(token: o.token, sound.gain(for: nt)) }
             return
@@ -442,7 +440,7 @@ final class PlayerController: ObservableObject {
     }
 
     /// Opens a song on a background queue and hands it to the engine, unless another one is wanted by then.
-    private func offerNext(_ t: Track, _ request: NextRequest, plan: MixPlan?, beatSec: Double, done: @escaping () -> Void) {
+    private func offerNext(_ t: Track, _ request: NextRequest, plan: MixPlan?, beatSec: Double, live: RenderedMix? = nil, done: @escaping () -> Void) {
         let flag = CancellationFlag()
         openingNext = flag
         let token = nextToken; nextToken += 1
@@ -453,17 +451,17 @@ final class PlayerController: ObservableObject {
             DispatchQueue.main.async {
                 guard let self, let opened, !flag.isCancelled, self.requestedNext == request else { return }
                 // the plan arrived too late: the engine has already gone on to the next song
-                if plan != nil && !self.engine.hasNext { return }
+                if (plan != nil || live != nil) && !self.engine.hasNext { return }
                 self.tokenTrack[token] = t.id
-                guard self.engine.setNext(token: token, prepared: opened, gain: self.sound.gain(for: self.library.track(t.id) ?? t), plan: plan, beatSec: beatSec) else { return }
+                guard self.engine.setNext(token: token, prepared: opened, gain: self.sound.gain(for: self.library.track(t.id) ?? t), plan: plan, beatSec: beatSec, live: live) else { return }
                 self.offeredNext = (token, request.index)
-                if let plan { self.upcomingMix = (t.id, plan) }
                 done()
             }
         }
     }
 
-    /// AutoMix: analyses both songs (once per file, after the current one has settled), then offers the transition.
+    /// AutoMix: analyses both songs (once per file, after the current one has settled), renders their transition ahead
+    /// of time and offers it. A song that repeats is mixed into itself. Until it is ready the next song follows gaplessly.
     private func planMix(from cur: Track, to nt: Track, _ request: NextRequest) {
         guard let prefs = request.mix else { return }
         sound.keepOnly([cur.id, nt.id])
@@ -472,6 +470,13 @@ final class PlayerController: ObservableObject {
             self.sound.mixAnalysis(for: nt, isNext: true) { [weak self] mb in
                 guard let self, let ma, let mb, self.requestedNext == request, self.current?.id == cur.id else { return }
                 let sameAlbum = cur.album != nil && cur.album == nt.album && (nt.trackNumber ?? 0) == (cur.trackNumber ?? -1) + 1
+                if prefs.style == .beatMatched {
+                    self.sound.liveMix(from: cur, ma, to: nt, mb, sameAlbumInOrder: sameAlbum) { [weak self] mix in
+                        guard let self, let mix, self.requestedNext == request, self.current?.id == cur.id else { return }
+                        self.offerNext(nt, request, plan: nil, beatSec: mb.beatSec, live: mix) {}
+                    }
+                    return
+                }
                 let plan = TransitionPlanner.plan(ma, mb, sameAlbumInOrder: sameAlbum, prefs: prefs)
                 guard plan.style != MixStyle.none else { return }
                 self.offerNext(nt, request, plan: plan, beatSec: mb.beatSec) {}

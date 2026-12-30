@@ -61,6 +61,59 @@ final class PlaybackChainTests: XCTestCase {
         XCTAssertTrue(anchors.contains { $0.sourceFrame > Int64(rate) && $0.sourceFrame < Int64(4 * rate) })
     }
 
+    /// A transition rendered ahead of time: 1 s in which A speeds up, 4 s overlap, 1 s in which B returns.
+    private func rendered(rate: Int = 1000, a: Double = 30, b: Double = 5.75) -> RenderedMix {
+        var m = RenderedMix(samples: (0..<(6 * rate)).flatMap { [Float($0) / Float(6 * rate), Float($0) / Float(6 * rate)] }, rate: rate, aUntilSec: a, bFromSec: b)
+        m.leadSec = 1; m.overlapSec = 4; m.returnSec = 1; m.speedA = 1.1; m.speedB = 0.9; m.inSec = b - 4 * 0.9 - 0.95; m.swapSec = 3
+        return m
+    }
+
+    func testARenderedMixIsPlayedBetweenExactFrames() throws {
+        let rate = 1000, a = (0..<(40 * rate)).map { Float($0) }, m = rendered()
+        let chain = PlaybackChain(sampleRate: rate, channels: 1)
+        chain.setCurrent(token: 1, renderer: try renderer(a), gain: 1, at: 0)
+        // the same song again: repeating one song is mixed too
+        XCTAssertTrue(chain.setNext(token: 2, renderer: try renderer(a), gain: 1, plan: nil, beatSec: 0.5, live: m))
+        let out = try drain(chain, block: 333)
+        XCTAssertEqual(out, Array(a.prefix(30 * rate)) + stride(from: 0, to: m.samples.count, by: 2).map { m.samples[$0] } + Array(a.suffix(from: 5750)))
+        let ev = chain.drainEvents()
+        XCTAssertTrue(ev.contains(.mixStarted(token: 2, outputFrame: 30_000)))
+        XCTAssertTrue(ev.contains(.advanced(from: 1, to: 2, outputFrame: 33_000)))
+        XCTAssertTrue(ev.contains(.mixEnded(outputFrame: 36_000)))
+        XCTAssertFalse(chain.isMixing)
+        // the position shown runs on in A, jumps once, and meets B's own frames at the end
+        let anchors = chain.drainAnchors().filter { $0.outputFrame >= 30_000 && $0.outputFrame <= 36_000 }
+        XCTAssertEqual(anchors.first?.sourceFrame, 30_000); XCTAssertEqual(anchors.last?.sourceFrame, 5750)
+        for (x, y) in zip(anchors, anchors.dropFirst()) where y.outputFrame != 33_000 { XCTAssertEqual(Double(y.sourceFrame - x.sourceFrame), Double(y.outputFrame - x.outputFrame), accuracy: 0.11 * Double(y.outputFrame - x.outputFrame) + 2) }
+        XCTAssertEqual(m.positionB(at: 6), m.bFromSec, accuracy: 1e-9)
+    }
+
+    func testSeekingEndsARenderedMix() throws {
+        let rate = 1000, a = (0..<(40 * rate)).map { Float($0) }, b = a.map { -$0 }
+        for (heard, first) in [(31_000, Float(10_000)), (34_000, -10_000)] {
+            let chain = PlaybackChain(sampleRate: rate, channels: 1)
+            chain.setCurrent(token: 1, renderer: try renderer(a), gain: 1, at: 0)
+            chain.setNext(token: 2, renderer: try renderer(b), gain: 1, plan: nil, beatSec: 0.5, live: rendered())
+            var buf = [Float](repeating: 0, count: heard)
+            XCTAssertEqual(try buf.withUnsafeMutableBufferPointer { try chain.render(into: $0.baseAddress!, frames: heard) }, heard)
+            XCTAssertTrue(chain.isMixing)
+            chain.resetOutput(to: Int64(heard))
+            try XCTUnwrap(chain.currentRenderer).seek(to: 10_000)
+            XCTAssertFalse(chain.isMixing)
+            let rest = try drain(chain)
+            XCTAssertEqual(rest.first, first); XCTAssertEqual(rest.count, 30_000)
+        }
+    }
+
+    func testARenderedMixThatComesTooLateIsLeftOut() throws {
+        let a = [Float](repeating: 0.5, count: 40_000), r = try renderer(a)
+        try r.seek(to: 35_000)
+        let chain = PlaybackChain(sampleRate: 1000, channels: 1)
+        chain.setCurrent(token: 1, renderer: r, gain: 1, at: 0)
+        chain.setNext(token: 2, renderer: try renderer(a), gain: 1, plan: nil, beatSec: 0.5, live: rendered())
+        XCTAssertEqual(try drain(chain).count, 45_000)
+    }
+
     func testMixOutAlreadyPassedFallsBackToGapless() throws {
         let rate = 1000
         let a = [Float](repeating: 0.5, count: 10 * rate), b = [Float](repeating: -0.25, count: 2 * rate)

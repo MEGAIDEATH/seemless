@@ -32,7 +32,8 @@ pretends to use it.
 ```
 <chosen folder>/Seemless Sync/
   devices/<device>/songs.json, profile.json, artists.json, listens-2026-12.json …
-  pictures/<sha-256, 32 digits>.img
+  pictures/<sha-256, 32 digits>.img      (profile picture and pictures chosen for playlists only)
+  Songs on <device>.json                 (a readable list of all songs, without pictures; not read by the merge)
 ```
 
 - The folder is opened with a security-scoped bookmark: no entitlement is needed, and iCloud Drive does the
@@ -48,7 +49,7 @@ pretends to use it.
 
 Profile name and picture, settings, playlists (name, description, picture, order, favourite), smart playlists, favourites
 and ratings, followed artists, Rotation and For You choices, listens, play counts, milestones, song information with
-edits and original dates, artwork, artist information, saved loops and chosen loops.
+edits and original dates, artist information, saved loops and chosen loops.
 
 Not synchronized: **music files**, Last.fm/ListenBrainz sign-ins and the Apify token (Keychain), music folders, the queue,
 downloads, online permissions, shuffle and repeat. Replays and statistics are worked out on each iPhone from the merged
@@ -87,3 +88,14 @@ other iPhone, or share single playlists. Nothing is ever sent to another account
 | Folder: own documents only, unchanged ones not written, unreadable devices left out, files not downloaded yet | Core (`SyncFolderTests`) |
 | Two libraries through a folder on disk, with real files | App, Simulator (`PersonalAppTests`) |
 | **iCloud Drive between two iPhones** | **Not tested** |
+
+## Pictures of songs (since 2026-12-29)
+
+The user decided that song pictures are not uploaded: they took most of the time and space. `song/<key>/artwork` entries are no
+longer written, and ones an earlier version noted are forgotten without being published as deleted, so an iPhone with an older
+Seemless keeps its pictures. Pictures no document names any more are removed from the folder after a sync without problems.
+
+`ArtworkFinder` gets missing pictures after a sync (switch in Account › Sync) or on request: one lookup per album
+(`MissingArtwork`), first by Apple's song number, which travels with the song's information, then by artist and album, then, with
+Online Artwork on, from the Cover Art Archive. An album nobody knows is asked for again after two weeks. A picture the user
+chose for a song by hand stays on that iPhone only. A song marked as broken is a matter of that iPhone's file and is not synchronized.

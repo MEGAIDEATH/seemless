@@ -214,30 +214,3 @@ struct SongPickList: View {
         return SongEntry(id: s.id, title: s.name, subtitle: [s.artist, s.album.map { $0.replacingOccurrences(of: " - Single", with: "") }, s.released].compactMap { $0 }.joined(separator: " · "), item: s)
     }
 }
-
-/// The artists you follow, with Unfollow.
-struct FollowedArtistsView: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    @EnvironmentObject var library: LibraryModel
-    var body: some View {
-        let list = library.store.followedArtists.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        ThemedList(grouped: true) {
-            if list.isEmpty {
-                Text("Follow artists from their page or from New. Their releases appear in Following, and they count more in your recommendations.").foregroundStyle(Theme.secondaryText)
-            }
-            ForEach(list) { f in
-                HStack(spacing: 12) {
-                    NavigationLink { PageView(route: .catalogue(OnlineArtist(name: f.name, catalogueId: f.catalogueId))) } label: {
-                        HStack(spacing: 12) {
-                            ArtistAvatar(name: f.name, catalogueId: f.catalogueId, size: 44)
-                            Text(f.name).lineLimit(1)
-                        }
-                    }
-                    FollowButton(name: f.name)
-                }
-            }
-            .onDelete { for i in $0 { library.setFollowing(list[i].name, false) } }
-        }
-        .navigationTitle("Followed Artists")
-    }
-}

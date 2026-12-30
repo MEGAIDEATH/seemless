@@ -121,4 +121,24 @@ final class LiveSourceTests: XCTestCase {
         }
     }
 
+
+    /// Moving covers: the public pages name them, and the clips can be saved.
+    func testMotionArtwork() async throws {
+        let m = MotionArtwork(http: Web(), interval: 0.5)
+        for s in [MotionArtwork.Subject.album(1499378108), .album(1649434004)] {
+            do {
+                guard let u = try await m.address(s) else { say("motion \(s.name): none"); continue }
+                let (d, _) = try await Web().get(u, headers: [:]); let v = VideoPlaylist.variants(String(decoding: d, as: UTF8.self), at: u)
+                say("motion \(s.name): " + v.map { "\($0.width)x\($0.height) \($0.bandwidth / 1000)k \($0.codecs)" }.joined(separator: "; "))
+                let c = try await m.clip(u); say("  clip \(c?.count ?? 0) bytes")
+                XCTAssertNotNil(c)
+            } catch { say("motion \(s.name) failed: \(error)") }
+        }
+        for id in [159260351, 479756766, 1065981054, 271256, 883131348, 979458609, 412778295, 1126808565, 1031397873, 1419227, 320569549, 368183298, 5468295, 657515, 358714030] {
+            guard let (d, code) = try? await Web().get(URL(string: "https://music.apple.com/us/artist/\(id)")!, headers: ["Accept": "text/html"]) else { continue }
+            let h = String(decoding: d, as: UTF8.self), re = try NSRegularExpression(pattern: "\"(motion\\w+|\\w*[vV]ideoArtwork)\":.{0,60}")
+            let hits = Set(re.matches(in: h, range: NSRange(h.startIndex..., in: h)).map { String(h[Range($0.range, in: h)!]) })
+            say("artist \(id) \(code) m3u8 \(h.components(separatedBy: ".m3u8").count - 1): \(MotionArtwork.parse(h, .artist(id))?.absoluteString ?? "-") \(hits.sorted().prefix(4))")
+        }
+    }
 }

@@ -79,9 +79,9 @@ struct ReceiveView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
-    @StateObject private var receiver: ComputerReceiver
+    @ObservedObject private var receiver: ComputerReceiver
 
-    init(importer: ArchiveImportService) { _receiver = StateObject(wrappedValue: ComputerReceiver(importer: importer)) }
+    init(importer: ArchiveImportService) { receiver = importer.receiver }
 
     var body: some View {
         NavigationStack {
@@ -97,7 +97,7 @@ struct ReceiveView: View {
                         Label("Connect this iPhone to Wi-Fi, the same one your computer uses.", systemImage: "wifi.exclamationmark")
                         Button("Try Again") { receiver.start(); receiver.refreshAddress() }
                     }
-                } footer: { Text("Works with Windows, Mac and Linux, with nothing to install. The computer has to be on the same Wi-Fi. Keep this page open until everything has arrived. While it is open, any device on this Wi-Fi can send songs.") }
+                } footer: { Text("Works with Windows, Mac and Linux, with nothing to install. The computer has to be on the same Wi-Fi. You can lock your iPhone or use another app: songs keep arriving, and the lock screen shows how far they are. Do not close Seemless in the app switcher. Until receiving ends, any device on this Wi-Fi can send songs.") }
                 if receiver.arriving != nil || !receiver.items.isEmpty {
                     Section("Received") {
                         if let a = receiver.arriving {
@@ -115,11 +115,9 @@ struct ReceiveView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
-        .onAppear { receiver.start(); UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { receiver.stop(); UIApplication.shared.isIdleTimerDisabled = false }
-        .onChange(of: phase) { p in
-            if p == .active { receiver.start(); receiver.refreshAddress() } else if p == .background { receiver.stop() }
-        }
+        .onAppear { receiver.pageAppeared() }
+        .onDisappear { receiver.pageClosed() }
+        .onChange(of: phase) { p in if p == .active { receiver.start(); receiver.refreshAddress() } }
     }
 
     private func step<C: View>(_ n: Int, _ title: String, @ViewBuilder _ content: () -> C) -> some View {

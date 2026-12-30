@@ -279,7 +279,7 @@ public enum MixAnalyzer {
 public enum MixStyle: String, Codable, CaseIterable, Sendable {
     case beatMatched, crossfade, none
     public var label: String {
-        switch self { case .beatMatched: return "Beat-matched mix"; case .crossfade: return "Crossfade"; case .none: return "No transition" }
+        switch self { case .beatMatched: return "Automatic"; case .crossfade: return "Crossfade"; case .none: return "No transition" }
     }
 }
 

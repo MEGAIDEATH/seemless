@@ -15,7 +15,7 @@ with no click or gap, detected automatically or set by hand, remembered permanen
 Platforms:
 - **Android** (Kotlin) — the reference implementation; released up to **v1.2.1**.
 - **Windows and Linux desktop** — released with 1.1.0, 1.2.0 and 1.2.1.
-- **iOS** (Swift/SwiftUI, native port) — **1.2.2** is the current version, delivered as an **unsigned IPA
+- **iOS** (Swift/SwiftUI, native port) — **1.00** is the current version (the owner restarted the number on 29 December 2026: it follows 1.2.2, and the app file is just `Seemless.ipa`), delivered as an **unsigned IPA
   for SideStore**. It is not on the App Store.
 
 Owner: GitHub user **MEGAIDEATH**. Repository: **`MEGAIDEATH/seemless`**. The owner's primary
@@ -43,7 +43,11 @@ device is an **iPhone 12 Pro Max**; they install with **SideStore** and do not u
   information, Rotation, Replay, Milestones, Account, sharing, sync, profile export). "Milestones" replaces "Achievements"
   everywhere. The owner asked to build everything and then test it together.
 - **AutoMix (owner, 29 Dec 2026):** a rebuilt engine (`LiveMix`, AUTOMIX.md) is tried in a **separate app**, AutoMix Lab
-  (`AutoMixLab/`, own target and IPA). Seemless keeps its present AutoMix until the owner says otherwise. No AutoMix message in the player.
+  (`AutoMixLab/`, own target and IPA). The owner then preferred it: see the next point. No AutoMix message in the player.
+- **Later on 29 Dec 2026 (owner):** the rebuilt AutoMix (`LiveMix`) replaces the old one in Seemless, also for a repeated song; several
+  Rotations and mood/season mixes with their own covers (`SeemlessMix`, `MixCoverArt`, `MixShelf`; REPLAY.md); a saved mix stays a playlist and keeps
+  updating (`Playlist.mix`); mixes nobody opens go away; song pictures are not synchronized (SYNC.md); Receive from Computer works in the
+  background with a Live Activity (ZIP_IMPORT.md); broken songs (`Track.brokenAt`, `BrokenSongsView`).
 - **Rotation (owner, 29 Dec 2026):** similar artists, similar genre and BPM **only**; about half of it songs that are not in the library,
   tracked in Missing Songs. Apple's previews may be played and used to measure BPM.
 - **Android (owner, 29 Dec 2026):** when they have an Android phone they will ask for an Android version that is an exact
@@ -98,7 +102,7 @@ Top level (Android/desktop): `app/` (Android app), `loopengine/` (loop engine), 
 iOS (`ios/` on `ios/main`):
 ```
 ios/
-  project.yml                    XcodeGen spec (targets below). MARKETING_VERSION 1.2.2
+  project.yml                    XcodeGen spec (targets below). MARKETING_VERSION 1.00; raise CURRENT_PROJECT_VERSION with each delivery
   Packages/SeemlessCore/         Swift package, platform-independent (tested on Linux too)
     Sources/SeemlessCore/
       Audio/        DSP, decoding helpers, spectrum analyser
@@ -313,6 +317,7 @@ these need the owner's approval before building.
 | `RECOGNITION_AND_METADATA.md` | Identify Song, online sources and their rules, reconciliation |
 | `ZIP_IMPORT.md` | songs from ZIP files, Receive from Computer (browser over Wi-Fi), songs in Files as Artist/Album (`Track.fileName` may be a path: use `library.fileURL`) |
 | `SHARING.md`, `SYNC.md`, `REPLAY.md`, `MILESTONES.md` | the features of the refinement cycle |
+| `DISCOVERY.md` | releases, artist pages, Auto Fix Tags, Animated Artwork, catalogue rules |
 | `WIDGETS.md` | widgets, Live Activity, controls, Shortcuts, limitations |
 | `PRODUCT_ROADMAP.md` | audience, needs, principles, roadmap, non-goals |
 | `RELEASE_NOTES.md` | per-version notes (1.2.2 on top) |

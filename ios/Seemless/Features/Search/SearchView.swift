@@ -106,7 +106,6 @@ struct SearchView: View {
                 }
                 .frame(maxWidth: .infinity).padding(16)
             }
-            CatalogueSearchLink()
         } else {
             NavigationLink { ScrollView { DiscoveryPermission() }.themedBackground() } label: {
                 Label("Browse Apple Music Here…", systemImage: "sparkles").foregroundStyle(Theme.accent).padding(.horizontal, 16).frame(minHeight: 44)

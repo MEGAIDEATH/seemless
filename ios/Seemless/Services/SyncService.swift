@@ -30,17 +30,27 @@ final class SyncService: ObservableObject {
     private var running = false, again = false, applying = false
     private var finished: [() -> Void] = []
 
+    /// Gets the pictures of songs that have none here from the internet.
+    let artwork: ArtworkFinder
+    var findsPictures: Bool {
+        get { memory.findsPictures ?? true }
+        set { memory.findsPictures = newValue; remember(); if newValue { artwork.look() } else { artwork.stop() } }
+    }
+    private let automatic: Bool
+
     var isOn: Bool { memory.enabled }
     var isWorking: Bool { if case .working = status { return true }; return false }
 
     init(library: LibraryModel, automatic: Bool = true) {
-        self.library = library
+        self.library = library; self.automatic = automatic
+        artwork = ArtworkFinder(library: library)
         file = library.store.directory.appendingPathComponent("sync.json")
         memory = SyncMemory.load(file)
         let owner = UIDevice.current.identifierForVendor?.uuidString
-        if let o = memory.owner, let owner, o != owner { memory.ledger = SyncLedger(); memory.written = [:] }
+        if let o = memory.owner, let owner, o != owner { memory.ledger = SyncLedger(); memory.written = [:]; memory.songList = nil }
         memory.owner = owner ?? memory.owner
         status = memory.enabled ? .idle : .off
+        artwork.isBusy = { [weak self] in self?.isWorking == true }
         guard automatic else { return }
         let changes = library.contentChanged.merge(with: library.$historyVersion.dropFirst().map { _ in () }, library.$settings.dropFirst().removeDuplicates().map { _ in () },
                                                    ProfileStore.shared.$image.dropFirst().map { _ in () })
@@ -63,7 +73,7 @@ final class SyncService: ObservableObject {
         do {
             let bookmark = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
             // another folder: what was written to the old one does not count
-            memory.written = [:]
+            memory.written = [:]; memory.songList = nil
             memory.bookmark = bookmark; memory.folderName = SyncFolder.root(for: url).lastPathComponent == url.lastPathComponent ? url.lastPathComponent : "\(url.lastPathComponent) › \(SyncFolder.name)"
             memory.enabled = true
             remember()
@@ -198,24 +208,29 @@ final class SyncService: ObservableObject {
         DispatchQueue.main.async { self.applying = false }
 
         status = .working("Saving to the folder…")
-        let mem = memory, files = p.files
+        let mem = memory, files = p.files, name = UIDevice.current.name
         queue.async { [weak self] in
             guard let self else { return }
-            let r: Result<([String: String], Folder), Error> = Result {
+            let r: Result<([String: String], String, Folder), Error> = Result {
                 try self.withFolder(mem) { folder in
+                    let used = SyncFolder.pictures(in: Array(documents.values))
                     let there = folder.pictureNames()
-                    for (digest, url) in files where !folder.hasPicture(digest, in: there) { if let d = try? Data(contentsOf: url), SyncFolder.pictureDigest(d) == digest { try folder.addPicture(digest, d) } }
+                    for (digest, url) in files where used.contains(digest) && !folder.hasPicture(digest, in: there) { if let d = try? Data(contentsOf: url), SyncFolder.pictureDigest(d) == digest { try folder.addPicture(digest, d) } }
                     let written = try folder.publish(documents, device: mem.ledger.device, written: mem.written)
-                    return (written, Self.look(folder.root, device: mem.ledger.device))
+                    // songs' pictures of earlier versions go, once no iPhone asks for them any more
+                    if p.others.problems.isEmpty { folder.removePictures(except: used.union(p.others.pictures)) }
+                    let list = try folder.writeSongList(try SyncSongList(device: name, tracks: state.snapshot.tracks).encoded(), deviceName: name, last: mem.songList)
+                    return (written, list, Self.look(folder.root, device: mem.ledger.device))
                 }
             }
             DispatchQueue.main.async {
                 switch r {
                 case .failure(let e): self.fail(e)
-                case .success(let (written, folder)):
-                    self.memory.written = written; self.memory.lastSuccess = Date(); self.remember()
+                case .success(let (written, list, folder)):
+                    self.memory.written = written; self.memory.songList = list; self.memory.lastSuccess = Date(); self.remember()
                     self.folder = folder; self.pending = 0
                     self.end(self.isOn ? .idle : .off)
+                    if self.automatic, self.findsPictures { self.artwork.lookByItself() }
                 }
             }
         }
@@ -305,9 +320,10 @@ final class SyncService: ObservableObject {
         try r.get()
     }
 
-    /// The digests of all pictures in use, reading only files that changed since the last time.
+    /// The digests of the profile's picture and those chosen for playlists, reading only files that changed since the last time.
     private static func pictures(_ s: LibrarySnapshot, artwork: URL, photo: URL?, cache: [String: SyncMemory.Picture]) -> (digests: [String: String], cache: [String: SyncMemory.Picture], files: [String: URL]) {
-        var list = (s.tracks.filter(\.hasArtwork).map(\.id) + s.playlists.compactMap(\.artworkId)).map { ($0.uuidString, artwork.appendingPathComponent("\($0.uuidString).img")) }
+        // songs' pictures stay here: the other iPhone gets them from the internet
+        var list = s.playlists.compactMap(\.artworkId).map { ($0.uuidString, artwork.appendingPathComponent("\($0.uuidString).img")) }
         if let photo { list.append(("photo", photo)) }
         var digests: [String: String] = [:], known: [String: SyncMemory.Picture] = [:], files: [String: URL] = [:]
         for (key, u) in list {

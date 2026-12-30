@@ -4,6 +4,8 @@ import SeemlessCore
 
 /// Favourites, ratings, playlists, smart playlists, lyrics, tag editing and loop export/import on top of the library store. Main thread only.
 extension LibraryModel {
+    /// The user heard that a song's file is broken: listed in Account › Broken Songs, left out of mixes.
+    func setBroken(_ id: UUID, _ on: Bool) { update(id) { $0.brokenAt = on ? Date() : nil } }
     func update(_ id: UUID, _ change: (inout Track) -> Void) { store.update(id, change); refresh(); scheduleSave() }
 
     func toggleFavorite(_ id: UUID) { if let t = track(id) { setFavorite([id], !t.favorite) } }
@@ -39,6 +41,10 @@ extension LibraryModel {
     // MARK: playlists
 
     @discardableResult func createPlaylist(_ name: String, trackIds: [UUID] = []) -> Playlist { let p = store.createPlaylist(name, trackIds: trackIds); refresh(); scheduleSave(); return p }
+    /// The playlist takes over the songs of a mix from now on; nil: it stays as it is.
+    func followMix(_ id: UUID, _ link: MixLink?) { store.updatePlaylist(id) { $0.mix = link }; refresh(); scheduleSave() }
+    /// New songs from the mix a playlist follows.
+    func setSongs(_ p: Playlist) { store.updatePlaylist(p.id) { $0.trackIds = p.trackIds; $0.mix = p.mix }; refresh(); scheduleSave() }
     func renamePlaylist(_ id: UUID, _ name: String) { store.updatePlaylist(id) { $0.name = name }; refresh(); scheduleSave() }
     /// Name and description together.
     func editPlaylist(_ id: UUID, name: String, details: String) {
@@ -162,7 +168,7 @@ extension LibraryModel {
                                             crossfadeMs: l.crossfadeMs, correlation: l.correlation, score: nil, algorithmVersion: loopAlgorithmVersion) },
                 normalization: t.loudness.map { .init(integratedLufs: $0.integratedLufs, truePeakDb: $0.truePeakDb, version: LoudnessNormalization.version) }))
         }
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.1"
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.00"
         let data = LoopArchive.writeZip(.init(exportedAt: Date(), appVersion: version, scope: scope, entries: entries))
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Seemless loops \(f.string(from: Date())).zip")

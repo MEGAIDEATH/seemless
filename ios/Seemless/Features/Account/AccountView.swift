@@ -7,6 +7,7 @@ struct AccountView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var sync: SyncService
+    @EnvironmentObject var motion: MotionArtworkService
     @State private var editing = false
     @StateObject private var stats = AccountStatsModel()
 
@@ -36,6 +37,15 @@ struct AccountView: View {
                     NavigationLink(value: HomeRoute.settings) { AccountRow(icon: "gearshape", title: "Settings") }
                         .accessibilityIdentifier("account.settings")
                     RowDivider()
+                    NavigationLink { TagFixView() } label: { AccountRow(icon: "wand.and.stars", title: "Auto Fix Tags", value: fixText) }
+                        .accessibilityIdentifier("account.tagfix")
+                    RowDivider()
+                    NavigationLink { MotionArtworkView() } label: { AccountRow(icon: "sparkles.tv", title: "Animated Artwork", value: motion.index.clips == 0 ? nil : "\(motion.index.clips) saved") }
+                        .accessibilityIdentifier("account.motion")
+                    RowDivider()
+                    NavigationLink { BrokenSongsView() } label: { AccountRow(icon: "waveform.badge.exclamationmark", title: "Broken Songs", value: brokenText) }
+                        .accessibilityIdentifier("account.broken")
+                    RowDivider()
                     NavigationLink { DiagnosticsView() } label: { AccountRow(icon: "stethoscope", title: "Diagnostics") }
                         .accessibilityIdentifier("account.diagnostics")
                 }
@@ -50,6 +60,10 @@ struct AccountView: View {
         .onAppear { stats.refresh(library) }
         .onChange(of: library.historyVersion) { _ in stats.refresh(library) }
     }
+
+    private var brokenText: String? { let n = library.tracks.lazy.filter(\.broken).count; return n == 0 ? nil : "\(n)" }
+
+    private var fixText: String? { let n = library.tracks.lazy.filter { $0.tagsFixedAt != nil }.count; return n == 0 ? nil : "\(n) fixed" }
 
     private var syncText: String {
         if sync.isOn, library.settings.batterySaver { return "Paused" }

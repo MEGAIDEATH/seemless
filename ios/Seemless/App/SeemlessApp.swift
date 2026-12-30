@@ -43,6 +43,8 @@ struct SeemlessApp: App {
                         .environmentObject(app.suggestions!)
                         .environmentObject(app.collections!)
                         .environmentObject(app.sync!)
+                        .environmentObject(app.tagFixer!)
+                        .environmentObject(app.motionArtwork!)
                 }
             }
             .preferredColorScheme(theme.palette.dark ? .dark : .light)
@@ -102,6 +104,8 @@ final class AppModel: ObservableObject {
     let collections: PersonalCollections?
     let sync: SyncService?
     private let tagRefresh: TagRefreshService?
+    let tagFixer: TagFixService?
+    let motionArtwork: MotionArtworkService?
     let widgets: WidgetBridge?
     let startupError: String?
     private var bag: Set<AnyCancellable> = []
@@ -136,18 +140,24 @@ final class AppModel: ObservableObject {
             let pages = ArtistPageService(library: lib, access: appleMusic, info: info)
             artistPages = pages
             suggestions = PlaylistSuggestionService(library: lib, pages: pages, info: info)
-            let mine = PersonalCollections(library: lib, artistInfo: info, pages: pages)
+            let mine = PersonalCollections(library: lib, artistInfo: info, pages: pages, mixes: mx)
             collections = mine
             let sy = SyncService(library: lib)
             sy.settingsArrived = { [weak pl] in pl?.applyLoop(); pl?.applySoundSettings() }
             sync = sy
             tagRefresh = TagRefreshService(library: lib)
+            let fixer = TagFixService(library: lib)
+            fixer.isBusy = { [weak sy] in sy?.isWorking == true }
+            tagFixer = fixer
+            motionArtwork = MotionArtworkService(library: lib)
             let monitor = ReleaseMonitorService(library: lib, access: appleMusic)
             releases = monitor
             widgets = WidgetBridge(library: lib, player: pl, mixes: mx)
             startupError = nil
             // what monitoring finds is in Following at once
             monitor.$monitor.map(\.found).removeDuplicates().receive(on: DispatchQueue.main).sink { [weak news] l in Task { @MainActor in news?.found(l) } }.store(in: &bag)
+            // and everything New comes across is on the artist's profile too
+            news.$news.receive(on: DispatchQueue.main).sink { [weak pages] n in Task { @MainActor in pages?.learned(n) } }.store(in: &bag)
             Diagnostics.shared.start { [weak pl] in pl?.diagnosticState ?? DiagnosticState(at: Date()) }
             // For You follows the library soon after a change, and listening at most once a minute: it is
             // computed (off the main thread) from every song and every listen
@@ -164,7 +174,7 @@ final class AppModel: ObservableObject {
             }.store(in: &bag)
             ls.onListen = { [weak self] _ in self?.scrobbles?.flush(); mine.checkMilestones() }
         } catch {
-            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; artistPages = nil; releases = nil; suggestions = nil; collections = nil; sync = nil; tagRefresh = nil; widgets = nil
+            library = nil; analysis = nil; player = nil; listening = nil; scrobbles = nil; artistInfo = nil; mixes = nil; recognition = nil; fetcher = nil; newMusic = nil; artistPages = nil; releases = nil; suggestions = nil; collections = nil; sync = nil; tagRefresh = nil; tagFixer = nil; motionArtwork = nil; widgets = nil
             startupError = "Seemless could not open its library storage: \(error.localizedDescription)"
         }
     }

@@ -258,6 +258,25 @@ final class CatalogueProfileTests: XCTestCase {
         XCTAssertEqual(p.topSongs.map { $0.local != nil }, [false, true]); XCTAssertEqual(p.newest?.title, "Sky")
     }
 
+    /// What New shows can be found on the artist's profile, whatever the catalogue answers there.
+    func testWhatNewFoundIsOnTheProfile() {
+        func of(_ i: CatalogueItem, _ artist: String, _ id: Int, _ date: String) -> CatalogueItem { var i = i; i.artist = artist; i.artistId = id; i.releaseDate = date; return i }
+        var single = album(12, "Dew - Single", "2026-09-20"); single.collectionType = "Single"; single.trackCount = 1
+        let day = ISO8601DateFormatter().string(from: now.addingTimeInterval(-3 * 86_400)), old = "2019-01-01", next = ISO8601DateFormatter().string(from: now.addingTimeInterval(3 * 86_400))
+        single.releaseDate = day
+        let news = CatalogueNews(releases: [single, single, of(album(20, "Else", day), "Bo", 2, day), of(album(21, "Both", day), "Ada & Bo", 77, old)],
+                                 songs: [of(song(5, "Dew"), "Ada", 1, day), of(song(6, "Guest"), "Ada feat. Cy", 1, old), of(song(7, "Not Hers"), "Bo", 2, day), of(song(8, "Soon"), "Ada", 1, next)])
+        XCTAssertEqual(news.releases(by: "Ada", id: 1).map(\.name), ["Dew - Single", "Both"], "once each, also a release credited to her first")
+        XCTAssertEqual(news.releases(by: "ada", id: nil).map(\.name), ["Dew - Single", "Both"], "known by name only")
+        XCTAssertEqual(news.songs(by: "Bo", id: 2).map(\.name), ["Not Hers"]); XCTAssertTrue(news.songs(by: "Cy", id: 3).isEmpty)
+
+        let known = [album(10, "Sea", "2024-01-01")]
+        let p = ArtistCatalogue.profile(albums: [], tracks: [track("Dew", "Dew")], discography: CatalogueNews.merge(known, news.releases(by: "Ada", id: 1)), popular: [], latest: news.songs(by: "Ada", id: 1), now: now)
+        XCTAssertEqual(p.albums.map(\.title), ["Dew - Single", "Sea", "Both"]); XCTAssertEqual(p.newest?.title, "Dew - Single", "the newest release of any kind")
+        XCTAssertEqual(p.latestSongs.map(\.title), ["Dew"], "the last year only, and nothing that is not out"); XCTAssertNotNil(p.latestSongs[0].local)
+        XCTAssertEqual(CatalogueNews.merge(known, known), known)
+    }
+
     func testReleaseChecksDoNotReadOldAnswers() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString); defer { try? FileManager.default.removeItem(at: dir) }
         let w = FakeWeb { _ in (["resultCount": 1, "results": [["wrapperType": "collection", "collectionType": "Album", "collectionId": 5, "artistId": 1, "artistName": "Ada", "collectionName": "Sea", "releaseDate": "2026-09-01T07:00:00Z"]]], 200) }

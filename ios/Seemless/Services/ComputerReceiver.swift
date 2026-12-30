@@ -1,10 +1,15 @@
-import Foundation
+import UIKit
+import Combine
 import Network
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
 import SeemlessCore
 
-/// "Receive from Computer": while its page is open, Seemless answers a browser on the same Wi-Fi and takes ZIP files
-/// and songs from it (`ReceiverConnection` has the rules). Nothing goes over the
-/// internet, and nothing listens once the page is closed or Seemless is left.
+/// "Receive from Computer": Seemless answers a browser on the same Wi-Fi and takes ZIP files and songs from it
+/// (`ReceiverConnection` has the rules). Nothing goes over the internet. It goes on when the iPhone is locked or
+/// another app is used (`KeepRunning`), and shows how far it is on the lock screen. It ends by itself: a minute and a half after
+/// the last song when the page was closed, ten minutes after it while Seemless is in the background.
 final class ComputerReceiver: ObservableObject {
     struct Item: Identifiable {
         let id: String
@@ -29,17 +34,118 @@ final class ComputerReceiver: ObservableObject {
     private var port: UInt16 = 0
     private var lastShown = Date.distantPast
 
+    /// The user has the page in front of them.
+    private var pageOpen = false
+    private var running = false
+    private var inBackground = false
+    private var lastBusy = Date()
+    private var timer: Timer?
+    private var observers: [NSObjectProtocol] = []
+    private var bag: Set<AnyCancellable> = []
+
+    var isBusy: Bool { arriving != nil || items.contains { [.waiting, .importing].contains($0.status.state) } }
+
     init(importer: ArchiveImportService) {
         self.importer = importer
+        let nc = NotificationCenter.default
+        observers = [
+            nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.showActivity(starting: true) },
+            nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.inBackground = true; self?.lastBusy = Date(); self?.check() },
+            nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.inBackground = false; self?.check() },
+        ]
+        // after the change was made
+        objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.check() }.store(in: &bag)
         // what an earlier session could not finish (nothing of it is being imported any more)
         if importer.progress == nil { try? FileManager.default.removeItem(at: folder) }
     }
-    deinit { listener?.cancel(); open.values.forEach { $0.state.abandon(); $0.connection.cancel() } }
+    deinit { observers.forEach(NotificationCenter.default.removeObserver); timer?.invalidate(); listener?.cancel(); open.values.forEach { $0.state.abandon(); $0.connection.cancel() } }
 
-    /// Also after returning to Seemless: iOS ends connections while it is in the background.
-    func start() { queue.async { if self.listener == nil { self.listen([8080, 8090, 0]) } } }
+    // MARK: the page, and what happens without it
 
-    func stop() { queue.async { self.close() } }
+    func pageAppeared() {
+        pageOpen = true
+        if !running { items = [] }
+        start()
+    }
+    /// What is arriving or being added is finished; then nothing listens any more.
+    func pageClosed() { pageOpen = false; if isBusy { lastBusy = Date() } else { stop() } }
+
+    /// Also after returning to Seemless, in case iOS ended it meanwhile.
+    func start() {
+        running = true; lastBusy = Date()
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.check() }
+        queue.async { if self.listener == nil { self.listen([8080, 8090, 0]) } }
+    }
+
+    func stop() {
+        running = false
+        timer?.invalidate(); timer = nil
+        endActivity()
+        KeepRunning.shared.stop()
+        queue.async { self.close() }
+    }
+
+    /// Decides whether to go on, and keeps iOS from putting Seemless to sleep while it does.
+    private func check() {
+        guard running else { return }
+        // a file that stopped arriving (the computer went away) does not keep Seemless awake
+        if isBusy, arriving == nil { lastBusy = Date() }
+        let quiet = Date().timeIntervalSince(lastBusy)
+        if (!pageOpen && quiet > 90) || (inBackground && quiet > 600) { stop(); return }
+        if inBackground, AppModel.shared.player?.isPlaying != true { KeepRunning.shared.start() } else if !inBackground { KeepRunning.shared.stop() }
+        showActivity(starting: false)
+    }
+
+    // MARK: lock screen
+
+    private var activityStarted = false
+    private var activityShown: (text: String, at: Date) = ("", .distantPast)
+
+    /// iOS lets an app start a Live Activity only while it is in front: when the first file arrives, or when Seemless is left.
+    private func showActivity(starting: Bool) {
+        #if canImport(ActivityKit)
+        guard #available(iOS 16.2, *), running, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        let state = activityState()
+        if !activityStarted {
+            guard starting || isBusy, !inBackground else { return }
+            for a in Activity<ReceivingAttributes>.activities { Task { await a.end(nil, dismissalPolicy: .immediate) } }
+            activityStarted = (try? Activity.request(attributes: ReceivingAttributes(startedAt: Date()), content: ActivityContent(state: state, staleDate: nil), pushType: nil)) != nil
+            return
+        }
+        // not more than one update a second, and none that says the same
+        let text = "\(state.step.rawValue)|\(state.name)|\(state.detail)|\(Int((state.fraction ?? 0) * 100))"
+        guard text != activityShown.text, Date().timeIntervalSince(activityShown.at) >= 1 || state.step == .done else { return }
+        activityShown = (text, Date())
+        for a in Activity<ReceivingAttributes>.activities { Task { await a.update(ActivityContent(state: state, staleDate: nil)) } }
+        #endif
+    }
+
+    private func endActivity() {
+        #if canImport(ActivityKit)
+        guard #available(iOS 16.2, *), activityStarted else { return }
+        activityStarted = false; activityShown = ("", .distantPast)
+        let last = ActivityContent(state: activityState(), staleDate: nil), stay = !items.isEmpty
+        for a in Activity<ReceivingAttributes>.activities { Task { await a.end(last, dismissalPolicy: stay ? .after(Date().addingTimeInterval(1800)) : .immediate) } }
+        #endif
+    }
+
+    #if canImport(ActivityKit)
+    @available(iOS 16.1, *)
+    func activityState() -> ReceivingAttributes.ContentState {
+        let waiting = items.filter { $0.status.state == .waiting }.count, more = waiting > 0 ? ", \(waiting) more file\(waiting == 1 ? "" : "s") waiting" : ""
+        if let a = arriving { return .init(step: .arriving, name: a.name, detail: "Arriving from your computer" + more, fraction: a.fraction) }
+        if let i = items.first(where: { $0.status.state == .importing }) {
+            let s = i.status
+            return .init(step: .adding, name: i.name, detail: s.total > 0 ? "Adding song \(min(s.done + 1, s.total)) of \(s.total)\(more)" : "Adding" + more, fraction: s.total > 0 ? Double(s.done) / Double(s.total) : nil)
+        }
+        if waiting > 0 { return .init(step: .adding, name: items.last { $0.status.state == .waiting }?.name ?? "", detail: "Waiting", fraction: nil) }
+        guard let last = items.first else { return .init(step: .waiting, name: "Ready to Receive", detail: address.map { "Open \($0) on your computer" } ?? "Waiting for your computer", fraction: nil) }
+        let failed = items.filter { $0.status.state == .failed }.count
+        if items.count == 1 { return .init(step: failed > 0 ? .problem : .done, name: last.name, detail: last.status.text, fraction: nil) }
+        return .init(step: failed == items.count ? .problem : .done, name: "\(items.count) files received", detail: failed > 0 ? "\(failed) could not be added" : last.status.text, fraction: nil)
+    }
+    #endif
 
     private func close() {
         listener?.stateUpdateHandler = nil
@@ -130,7 +236,7 @@ final class ComputerReceiver: ObservableObject {
         guard let n = s.arriving, Date().timeIntervalSince(lastShown) > 0.2 else { return }
         lastShown = Date()
         let a = Arriving(name: n, fraction: Double(s.received) / Double(max(s.expected, 1)))
-        DispatchQueue.main.async { self.arriving = a }
+        DispatchQueue.main.async { self.lastBusy = Date(); self.arriving = a }
     }
 
     private func take(_ f: ReceiverConnection.File) -> String {

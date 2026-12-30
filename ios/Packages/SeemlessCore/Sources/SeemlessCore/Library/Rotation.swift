@@ -141,6 +141,8 @@ public enum Rotation {
         /// Beats per minute, where they have been measured.
         public var tempo: [UUID: Double]
         public var catalogue: [Candidate]
+        /// Only songs with a measured tempo in here (a fast or slow Rotation).
+        public var tempoRange: ClosedRange<Double>?
         public var now: Date
         public var today: LocalDate
         public init(tracks: [Track], history: [ListenRecord], preferences: ForYouPreferences = .init(), available: Set<UUID>, artistGenres: [String: [String]] = [:],
@@ -164,7 +166,7 @@ public enum Rotation {
     /// The songs that may be shown now: those removed, missing, disliked or excluded since the last update are left out at once.
     public static func current(_ s: RotationState, tracks: (UUID) -> Track?, preferences: ForYouPreferences, artistKey: (Track) -> String) -> [Track] {
         s.trackIds.compactMap(tracks).filter {
-            !$0.disliked && !s.excludedTrackIds.contains($0.id) && !preferences.excludedTrackIds.contains($0.id) && !preferences.excludedArtistKeys.contains(artistKey($0))
+            !$0.disliked && !$0.broken && !s.excludedTrackIds.contains($0.id) && !preferences.excludedTrackIds.contains($0.id) && !preferences.excludedArtistKeys.contains(artistKey($0))
         }
     }
 
@@ -182,7 +184,7 @@ public enum Rotation {
         var out: [Entry] = [], seen = Set(songs.map(\.id))
         func add(_ m: MissingSong) {
             guard let t = find(m.item) else { out.append(.missing(m)); return }
-            if !t.disliked, seen.insert(t.id).inserted { out.append(.song(t)) }
+            if !t.disliked, !t.broken, seen.insert(t.id).inserted { out.append(.song(t)) }
         }
         for t in songs {
             while let m = rest.first, m.after <= place[t.id] ?? 0 { add(m); rest = rest.dropFirst() }
@@ -251,7 +253,7 @@ public enum Rotation {
         }
         let prefs = input.preferences
         let usable = input.tracks.filter {
-            !$0.disliked && input.available.contains($0.id) && !state.excludedTrackIds.contains($0.id)
+            !$0.disliked && !$0.broken && input.available.contains($0.id) && !state.excludedTrackIds.contains($0.id)
                 && !prefs.excludedTrackIds.contains($0.id) && !prefs.excludedArtistKeys.contains(artistOf[$0.id] ?? "")
         }
         let ids = Set(usable.map(\.id)), listens = input.history.reduce(0) { $0 + ($1.genuine ? 1 : 0) }
@@ -264,15 +266,19 @@ public enum Rotation {
             guard let f = p?.fit(direction), f.relation != .unrelated else { return nil }
             return f.score
         }
-        let coherent = direction == nil ? usable : usable.filter { fit(genres[$0.id]) != nil }
-        let taste = Taste(input, usable: Set(coherent.map(\.id)), artistOf: artistOf, nowMs: nowMs)
+        let related = direction == nil ? usable : usable.filter { fit(genres[$0.id]) != nil }
+        let taste = Taste(input, usable: Set(related.map(\.id)), artistOf: artistOf, nowMs: nowMs)
+        func inRange(_ bpm: Double?) -> Bool { input.tempoRange.map { r in bpm.map(r.contains) ?? false } ?? true }
+        // within a range every tempo is as good as the others
+        func tempo(_ bpm: Double?) -> Double? { input.tempoRange == nil ? taste.tempo(bpm) : 1 }
+        let coherent = related.filter { inRange(input.tempo[$0.id]) }
 
         var scores: [UUID: Double] = [:]
         for t in coherent {
             let a = taste.artist(artistOf[t.id] ?? "")
             // without a genre to go by, only artists tell what belongs
             if direction == nil && a == nil { continue }
-            scores[t.id] = score(artist: a, genre: fit(genres[t.id]), tempo: taste.tempo(input.tempo[t.id]))
+            scores[t.id] = score(artist: a, genre: fit(genres[t.id]), tempo: tempo(input.tempo[t.id]))
         }
         if taste.artists.isEmpty && !state.directionChosen { scores = [:] }
         var resting = state.restingUntil.filter { $0.value > day && ids.contains($0.key) }
@@ -292,14 +298,14 @@ public enum Rotation {
         var found: [Found] = [], titles = Set<String>()
         for c in offered.values.sorted(by: { $0.item.id < $1.item.id }) where c.item.kind == .track && !scores.isEmpty {
             let i = c.item, lead = PrimaryArtist.withoutFeaturing(i.artist ?? ""), k = PrimaryArtist.key(lead)
-            guard !k.isEmpty, !state.refused.contains(i.id), !prefs.excludedArtistKeys.contains(k), let a = taste.artist(k), owned.find(i) == nil else { continue }
+            guard !k.isEmpty, !state.refused.contains(i.id), !prefs.excludedArtistKeys.contains(k), let a = taste.artist(k), inRange(c.bpm), owned.find(i) == nil else { continue }
             if let m = before[i.id], day - m.enteredOn >= longestStay { continue }
             let g = fit(GenreProfile(own: [i.genre].compactMap { $0 }, around: input.artistGenres[k] ?? []))
             if direction != nil && g == nil { continue }
             guard titles.insert(TextKey.track(lead, i.name)).inserted else { continue }
             let near = taste.close[k].map { nameOf[$0.to] ?? $0.to }
             found.append(Found(song: MissingSong(item: i, bpm: c.bpm, reason: near.map { "Similar to \($0)" } ?? "More by \(lead)", enteredOn: before[i.id]?.enteredOn ?? day, after: 0),
-                               score: score(artist: a, genre: g, tempo: taste.tempo(c.bpm)), artist: k, album: k + "|" + TextKey.fold(i.album ?? i.name)))
+                               score: score(artist: a, genre: g, tempo: tempo(c.bpm)), artist: k, album: k + "|" + TextKey.fold(i.album ?? i.name)))
         }
         found.sort { $0.score != $1.score ? $0.score > $1.score : $0.song.id < $1.song.id }
         var artists: [String: Int] = [:], albums: [String: Int] = [:], absent: [Found] = []
@@ -375,6 +381,40 @@ public enum Rotation {
         if direction == nil { out.directionChosen = false }
         out.fitting = direction == nil ? 0 : coherent.count
         out.rules = rules
+        return out
+    }
+
+    // MARK: more Rotations
+
+    /// The Rotations beside the first one: other genres of the library that do not go with it, and the first one's
+    /// kind of music only fast or only slow. Each is chosen by the same rules and keeps its own songs. By mix id.
+    public static func more(_ main: RotationState, _ states: [String: RotationState], _ given: Input, genres: Int = 3, force: Bool = false) -> [String: RotationState] {
+        let listens = given.history.reduce(0) { $0 + ($1.genuine ? 1 : 0) }
+        var out: [String: RotationState] = [:]
+        func make(_ id: String, direction: String?, range: ClosedRange<Double>? = nil) {
+            var s = states[id] ?? RotationState()
+            // what the user took out of Rotation stays out of all of them
+            let same = s.excludedTrackIds == main.excludedTrackIds && s.refused == main.refused && s.direction == direction
+            s.excludedTrackIds = main.excludedTrackIds; s.refused = main.refused
+            s.direction = direction; s.directionChosen = direction != nil
+            if force || !same || isDue(s, listens: listens, now: given.now) {
+                var i = given; i.tempoRange = range
+                s = update(s, i)
+                // missing songs are tracked in one list
+                s.wanted = []
+            }
+            if s.trackIds.count + s.missing.count >= minimum { out[id] = s }
+        }
+        var taken = [main.direction.flatMap(GenreTaxonomy.genre(id:))].compactMap { $0 }
+        let all = directions(tracks: given.tracks, artistGenres: given.artistGenres).filter { $0.songs >= 8 }.map(\.genre)
+        // those there were stay; an exact genre comes before a broad one
+        let order = all.filter { states[SeemlessMix.genreRotation + $0.id] != nil } + all.filter { !$0.broad } + all.filter(\.broad)
+        for g in order where out.count < genres && !taken.contains(where: { GenreTaxonomy.relation($0, g) != .unrelated }) {
+            taken.append(g)
+            make(SeemlessMix.genreRotation + g.id, direction: g.id)
+        }
+        make(SeemlessMix.fastRotation, direction: main.direction, range: 122...260)
+        make(SeemlessMix.slowRotation, direction: main.direction, range: 40...98)
         return out
     }
 

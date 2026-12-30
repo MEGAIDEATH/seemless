@@ -1,5 +1,10 @@
 # AutoMix (iOS)
 
+**Since the evening of 29 Dec 2026** the style Automatic uses `LiveMix`, the engine first tried in AutoMix Lab (described below),
+because the owner found it better. `SoundAnalysisService.liveMix` renders the mix in the background as soon as the next song is known;
+`PlaybackChain` plays the finished piece at the exact sample. If it is not ready in time, the songs follow each other without a gap.
+Seeking cancels it. The same song repeated is mixed into itself. The older planner below is used for the style Crossfade.
+
 How Seemless joins two songs when AutoMix is on, and what came from the project
 [VertexSelection/automix-engine](https://github.com/VertexSelection/automix-engine).
 
@@ -50,7 +55,7 @@ How Seemless joins two songs when AutoMix is on, and what came from the project
    - With no tempo change everything renders bit for bit as before (the Android parity test of the
      rendered transition is unchanged and passes).
 
-## The new engine (`LiveMix`), tried in AutoMix Lab
+## The new engine (`LiveMix`), first tried in AutoMix Lab
 
 Asked for by the owner on 29 Dec 2026, to be tested in a **separate app**. Seemless does not use it yet; everything above still
 describes Seemless.
@@ -72,7 +77,7 @@ reasons and the measured checks. "Copy Details" gives a text to send when a mix 
 5. **One level** (`Level`) from song to song and a limiter. Then the next song glides back to its own tempo and joins its
    recording at the exact sample.
 
-Before it can replace today's engine it has to render ahead of the transition in Seemless; the Lab renders the whole mix first.
+In Seemless it renders only the transition, ahead of time; the Lab renders the whole mix first.
 
 ## What was taken from automix-engine, and what was not
 

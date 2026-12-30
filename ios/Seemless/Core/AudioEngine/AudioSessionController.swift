@@ -55,7 +55,7 @@ final class AudioSessionController {
         setUpRemoteCommands()
     }
 
-    func activate() { try? AVAudioSession.sharedInstance().setActive(true) }
+    func activate() { KeepRunning.shared.stop(playing: true); try? AVAudioSession.sharedInstance().setActive(true) }
 
     private func setUpRemoteCommands() {
         let c = MPRemoteCommandCenter.shared()

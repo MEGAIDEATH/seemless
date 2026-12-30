@@ -6,7 +6,6 @@ struct RootView: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var collections: PersonalCollections
-    @EnvironmentObject var mixes: MixService
     @State private var showNowPlaying = false
 
     /// The selected tab is kept here (and saved), so nothing — a theme change included — can send the
@@ -124,7 +123,7 @@ struct RootView: View {
                 let ts = library.tracks(of: p); if !ts.isEmpty { player.play(ts, startAt: 0, shuffle: false) }
             }
         case "mix":
-            if let id = parts.dropFirst().first?.removingPercentEncoding, let m = mixes.feed.mixes.first(where: { $0.id == id }) {
+            if let id = parts.dropFirst().first?.removingPercentEncoding, let m = collections.mix(id) {
                 let ts = m.trackIds.compactMap { library.track($0) }; if !ts.isEmpty { player.play(ts, startAt: 0, shuffle: false) }
             }
         default: break

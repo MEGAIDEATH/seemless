@@ -13,7 +13,7 @@ struct PlaylistsView: View {
     @State private var importingPackage = false
     @State private var pendingDelete: Playlist?
     @EnvironmentObject var collections: PersonalCollections
-    @State private var showRotation = false
+    @State private var openMix: String?
 
     var body: some View {
         let kind = library.settings.playlistKind
@@ -23,7 +23,7 @@ struct PlaylistsView: View {
             else { list }
         }
         .navigationTitle("Playlists")
-        .navigationDestination(isPresented: $showRotation) { RotationView() }
+        .navigationDestination(isPresented: Binding(get: { openMix != nil }, set: { if !$0 { openMix = nil } })) { if let openMix { MixPage(id: openMix) } }
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 if kind == .playlists {
@@ -89,7 +89,7 @@ struct PlaylistsView: View {
         let list = sorted
         return ScrollView {
             kindPicker.padding(.horizontal, 16).padding(.top, 8)
-            rotation.padding(.horizontal, 16).padding(.top, 8)
+            madeForYou.padding(.top, 8)
             if list.isEmpty { emptyNote }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
                 ForEach(list) { p in
@@ -108,7 +108,7 @@ struct PlaylistsView: View {
         let list = sorted
         return ThemedList {
             kindPicker.listRowSeparator(.hidden)
-            rotation.listRowSeparator(.hidden)
+            madeForYou.listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0)).listRowSeparator(.hidden)
             if list.isEmpty { emptyNote.listRowSeparator(.hidden) }
             ForEach(list) { p in
                 NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
@@ -130,19 +130,20 @@ struct PlaylistsView: View {
         .listStyle(.plain)
     }
 
-    /// Rotation is Seemless's own: above the user's playlists, never among them.
-    @ViewBuilder private var rotation: some View {
-        if !library.settings.playlistFilterFavorites, !collections.rotationEntries.isEmpty {
-            // a link of its own: in a list row the whole row would get a second chevron
-            Button { showRotation = true } label: { RotationCard() }
-                .buttonStyle(.plain).accessibilityIdentifier("playlists.rotation")
+    /// Seemless's own mixes: above the user's playlists, among them only when they were added.
+    @ViewBuilder private var madeForYou: some View {
+        if !library.settings.playlistFilterFavorites, !collections.shelf.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Made for You").font(.title3.weight(.bold)).padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
+                MixShelfRow(size: 140, prefix: "playlists") { openMix = $0 }
+            }
         }
     }
 
     private var smartList: some View {
         ThemedList {
             kindPicker.listRowSeparator(.hidden)
-            rotation.listRowSeparator(.hidden)
+            madeForYou.listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0)).listRowSeparator(.hidden)
             Button { newSmart() } label: { Label("New Smart Playlist", systemImage: "wand.and.stars") }
             ForEach(library.allSmartPlaylists) { p in
                 NavigationLink { SmartPlaylistDetailView(playlist: p) } label: {
@@ -193,6 +194,10 @@ struct PlaylistDetailView: View {
                         PlayShuffleButtons(tint: tint, play: { player.play(tracks, startAt: 0, shuffle: false) },
                                            shuffle: { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) })
                     }
+                    if p.mix != nil {
+                        Label("Keeps updating with its mix. Songs you add stay, songs you remove stay away.", systemImage: "arrow.triangle.2.circlepath").font(.footnote).foregroundStyle(Theme.secondaryText)
+                            .accessibilityIdentifier("playlist.follows")
+                    }
                     if let d = p.details { Text(d).font(.subheadline).foregroundStyle(Theme.secondaryText).frame(maxWidth: .infinity, alignment: .leading) }
                     if tracks.isEmpty {
                         Text("Add songs with the menu or from any song's “Add to Playlist”.").foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding()
@@ -215,6 +220,7 @@ struct PlaylistDetailView: View {
             .themedBackground()
             .ignoresSafeArea(edges: .top)
             .task(id: "\(library.playlistArtwork(p).first?.uuidString ?? "-")\(library.artworkRevision)") {
+                if p.artworkId == nil, let m = p.mix { artColor = MixCoverCache.color(m.id); return }
                 guard let id = library.playlistArtwork(p).first else { artColor = nil; return }
                 let store = library.artworkStore
                 artColor = await Task.detached(priority: .userInitiated) { store.accent(id) }.value
@@ -255,7 +261,7 @@ struct PlaylistDetailView: View {
 
     private func hero(_ p: Playlist, _ page: Color) -> some View {
         Button { library.openPlaylistEditor(p.id, .artwork) } label: {
-            PlaylistArtwork(playlist: p, corner: 0)
+            PlaylistArtwork(playlist: p, corner: 0, plain: true)
                 .overlay {
                     LinearGradient(stops: [.init(color: .black.opacity(0.3), location: 0), .init(color: .clear, location: 0.2), .init(color: page.opacity(0), location: 0.5),
                                            .init(color: page.opacity(0.8), location: 0.82), .init(color: page, location: 1)], startPoint: .top, endPoint: .bottom)
@@ -436,6 +442,7 @@ struct PlaylistMenu: View {
             ForEach(SongList.Format.allCases) { f in Button(f.label) { export(f) } }
         } label: { Label("Export Song List", systemImage: "list.bullet.rectangle") }
             .disabled(tracks.isEmpty).accessibilityIdentifier("playlist.exportList")
+        if playlist.mix != nil { Button { library.followMix(playlist.id, nil) } label: { Label("Stop Updating", systemImage: "pause.circle") } }
         if let onDelete { Button(role: .destructive, action: onDelete) { Label("Delete Playlist", systemImage: "trash") } }
     }
 

@@ -38,7 +38,7 @@ extension LibraryModel {
             if let blocker = fileWriteBlocker(t) {
                 outcome = .savedInLibraryOnly(reason: blocker)
             } else {
-                do { try rewrite(fileURL(t), edits: edits, artwork: artwork) }
+                do { try Self.rewrite(fileURL(t), edits: edits, artwork: artwork) }
                 catch { outcome = .savedInLibraryOnly(reason: "The file could not be rewritten (\(error.localizedDescription)); it is unchanged and the edit is kept in Seemless's library.") }
             }
         } else {
@@ -79,7 +79,7 @@ extension LibraryModel {
 
     /// Writes a copy, checks its audio is byte-identical to the original, then swaps it in (keeping the
     /// original as a backup until the swap succeeded).
-    private func rewrite(_ url: URL, edits: [TagField: String?], artwork: ArtworkEdit?) throws {
+    static func rewrite(_ url: URL, edits: [TagField: String?], artwork: ArtworkEdit?) throws {
         let dir = url.deletingLastPathComponent()
         let tmp = dir.appendingPathComponent(".\(url.lastPathComponent).tagging")
         let backup = dir.appendingPathComponent(".\(url.lastPathComponent).backup")
