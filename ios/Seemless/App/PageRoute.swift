@@ -18,7 +18,7 @@ struct OnlineArtist: Hashable {
 ///   Following, catalogue search and recommendations.
 /// Each has a link to the other where the other exists.
 enum PageRoute: Hashable {
-    case artist(ArtistID), album(AlbumID)
+    case artist(ArtistID), album(AlbumID), playlist(UUID)
     case artistsProfile(OnlineArtist), release(CatalogueItem)
 
     /// From a catalogue context.
@@ -44,6 +44,7 @@ struct PageView: View {
         switch route {
         case .artist(let id): ArtistPage(artistId: id)
         case .album(let id): AlbumDetailView(albumId: id)
+        case .playlist(let id): PlaylistDetailView(playlistId: id)
         case .artistsProfile(let a): ArtistsProfileView(artist: a)
         case .release(let i): ReleaseView(release: i)
         }

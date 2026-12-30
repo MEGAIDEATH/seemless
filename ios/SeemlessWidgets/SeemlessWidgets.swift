@@ -116,11 +116,21 @@ struct IdentifyWidget: Widget {
 @main
 struct SeemlessWidgetBundle: WidgetBundle {
     var body: some Widget {
+        firstOnes
+        others
+    }
+
+    // a list of widgets holds ten at most
+    @WidgetBundleBuilder private var firstOnes: some Widget {
         NowPlayingWidget()
+        ArtworkWidget()
         RecentlyPlayedWidget()
         FavoritePlaylistsWidget()
         FavoriteSongsWidget()
         SmartMixWidget()
+    }
+
+    @WidgetBundleBuilder private var others: some Widget {
         LoopWidget()
         LoopStatisticsWidget()
         DiscoveryWidget()

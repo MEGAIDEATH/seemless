@@ -150,11 +150,13 @@ final class WidgetBridge {
     /// What the widgets were given last (used on `io` only, after init).
     private var last: WidgetSnapshot?
     private let container = WidgetStore.container
+    private let covers: WidgetCoverBridge
     private let io = DispatchQueue(label: "Seemless widgets", qos: .utility)
     private var liveActivityTrack: String?
 
     init(library: LibraryModel, player: PlayerController, mixes: MixService) {
         self.library = library; self.player = player; self.mixes = mixes
+        covers = WidgetCoverBridge(library: library)
         last = WidgetStore.load(from: container)
         // a new version can draw the same data differently: every widget is drawn again once
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -240,7 +242,7 @@ final class WidgetBridge {
                 _ = WidgetStore.write(data, to: url)
             }
         }
-        let keep = Set(names.keys).union([WidgetStore.fileName, WidgetStore.readMarker])
+        let keep = Set(names.keys).union([WidgetStore.fileName, WidgetStore.readMarker, WidgetCovers.folderName])
         for f in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] where !keep.contains(f) {
             try? fm.removeItem(at: dir.appendingPathComponent(f))
         }

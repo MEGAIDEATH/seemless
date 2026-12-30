@@ -178,6 +178,13 @@ struct RootView: View {
             if let id = parts.dropFirst().first.flatMap(UUID.init(uuidString:)), let p = library.playlists.first(where: { $0.id == id }) {
                 let ts = library.tracks(of: p); if !ts.isEmpty { player.play(ts, startAt: 0, shuffle: false) }
             }
+        case "cover":   // the Artwork widget opens what it shows
+            guard let id = parts.dropFirst().first.flatMap(WidgetCover.id(fromHex:)) else { break }
+            let page: PageRoute
+            if id.hasPrefix("a:"), library.index.albums[AlbumID(String(id.dropFirst(2)))] != nil { page = .album(AlbumID(String(id.dropFirst(2)))) }
+            else if id.hasPrefix("p:"), let p = UUID(uuidString: String(id.dropFirst(2))), library.playlists.contains(where: { $0.id == p }) { page = .playlist(p) }
+            else { break }
+            showNowPlaying = false; tab = "library"; paths["library"] = NavigationPath([page])
         case "mix":
             if let id = parts.dropFirst().first?.removingPercentEncoding, let m = collections.mix(id) {
                 let ts = m.trackIds.compactMap { library.track($0) }; if !ts.isEmpty { player.play(ts, startAt: 0, shuffle: false) }

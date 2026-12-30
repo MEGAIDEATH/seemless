@@ -108,6 +108,34 @@ final class WidgetRenderingTests: XCTestCase {
         }
     }
 
+    /// The Artwork widget: the cover alone, over the whole widget, and a hint before anything is chosen.
+    @MainActor func testArtworkWidgetIsOnlyTheCover() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("widgets need iOS 17") }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let c = WidgetCover(id: "a:été / Ünï|x", title: "Été", subtitle: "Artist", file: "one.jpg")
+        XCTAssertTrue(WidgetCovers.save([c], in: dir)); XCTAssertEqual(WidgetCovers.load(in: dir), [c])
+        XCTAssertEqual(WidgetCover.id(fromHex: try XCTUnwrap(URL(string: c.url)).lastPathComponent), c.id, "the link leads back to the album")
+        XCTAssertNil(WidgetCover.id(fromHex: "zz"))
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        let red = UIGraphicsImageRenderer(size: CGSize(width: 80, height: 80), format: f).image { UIColor.red.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 80, height: 80)) }
+        func share(_ cover: WidgetCover?) throws -> Double {
+            let r = ImageRenderer(content: ArtworkWidgetView(entry: CoverEntry(date: now, cover: cover, folder: dir)).frame(width: 138, height: 138).background(Color.white))
+            let cg = try XCTUnwrap(r.cgImage), w = cg.width, h = cg.height
+            var px = [UInt8](repeating: 0, count: w * h * 4)
+            px.withUnsafeMutableBytes { b in
+                CGContext(data: b.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            }
+            return Double((0..<(w * h)).filter { px[$0 * 4 + 1] < 200 }.count) / Double(w * h)
+        }
+        XCTAssertGreaterThan(try share(nil), 0.002, "a hint before the choice")
+        XCTAssertGreaterThan(try share(c), 0.002, "its name while the picture is missing")
+        try XCTUnwrap(red.jpegData(compressionQuality: 0.9)).write(to: try XCTUnwrap(WidgetCovers.folder(in: dir)).appendingPathComponent("one.jpg"))
+        XCTAssertGreaterThan(try share(c), 0.99, "the cover from edge to edge")
+    }
+
     func testEntryStatesAndNextUpdate() throws {
         XCTAssertEqual(SnapshotEntry.current(in: nil, now: now).status, .noSharedStorage)
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
