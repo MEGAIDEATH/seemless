@@ -560,7 +560,7 @@ final class SeemlessUITests: XCTestCase {
         el("nowPlaying.more").tap()
         checkMenu(["Add to Playlist", "Dislike", "Mark as Broken", "Fetch Metadata…", "Share Song…"], without: ["Edit Song Info…", "Add to Favourites", "Song Info", "Rate", "Loop Candidates…"])
         shot("player-menu")
-        closeMenu()
+        closeMenu(); shot("player-menu-closed")
         let loop = el("nowPlaying.loop")
         XCTAssertTrue(loop.waitForExistence(timeout: 10) && loop.isHittable, "Loop is beside the heart")
         loop.tap()
@@ -610,9 +610,9 @@ final class SeemlessUITests: XCTestCase {
         for name in others { XCTAssertFalse(app.buttons[name].firstMatch.exists, "\(name) is not in the menu") }
     }
 
-    /// A tap beside the menu closes it.
+    /// A tap beside the menu closes it: below the status bar, where taps belong to iOS.
     private func closeMenu() {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.1)).tap()
         sleep(1)
     }
 
@@ -1039,6 +1039,45 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 30), "the table reaches the share sheet")
     }
 
+    /// With 11,000 songs the pages of the Library open with their lists and nothing keeps the user waiting.
+    func testLargeLibraryDoesNotLag() {
+        launch(extra: ["-uiTestMany"])
+        tab("Library").tap()
+        let songs = app.buttons["home.songs"].firstMatch, note = app.buttons["stalls"].firstMatch
+        XCTAssertTrue(songs.waitForExistence(timeout: 60)); XCTAssertTrue(note.waitForExistence(timeout: 15))
+        sleep(15) // the lists are made in the background
+        var report: [String] = []
+        func measure(_ what: String, _ act: () -> Void) {
+            note.tap(); sleep(1)
+            act(); sleep(3)
+            report.append("\(what): \(note.label)")
+        }
+        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song.'")).firstMatch
+        measure("open Songs") { songs.tap(); XCTAssertTrue(first.waitForExistence(timeout: 20)) }
+        shot("many-songs")
+        measure("scroll Songs") { for _ in 0..<4 { app.swipeUp(velocity: .fast) } }
+        shot("many-songs-scrolled")
+        measure("tap a song") { app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).tap() }
+        let ok = app.alerts.buttons["OK"].firstMatch // these songs have no files
+        if ok.exists { ok.tap(); sleep(1) }
+        measure("back") { goBack(from: "Songs", to: "Library") }
+        measure("open Songs again") { songs.tap(); XCTAssertTrue(first.waitForExistence(timeout: 20)) }
+        goBack(from: "Songs", to: "Library")
+        measure("open Albums") { app.buttons["home.albums"].firstMatch.tap(); XCTAssertTrue(app.navigationBars["Albums"].waitForExistence(timeout: 20)) }
+        shot("many-albums")
+        goBack(from: "Albums", to: "Library")
+        measure("open Home") { tab("Home").tap() }
+        shot("many-home")
+        measure("open Search") { tab("Search").tap() }
+        let a = XCTAttachment(string: report.joined(separator: "\n")); a.name = "stalls"; a.lifetime = .keepAlways; add(a)
+        if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !dir.isEmpty {
+            try? report.joined(separator: "\n").write(toFile: dir + "/stalls.txt", atomically: true, encoding: .utf8)
+        }
+        // a Simulator without a graphics chip is far slower than an iPhone: only a real standstill fails
+        let worst = report.flatMap { $0.split(separator: " ").compactMap { Int($0) } }.max() ?? 0
+        XCTAssertLessThan(worst, 3_000, report.joined(separator: " | "))
+    }
+
     /// A song marked as broken is listed in Account and can be deleted there.
     func testBrokenSongIsListedAndDeleted() {
         launch()
@@ -1051,7 +1090,7 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(el("nowPlaying.title").waitForExistence(timeout: 15))
         pauseInNowPlaying()
         // the test songs last 3 seconds, so another one may be playing by now
-        let marked = el("nowPlaying.title").label
+        let marked = app.staticTexts["nowPlaying.title"].firstMatch.label
         el("nowPlaying.more").tap()
         let mark = app.buttons["Mark as Broken"].firstMatch
         XCTAssertTrue(mark.waitForExistence(timeout: 10)); mark.tap()
