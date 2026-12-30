@@ -91,6 +91,18 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertFalse(WidgetStore.save(s, to: nil))
     }
 
+    /// What the Battery Saver control shows and leaves for the app.
+    func testBatterySaverIsSharedWithItsControl() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        XCTAssertFalse(BatterySaverShare.isOn(in: dir)); XCTAssertNil(BatterySaverShare.takeAsked(in: dir))
+        BatterySaverShare.set(true, in: dir); XCTAssertTrue(BatterySaverShare.isOn(in: dir))
+        BatterySaverShare.set(false, in: dir); XCTAssertFalse(BatterySaverShare.isOn(in: dir))
+        BatterySaverShare.ask(true, in: dir)
+        XCTAssertEqual(BatterySaverShare.takeAsked(in: dir), true); XCTAssertNil(BatterySaverShare.takeAsked(in: dir), "done once")
+    }
+
     func testIdentifyCommandOnlyNavigates() {
         let exp = expectation(forNotification: .seemlessDeepLink, object: nil) { ($0.object as? URL)?.absoluteString == "seemless://identify" }
         let saved = SeemlessIntentBridge.handler

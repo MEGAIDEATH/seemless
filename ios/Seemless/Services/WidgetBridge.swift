@@ -165,6 +165,12 @@ final class WidgetBridge {
             WidgetCenter.shared.reloadAllTimelines()
         }
         SeemlessIntentBridge.handler = { [weak self] c in self?.handle(c) ?? false }
+        if let asked = BatterySaverShare.takeAsked() { setBatterySaver(asked) }
+        library.$settings.map(\.batterySaver).removeDuplicates().sink { on in
+            guard BatterySaverShare.isOn() != on else { return }
+            BatterySaverShare.set(on)
+            if #available(iOS 18.0, *) { ControlCenter.shared.reloadControls(ofKind: BatterySaverShare.controlKind) }
+        }.store(in: &bag)
         let trigger = PassthroughSubject<Void, Never>()
         player.$current.map { _ in () }.merge(with: player.$isPlaying.map { _ in () }, player.$resolved.map { _ in () }).sink { trigger.send() }.store(in: &bag)
         library.$tracks.map { _ in () }.merge(with: library.$playlists.map { _ in () }, library.$loops.map { _ in () }, library.$historyVersion.map { _ in () },
@@ -240,6 +246,14 @@ final class WidgetBridge {
         }
     }
 
+    private func setBatterySaver(_ on: Bool) {
+        guard library.settings.batterySaver != on else { return }
+        library.settings.batterySaver = on
+        player.applySoundSettings()
+        // the app may be asleep again in a moment
+        library.savePending()
+    }
+
     private func handle(_ c: SeemlessCommand) -> Bool {
         switch c {
         case .playPause:
@@ -258,6 +272,7 @@ final class WidgetBridge {
             let ts = m.trackIds.compactMap { library.track($0) }
             guard !ts.isEmpty else { return false }
             player.play(ts, startAt: 0, shuffle: false)
+        case .batterySaver(let on): setBatterySaver(on)
         case .openIdentify:
             NotificationCenter.default.post(name: .seemlessDeepLink, object: URL(string: "seemless://identify")!)
         }

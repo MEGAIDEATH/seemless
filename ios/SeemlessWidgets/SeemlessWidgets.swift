@@ -131,6 +131,7 @@ struct SeemlessWidgetBundle: WidgetBundle {
         if #available(iOS 18.0, *) {
             PlayPauseControl()
             IdentifyControl()
+            BatterySaverControl()
         }
     }
 }

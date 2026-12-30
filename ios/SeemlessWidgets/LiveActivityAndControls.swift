@@ -66,6 +66,24 @@ struct PlayPauseControl: ControlWidget {
 }
 
 @available(iOS 18.0, *)
+struct BatterySaverControl: ControlWidget {
+    struct Provider: ControlValueProvider {
+        var previewValue: Bool { false }
+        func currentValue() async throws -> Bool { BatterySaverShare.isOn() }
+    }
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: BatterySaverShare.controlKind, provider: Provider()) { on in
+            ControlWidgetToggle("Seemless Battery Saver", isOn: on, action: SetBatterySaverIntent()) { isOn in
+                Label(isOn ? "On" : "Off", systemImage: isOn ? "leaf.fill" : "leaf")
+            }
+            .tint(.green)
+        }
+        .displayName("Battery Saver")
+        .description("Turns Seemless's Battery Saver on or off.")
+    }
+}
+
+@available(iOS 18.0, *)
 struct IdentifyControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "SeemlessIdentifyControl") {

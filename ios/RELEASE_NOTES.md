@@ -17,6 +17,7 @@
 - **Select** several songs or albums, and add them to a playlist, make them favourites or delete them.
 - **Albums** has Play and Shuffle for all the albums shown. Albums and Artists can be a grid or a list.
 - **Library** has a tile for every section, each in its own colour with its own drawing. Three dots › Organize: hold and drag to move a tile, tap it for its picture and colour, use the arrows to make it small or wide, remove it or add another section.
+- **Battery Saver control** (iOS 18 and later): add it to Control Center, the Lock Screen or the Action button. It switches Seemless's own Battery Saver, not the Low Power Mode of the iPhone.
 - **Search** has its bar at the bottom. The tabs fold into one button that takes you back where you came from, and the microphone in the bar names the song playing around you. The filters are gone; long groups of results have Show All.
 - **Library sections**: a section you just added can be removed again. Listening Recap and Milestones are in your profile only.
 - **New smart playlist page**: start with an idea or pick rules from tiles, menus and your own artists, albums and genres, several at once, with the cover and the songs changing as you choose. The name has a suggestion. The 14 ready-made smart playlists are gone from the list.
