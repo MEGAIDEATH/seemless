@@ -72,6 +72,8 @@ struct NowPlayingView: View {
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: pane)
         }
         .background(ZStack {
+            // the artwork's colours are partly clear, and so is the cover the player is shown in
+            if tinted { Color.black }
             NowPlayingBackdrop(mode: library.settings.nowPlayingBackground, palette: palette)
             // the design's smooth blurred artwork, over the artwork's colours
             if library.settings.nowPlayingBackground == .artworkGradient && t.hasArtwork { BlurredArtworkBackground(trackId: t.id) }
@@ -324,7 +326,7 @@ struct NowPlayingView: View {
     }
 
     /// The cover fills the top of the screen and melts down behind the controls. Not with the largest text sizes, where the parts scroll.
-    private func melting(_ t: Track) -> Bool { melts && tinted && MeltCanvas.isSupported && fullPicture != nil && !typeSize.isAccessibilitySize && animation?.trackId != t.id }
+    private func melting(_ t: Track) -> Bool { melts && tinted && MeltCanvas.isSupported && (fullPicture != nil || motion.cover(of: t).clip != nil) && !typeSize.isAccessibilitySize && animation?.trackId != t.id }
 
     private func melted(_ t: Track) -> some View {
         let c = motion.cover(of: t)

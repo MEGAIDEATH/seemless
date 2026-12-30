@@ -71,6 +71,13 @@ enum UITestSeed {
         for i in 1...20 {
             let p = store.createPlaylist(String(format: "Playlist %02d", i), trackIds: Array(ids.prefix(i % 5 + 1)), createdAt: Date(timeIntervalSince1970: 1_750_000_000 + Double(i) * 60))
             if i == 3 { store.setPlaylistFavorite(p.id, true) }
+            // a tall picture and a clip the user chose
+            if ProcessInfo.processInfo.arguments.contains("-uiTestOwnArtwork"), i >= 19, let made = framed(i == 20 ? CGSize(width: 900, height: 1500) : CGSize(width: 900, height: 900)) {
+                var own = made
+                if i == 19 { let u = fm.temporaryDirectory.appendingPathComponent("own.mp4"); try? clip.write(to: u); own.clip = u }
+                let id = UUID(); try? own.square.write(to: store.artworkURL(for: id)); store.updatePlaylist(p.id) { $0.artworkId = id }
+                OwnArtwork.shared.configure(directory: directory); try? OwnArtwork.shared.set(.playlist(p.id), own)
+            }
         }
         if let history = try? HistoryStore(directory: directory) {
             let now = Int64(Date().timeIntervalSince1970 * 1000)
@@ -86,6 +93,17 @@ enum UITestSeed {
         if UITestCatalogue.isActive { s.onlineDiscovery = true }
         store.settings = s
         try? store.save()
+    }
+
+    /// A picture with a frame and marks in its corners, to see whether anything of it is cut.
+    private static func framed(_ size: CGSize) -> PickedArtwork? {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        return PickedArtwork(image: UIGraphicsImageRenderer(size: size, format: f).image { c in
+            let g = CGGradient(colorsSpace: nil, colors: [UIColor.systemOrange.cgColor, UIColor.systemTeal.cgColor] as CFArray, locations: nil)!
+            c.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
+            UIColor.white.setStroke(); c.cgContext.setLineWidth(24); c.cgContext.stroke(CGRect(origin: .zero, size: size).insetBy(dx: 30, dy: 30))
+            c.cgContext.strokeEllipse(in: CGRect(x: size.width / 2 - 200, y: size.height / 2 - 200, width: 400, height: 400))
+        })
     }
 
     static func tone(seconds: Double, frequency: Double) -> Data {

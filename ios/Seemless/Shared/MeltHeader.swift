@@ -40,7 +40,7 @@ struct MeltHeader<Content: View>: View {
         let ratio: CGFloat = max(shape, 0.5)
         let hero = w / ratio
         // the name stands on the picture's lower edge, so nothing of a tall picture is cut
-        let top = hero - 64
+        let top = hero - 44
         let moving = clip != nil && visible && motion.policy(reduceMotion: reduceMotion, visible: true).allowsContinuous
         content()
             .frame(maxWidth: .infinity)
@@ -59,7 +59,7 @@ struct MeltHeader<Content: View>: View {
                             }
                     }
                     // the clock and the buttons over the picture stay readable
-                    LinearGradient(colors: [.black.opacity(0.32), .clear], startPoint: .top, endPoint: .bottom).frame(height: 110)
+                    if image != nil { LinearGradient(colors: [.black.opacity(0.32), .clear], startPoint: .top, endPoint: .bottom).frame(height: 110) }
                 }
                 .allowsHitTesting(false).accessibilityHidden(true)
             }

@@ -233,7 +233,9 @@ struct PlaylistDetailView: View {
                 ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
                     PlaylistHeart(playlist: p, onArtwork: true)
-                    EditButton().font(.subheadline.weight(.semibold)).tint(.white).padding(.horizontal, 12).frame(height: 34).background(Capsule().fill(.black.opacity(0.45)))
+                    // iOS 26 puts it on its own glass and drops the dark capsule, on which white could be read
+                    if #available(iOS 26.0, *) { EditButton().tint(Theme.accent) }
+                    else { EditButton().font(.subheadline.weight(.semibold)).tint(.white).padding(.horizontal, 12).frame(height: 34).background(Capsule().fill(.black.opacity(0.45))) }
                     Menu {
                         PlaylistMenu(playlist: p, onAddMusic: { adding = true }, onRename: { name = p.name; renaming = true }, onDelete: { deleting = true })
                     } label: {

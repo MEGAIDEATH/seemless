@@ -127,7 +127,7 @@ struct LibraryView: View {
         case .playlist(let p):
             NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
                 VStack(alignment: .leading, spacing: 6) {
-                    ArtworkImage(trackId: library.tracks(of: p).first { $0.hasArtwork }?.id, corner: 8)
+                    PlaylistArtwork(playlist: p, corner: 8)
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(p.name).font(.subheadline.weight(.medium)).lineLimit(1)

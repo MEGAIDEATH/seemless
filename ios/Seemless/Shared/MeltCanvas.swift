@@ -148,7 +148,7 @@ final class MeltView: MTKView, MTKViewDelegate {
               let buffer = r.queue.makeCommandBuffer(), let e = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         let place = Float(bounds.width / hero), own = Float(texture.width) / Float(max(texture.height, 1))
         let fit = own > place ? SIMD2<Float>(place / own, 1) : SIMD2<Float>(1, own / place)
-        var shape = MeltRenderer.Shape(height: Float(bounds.height), hero: Float(hero), seam: 0.8, blur: 26, width: Float(bounds.width), fit: fit)
+        var shape = MeltRenderer.Shape(height: Float(bounds.height), hero: Float(hero), seam: 0.86, blur: 26, width: Float(bounds.width), fit: fit)
         e.setRenderPipelineState(r.pipeline)
         e.setFragmentTexture(texture, index: 0)
         e.setFragmentBytes(&shape, length: MemoryLayout<MeltRenderer.Shape>.stride, index: 0)

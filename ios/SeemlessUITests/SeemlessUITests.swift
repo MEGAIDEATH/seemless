@@ -1021,7 +1021,8 @@ final class SeemlessUITests: XCTestCase {
     func testMeltingArtworkCanBeTurnedOff() {
         launch()
         func look(_ name: String) {
-            openAlbums(); app.staticTexts["Alpha Album"].firstMatch.tap()
+            openAlbums(); let delta = app.staticTexts["Delta Album"].firstMatch   // its songs have covers and are long enough to be seen
+            scrollTo(delta, "Delta Album"); delta.tap()
             XCTAssertTrue(el("albumDetail.play").waitForExistence(timeout: 15)); sleep(2); shot("album-\(name)")
             el("albumDetail.play").tap()
             let mini = el("miniPlayer"); XCTAssertTrue(mini.waitForExistence(timeout: 20)); mini.tap()
@@ -1031,5 +1032,21 @@ final class SeemlessUITests: XCTestCase {
         app.terminate()
         launch(extra: ["-melt.pages", "NO", "-melt.player", "NO"])
         look("plain")
+    }
+
+    /// A tall picture and a video of the user's own on their playlists' pages.
+    func testOwnArtworkKeepsItsShape() {
+        launch(extra: ["-uiTestOwnArtwork"])
+        tab("Library").tap()
+        openFromHome("home.playlists", title: "Playlists")
+        for (name, tall) in [("Playlist 20", true), ("Playlist 19", false)] {
+            let cell = app.staticTexts[name].firstMatch
+            scrollTo(cell, name); cell.tap()
+            XCTAssertTrue(app.buttons["playlist.menu"].firstMatch.waitForExistence(timeout: 15)); sleep(2)
+            let art = el("playlist.artwork").frame
+            if tall { XCTAssertGreaterThan(art.height, art.width * 1.6, "the whole tall picture has room") }
+            shot(tall ? "own-tall" : "own-clip")
+            goBack(from: name, to: "Playlists")
+        }
     }
 }
