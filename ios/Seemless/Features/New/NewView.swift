@@ -54,6 +54,7 @@ struct NewView: View {
         if !library.settings.onlineDiscovery { DiscoveryPermission() }
         else {
             CatalogueSearchLink()
+            if !charts.playlists.isEmpty { EditorialShelf(playlists: charts.playlists) }
             if library.tracks.isEmpty && library.store.followedArtists.isEmpty { NewNote(text: "Import music or follow artists to get recommendations of your own.") } else { recommendations }
             ChartShelves(charts: charts) { shown = $0 }
         }

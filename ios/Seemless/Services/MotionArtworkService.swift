@@ -46,7 +46,15 @@ final class MotionArtworkService: ObservableObject {
     func clip(album: AlbumID?) -> URL? { isOn ? album.flatMap { index.clip(album: $0.raw) }.map(url) : nil }
     func clip(artist key: String, number: Int? = nil) -> URL? { isOn ? index.clip(artist: key, number: number).map(url) : nil }
     /// The clip of a song's album, unless the user gave the song a picture of their own.
-    func clip(of t: Track) -> URL? { t.artworkEdited ? nil : clip(album: library.index.albumOfTrack[t.id]) }
+    func clip(of t: Track) -> URL? { t.artworkEdited ? nil : saved(t) }
+    /// The user's own for the song or its album, else Apple's: with the shape it has.
+    func cover(of t: Track) -> (clip: URL?, picture: URL?, aspect: CGFloat?) {
+        let own = OwnArtwork.shared, album = library.index.albumOfTrack[t.id].map { OwnArtwork.Subject.album($0) }
+        for s in [.song(t.id), album].compactMap({ $0 }) where own.has(s) { return (own.clip(s), own.picture(s), own.aspect(s)) }
+        return (clip(of: t), nil, nil)
+    }
+    private func saved(_ t: Track) -> URL? { clip(album: library.index.albumOfTrack[t.id])
+    }
     private func url(_ name: String) -> URL { folder.appendingPathComponent(name + ".mp4") }
 
     // MARK: Saving

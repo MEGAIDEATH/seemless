@@ -89,7 +89,9 @@ struct LyricsPanel: View {
                     VStack(alignment: rtl ? .trailing : .leading, spacing: 22) {
                         ForEach(Array(doc.lines.enumerated()), id: \.offset) { i, line in
                             let distance = active < 0 ? 2 : abs(i - active)
-                            Text(line.text.isEmpty ? "♪" : line.text)
+                            Group {
+                                if i == active, !line.text.isEmpty { SungLine(clock: player.clock, line: line.text, words: doc.words(i)) } else { Text(line.text.isEmpty ? "♪" : line.text) }
+                            }
                                 .font(.system(size: 30, weight: .bold))
                                 .foregroundStyle(i == active ? Color.white : Color.white.opacity(distance == 1 ? 0.45 : 0.3))
                                 .blur(radius: reduceMotion || i == active ? 0 : min(Double(distance), 3) * 0.9)
@@ -102,7 +104,7 @@ struct LyricsPanel: View {
                         }
                     }
                     .padding(.horizontal, 4).padding(.vertical, 120)
-                    Text(doc.source.label).font(.caption).foregroundStyle(secondary).padding(.bottom)
+                    Text(doc.source.label + (doc.hasWordTimes ? "" : " · word timing estimated")).font(.caption).foregroundStyle(secondary).padding(.bottom)
                 }
                 .scrollIndicators(.hidden)
                 // the lines are redrawn only when the song reaches another one
@@ -141,6 +143,21 @@ struct LyricsPanel: View {
                 case .failure(let e): message = "Lyrics could not be fetched: \(e.localizedDescription)"
                 }
             }
+        }
+    }
+}
+
+/// The line being sung: every word brightens as it is sung. Only this line follows the clock.
+private struct SungLine: View {
+    @ObservedObject var clock: PlaybackClock
+    let line: String
+    let words: [LyricWord]
+
+    var body: some View {
+        if words.isEmpty { Text(line) }
+        else {
+            words.reduce(Text("")) { t, w in t + Text(w.text).foregroundColor(.white.opacity(0.4 + 0.6 * w.sung(clock.positionMs + 60))) }
+                .accessibilityLabel(line)
         }
     }
 }

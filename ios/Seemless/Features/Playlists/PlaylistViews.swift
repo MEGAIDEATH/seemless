@@ -113,7 +113,7 @@ struct PlaylistsView: View {
             ForEach(list) { p in
                 NavigationLink { PlaylistDetailView(playlistId: p.id) } label: {
                     HStack(spacing: 12) {
-                        PlaylistArtwork(playlist: p, size: 56, corner: 6)
+                        PlaylistArtwork(playlist: p, size: p.mix == nil ? 56 : 88, corner: p.mix == nil ? 6 : 10)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(p.name).lineLimit(1)
                             Text(PlaylistCard.count(p)).font(.subheadline).foregroundStyle(Theme.secondaryText)
@@ -135,7 +135,7 @@ struct PlaylistsView: View {
         if !library.settings.playlistFilterFavorites, !collections.shelf.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Made for You").font(.title3.weight(.bold)).padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
-                MixShelfRow(size: 140, prefix: "playlists") { openMix = $0 }
+                MixShelfRow(size: 230, prefix: "playlists") { openMix = $0 }
             }
         }
     }
@@ -180,7 +180,7 @@ struct PlaylistDetailView: View {
     @State private var editingTrack: Track?
     @State private var trackInfo: Track?
     @State private var artColor: UIColor?
-    @Environment(\.horizontalSizeClass) private var hSize
+    @ObservedObject private var own = OwnArtwork.shared
 
     var body: some View {
         if let p = library.playlists.first(where: { $0.id == playlistId }) {
@@ -260,19 +260,21 @@ struct PlaylistDetailView: View {
     }
 
     private func hero(_ p: Playlist, _ page: Color) -> some View {
-        Button { library.openPlaylistEditor(p.id, .artwork) } label: {
-            PlaylistArtwork(playlist: p, corner: 0, plain: true)
-                .overlay {
-                    LinearGradient(stops: [.init(color: .black.opacity(0.3), location: 0), .init(color: .clear, location: 0.2), .init(color: page.opacity(0), location: 0.5),
-                                           .init(color: page.opacity(0.8), location: 0.82), .init(color: page, location: 1)], startPoint: .top, endPoint: .bottom)
-                }
-                .frame(maxWidth: hSize == .regular ? 560 : .infinity)
+        let ids = library.playlistArtwork(p), subject = OwnArtwork.Subject.playlist(p.id)
+        let picture: HeaderPicture = p.artworkId != nil ? own.picture(subject).map { .file($0) } ?? .song(p.artworkId) : p.cover.map { .mix($0.id) } ?? .covers(ids)
+        return Button { library.openPlaylistEditor(p.id, .artwork) } label: {
+            MeltHeader(picture: picture, clip: p.artworkId == nil ? nil : own.clip(subject), aspect: p.artworkId == nil ? 1 : own.aspect(subject), page: page) {
+                Text(p.name).font(.largeTitle.weight(.bold)).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+                    .padding(.horizontal, 20).padding(.bottom, 10)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Edit artwork of \(p.name)").accessibilityIdentifier("playlist.artwork")
         .overlay(alignment: .bottom) {
-            Text(p.name).font(.largeTitle.weight(.bold)).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
-                .padding(.horizontal, 20).padding(.bottom, 10)
+            // the same words again for VoiceOver, which would otherwise find only the button
+            Text(p.name).font(.largeTitle.weight(.bold)).lineLimit(2).minimumScaleFactor(0.6).opacity(0.011).padding(.horizontal, 20).padding(.bottom, 10)
                 .allowsHitTesting(false).accessibilityAddTraits(.isHeader).accessibilityIdentifier("playlist.title")
         }
         .frame(maxWidth: .infinity)

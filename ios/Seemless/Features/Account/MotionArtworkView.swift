@@ -7,6 +7,8 @@ struct MotionArtworkView: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var motion: MotionArtworkService
     @State private var confirmDelete = false
+    @AppStorage(Melt.pagesKey) private var meltsPages = true
+    @AppStorage(Melt.playerKey) private var meltsPlayer = true
 
     var body: some View {
         let albums = library.index.albums.values.filter { motion.index.clip(album: $0.id.raw) != nil }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
@@ -36,6 +38,10 @@ struct MotionArtworkView: View {
                     ForEach(MotionArtworkService.rooms, id: \.self) { Text($0 == 0 ? "No Limit" : $0 < 1_000 ? "\($0) MB" : "\($0 / 1_000) GB").tag($0) }
                 }
             } footer: { Text("They move in the player, on album pages and on artist pages. They stand still with Battery Saver, Low Power Mode and Reduce Motion.") }
+            Section {
+                Toggle("On Pages", isOn: $meltsPages).accessibilityIdentifier("melt.pages")
+                Toggle("In the Player", isOn: $meltsPlayer).accessibilityIdentifier("melt.player")
+            } header: { Text("Melting Artwork") } footer: { Text("The cover, moving or still, flows down behind the title and the buttons. Off: it ends in a plain fade on pages, and is a framed picture in the player.") }
             if !albums.isEmpty {
                 Section {
                     ForEach(albums.prefix(200)) { a in

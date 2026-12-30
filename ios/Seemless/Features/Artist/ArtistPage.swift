@@ -19,6 +19,8 @@ struct ArtistPage: View {
     @State private var info2: Track?
     @State private var photo: UIImage?
     @State private var tint: Color?
+    @State private var choosing = false
+    @ObservedObject private var own = OwnArtwork.shared
 
     var body: some View {
         Group {
@@ -28,6 +30,7 @@ struct ArtistPage: View {
         .themedBackground()
         .sheet(item: $editing) { TagEditorView(trackId: $0.id) }
         .sheet(item: $info2) { TrackInfoView(trackId: $0.id) }
+        .sheet(isPresented: $choosing) { ArtistPictureEditor(artistId: artistId, name: library.index.artists[artistId]?.name ?? "") }
     }
 
     private var accent: Color { tint ?? Theme.accent }
@@ -65,7 +68,9 @@ struct ArtistPage: View {
                 }
                 if a.id.raw != "unknown-artist" { profileLink(a, profile) }
                 ArtistAboutSection(artist: a, tracks: tracks)
-                if photo != nil, appleURL != nil {
+                if own.has(.artist(a.id.raw)) {
+                    EmptyView()
+                } else if photo != nil, appleURL != nil {
                     Text("Picture: Apple Music").font(.caption2).foregroundStyle(Theme.secondaryText).padding(.horizontal, 16).padding(.top, 10)
                 } else if let p = profile, photoURL != nil, photo != nil, let page = p.summary?.imagePageURL.flatMap(URL.init(string:)) {
                     Button { openURL(page) } label: { Text("Photo: Wikimedia Commons (author and licence)").font(.caption2) }
@@ -93,6 +98,7 @@ struct ArtistPage: View {
                     AddToPlaylistMenu(title: "Add to Playlist", systemImage: "music.note.list", newName: a.name) { a.trackIds }
                     Button { library.pendingPage = .catalogue(who) } label: { Label("Show in Apple Music’s Catalogue", systemImage: "globe") }
                     ArtistLinkButtons(artist: who)
+                    Button { choosing = true } label: { Label("Change Picture…", systemImage: "photo") }.accessibilityIdentifier("artist.picture")
                 } label: { bar("ellipsis") }
                 .accessibilityLabel("Actions for \(a.name)").accessibilityIdentifier("artist.menu")
             }
@@ -152,21 +158,10 @@ struct ArtistPage: View {
     // MARK: hero
 
     private func hero(_ a: ArtistSummary, tracks: [Track], backdropId: UUID?, profile: ArtistProfile?) -> some View {
-        ZStack(alignment: .bottom) {
-            Group {
-                if let photo {
-                    Image(uiImage: photo).resizable().scaledToFill()
-                        .accessibilityLabel("Photo of \(a.name)")
-                } else {
-                    ArtworkBackdrop(trackId: backdropId).blur(radius: 28).scaleEffect(1.3).opacity(0.9)
-                        .accessibilityHidden(true)
-                }
-            }
-            .frame(height: 430).frame(maxWidth: .infinity)
-            .overlay { MotionVideo(url: motion.clip(artist: a.id.raw)) }
-            .clipped()
-            LinearGradient(colors: [.clear, .clear, Theme.background.opacity(0.75), Theme.background], startPoint: .top, endPoint: .bottom)
-                .frame(height: 430).allowsHitTesting(false)
+        let subject = OwnArtwork.Subject.artist(a.id.raw), chosen = own.picture(subject)
+        let picture: HeaderPicture = chosen.map { .file($0) } ?? photo.map { .given($0) } ?? .song(backdropId)
+        return MeltHeader(picture: picture, clip: own.clip(subject) ?? (chosen == nil ? motion.clip(artist: a.id.raw) : nil), aspect: own.aspect(subject) ?? (chosen == nil && photo == nil ? 1 : nil),
+                          page: Theme.background, softened: chosen == nil && photo == nil) {
             VStack(spacing: 14) {
                 Text(a.name)
                     .font(.system(size: 50, weight: .black, design: .serif).italic())
@@ -259,6 +254,34 @@ struct ArtworkBackdrop: View {
         .task(id: "\(trackId?.uuidString ?? "-")\(library.artworkRevision)") {
             guard let id = trackId, library.track(id)?.hasArtwork == true else { image = nil; return }
             image = await withCheckedContinuation { c in library.artworkStore.load(id, maxPixel: 600) { c.resume(returning: $0) } }
+        }
+    }
+}
+
+/// A picture, GIF or video of the user's own at the top of an artist's page.
+struct ArtistPictureEditor: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    @ObservedObject private var own = OwnArtwork.shared
+    @Environment(\.dismiss) private var dismiss
+    let artistId: ArtistID
+    let name: String
+    @State private var message: String?
+
+    var body: some View {
+        NavigationStack {
+            ThemedForm {
+                Section {
+                    ArtworkPickButtons(id: "artistPicture") { p in
+                        do { try own.set(.artist(artistId.raw), p); dismiss() } catch { message = error.localizedDescription }
+                    }
+                    if own.has(.artist(artistId.raw)) {
+                        Button(role: .destructive) { own.remove(.artist(artistId.raw)); dismiss() } label: { Label("Remove Picture", systemImage: "trash") }
+                    }
+                } footer: { Text("A picture, a GIF or a video of up to 30 seconds. It is shown at the top of this artist’s page, in its own shape and without sound.") }
+            }
+            .navigationTitle(name).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .alert("Picture", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("OK") {} } message: { Text(message ?? "") }
         }
     }
 }

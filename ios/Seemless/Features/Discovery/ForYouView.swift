@@ -20,7 +20,7 @@ struct ForYouView: View {
                     }.padding(16)
                 } else {
                     if let note = mixes.feed.note { Text(note).font(.subheadline).foregroundStyle(Theme.secondaryText).padding(16) }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 260, maximum: 480), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
                         ForEach(collections.shelf) { m in
                             NavigationLink { MixPage(id: m.id) } label: { MixCard(mix: m) }
                                 .buttonStyle(.plain).accessibilityIdentifier("mix.\(m.id)").contextMenu { MixMenu(mix: m) }
@@ -168,15 +168,7 @@ struct MixDetailView: View {
             let ts = m.trackIds.compactMap { library.track($0) }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    VStack(spacing: 10) {
-                        MixCover(m, size: 230, corner: 18).background(CoverShadow(corner: 18)).padding(.top, 8)
-                        Text(m.title).font(.title2.weight(.bold)).multilineTextAlignment(.center)
-                        Text(m.about).font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
-                        PlayShuffleButtons(play: { player.play(ts, startAt: 0, shuffle: false) },
-                                           shuffle: { if !ts.isEmpty { player.play(ts, startAt: Int.random(in: 0..<ts.count), shuffle: true) } })
-                        SaveMixButton(id: m.id)
-                    }
-                    .frame(maxWidth: .infinity).padding(.horizontal, 16).padding(.bottom, 12)
+                    MixHeader(id: m.id, title: m.title, about: m.about, tracks: ts) { EmptyView() }
                     ForEach(ts) { t in
                         Button { player.play(ts, startAt: ts.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
                             .buttonStyle(.plain).padding(.horizontal, 16).padding(.vertical, 6)
@@ -191,17 +183,18 @@ struct MixDetailView: View {
                     }
                 }.padding(.bottom, 24)
             }
-            .themedBackground()
+            .pictureOnTop(MixHeader<EmptyView>.page(m.id))
             .navigationTitle(m.title)
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { collections.opened(m.id) }
             .toolbar {
+                ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
                         Button { newName = m.title; renaming = true } label: { Label("Rename", systemImage: "pencil") }
                         Button { collections.renew(m.id) } label: { Label("Update Now", systemImage: "arrow.clockwise") }
                         Button(role: .destructive) { mixes.remove(m.id) } label: { Label("Remove Mix", systemImage: "trash") }
-                    } label: { Image(systemName: "ellipsis.circle") }
+                    } label: { BarCircle() }.accessibilityLabel("Mix actions")
                 }
             }
             .alert("Rename Mix", isPresented: $renaming) {

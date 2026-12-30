@@ -67,6 +67,7 @@ extension LibraryModel {
 
     func deletePlaylist(_ id: UUID) {
         if let a = playlists.first(where: { $0.id == id })?.artworkId { try? FileManager.default.removeItem(at: store.artworkURL(for: a)) }
+        OwnArtwork.shared.remove(.playlist(id))
         store.deletePlaylist(id); refresh(); scheduleSave()
     }
     func setPlaylistFavorite(_ id: UUID, _ on: Bool) { store.setPlaylistFavorite(id, on); refresh(); scheduleSave(); favoritesChanged.send() }

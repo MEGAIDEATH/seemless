@@ -8,7 +8,7 @@ final class MixCoverCache {
     private let colors = NSCache<NSString, UIColor>()
     private let queue = DispatchQueue(label: "Seemless mix covers", qos: .userInitiated)
 
-    private static func pixels(_ id: String) -> Int { if case .season = MixCoverArt.look(id) { return 720 }; return 360 }
+    private static func pixels(_ id: String) -> Int { if case .season = MixCoverArt.look(id) { return 1080 }; return 720 }
 
     func cached(_ id: String) -> UIImage? { cache.object(forKey: id as NSString) }
     func load(_ id: String, done: @escaping (UIImage) -> Void) {
@@ -153,25 +153,6 @@ struct MixCard: View {
     }
 }
 
-/// Adds the mix to the playlists, where it keeps updating, or opens it there.
-struct SaveMixButton: View {
-    @ObservedObject var themeObserver = ThemeState.shared
-    @EnvironmentObject var library: LibraryModel
-    @EnvironmentObject var collections: PersonalCollections
-    let id: String
-    var body: some View {
-        let saved = collections.savedPlaylist(id)
-        VStack(spacing: 4) {
-            Button { if saved == nil { collections.save(id) } } label: {
-                Label(saved == nil ? "Add to Playlists" : "In Your Playlists", systemImage: saved == nil ? "plus" : "checkmark")
-                    .font(.subheadline.weight(.semibold)).padding(.horizontal, 16).frame(minHeight: 38).background(Capsule().fill(Theme.surface)).foregroundStyle(Theme.accent)
-            }
-            .buttonStyle(.plain).accessibilityIdentifier("mix.save")
-            Text(saved == nil ? "It keeps updating there." : "It updates together with this mix.").font(.caption).foregroundStyle(Theme.secondaryText)
-        }
-    }
-}
-
 struct MixMenu: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
@@ -189,10 +170,50 @@ struct MixMenu: View {
     }
 }
 
+/// The top of a mix's page: its cover over the whole width, its name, a line about it and Play. The same picture, as large, as
+/// the page of the playlist it becomes when it is added.
+struct MixHeader<Below: View>: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    let id: String, title: String, about: String
+    let tracks: [Track]
+    @EnvironmentObject var player: PlayerController
+    @ViewBuilder let below: () -> Below
+
+    static func page(_ id: String) -> Color { Color(AccentExtraction.page(MixCoverCache.color(id), dark: Theme.isDark)) }
+
+    var body: some View {
+        MeltHeader(picture: .mix(id), aspect: 1, page: Self.page(id)) {
+            VStack(spacing: 10) {
+                Text(title).font(.largeTitle.weight(.bold)).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader).accessibilityIdentifier("mix.title")
+                PlayShuffleButtons(play: { player.play(tracks, startAt: 0, shuffle: false) },
+                                   shuffle: { if !tracks.isEmpty { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } })
+                    .disabled(tracks.isEmpty)
+                if !about.isEmpty { Text(about).font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center) }
+                below()
+            }
+            .padding(.horizontal, 16).padding(.bottom, 12)
+        }
+    }
+}
+
+extension View {
+    /// A page whose picture reaches under the status bar and whose background has the picture's colour.
+    func pictureOnTop(_ page: Color) -> some View {
+        background(page.ignoresSafeArea()).ignoresSafeArea(edges: .top).toolbarBackground(.hidden, for: .navigationBar)
+    }
+}
+
+/// A button of the navigation bar over a picture.
+struct BarCircle: View {
+    var symbol = "ellipsis"
+    var body: some View { Image(systemName: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(.white).frame(width: 34, height: 34).background(Circle().fill(.black.opacity(0.45))) }
+}
+
 /// The mixes on show, side by side.
 struct MixShelfRow: View {
     @EnvironmentObject var collections: PersonalCollections
-    var size: CGFloat = 150
+    var size: CGFloat = 240
     var prefix = "mix"
     /// Set where a list row would add a second chevron to a link of its own.
     var open: ((String) -> Void)? = nil

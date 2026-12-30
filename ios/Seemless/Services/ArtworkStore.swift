@@ -93,7 +93,7 @@ final class ArtworkStore: @unchecked Sendable {
         CGImageSourceCreateWithURL(url(id) as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary).flatMap { Self.animation($0, maxPixel: maxPixel) }
     }
 
-    private static func frameDelay(_ src: CGImageSource, _ i: Int) -> Double {
+    static func frameDelay(_ src: CGImageSource, _ i: Int) -> Double {
         let props = CGImageSourceCopyPropertiesAtIndex(src, i, nil) as? [CFString: Any] ?? [:]
         let containers: [(CFString, CFString, CFString)] = [
             (kCGImagePropertyGIFDictionary, kCGImagePropertyGIFUnclampedDelayTime, kCGImagePropertyGIFDelayTime),

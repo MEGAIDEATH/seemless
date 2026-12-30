@@ -17,7 +17,7 @@ struct AlbumDetailView: View {
     @State private var albumTint: Color?
     @State private var details: AlbumInfo?
     @State private var showDescription = false
-    @Environment(\.horizontalSizeClass) private var hSize
+    @ObservedObject private var own = OwnArtwork.shared
 
     var body: some View {
         Group {
@@ -90,19 +90,12 @@ struct AlbumDetailView: View {
     }
 
     private func header(_ album: AlbumSummary, tracks: [Track]) -> some View {
-        VStack(spacing: 6) {
-            ZStack(alignment: .bottom) {
-                ArtworkBackdrop(trackId: album.artworkTrackId)
-                    .overlay { if library.track(album.artworkTrackId ?? UUID())?.artworkEdited != true { MotionVideo(url: motion.clip(album: album.id)) } }
-                    .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit).clipped()
-                    .accessibilityLabel(library.track(album.artworkTrackId ?? UUID())?.hasArtwork == true ? "Artwork for \(album.title)" : "No artwork for \(album.title)")
-                LinearGradient(colors: [.clear, Theme.background.opacity(0.6), Theme.background], startPoint: .center, endPoint: .bottom)
-                    .frame(height: 160).allowsHitTesting(false)
-            }
-            .frame(maxWidth: hSize == .regular ? 520 : .infinity)
+        let subject = OwnArtwork.Subject.album(album.id), art = library.track(album.artworkTrackId ?? UUID())
+        return MeltHeader(picture: own.picture(subject).map { .file($0) } ?? .song(album.artworkTrackId), clip: own.clip(subject) ?? (art?.artworkEdited == true ? nil : motion.clip(album: album.id)),
+                          aspect: own.aspect(subject), page: Theme.background) { VStack(spacing: 6) {
             Text(album.title).font(.title2.weight(.bold)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("albumDetail.title")
-                .padding(.horizontal, 20).padding(.top, -40)
+                .padding(.horizontal, 20)
             NavigationLink { ArtistPage(artistId: album.artistId) } label: { Text(album.artist).font(.title3).foregroundStyle(accent) }
                 .buttonStyle(.plain)
             HStack(spacing: 16) {
@@ -122,8 +115,11 @@ struct AlbumDetailView: View {
             }
             .tint(accent)
             .padding(.top, 8).padding(.bottom, 14)
+        } }
+        .overlay(alignment: .top) {
+            Color.clear.frame(height: 200).allowsHitTesting(false).accessibilityElement()
+                .accessibilityLabel(art?.hasArtwork == true ? "Artwork for \(album.title)" : "No artwork for \(album.title)")
         }
-        .frame(maxWidth: .infinity)
     }
 
     private func footer(_ album: AlbumSummary, tracks: [Track]) -> some View {

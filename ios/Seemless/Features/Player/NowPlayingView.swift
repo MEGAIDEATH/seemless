@@ -16,6 +16,10 @@ struct NowPlayingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var pane: Pane = .artwork
+    @ObservedObject private var own = OwnArtwork.shared
+    @ObservedObject private var motionState = MotionEnvironment.shared
+    @AppStorage(Melt.playerKey) private var melts = true
+    @State private var fullPicture: UIImage?
     @State private var sheet: NowPlayingSheet?
     @State private var share: ShareSubject?
     /// How far the screen is pulled down.
@@ -71,11 +75,13 @@ struct NowPlayingView: View {
             NowPlayingBackdrop(mode: library.settings.nowPlayingBackground, palette: palette)
             // the design's smooth blurred artwork, over the artwork's colours
             if library.settings.nowPlayingBackground == .artworkGradient && t.hasArtwork { BlurredArtworkBackground(trackId: t.id) }
+            if pane == .artwork && melting(t) { melted(t) }
         }
         .clipShape(RoundedRectangle(cornerRadius: pull > 0 ? 38 : 0, style: .continuous))
         .ignoresSafeArea())
         .environment(\.colorScheme, tinted ? .dark : (Theme.isDark ? .dark : .light))
         .task(id: "\(t.id)#\(library.artworkRevision)#\(library.settings.artworkAnimation.rawValue)") { loadVisuals(t) }
+        .task(id: "\(t.id)#\(library.artworkRevision)#\(own.entries.count)#\(motion.cover(of: t).picture?.lastPathComponent ?? "")") { await loadFull(t) }
         .onReceive(ResourceGovernor.shared.memoryWarning) { animation = nil }
         .sheet(item: $sheet) { s in
             switch s {
@@ -297,7 +303,11 @@ struct NowPlayingView: View {
 
     @ViewBuilder private func artwork(_ t: Track, side: CGFloat) -> some View {
         let mode = library.settings.artworkAnimation
-        AnimatedArtwork(mode: mode) {
+        if melting(t) {
+            // the cover is behind everything; here is only the room for it
+            Color.clear.frame(width: side, height: side).contentShape(Rectangle())
+                .accessibilityElement().accessibilityLabel("Artwork for \(t.title)").accessibilityAddTraits(.isImage).accessibilityIdentifier("artwork")
+        } else { AnimatedArtwork(mode: mode) {
             Group {
                 if mode != .off, let a = animation, a.trackId == t.id {
                     AnimatedFrames(animation: a.animation, playing: player.isPlaying, title: t.title)
@@ -305,12 +315,38 @@ struct NowPlayingView: View {
                 } else {
                     CurrentArtwork(loader: player.artwork, track: t, size: side, corner: 12)
                         .overlay {
-                            if mode != .off { MotionVideo(url: motion.clip(of: t), playing: player.isPlaying).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)) }
+                            if mode != .off { MotionVideo(url: motion.cover(of: t).clip, playing: player.isPlaying).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)) }
                         }
                 }
             }
             .shadow(color: .black.opacity(0.45), radius: 24, y: 12)
+        } }
+    }
+
+    /// The cover fills the top of the screen and melts down behind the controls. Not with the largest text sizes, where the parts scroll.
+    private func melting(_ t: Track) -> Bool { melts && tinted && MeltCanvas.isSupported && fullPicture != nil && !typeSize.isAccessibilitySize && animation?.trackId != t.id }
+
+    private func melted(_ t: Track) -> some View {
+        let c = motion.cover(of: t)
+        let moves = motionState.policy(reduceMotion: reduceMotion, visible: true).allowsContinuous && library.settings.artworkAnimation != .off
+        return GeometryReader { g in
+            let ratio = max(c.aspect ?? fullPicture.map { $0.size.width / max($0.size.height, 1) } ?? 1, 0.5)
+            MeltCanvas(image: fullPicture, clip: moves ? c.clip : nil, hero: g.size.width / ratio, playing: player.isPlaying)
+                .overlay {
+                    LinearGradient(stops: [.init(color: .black.opacity(0.35), location: 0), .init(color: .clear, location: 0.14), .init(color: .clear, location: 0.4),
+                                           .init(color: .black.opacity(0.45), location: 0.62), .init(color: .black.opacity(0.62), location: 1)], startPoint: .top, endPoint: .bottom)
+                }
         }
+        .accessibilityHidden(true)
+    }
+
+    private func loadFull(_ t: Track) async {
+        let own = motion.cover(of: t).picture, id = t.id, store = library.artworkStore, has = library.track(id)?.hasArtwork == true
+        let i: UIImage?
+        if let own { i = await Task.detached(priority: .userInitiated) { ArtworkStore.decode(own, maxPixel: 1400) }.value }
+        else if has { i = await withCheckedContinuation { c in store.load(id, maxPixel: 1200) { c.resume(returning: $0) } } }
+        else { i = nil }
+        if !Task.isCancelled { fullPicture = i }
     }
 
     private func loadVisuals(_ t: Track) {
