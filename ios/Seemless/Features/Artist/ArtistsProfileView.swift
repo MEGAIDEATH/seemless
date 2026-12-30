@@ -31,7 +31,9 @@ struct ArtistsProfileView: View {
         let appleURL = pages.pictureURL(key, pixels: 1200)
         let wikiURL = profile.flatMap { $0.uncertain ? nil : $0.summary?.imageURL }
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
+            // not lazy: the few parts have very different heights, and a lazy stack that guesses them kept placing
+            // the picture again and again after a scroll, with the app standing still. The rows inside are lazy.
+            VStack(alignment: .leading, spacing: 0) {
                 ArtistHero(name: name, catalogueId: catalogueId, photo: photo, backdropId: nil, fallbackURL: all.newest?.item?.artwork(pixels: 600), clip: motion.clip(artist: key, number: catalogueId), tracks: mine)
                 if let local { localLink(local) }
                 if let n = all.newest { newest(n) }

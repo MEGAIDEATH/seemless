@@ -966,7 +966,10 @@ final class SeemlessUITests: XCTestCase {
         sleep(2); shot("smart-two-rules")
         scrollTo(add, "Add a Rule"); add.tap()
         let rating = el("smart.field.RATING"); XCTAssertTrue(rating.waitForExistence(timeout: 15)); rating.tap()
-        for v in ["0", "3"] { let c = el("smart.pick.RATING.\(v)"); scrollTo(c, "stars"); c.tap() }
+        let none = el("smart.pick.RATING.0"), three = el("smart.pick.RATING.3")
+        scrollTo(none, "stars"); none.tap()
+        for _ in 0..<3 where !three.isHittable { none.swipeLeft() }  // the choices are a row that moves sideways
+        XCTAssertTrue(three.isHittable, "three stars can be reached"); three.tap()
         XCTAssertTrue(el("smart.pick.RATING.0").isSelected && el("smart.pick.RATING.3").isSelected, "several ratings in one rule")
         sleep(1); shot("smart-several-ratings"); app.swipeUp(); sleep(1); shot("smart-songs")
         el("smart.save").tap()
