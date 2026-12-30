@@ -15,6 +15,37 @@ public struct FavoriteAlbum: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
+/// An artist the user made a favourite: like an album, it says nothing about the songs.
+public struct FavoriteArtist: Codable, Equatable, Sendable, Identifiable {
+    /// The artist's identifier in the library (`ArtistID.raw`).
+    public var key: String
+    public var name: String
+    public var favoritedAt: Date
+    public var id: String { key }
+    public init(key: String, name: String, favoritedAt: Date = Date()) {
+        self.key = key; self.name = name
+        self.favoritedAt = Date(timeIntervalSince1970: favoritedAt.timeIntervalSince1970.rounded(.down))
+    }
+}
+
+public enum FavoriteArtists {
+    /// The same for artists as `FavoriteAlbums.following`.
+    public static func following(_ list: [FavoriteArtist], from old: LibraryIndex, to new: LibraryIndex) -> [FavoriteArtist] {
+        var out: [FavoriteArtist] = [], seen = Set<String>()
+        for var f in list {
+            if new.artists[ArtistID(f.key)] == nil, let was = old.artists[ArtistID(f.key)] {
+                var votes: [ArtistID: Int] = [:]
+                for t in was.trackIds { if let a = new.artistOfTrack[t] { votes[a, default: 0] += 1 } }
+                if let to = votes.max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key.raw > $1.key.raw })?.key, to.raw != "unknown-artist", let a = new.artists[to] {
+                    f.key = to.raw; f.name = a.name
+                }
+            }
+            if seen.insert(f.key).inserted { out.append(f) }
+        }
+        return out
+    }
+}
+
 public enum FavoriteAlbums {
     /// An album's identifier comes from its name and artist. When its songs were renamed, the favourite goes with them:
     /// to the album most of its songs are on now. An album that is simply gone keeps its place, in case it comes back.

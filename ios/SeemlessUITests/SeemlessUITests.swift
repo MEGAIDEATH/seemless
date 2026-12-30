@@ -829,6 +829,9 @@ final class SeemlessUITests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.buttons["home.genres"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["home.songs"].exists)
+        el("library.layout").tap()
+        XCTAssertTrue(app.buttons["home.genres"].firstMatch.waitForExistence(timeout: 10)); sleep(1); shot("library-tiles")
+        openFromHome("home.albums", title: "Albums")
     }
 
     /// The heart of an album makes the album a favourite, not its songs; Favourites shows both, as a list or a grid.
@@ -858,6 +861,46 @@ final class SeemlessUITests: XCTestCase {
         goBack(from: "Albums", to: "Library")
         openFromHome("home.artists", title: "Artists"); el("artists.layout").tap()
         XCTAssertTrue(el("artist.Ada Artist").waitForExistence(timeout: 10)); sleep(1); shot("artists-grid")
+        el("artist.Ada Artist").press(forDuration: 1.2)
+        let heart = app.buttons["Add Artist to Favourites"].firstMatch
+        XCTAssertTrue(heart.waitForExistence(timeout: 10)); heart.tap()
+        app.buttons["filter.artists"].firstMatch.tap()
+        app.buttons["Favourite Artists"].firstMatch.tap()
+        XCTAssertTrue(el("artist.Ada Artist").waitForExistence(timeout: 10)); sleep(1); shot("artists-favourite")
+        XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'artist.'")).count, 1, "only the artist chosen")
+    }
+
+    /// Several albums, then several songs, are ticked and handled together.
+    func testSelectingSeveralSongsAndAlbums() {
+        launch()
+        tab("Library").tap()
+        openFromHome("home.albums", title: "Albums"); el("albums.select").tap()
+        for a in ["select.Alpha Album", "select.Bravo Album"] { let c = el(a); scrollTo(c, a); c.tap() }
+        shot("select-albums"); el("selection.favourite").tap(); el("albums.select").tap()
+        goBack(from: "Albums", to: "Library")
+        openFromHome("home.songs", title: "Songs"); el("songs.select").tap()
+        let one = el("select.Alpha One"); scrollTo(one, "a song"); one.tap()
+        shot("select-songs"); el("selection.delete").tap()
+        app.buttons["Delete 1 Song"].firstMatch.tap()
+        XCTAssertTrue(one.waitForNonExistence(timeout: 10)); XCTAssertFalse(el("song.Alpha One").exists)
+    }
+
+    /// Picture, name, description and songs of a new playlist are on one page.
+    func testNewPlaylistPage() {
+        launch()
+        tab("Library").tap()
+        openFromHome("home.playlists", title: "Playlists")
+        el("playlists.new").tap(); app.buttons["New Playlist"].firstMatch.tap()
+        let name = el("newPlaylist.name")
+        XCTAssertTrue(name.waitForExistence(timeout: 15)); sleep(1); shot("new-playlist-empty")
+        let add = el("newPlaylist.addSongs"); scrollTo(add, "Add Songs"); add.tap()
+        let song = app.staticTexts["Alpha One"].firstMatch
+        XCTAssertTrue(song.waitForExistence(timeout: 15)); song.tap(); app.buttons["Add"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Remove Alpha One"].firstMatch.waitForExistence(timeout: 10))
+        app.swipeDown(); name.tap(); name.typeText("Evening Drive"); sleep(1); shot("new-playlist-filled")
+        el("newPlaylist.create").tap()
+        let made = el("playlist.Evening Drive")
+        XCTAssertTrue(made.waitForExistence(timeout: 10))
     }
 
     /// Every rule of a smart playlist is chosen, none is typed.

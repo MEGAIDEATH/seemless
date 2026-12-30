@@ -9,7 +9,10 @@
 - **Melting artwork**: the cover flows down behind the title and buttons, on pages and in the player. Two switches in your profile › Animated Artwork turn it off.
 - **Animated Artwork** searches every album and artist once and remembers it, found or not, also when Seemless is closed in the middle.
 - **Favourite albums** are apart from favourite songs: in the menu when you hold an album and in the three dots on its page. Library › Favourites shows songs or albums, as a grid or a list.
-- **Albums** has Play and Shuffle for all the albums shown. Albums and Artists can be a grid or a list.
+- **Favourite artists** are chosen by themselves too: hold an artist, or use the three dots on their page.
+- **A page for a new playlist**: picture, name, description and songs in one place.
+- **Select** several songs or albums, and add them to a playlist, make them favourites or delete them.
+- **Albums** has Play and Shuffle for all the albums shown. Albums and Artists can be a grid or a list, and the sections on the Library page can be rows or tiles with pictures.
 - **Library sections**: a section you just added can be removed again. Listening Recap and Milestones are in your profile only.
 - **New smart playlist page**: start with an idea or pick rules from tiles, menus and your own artists, albums and genres, several at once, with the cover and the songs changing as you choose. The name has a suggestion. The 14 ready-made smart playlists are gone from the list.
 - **The mixes** are on Home only (For You), and in Playlists only when you added them.

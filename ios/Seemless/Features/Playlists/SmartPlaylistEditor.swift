@@ -267,14 +267,17 @@ private extension Animation {
 }
 
 /// The covers of up to four albums, or a drawing in the page's colour while there are none.
-private struct SmartCover: View {
+struct SmartCover: View {
     let covers: [UUID]
     let tint: Color
+    var icon = "wand.and.stars"
+    /// The sign stays in the corner of the covers.
+    var signed = true
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             if covers.isEmpty {
                 LinearGradient(colors: [tint, tint.mix(.black, 0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                Image(systemName: "wand.and.stars").font(.system(size: 64, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
+                Image(systemName: icon).font(.system(size: 64, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if covers.count < 4 {
                 ArtworkImage(trackId: covers[0], corner: 0)
@@ -284,8 +287,8 @@ private struct SmartCover: View {
                     HStack(spacing: 0) { ArtworkImage(trackId: covers[2], corner: 0); ArtworkImage(trackId: covers[3], corner: 0) }
                 }
             }
-            if !covers.isEmpty {
-                Image(systemName: "wand.and.stars").font(.subheadline.weight(.bold)).foregroundStyle(.white)
+            if signed, !covers.isEmpty {
+                Image(systemName: icon).font(.subheadline.weight(.bold)).foregroundStyle(.white)
                     .frame(width: 34, height: 34).background(Circle().fill(.black.opacity(0.55))).padding(8)
             }
         }

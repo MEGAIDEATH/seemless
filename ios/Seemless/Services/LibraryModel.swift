@@ -23,6 +23,7 @@ final class LibraryModel: ObservableObject {
     @Published private(set) var smartPlaylists: [SmartPlaylist] = []
     /// Favourite albums, newest first. They are apart from favourite songs.
     @Published private(set) var favoriteAlbums: [FavoriteAlbum] = []
+    @Published private(set) var favoriteArtists: [FavoriteArtist] = []
     /// Bumped whenever listening history changes (statistics views observe it).
     @Published private(set) var historyVersion = 0
     /// Bumped when an artwork file changes (edited tags), so artwork views reload.
@@ -171,12 +172,13 @@ final class LibraryModel: ObservableObject {
     private func take(_ new: LibraryIndex) {
         let old = index
         index = new
-        // albums whose songs were renamed stay favourites
-        if store.followAlbums(from: old, to: new) { refreshFavoriteAlbums(); scheduleSave() }
+        // albums and artists whose songs were renamed stay favourites
+        if store.followRenames(from: old, to: new) { refreshFavoriteAlbums(); scheduleSave() }
     }
     private func refreshFavoriteAlbums() {
         let l = store.favoriteAlbums.sorted { $0.favoritedAt != $1.favoritedAt ? $0.favoritedAt > $1.favoritedAt : $0.key < $1.key }
         if l != favoriteAlbums { favoriteAlbums = l }
+        if store.favoriteArtists != favoriteArtists { favoriteArtists = store.favoriteArtists }
     }
 
     /// Saves shortly after the last change (several edits in a row are written once), off the main thread. The library

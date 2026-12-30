@@ -24,7 +24,10 @@ extension LibraryModel {
         refresh(); scheduleSave()
         favoritesChanged.send()
     }
-    // MARK: favourite albums
+    // MARK: favourite albums and artists
+    func isFavorite(_ a: ArtistSummary) -> Bool { favoriteArtists.contains { $0.key == a.id.raw } }
+    func toggleFavorite(_ a: ArtistSummary) { store.setFavorite(a, !isFavorite(a)); refresh(); scheduleSave() }
+    func setFavorite(_ albums: [AlbumSummary], _ on: Bool) { for a in albums { store.setFavorite(a, on) }; refresh(); scheduleSave() }
     func isFavorite(_ a: AlbumSummary) -> Bool { favoriteAlbums.contains { $0.key == a.id.raw } }
     func toggleFavorite(_ a: AlbumSummary) { store.setFavorite(a, !isFavorite(a)); refresh(); scheduleSave() }
 

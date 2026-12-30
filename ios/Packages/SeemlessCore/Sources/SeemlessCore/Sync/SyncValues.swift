@@ -7,7 +7,7 @@ import Foundation
 ///     profile/photo             the profile picture's digest
 ///     song/<song>               what the song is (identity, file information, catalogue)
 ///     song/<song>/<attribute>   favourite, rating, lyrics, chosen loop, artwork, one edited tag…
-///     playlist/<id> smart/<id> loop/<id> follow/<artist> favalbum/<album> milestone/<id> recognition/<id>
+///     playlist/<id> smart/<id> loop/<id> follow/<artist> favalbum/<album> favartist/<artist> milestone/<id> recognition/<id>
 ///     rotation/<song> mix/…     what was taken out of Rotation and the mixes
 ///     artist/<key>              downloaded artist information
 ///     history/cleared           listens up to this moment were deleted
@@ -122,6 +122,7 @@ enum SyncValues {
         }
         for a in snap.followedArtists { out["follow/\(a.key)"] = json(a) }
         for a in snap.favoriteAlbums { out["favalbum/\(a.key)"] = json(a) }
+        for a in snap.favoriteArtists { out["favartist/\(a.key)"] = json(a) }
         for (k, d) in snap.milestones { out["milestone/\(k)"] = json(d) }
         for r in snap.recognitions { var x = r; x.linkedTrackId = nil; out["recognition/\(r.id.uuidString)"] = json(RecognitionValue(record: x, song: r.linkedTrackId.flatMap(key))) }
         for id in snap.rotation.excludedTrackIds { if let k = key(id) { out["rotation/\(k)"] = "true" } }

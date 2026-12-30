@@ -27,6 +27,9 @@ struct LibraryView: View {
             .navigationTitle("Library")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
+                    if !library.tracks.isEmpty { LayoutButton(layout: $library.settings.libraryLayout, id: "library.layout") }
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
                         Button { editing = true } label: { Label("Edit", systemImage: "slider.horizontal.3") }
                         Button { importing = true } label: { Label("Import Songs or ZIP", systemImage: "square.and.arrow.down") }
@@ -82,22 +85,7 @@ struct LibraryView: View {
     private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(library.settings.homeItems, id: \.self) { item in
-                    NavigationLink { destination(item) } label: {
-                        HStack(spacing: 14) {
-                            Image(systemName: item.icon).font(.title3).foregroundStyle(Theme.accent).frame(width: 30)
-                            Text(item.title).font(.title3).foregroundStyle(.primary)
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondaryText)
-                        }
-                        .frame(minHeight: 48)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("home.\(item.rawValue)")
-                    Divider().padding(.leading, 44)
-                }
-                .padding(.horizontal, 16)
+                if library.settings.libraryLayout == .grid { sectionTiles } else { sectionRows }
                 if !recent.isEmpty {
                     sectionTitle("Recently Added", subtitle: nil)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
@@ -109,6 +97,53 @@ struct LibraryView: View {
             .padding(.bottom, 24)
         }
         .themedBackground()
+    }
+
+    private var sectionRows: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(library.settings.homeItems, id: \.self) { item in
+                NavigationLink { destination(item) } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: item.icon).font(.title3).foregroundStyle(Theme.accent).frame(width: 30)
+                        Text(item.title).font(.title3).foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondaryText)
+                    }
+                    .frame(minHeight: 48)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("home.\(item.rawValue)")
+                Divider().padding(.leading, 44)
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var sectionTiles: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 12)], spacing: 12) {
+            ForEach(library.settings.homeItems, id: \.self) { item in
+                NavigationLink { destination(item) } label: { SectionTile(item: item, picture: picture(item)) }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("home.\(item.rawValue)")
+            }
+        }
+        .padding(.horizontal, 16).padding(.top, 8)
+    }
+
+    /// A song whose cover stands for the section.
+    private func picture(_ item: HomeItem) -> UUID? {
+        let index = library.index
+        func played(_ a: Date?, _ b: Date?) -> Bool { (a ?? .distantPast) < (b ?? .distantPast) }
+        switch item {
+        case .playlists: return library.playlists.lazy.compactMap { library.playlistArtwork($0).first }.first
+        case .artists: return index.artists.values.filter { $0.artworkTrackId != nil }.max { $0.playCount != $1.playCount ? $0.playCount < $1.playCount : $0.id.raw > $1.id.raw }?.artworkTrackId
+        case .albums: return index.albums.values.filter { $0.artworkTrackId != nil }.max { $0.addedAt != $1.addedAt ? $0.addedAt < $1.addedAt : $0.id.raw > $1.id.raw }?.artworkTrackId
+        case .songs: return library.tracks.filter(\.hasArtwork).max { played($0.lastPlayedAt, $1.lastPlayedAt) }?.id
+        case .genres: return library.tracks.first { $0.hasArtwork && $0.genre != nil }?.id
+        case .favorites: return library.tracks.last { $0.hasArtwork && $0.favorite }?.id ?? library.favoriteAlbums.lazy.compactMap { index.albums[AlbumID($0.key)]?.artworkTrackId }.first
+        case .savedLoops: return library.loops.lazy.compactMap { library.track($0.trackId) }.first { $0.hasArtwork }?.id
+        }
     }
 
     private func sectionTitle(_ title: String, subtitle: String?) -> some View {
@@ -168,6 +203,33 @@ struct LibraryView: View {
         items += library.playlists.map { RecentItem(id: "p" + $0.id.uuidString, date: $0.createdAt, kind: .playlist($0)) }
         items.sort { $0.date != $1.date ? $0.date > $1.date : $0.id < $1.id }
         return Array(items.prefix(12))
+    }
+}
+
+/// A Library section as a tile: its name on a cover that belongs to it.
+private struct SectionTile: View {
+    @ObservedObject var themeObserver = ThemeState.shared
+    let item: HomeItem
+    let picture: UUID?
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            if let picture {
+                Color.clear.overlay { ArtworkImage(trackId: picture, size: 240, corner: 0) }
+                LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
+            } else {
+                Theme.surface
+            }
+            HStack(spacing: 8) {
+                Image(systemName: item.icon).font(.headline)
+                Text(item.title).font(.headline).lineLimit(2)
+            }
+            .foregroundStyle(picture == nil ? Color.primary : .white)
+            .padding(12)
+        }
+        .frame(height: 112).frame(maxWidth: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .ignore).accessibilityLabel(item.title)
     }
 }
 

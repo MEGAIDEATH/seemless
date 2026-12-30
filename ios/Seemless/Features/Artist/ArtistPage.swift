@@ -96,6 +96,7 @@ struct ArtistPage: View {
                     Button { player.playNext(a.trackIds) } label: { Label("Play Next", systemImage: "text.insert") }
                     Button { player.addToQueue(a.trackIds) } label: { Label("Add to Queue", systemImage: "text.append") }
                     AddToPlaylistMenu(title: "Add to Playlist", systemImage: "music.note.list", newName: a.name) { a.trackIds }
+                    ArtistFavoriteButton(artist: a)
                     Button { library.pendingPage = .catalogue(who) } label: { Label("Show in Apple Music’s Catalogue", systemImage: "globe") }
                     ArtistLinkButtons(artist: who)
                     Button { choosing = true } label: { Label("Change Picture…", systemImage: "photo") }.accessibilityIdentifier("artist.picture")

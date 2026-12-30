@@ -73,11 +73,19 @@ public final class LibraryStore {
         if on { snapshot.favoriteAlbums.append(FavoriteAlbum(key: album.id.raw, title: album.title, artist: album.artist, favoritedAt: date)) }
         else { snapshot.favoriteAlbums.removeAll { $0.key == album.id.raw } }
     }
-    /// Favourites go with albums whose songs were renamed. Returns whether anything changed.
-    @discardableResult public func followAlbums(from old: LibraryIndex, to new: LibraryIndex) -> Bool {
+    public var favoriteArtists: [FavoriteArtist] { snapshot.favoriteArtists }
+    public func setFavorite(_ artist: ArtistSummary, _ on: Bool, at date: Date = Date()) {
+        let had = snapshot.favoriteArtists.contains { $0.key == artist.id.raw }
+        guard had != on, artist.id.raw != "unknown-artist" else { return }
+        if on { snapshot.favoriteArtists.append(FavoriteArtist(key: artist.id.raw, name: artist.name, favoritedAt: date)) }
+        else { snapshot.favoriteArtists.removeAll { $0.key == artist.id.raw } }
+    }
+    /// Favourites go with albums and artists whose songs were renamed. Returns whether anything changed.
+    @discardableResult public func followRenames(from old: LibraryIndex, to new: LibraryIndex) -> Bool {
         let l = FavoriteAlbums.following(snapshot.favoriteAlbums, from: old, to: new)
-        guard l != snapshot.favoriteAlbums else { return false }
-        snapshot.favoriteAlbums = l
+        let a = FavoriteArtists.following(snapshot.favoriteArtists, from: old, to: new)
+        guard l != snapshot.favoriteAlbums || a != snapshot.favoriteArtists else { return false }
+        snapshot.favoriteAlbums = l; snapshot.favoriteArtists = a
         return true
     }
 

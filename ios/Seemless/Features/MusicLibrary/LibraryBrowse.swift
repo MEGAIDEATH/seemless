@@ -70,6 +70,8 @@ struct AlbumsView: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
     @State private var query = ""
+    @State private var selecting = false
+    @State private var chosen: Set<AlbumID> = []
 
     private var filtered: [AlbumSummary] {
         var list = Array(library.index.albums.values)
@@ -87,37 +89,73 @@ struct AlbumsView: View {
         let list = filtered
         SortedItems(items: list, key: "\(pref)\(seed)\(query)\(library.settings.albumFilterFavorites)\(list.count)\(library.index.generation)",
                     sort: { LibrarySorter.albums($0, pref, seed: seed) }) { sorted in
-            if library.settings.albumLayout == .grid { grid(sorted) } else { rows(sorted) }
+            Group { if library.settings.albumLayout == .grid { grid(sorted) } else { rows(sorted) } }
+                .toolbar { toolbar(sorted) }
+                .safeAreaInset(edge: .bottom) { if selecting { bar(sorted.filter { chosen.contains($0.id) }) } }
         }
         .themedBackground()
         .navigationTitle("Albums")
         .searchable(text: $query, prompt: "Albums or artists")
-        .toolbar {
-            ToolbarItemGroup(placement: .navigationBarTrailing) {
+    }
+
+    @ToolbarContentBuilder private func toolbar(_ sorted: [AlbumSummary]) -> some ToolbarContent {
+        ToolbarItemGroup(placement: .navigationBarTrailing) {
+            if selecting {
+                SelectAllButton(all: chosen.count >= sorted.count) { chosen = $0 ? Set(sorted.map(\.id)) : [] }
+            } else {
                 FavoritesFilterButton(on: Binding(get: { library.settings.albumFilterFavorites }, set: { library.settings.albumFilterFavorites = $0 }),
                                       what: "albums")
                 SortMenu(section: .albums)
                 LayoutButton(layout: $library.settings.albumLayout, id: "albums.layout")
             }
+            SelectButton(selecting: $selecting, id: "albums.select") { chosen = [] }
         }
     }
+
+    private func bar(_ albums: [AlbumSummary]) -> some View {
+        let ids = albums.flatMap(\.trackIds), all = !albums.isEmpty && albums.allSatisfy(library.isFavorite)
+        return SelectionBar(count: albums.count, what: "Album", name: albums.first?.title ?? "", trackIds: ids, favorite: all,
+                            onFavorite: { library.setFavorite(albums, !all) },
+                            onDone: { withAnimation { selecting = false }; chosen = [] })
+    }
+
+    private func toggle(_ a: AlbumSummary) { if chosen.remove(a.id) == nil { chosen.insert(a.id) } }
 
     private func grid(_ sorted: [AlbumSummary]) -> some View {
         ScrollView {
             note(sorted)
-            if !sorted.isEmpty { buttons(sorted).padding(.horizontal, 16).padding(.top, 8) }
-            AlbumGrid(albums: sorted).padding(.horizontal, 16).padding(.vertical, 12)
+            if !sorted.isEmpty && !selecting { buttons(sorted).padding(.horizontal, 16).padding(.top, 8) }
+            if selecting {
+                LazyVGrid(columns: AlbumGrid.columns, alignment: .leading, spacing: 20) {
+                    ForEach(sorted) { a in
+                        Button { toggle(a) } label: {
+                            AlbumCell(album: a).overlay(alignment: .topTrailing) { SelectionMark(on: chosen.contains(a.id)).padding(8) }
+                        }
+                        .buttonStyle(.plain).accessibilityAddTraits(chosen.contains(a.id) ? .isSelected : [])
+                        .accessibilityIdentifier("select.\(a.title)")
+                    }
+                }
+                .padding(.horizontal, 16).padding(.vertical, 12)
+            } else {
+                AlbumGrid(albums: sorted).padding(.horizontal, 16).padding(.vertical, 12)
+            }
         }
     }
 
     private func rows(_ sorted: [AlbumSummary]) -> some View {
         ThemedList {
             note(sorted).listRowSeparator(.hidden)
-            if !sorted.isEmpty { buttons(sorted).listRowSeparator(.hidden) }
+            if !sorted.isEmpty && !selecting { buttons(sorted).listRowSeparator(.hidden) }
             ForEach(sorted) { a in
-                NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumRow(album: a) }
-                    .contextMenu { AlbumMenu(album: a) }
-                    .accessibilityIdentifier("album.\(a.title)")
+                if selecting {
+                    Button { toggle(a) } label: { HStack { AlbumRow(album: a); Spacer(minLength: 8); SelectionMark(on: chosen.contains(a.id)) }.contentShape(Rectangle()) }
+                        .buttonStyle(.plain).accessibilityAddTraits(chosen.contains(a.id) ? .isSelected : [])
+                        .accessibilityIdentifier("select.\(a.title)")
+                } else {
+                    NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumRow(album: a) }
+                        .contextMenu { AlbumMenu(album: a) }
+                        .accessibilityIdentifier("album.\(a.title)")
+                }
             }
         }
         .listStyle(.plain)
@@ -145,9 +183,10 @@ struct AlbumsView: View {
 /// wider screens and in landscape). Each cell links to its album by identifier.
 struct AlbumGrid: View {
     @ObservedObject var themeObserver = ThemeState.shared
+    static let columns = [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)]
     let albums: [AlbumSummary]
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
+        LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 20) {
             ForEach(albums) { a in
                 NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a) }
                     .buttonStyle(.plain)
@@ -267,7 +306,10 @@ struct ArtistsView: View {
 
     private var filtered: [ArtistSummary] {
         var list = Array(library.index.artists.values)
-        if library.settings.artistFilterFavorites { list = list.filter { $0.favoriteCount > 0 } }
+        if library.settings.artistFilterFavorites {
+            let keys = Set(library.favoriteArtists.map(\.key))
+            list = list.filter { keys.contains($0.id.raw) }
+        }
         let q = TextKey.fold(query)
         if !q.isEmpty { list = list.filter { TextKey.fold($0.name).contains(q) } }
         return list
@@ -295,7 +337,7 @@ struct ArtistsView: View {
     private func rows(_ sorted: [ArtistSummary]) -> some View {
         ThemedList {
             if library.settings.artistFilterFavorites && sorted.isEmpty {
-                EmptyFilterNote(text: "No favourite artists yet. An artist appears here once one of their songs is a favourite.")
+                EmptyFilterNote(text: "No favourite artists yet. Hold an artist, or tap the three dots on their page.")
                     .listRowSeparator(.hidden)
             }
             ForEach(sorted) { a in
@@ -308,6 +350,7 @@ struct ArtistsView: View {
                         }
                     }
                 }
+                .contextMenu { ArtistMenu(artist: a) }
                 .accessibilityIdentifier("artist.\(a.name)")
             }
         }
@@ -317,7 +360,7 @@ struct ArtistsView: View {
     private func grid(_ sorted: [ArtistSummary]) -> some View {
         ScrollView {
             if library.settings.artistFilterFavorites && sorted.isEmpty {
-                EmptyFilterNote(text: "No favourite artists yet. An artist appears here once one of their songs is a favourite.")
+                EmptyFilterNote(text: "No favourite artists yet. Hold an artist, or tap the three dots on their page.")
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], spacing: 20) {
                 ForEach(sorted) { a in
@@ -330,6 +373,7 @@ struct ArtistsView: View {
                         .contentShape(Rectangle()).accessibilityElement(children: .combine)
                     }
                     .buttonStyle(.plain)
+                    .contextMenu { ArtistMenu(artist: a) }
                     .accessibilityIdentifier("artist.\(a.name)")
                 }
             }
@@ -343,6 +387,33 @@ struct ArtistsView: View {
     }
 }
 
+/// What a held artist offers.
+struct ArtistMenu: View {
+    @EnvironmentObject var library: LibraryModel
+    @EnvironmentObject var player: PlayerController
+    let artist: ArtistSummary
+    var body: some View {
+        let tracks = library.index.tracks(artist.trackIds)
+        Button { player.play(tracks, startAt: 0, shuffle: false) } label: { Label("Play", systemImage: "play") }.disabled(tracks.isEmpty)
+        Button { if !tracks.isEmpty { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } } label: { Label("Shuffle", systemImage: "shuffle") }.disabled(tracks.isEmpty)
+        Button { player.playNext(artist.trackIds) } label: { Label("Play Next", systemImage: "text.insert") }
+        Button { player.addToQueue(artist.trackIds) } label: { Label("Add to Queue", systemImage: "text.append") }
+        AddToPlaylistMenu(title: "Add to Playlist", systemImage: "music.note.list", newName: artist.name) { artist.trackIds }
+        ArtistFavoriteButton(artist: artist)
+    }
+}
+
+struct ArtistFavoriteButton: View {
+    @EnvironmentObject var library: LibraryModel
+    let artist: ArtistSummary
+    var body: some View {
+        if artist.id.raw != "unknown-artist" {
+            let on = library.isFavorite(artist)
+            Button { library.toggleFavorite(artist) } label: { Label(on ? "Remove Artist from Favourites" : "Add Artist to Favourites", systemImage: on ? "heart.slash" : "heart") }
+        }
+    }
+}
+
 // MARK: songs
 
 /// All songs. No favourites filter here (by design): Favourites has its own list.
@@ -352,6 +423,8 @@ struct SongsView: View {
     @EnvironmentObject var player: PlayerController
     @EnvironmentObject var analysis: AnalysisService
     @State private var query = ""
+    @State private var selecting = false
+    @State private var chosen: Set<UUID> = []
     @State private var pendingDelete: Track?
     @State private var editing: Track?
     @State private var info: Track?
@@ -372,28 +445,17 @@ struct SongsView: View {
         SortedItems(items: list, key: "\(pref)\(seed)\(query)\(list.count)\(library.index.generation)",
                     sort: { LibrarySorter.songs($0, pref, seed: seed) }) { sorted in
             ThemedList {
-                ShuffleHeader(tracks: sorted)
+                if !selecting { ShuffleHeader(tracks: sorted) }
                 ForEach(sorted) { t in
-                    Button { player.play(sorted, startAt: sorted.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("song.\(t.title)")
-                        .swipeActions { Button(role: .destructive) { pendingDelete = t } label: { Label("Remove", systemImage: "trash") } }
-                        .swipeActions(edge: .leading) {
-                            Button { player.playNext([t.id]) } label: { Label("Play Next", systemImage: "text.insert") }.tint(Theme.accent)
-                            Button { library.toggleFavorite(t.id) } label: { Label(t.favorite ? "Unfavourite" : "Favourite", systemImage: t.favorite ? "heart.slash" : "heart") }
-                        }
-                        .contextMenu {
-                            TrackMenu(track: t, onEditTags: { editing = t }, onInfo: { info = t })
-                            Button { analysis.analyze(t, force: true) } label: { Label("Find Loops Again", systemImage: "wand.and.stars") }
-                            Button(role: .destructive) { pendingDelete = t } label: { Label("Remove from Seemless", systemImage: "trash") }
-                        }
+                    if selecting { selectRow(t) } else { row(t, in: sorted) }
                 }
             }
             .listStyle(.plain)
+            .toolbar { toolbar(sorted) }
+            .safeAreaInset(edge: .bottom) { if selecting { bar(sorted.filter { chosen.contains($0.id) }) } }
         }
         .navigationTitle("Songs")
         .searchable(text: $query, prompt: "Songs, artists, albums")
-        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { SortMenu(section: .songs, available: LibrarySorter.availableSongKeys(library.tracks)) } }
         .sheet(item: $editing) { TagEditorView(trackId: $0.id) }
         .sheet(item: $info) { TrackInfoView(trackId: $0.id) }
         .confirmationDialog("Remove “\(pendingDelete?.title ?? "")” from Seemless?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible) {
@@ -405,5 +467,48 @@ struct SongsView: View {
                 pendingDelete = nil
             }
         } message: { Text("Seemless deletes its own copy of the file. The original in Files is not touched. Saved loops are kept.") }
+    }
+
+    private func row(_ t: Track, in sorted: [Track]) -> some View {
+        Button { player.play(sorted, startAt: sorted.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("song.\(t.title)")
+            .swipeActions { Button(role: .destructive) { pendingDelete = t } label: { Label("Remove", systemImage: "trash") } }
+            .swipeActions(edge: .leading) {
+                Button { player.playNext([t.id]) } label: { Label("Play Next", systemImage: "text.insert") }.tint(Theme.accent)
+                Button { library.toggleFavorite(t.id) } label: { Label(t.favorite ? "Unfavourite" : "Favourite", systemImage: t.favorite ? "heart.slash" : "heart") }
+            }
+            .contextMenu {
+                TrackMenu(track: t, onEditTags: { editing = t }, onInfo: { info = t })
+                Button { analysis.analyze(t, force: true) } label: { Label("Find Loops Again", systemImage: "wand.and.stars") }
+                Button(role: .destructive) { pendingDelete = t } label: { Label("Remove from Seemless", systemImage: "trash") }
+            }
+    }
+
+    private func selectRow(_ t: Track) -> some View {
+        let on = chosen.contains(t.id)
+        return Button { if chosen.remove(t.id) == nil { chosen.insert(t.id) } } label: {
+            HStack { TrackRow(track: t); SelectionMark(on: on) }.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("select.\(t.title)")
+    }
+
+    @ToolbarContentBuilder private func toolbar(_ sorted: [Track]) -> some ToolbarContent {
+        ToolbarItemGroup(placement: .navigationBarTrailing) {
+            if selecting {
+                SelectAllButton(all: chosen.count >= sorted.count) { chosen = $0 ? Set(sorted.map(\.id)) : [] }
+            } else {
+                SortMenu(section: .songs, available: LibrarySorter.availableSongKeys(library.tracks))
+            }
+            SelectButton(selecting: $selecting, id: "songs.select") { chosen = [] }
+        }
+    }
+
+    private func bar(_ tracks: [Track]) -> some View {
+        let ids = tracks.map(\.id), all = !tracks.isEmpty && tracks.allSatisfy(\.favorite)
+        return SelectionBar(count: tracks.count, what: "Song", name: "New Playlist", trackIds: ids, favorite: all,
+                            onFavorite: { library.setFavorite(ids, !all) },
+                            onDone: { withAnimation { selecting = false }; chosen = [] })
     }
 }

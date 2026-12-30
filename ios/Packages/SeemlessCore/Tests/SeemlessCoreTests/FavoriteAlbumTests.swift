@@ -35,6 +35,24 @@ final class FavoriteAlbumTests: XCTestCase {
         XCTAssertEqual(FavoriteAlbums.following(fav, from: old, to: LibraryIndex(tracks: [l[2]])), fav)
     }
 
+    func testAFavouriteArtistIsNotTheirSongsAndFollowsARename() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = try LibraryStore(directory: dir)
+        for t in [song("a"), song("b"), song("c", "Moby", "Play")] { store.add(t) }
+        let old = LibraryIndex(tracks: store.tracks), air = old.artists.values.first { $0.name == "Air" }!
+        store.setFavorite(air, true); store.setFavorite(air, true)
+        XCTAssertEqual(store.favoriteArtists.map(\.name), ["Air"]); XCTAssertFalse(store.tracks.contains(where: \.favorite))
+        XCTAssertFalse(store.followRenames(from: old, to: old))
+        for t in store.tracks where t.artist == "Air" { store.update(t.id) { $0.artist = "AIR (French Band)" } }
+        let new = LibraryIndex(tracks: store.tracks)
+        XCTAssertTrue(store.followRenames(from: old, to: new))
+        XCTAssertEqual(store.favoriteArtists.map(\.name), ["AIR (French Band)"])
+        try store.save()
+        XCTAssertEqual(try LibraryStore(directory: dir).favoriteArtists, store.favoriteArtists)
+        store.setFavorite(new.artists[ArtistID(store.favoriteArtists[0].key)]!, false)
+        XCTAssertTrue(store.favoriteArtists.isEmpty)
+    }
+
     /// Listening Recap and Milestones left the Library; a saved list with them keeps everything else.
     func testLibrarySectionsWithoutRecapAndMilestones() throws {
         let saved = Data(#"{"homeItems":["songs","recap","achievements","favorites","songs","something new"]}"#.utf8)

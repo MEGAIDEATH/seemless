@@ -8,7 +8,6 @@ struct PlaylistsView: View {
     @ObservedObject var themeObserver = ThemeState.shared
     @EnvironmentObject var library: LibraryModel
     @State private var creating = false
-    @State private var newName = ""
     @State private var editingSmart: SmartPlaylist?
     @State private var importingPackage = false
     @State private var pendingDelete: Playlist?
@@ -34,7 +33,7 @@ struct PlaylistsView: View {
                     SortMenu(section: .playlists)
                 }
                 Menu {
-                    Button { newName = ""; creating = true } label: { Label("New Playlist", systemImage: "music.note.list") }
+                    Button { creating = true } label: { Label("New Playlist", systemImage: "music.note.list") }
                     Button { newSmart() } label: { Label("New Smart Playlist", systemImage: "wand.and.stars") }
                     Button { importingPackage = true } label: { Label("Import Playlist…", systemImage: "square.and.arrow.down") }
                 } label: { Image(systemName: "plus") }
@@ -42,11 +41,7 @@ struct PlaylistsView: View {
                 .accessibilityIdentifier("playlists.new")
             }
         }
-        .alert("New Playlist", isPresented: $creating) {
-            TextField("Name", text: $newName)
-            Button("Create") { library.createPlaylist(newName) }
-            Button("Cancel", role: .cancel) {}
-        }
+        .sheet(isPresented: $creating) { NewPlaylistPage() }
         .confirmationDialog("Delete “\(pendingDelete?.name ?? "")”?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible) {
             Button("Delete Playlist", role: .destructive) { if let p = pendingDelete { library.deletePlaylist(p.id) }; pendingDelete = nil }
         } message: { Text("The songs stay in your library.") }
@@ -76,7 +71,7 @@ struct PlaylistsView: View {
             VStack(spacing: 12) {
                 Image(systemName: "music.note.list").font(.largeTitle).foregroundStyle(Theme.secondaryText)
                 Text("No playlists yet.").font(.subheadline).foregroundStyle(Theme.secondaryText)
-                Button("New Playlist") { newName = ""; creating = true }.buttonStyle(.bordered)
+                Button("New Playlist") { creating = true }.buttonStyle(.bordered)
             }
             .frame(maxWidth: .infinity).padding(32)
         }
