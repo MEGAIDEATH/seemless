@@ -33,7 +33,7 @@ struct PlaylistEditor: View {
                         .accessibilityIdentifier("playlistEditor.remove")
                 }
             } header: { Text("Artwork") } footer: {
-                Text(hasPicture(p) ? "Seemless keeps its own copy. Your original is not changed." : p.mix == nil ? "Made from the covers of its songs. A picture, a GIF or a video of up to 30 seconds can take its place." : "The mix’s own cover. A picture, a GIF or a video of up to 30 seconds can take its place.")
+                Text(pictureNote(p))
             }
             Section("Name") { TextField("Name", text: $name).focused($field, equals: .name).accessibilityIdentifier("playlistEditor.name") }
             Section("Description") { TextField("A few words about this playlist", text: $details, axis: .vertical).lineLimit(2...6).focused($field, equals: .details).accessibilityIdentifier("playlistEditor.details") }
@@ -64,6 +64,12 @@ struct PlaylistEditor: View {
         case .automatic: PlaylistArtwork(playlist: { var q = p; q.artworkId = nil; return q }(), size: 200, corner: 14)
         case .keep: PlaylistArtwork(playlist: p, size: 200, corner: 14)
         }
+    }
+
+    private func pictureNote(_ p: Playlist) -> String {
+        if hasPicture(p) { return "Seemless keeps its own copy. Your original is not changed." }
+        let now: String = p.mix == nil ? "Made from the covers of its songs." : "The mix’s own cover."
+        return now + " A picture, a GIF or a video of up to 30 seconds can take its place."
     }
 
     private func save(_ p: Playlist) {

@@ -81,7 +81,7 @@ struct NowPlayingView: View {
         .ignoresSafeArea())
         .environment(\.colorScheme, tinted ? .dark : (Theme.isDark ? .dark : .light))
         .task(id: "\(t.id)#\(library.artworkRevision)#\(library.settings.artworkAnimation.rawValue)") { loadVisuals(t) }
-        .task(id: "\(t.id)#\(library.artworkRevision)#\(own.entries.count)#\(motion.cover(of: t).picture?.lastPathComponent ?? "")") { await loadFull(t) }
+        .task(id: pictureKey(t)) { await loadFull(t) }
         .onReceive(ResourceGovernor.shared.memoryWarning) { animation = nil }
         .sheet(item: $sheet) { s in
             switch s {
@@ -339,6 +339,11 @@ struct NowPlayingView: View {
                 }
         }
         .accessibilityHidden(true)
+    }
+
+    private func pictureKey(_ t: Track) -> String {
+        let chosen: String = motion.cover(of: t).picture?.lastPathComponent ?? ""
+        return "\(t.id)#\(library.artworkRevision)#" + chosen
     }
 
     private func loadFull(_ t: Track) async {
