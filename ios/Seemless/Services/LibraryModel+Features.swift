@@ -2,11 +2,11 @@ import Foundation
 import UIKit
 import SeemlessCore
 
-/// Favourites, ratings, playlists, smart playlists, lyrics, tag editing and loop export/import on top of the library store. Main thread only.
+/// Favourites, playlists, smart playlists, lyrics, tag editing and loop export/import on top of the library store. Main thread only.
 extension LibraryModel {
     /// The user heard that a song's file is broken: listed in Account › Broken Songs, left out of mixes.
     func setBroken(_ id: UUID, _ on: Bool) { update(id) { $0.brokenAt = on ? Date() : nil } }
-    func update(_ id: UUID, _ change: (inout Track) -> Void) { store.update(id, change); refresh(); scheduleSave() }
+    func update(_ id: UUID, _ change: (inout Track) -> Void) { store.update(id, change); refresh(only: id); scheduleSave() }
 
     func toggleFavorite(_ id: UUID) { if let t = track(id) { setFavorite([id], !t.favorite) } }
 
@@ -21,10 +21,17 @@ extension LibraryModel {
                 if on { t.disliked = false }
             }
         }
-        refresh(); scheduleSave()
+        if ids.count == 1 { refresh(only: ids[0]) } else { refresh() }
+        scheduleSave()
         favoritesChanged.send()
     }
-    func setRating(_ id: UUID, _ stars: Int) { update(id) { $0.rating = min(max(stars, 0), 5) } }
+    // MARK: favourite albums and artists
+    func isFavorite(_ a: ArtistSummary) -> Bool { favoriteArtists.contains { $0.key == a.id.raw } }
+    func toggleFavorite(_ a: ArtistSummary) { store.setFavorite(a, !isFavorite(a)); refresh(); scheduleSave() }
+    func setFavorite(_ albums: [AlbumSummary], _ on: Bool) { for a in albums { store.setFavorite(a, on) }; refresh(); scheduleSave() }
+    func isFavorite(_ a: AlbumSummary) -> Bool { favoriteAlbums.contains { $0.key == a.id.raw } }
+    func toggleFavorite(_ a: AlbumSummary) { store.setFavorite(a, !isFavorite(a)); refresh(); scheduleSave() }
+
     func setUnloopable(_ id: UUID, _ on: Bool) { update(id) { $0.unloopable = on }; loopExclusionChanged.send(id) }
     func loopAvailability(_ t: Track) -> LoopAvailability {
         LoopAvailability.of(featuresEnabled: settings.loopFeaturesEnabled, excluded: t.unloopable, savedLoops: loops(for: t.id).count, analysis: analysis(for: t.id))
@@ -52,6 +59,12 @@ extension LibraryModel {
         store.updatePlaylist(id) { if !n.isEmpty { $0.name = n }; $0.details = d.isEmpty ? nil : d }
         refresh(); scheduleSave()
     }
+    /// The songs as arranged on the Edit page. What the playlist holds beyond what that page showed (`instead`) stays, at the end.
+    func setPlaylistSongs(_ id: UUID, _ songs: [UUID], instead shown: [UUID]) {
+        let known = Set(shown).union(songs)
+        store.updatePlaylist(id) { $0.trackIds = songs + $0.trackIds.filter { !known.contains($0) } }
+        refresh(); scheduleSave()
+    }
     /// The user's own picture for a playlist (already a small copy), or nil for the automatic one.
     func setPlaylistArtwork(_ id: UUID, _ jpeg: Data?) throws {
         guard let p = playlists.first(where: { $0.id == id }) else { return }
@@ -67,6 +80,7 @@ extension LibraryModel {
 
     func deletePlaylist(_ id: UUID) {
         if let a = playlists.first(where: { $0.id == id })?.artworkId { try? FileManager.default.removeItem(at: store.artworkURL(for: a)) }
+        OwnArtwork.shared.remove(.playlist(id))
         store.deletePlaylist(id); refresh(); scheduleSave()
     }
     func setPlaylistFavorite(_ id: UUID, _ on: Bool) { store.setPlaylistFavorite(id, on); refresh(); scheduleSave(); favoritesChanged.send() }
@@ -115,16 +129,17 @@ extension LibraryModel {
 
     func saveSmartPlaylist(_ p: SmartPlaylist) { store.saveSmartPlaylist(p); refresh(); scheduleSave() }
     func deleteSmartPlaylist(_ id: String) { store.deleteSmartPlaylist(id); refresh(); scheduleSave() }
-    var allSmartPlaylists: [SmartPlaylist] { SmartPlaylists.builtIn + smartPlaylists }
 
-    func facts(_ t: Track) -> TrackFacts {
+    func facts(_ t: Track) -> TrackFacts { facts(t, looped: Set(loops.lazy.filter { $0.trackId == t.id }.map(\.trackId))) }
+    /// `looped`: the songs with saved loops.
+    private func facts(_ t: Track, looped: Set<UUID>) -> TrackFacts {
         let state: LoopState
         if t.unloopable { state = .unloopable }
-        else if !loops(for: t.id).isEmpty { state = .loopable }
+        else if looped.contains(t.id) { state = .loopable }
         else if let a = analysis(for: t.id) { state = a.result.outcome == .found ? .loopable : .noLoop }
         else { state = .awaiting }
         return TrackFacts(id: t.id, title: t.title, artist: t.artist, album: t.album, albumArtist: t.albumArtist, genre: t.genre, format: t.format,
-                          sampleRate: t.sampleRate, bitDepth: t.bitDepth, rating: t.rating, favorite: t.favorite, disliked: t.disliked,
+                          sampleRate: t.sampleRate, bitDepth: t.bitDepth, favorite: t.favorite, disliked: t.disliked,
                           playCount: t.playCount, skipCount: t.skipCount, dateAdded: Int64(t.addedAt.timeIntervalSince1970 * 1000),
                           lastPlayedAt: t.lastPlayedAt.map { Int64($0.timeIntervalSince1970 * 1000) }, loopStatus: state,
                           hasLyrics: t.effectiveLyrics != nil, hasArtwork: t.hasArtwork)
@@ -132,7 +147,8 @@ extension LibraryModel {
 
     func evaluate(_ p: SmartPlaylist) -> [Track] {
         let now = Int64(Date().timeIntervalSince1970 * 1000)
-        return SmartPlaylists.evaluate(p, tracks.map(facts), now: now).compactMap { f in track(f.id) }
+        let looped = Set(loops.map(\.trackId))
+        return SmartPlaylists.evaluate(p, tracks.map { facts($0, looped: looped) }, now: now).compactMap { f in track(f.id) }
     }
 
     // MARK: lyrics

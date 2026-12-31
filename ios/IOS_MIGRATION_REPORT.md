@@ -516,7 +516,7 @@ description and the table of what was and was not ported: `AUTOMIX.md`.
 - **Song information**: track/disc totals, several genres, original date (kept apart from release, recording and reissue
   dates) from ID3, Vorbis comments, MP4 and RIFF, with the source of each field.
 - **Rotation, Replay, Milestones**: REPLAY.md, MILESTONES.md. `PersonalCollections` works them out off the main thread after
-  the history or library changed, at most once a minute.
+  the history or library changed, at most every two minutes and never in the background (`PacedWork`).
 - **Playlists**: description and picture (`PlaylistEditor`), stored beside the songs' artwork.
 - **Sharing**: SHARING.md. **Profile export**: DATA_BACKUP_FORMAT.md. **Sync**: SYNC.md.
 - **Account** redesigned: picture, name, Following, Replay, Your Milestones, Listening Statistics, then Sync, Export, Settings,

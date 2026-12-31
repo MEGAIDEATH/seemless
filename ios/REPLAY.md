@@ -56,4 +56,4 @@ hold totals and top lists, never single listens.
   in For You. Saved mixes always stay.
 - Saving makes a playlist with `Playlist.mix`. It is updated with the mix; songs the user added stay, songs the user removed do not come back.
   "Stop Updating" makes it an ordinary playlist.
-- Covers are drawn by `MixCoverArt` (no picture files): silk for Rotations, rings for moods, a season's own shapes.
+- Covers are drawn by `MixCoverArt` (no picture files): every mix is a world of its own, Rotations have a ring. `Place` says where it stands.

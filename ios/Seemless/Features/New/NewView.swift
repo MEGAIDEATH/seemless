@@ -28,6 +28,7 @@ struct NewView: View {
                     }
                 }
                 .padding(.bottom, 24)
+                .sectionMove(page)
             }
             .refreshable { service.refresh(force: true); if page == .discover, library.settings.onlineDiscovery { await charts.load(force: true) } }
             .task(id: "\(page.rawValue)\(library.settings.onlineDiscovery)") { if page == .discover, library.settings.onlineDiscovery { await charts.load() } }
@@ -54,6 +55,7 @@ struct NewView: View {
         if !library.settings.onlineDiscovery { DiscoveryPermission() }
         else {
             CatalogueSearchLink()
+            if !charts.playlists.isEmpty { EditorialShelf(playlists: charts.playlists) }
             if library.tracks.isEmpty && library.store.followedArtists.isEmpty { NewNote(text: "Import music or follow artists to get recommendations of your own.") } else { recommendations }
             ChartShelves(charts: charts) { shown = $0 }
         }
@@ -152,7 +154,7 @@ private struct FeaturedShelf: View {
             HStack(alignment: .top, spacing: 14) {
                 ForEach(items) { f in
                     Group {
-                        if f.item.kind == .album { NavigationLink { ReleaseView(release: f.item) } label: { card(f, w) } }
+                        if f.item.kind == .album { ZoomLink { ReleaseView(release: f.item) } label: { card(f, w) } }
                         else { Button { open(f.item) } label: { card(f, w) } }
                     }
                     .buttonStyle(.plain)
@@ -182,6 +184,7 @@ private struct FeaturedShelf: View {
             }
             .frame(width: w, height: w * 0.78)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .zoomCover(14)
             .padding(.top, 6)
         }
         .frame(width: w, alignment: .leading)

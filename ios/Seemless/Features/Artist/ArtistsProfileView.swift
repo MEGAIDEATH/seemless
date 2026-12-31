@@ -31,7 +31,9 @@ struct ArtistsProfileView: View {
         let appleURL = pages.pictureURL(key, pixels: 1200)
         let wikiURL = profile.flatMap { $0.uncertain ? nil : $0.summary?.imageURL }
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
+            // not lazy: the few parts have very different heights, and a lazy stack that guesses them kept placing
+            // the picture again and again after a scroll, with the app standing still. The rows inside are lazy.
+            VStack(alignment: .leading, spacing: 0) {
                 ArtistHero(name: name, catalogueId: catalogueId, photo: photo, backdropId: nil, fallbackURL: all.newest?.item?.artwork(pixels: 600), clip: motion.clip(artist: key, number: catalogueId), tracks: mine)
                 if let local { localLink(local) }
                 if let n = all.newest { newest(n) }
@@ -103,7 +105,7 @@ struct ArtistsProfileView: View {
     private func newest(_ n: ArtistCatalogue.Album) -> some View {
         AlbumLink(album: n) {
             HStack(spacing: 16) {
-                RemoteArtwork(url: n.item?.artwork(pixels: 600), size: 124, corner: 10)
+                RemoteArtwork(url: n.item?.artwork(pixels: 600), size: 124, corner: 10).zoomCover(10)
                 VStack(alignment: .leading, spacing: 4) {
                     if let f = n.item.flatMap({ i in monitor.monitor.found.first { $0.id == i.id } }), Date().timeIntervalSince(f.foundAt) < 14 * 86_400 { NewMark() }
                     if let d = n.date { Text(d.formatted(date: .abbreviated, time: .omitted).uppercased()).font(.caption.weight(.semibold)).foregroundStyle(Theme.secondaryText) }

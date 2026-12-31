@@ -46,7 +46,15 @@ final class MotionArtworkService: ObservableObject {
     func clip(album: AlbumID?) -> URL? { isOn ? album.flatMap { index.clip(album: $0.raw) }.map(url) : nil }
     func clip(artist key: String, number: Int? = nil) -> URL? { isOn ? index.clip(artist: key, number: number).map(url) : nil }
     /// The clip of a song's album, unless the user gave the song a picture of their own.
-    func clip(of t: Track) -> URL? { t.artworkEdited ? nil : clip(album: library.index.albumOfTrack[t.id]) }
+    func clip(of t: Track) -> URL? { t.artworkEdited ? nil : saved(t) }
+    /// The user's own for the song or its album, else Apple's: with the shape it has.
+    func cover(of t: Track) -> (clip: URL?, picture: URL?, aspect: CGFloat?) {
+        let own = OwnArtwork.shared, album = library.index.albumOfTrack[t.id].map { OwnArtwork.Subject.album($0) }
+        for s in [.song(t.id), album].compactMap({ $0 }) where own.has(s) { return (own.clip(s), own.picture(s), own.aspect(s)) }
+        return (clip(of: t), nil, nil)
+    }
+    private func saved(_ t: Track) -> URL? { clip(album: library.index.albumOfTrack[t.id])
+    }
     private func url(_ name: String) -> URL { folder.appendingPathComponent(name + ".mp4") }
 
     // MARK: Saving
@@ -67,7 +75,8 @@ final class MotionArtworkService: ObservableObject {
 
     func deleteAll() {
         stop(); isOn = false; index.forgetClips(); result = nil
-        try? FileManager.default.removeItem(at: folder)
+        for f in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] where f.pathExtension == "mp4" { try? FileManager.default.removeItem(at: f) }
+        save()
     }
 
     private func look(quiet: Bool) {
@@ -92,6 +101,8 @@ final class MotionArtworkService: ObservableObject {
         } catch { result = "The clips cannot be saved. \(error.localizedDescription)"; return }
         var failures = 0, problem = "", full = false
         for w in open {
+            await ResourceGovernor.shared.untilCool()
+            if Task.isCancelled { return }
             if room > 0, index.bytes >= room << 20 { full = true; break }
             do { try await one(w); failures = 0 } catch {
                 if Task.isCancelled { return }
@@ -119,20 +130,25 @@ final class MotionArtworkService: ObservableObject {
             case .album(let title, let artist): number = try await catalogue.albums.find(title: title, artist: artist)?.albumId
             case .artist(let name): number = try await catalogue.artists.identifier(name)
             }
-            index.learn(w, number: number)
+            if Task.isCancelled { return }
+            index.learn(w, number: number); save()
             s = index.subject(w)
         } else if let n = w.number { index.learn(w, number: n) }
         guard let s, index.answers[s.name]?.bytes == nil else { return }
         let source = source, url = url(s.name)
         // on this iPhone an artist's picture fills the width, a cover too
-        let size = try await Task.detached(priority: .utility) { () -> Int? in
-            guard let a = try await source.address(s), let d = try await source.clip(a, pixels: 900) else { return nil }
-            try d.write(to: url, options: .atomic)
-            return d.count
-        }.value
+        var size: Int?
+        do {
+            size = try await Task.detached(priority: .utility) { () -> Int? in
+                guard let a = try await source.address(s), let d = try await source.clip(a, pixels: 900) else { return nil }
+                try d.write(to: url, options: .atomic)
+                return d.count
+            }.value
+        } catch { guard MotionIndex.isFinal(error) else { throw error } }
         if Task.isCancelled { try? FileManager.default.removeItem(at: url); return }
-        index.answers[s.name] = .init(at: Date(), bytes: size)
-        if size != nil { progress?.found += 1; save() }
+        // written down at once, found or not: when iOS ends Seemless in the middle, nothing is searched twice
+        index.answers[s.name] = .init(at: Date(), bytes: size); save()
+        if size != nil { progress?.found += 1 }
     }
 
     private func save() { if let d = try? JSONEncoder().encode(index) { try? d.write(to: file, options: .atomic) } }

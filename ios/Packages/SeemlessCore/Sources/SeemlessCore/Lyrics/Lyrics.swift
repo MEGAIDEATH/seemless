@@ -20,7 +20,19 @@ public struct LyricLine: Equatable, Codable, Sendable {
     /// Start in ms, or nil for unsynchronised text.
     public let timeMs: Int64?
     public let text: String
-    public init(timeMs: Int64?, text: String) { self.timeMs = timeMs; self.text = text }
+    /// The words with the times written in the lyrics; nil when only the line has one.
+    public let words: [LyricWord]?
+    public init(timeMs: Int64?, text: String, words: [LyricWord]? = nil) { self.timeMs = timeMs; self.text = text; self.words = words }
+}
+
+/// A word and when it is sung. `text` keeps the space after it, so the words joined are the line.
+public struct LyricWord: Equatable, Codable, Sendable {
+    public let startMs: Int64
+    public let endMs: Int64
+    public let text: String
+    public init(startMs: Int64, endMs: Int64, text: String) { self.startMs = startMs; self.endMs = endMs; self.text = text }
+    /// How much of the word has been sung, 0…1.
+    public func sung(_ ms: Int64) -> Double { ms >= endMs ? 1 : ms <= startMs ? 0 : Double(ms - startMs) / Double(endMs - startMs) }
 }
 
 public struct LyricsDocument: Equatable, Sendable {
@@ -28,6 +40,16 @@ public struct LyricsDocument: Equatable, Sendable {
     public let synced: Bool
     public let source: LyricsSourceType
     public let metadata: [String: String]
+    /// Some lines carry the times of their words; the other lines' words are estimated.
+    public var hasWordTimes: Bool { lines.contains { $0.words != nil } }
+
+    /// The words of a line with their times: those of the lyrics, else an estimate from the line's time, the next
+    /// line's and the length of the words. Empty for a line without a time or without words.
+    public func words(_ i: Int) -> [LyricWord] {
+        guard synced, lines.indices.contains(i), let from = lines[i].timeMs else { return [] }
+        if let w = lines[i].words { return w }
+        return WordTiming.estimate(lines[i].text, from: from, until: lines[(i + 1)...].first { ($0.timeMs ?? 0) > from }?.timeMs)
+    }
 
     public init(lines: [LyricLine], synced: Bool, source: LyricsSourceType, metadata: [String: String] = [:]) {
         self.lines = lines; self.synced = synced; self.source = source; self.metadata = metadata
@@ -50,7 +72,7 @@ public struct LyricsDocument: Equatable, Sendable {
 public enum LrcParser {
     private static let timeTag = try! NSRegularExpression(pattern: #"\[(\d{1,3}):(\d{1,2})(?::(\d{1,2}))?(?:[.:](\d{1,3}))?\]"#)
     private static let metaTag = try! NSRegularExpression(pattern: #"^\[([a-zA-Z#]+):(.*)\]\s*$"#)
-    private static let wordTag = try! NSRegularExpression(pattern: #"<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>"#)
+    private static let wordTag = try! NSRegularExpression(pattern: #"<(\d{1,3}):(\d{1,2})(?::(\d{1,2}))?(?:[.:](\d{1,3}))?>"#)
 
     public static func looksLikeLrc(_ text: String) -> Bool {
         timeTag.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
@@ -64,7 +86,7 @@ public enum LrcParser {
     public static func parse(_ text: String, source: LyricsSourceType = .externalLrc) -> LyricsDocument {
         let clean = text.hasPrefix("\u{FEFF}") ? String(text.dropFirst()) : text
         var meta: [String: String] = [:]
-        var timed: [LyricLine] = []
+        var timed: [(ms: Int64, text: String, words: [(Int64, String)])] = []
         var offset: Int64 = 0
         for line in lines(clean) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
@@ -87,12 +109,49 @@ public enum LrcParser {
             }
             let content = wordTag.stringByReplacingMatches(in: rest, range: NSRange(rest.startIndex..., in: rest), withTemplate: "")
                 .trimmingCharacters(in: .whitespaces)
-            for t in tags { timed.append(LyricLine(timeMs: t, text: content)) }
+            let words = tags.count == 1 ? wordTimes(rest, line: tags[0]) : []
+            for t in tags { timed.append((t, content, words)) }
         }
         if timed.isEmpty { return parsePlain(clean, source: source == .externalLrc ? .externalTxt : source) }
         // a positive [offset:] shifts lyrics earlier
-        let adjusted = timed.map { LyricLine(timeMs: max(0, $0.timeMs! - offset), text: $0.text) }.stableSorted { $0.timeMs! < $1.timeMs! }
+        let sorted = timed.stableSorted { $0.ms < $1.ms }
+        let adjusted = sorted.enumerated().map { i, l -> LyricLine in
+            let next = sorted[(i + 1)...].first { $0.ms > l.ms }?.ms
+            return LyricLine(timeMs: max(0, l.ms - offset), text: l.text, words: finish(l.words, text: l.text, next: next, offset: offset))
+        }
         return LyricsDocument(lines: adjusted, synced: true, source: source, metadata: meta)
+    }
+
+    /// The pieces between the word tags. Text before the first tag starts with the line; a tag with nothing after it ends the word before.
+    private static func wordTimes(_ rest: String, line: Int64) -> [(Int64, String)] {
+        let ns = rest as NSString, found = wordTag.matches(in: rest, range: NSRange(location: 0, length: ns.length))
+        guard !found.isEmpty else { return [] }
+        var out: [(Int64, String)] = []
+        let head = ns.substring(to: found[0].range.location)
+        if !head.trimmingCharacters(in: .whitespaces).isEmpty { out.append((line, head)) }
+        for (k, m) in found.enumerated() {
+            let from = m.range.location + m.range.length, to = k + 1 < found.count ? found[k + 1].range.location : ns.length
+            out.append((toMillis(m, in: rest), ns.substring(with: NSRange(location: from, length: to - from))))
+        }
+        return out
+    }
+
+    /// Nil when the times do not run forward or the pieces are not the line: then they are estimated instead.
+    private static func finish(_ raw: [(Int64, String)], text: String, next: Int64?, offset: Int64) -> [LyricWord]? {
+        guard !raw.isEmpty, zip(raw, raw.dropFirst()).allSatisfy({ $0.0 <= $1.0 }) else { return nil }
+        var out: [LyricWord] = []
+        for (i, w) in raw.enumerated() {
+            if w.1.trimmingCharacters(in: .whitespaces).isEmpty {
+                // only a space, or the end of the last word
+                if !w.1.isEmpty, let l = out.popLast() { out.append(LyricWord(startMs: l.startMs, endMs: l.endMs, text: l.text.hasSuffix(" ") ? l.text : l.text + " ")) }
+                continue
+            }
+            let length = Int64(max(1, WordTiming.weight(w.1)) * 300)
+            let end = i + 1 < raw.count ? raw[i + 1].0 : max(w.0 + 1, min(w.0 + length, next ?? .max))
+            out.append(LyricWord(startMs: max(0, w.0 - offset), endMs: max(0, end - offset), text: out.isEmpty ? String(w.1.drop { $0 == " " }) : w.1))
+        }
+        if let l = out.popLast() { out.append(LyricWord(startMs: l.startMs, endMs: l.endMs, text: l.text.trimmingCharacters(in: .whitespaces))) }
+        return out.map(\.text).joined() == text ? out : nil
     }
 
     private static func toMillis(_ m: NSTextCheckingResult, in s: String) -> Int64 {
@@ -130,12 +189,14 @@ public enum LrcParser {
         looksLikeLrc(text) ? parse(text, source: synced) : parsePlain(text, source: plain)
     }
 
+    private static func stamp(_ t: Int64) -> String { String(format: "<%02lld:%02lld.%02lld>", t / 60_000, (t / 1000) % 60, (t % 1000) / 10) }
+
     /// Writes a document back as LRC (for export and for keeping edits).
     public static func format(_ doc: LyricsDocument) -> String {
         guard doc.synced else { return doc.lines.map(\.text).joined(separator: "\n") }
         return doc.lines.map { l in
             let t = l.timeMs ?? 0
-            return String(format: "[%02lld:%02lld.%02lld]", t / 60_000, (t / 1000) % 60, (t % 1000) / 10) + l.text
+            return String(format: "[%02lld:%02lld.%02lld]", t / 60_000, (t / 1000) % 60, (t % 1000) / 10) + (l.words.map { $0.map { stamp($0.startMs) + $0.text }.joined() + ($0.last.map { stamp($0.endMs) } ?? "") } ?? l.text)
         }.joined(separator: "\n")
     }
 }

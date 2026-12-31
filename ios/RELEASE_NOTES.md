@@ -1,6 +1,40 @@
 **Seemless, version 1.00.** The app is called just Seemless, and Settings shows v1.00. The number starts over: this is newer than every 1.2.x build. The app file is `Seemless.ipa`, for **SideStore**, from the CI results (`refs/ci-results/ios`). No GitHub release has been published.
 
-### The latest round
+### Newest (30 December 2026)
+- **Short song menus**: in lists Favourite, Add to Playlist, Dislike, Edit Song Info, Share Song and Song Info; in the player Add to Playlist, Dislike, Mark as Broken, Fetch Metadata and Share Song.
+- **Artwork widget** (iOS 17 and later): only the cover of an album or a playlist, from edge to edge, small or large. Hold the widget › Edit Widget to choose it; a tap opens it in Seemless.
+- **Shortcuts app**: Play and Pause are two actions now, and so are Turn On and Turn Off Battery Saver.
+- **Ratings are gone** everywhere, with their stars. A smart playlist that had rules on ratings opens without them.
+- **The player**: Loop has its own button beside the heart, long names move along slowly (also in the mini player), and the whole cover floats on one calm colour of its own. It beats with the music, is large while playing and smaller when paused, and it travels into the corner when the queue or the lyrics open.
+- **Movement**: album, artist, playlist and mix pages grow out of the cover you tap, and the mini player grows into the player (iOS 18 and later). The tabs and the search bar turn into each other, and every change of tab or of a switch on a page fades softly. With Reduce Motion there is no movement.
+- **Lyrics word by word**: each word brightens as it is sung. Lyrics that hold the time of every word use it; for the others the iPhone estimates it from the times of the lines, and the page says so.
+- **Playlists by Apple Music** in New: the playlists of Apple's editors, the same for everybody, as large cards whose covers move. Your own songs play; the others have a 30-second preview and an Apple Music link.
+- **Mixes are bigger** on Home: large cards. The For You page keeps its grid. A cover goes over the whole width on every mix's page, the same as on the playlist it becomes. The + Add to Playlists button is gone; hold a mix to add it.
+- **Your own artwork, in its own shape**: a tall or wide picture is no longer cut on its page. For the small covers you choose the part to show.
+- **GIFs and videos as artwork** (up to 30 seconds, without sound) for playlists, albums, songs and artists.
+- **Large covers**: on pages the cover flows down behind the title and buttons. A switch in your profile › Animated Artwork turns this off.
+- **Animated Artwork** searches every album and artist once and remembers it, found or not, also when Seemless is closed in the middle.
+- **Favourite albums** are apart from favourite songs: in the menu when you hold an album and in the three dots on its page. The Albums section shows only them with its filter; Library › Favourites has your favourite songs, as a grid or a list.
+- **Favourite artists** are chosen by themselves too: hold an artist, or use the three dots on their page.
+- **A page for a new playlist**: picture, name, description and songs in one place.
+- **Fewer buttons**: Albums, Artists, Songs, Playlists, Favourites and the Library page have one three-dots button for the layout, Favourites Only, sorting, selecting and new playlists. While only favourites are shown, a small button says so and ends it. The player no longer shows the file format; it is in the song’s info.
+- **Every mix is a world of its own**: a simple planet with one sign of its own, such as rings for the Rotations, waves for Chill and a heart for Favourites. On the mix's page the planet moves from the first moment, in a round of 8 seconds without a jump. Only Reduce Motion keeps it still.
+- **Album pages** have Play and Shuffle in the same size and no longer name the file format.
+- **Select** several songs or albums, and add them to a playlist, make them favourites or delete them.
+- **Albums** has Play and Shuffle for all the albums shown. Albums and Artists can be a grid or a list.
+- **Library** has a tile for every section, each in its own colour with its own drawing. Three dots › Organize: hold and drag to move a tile, tap it for its picture and colour, use the arrows to make it small or wide, remove it or add another section.
+- **Battery Saver control** (iOS 18 and later): add it to Control Center, the Lock Screen or the Action button. It switches Seemless's own Battery Saver, not the Low Power Mode of the iPhone.
+- **Search** has its bar at the bottom. The tabs fold into one button that takes you back where you came from, and the microphone in the bar names the song playing around you. The filters are gone; long groups of results have Show All.
+- **Library sections**: a section you just added can be removed again. Listening Recap and Milestones are in your profile only.
+- **New smart playlist page**: start with an idea or pick rules from tiles, menus and your own artists, albums and genres, several at once, with the cover and the songs changing as you choose. The name has a suggestion. The 14 ready-made smart playlists are gone from the list.
+- **The mixes** are on Home only (For You), and in Playlists only when you added them.
+- **Playlist pages** have one Edit in the three dots, for the picture, name, description and songs together, and the favourite is there too, and so has Add to Playlists on a mix.
+- **Less heat**: the reports of an iPhone showed that Seemless sorted the whole library and made every mix again after each song and each change, also behind the music, until iOS ended it. Now many changes are one update, at most every two minutes, never in the background or on a hot iPhone; the work itself is several times shorter, and the library file is written far less often.
+- **Artists Profile**: scrolling down could leave the app standing still and the iPhone busy. The page now stays put.
+- **The + button** on album pages is gone. Add to Playlist is in the menu when you hold an album.
+- **AutoMix with a repeated song** searches for the place where the cut sounds best, and plays at least half the song before it.
+
+### The round before
 - **Auto Fix Tags** (your profile): Seemless finds every song in Apple's catalogue, corrects its title, artist and album, and adds numbers, genre, year and cover. A fixed song is labelled and not looked up again. Songs it is not sure about stay as they are and are listed; any fix can be put back.
 - **Animated Artwork** (your profile): the moving covers and artist pictures some albums and artists have on Apple Music, saved on the iPhone and played without a connection in the player, on album pages and on artist pages. Wi-Fi only and up to 1 GB unless you change it.
 - **Artists Profile**: every release and song that New and Following find is on the artist's profile too, at once. The profile shows the newest release of any kind, has **Latest Songs**, asks Apple's catalogue again after six hours, and can be pulled down to do it now.

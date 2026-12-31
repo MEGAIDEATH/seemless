@@ -82,9 +82,8 @@ struct LoopAvailabilityView: View {
                         Button { info = t } label: { Label("Song Info", systemImage: "info.circle") }
                         if library.settings.loopFeaturesEnabled {
                             if s == .notAnalyzed || s == .noSuitableLoop { Button { analysis.analyze(t, force: true) } label: { Label("Find Loops Now", systemImage: "wand.and.stars") } }
-                            Button { library.setUnloopable(t.id, !t.unloopable); player.applyLoop() } label: {
-                                Label(t.unloopable ? "Allow Looping Again" : "Never Loop This Song", systemImage: t.unloopable ? "infinity" : "arrow.right.to.line")
-                            }
+                            // songs can no longer be marked this way; those marked before can be set free
+                            if t.unloopable { Button { library.setUnloopable(t.id, false); player.applyLoop() } label: { Label("Allow Looping Again", systemImage: "infinity") } }
                         }
                     }
                 }

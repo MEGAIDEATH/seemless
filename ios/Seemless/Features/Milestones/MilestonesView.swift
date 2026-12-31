@@ -60,6 +60,7 @@ struct MilestonesView: View {
                     .font(.footnote).foregroundStyle(Theme.secondaryText).padding(16)
                     .accessibilityIdentifier("milestones.note")
             }
+            .sectionMove(filter)
             .padding(.bottom, 16)
         }
         .themedBackground()

@@ -27,7 +27,12 @@ final class SeemlessUITests: XCTestCase {
     }
 
     // Waits are generous (15 s): CI simulators are sometimes slow to settle after a tap.
-    private func tab(_ label: String) -> XCUIElement { app.tabBars.buttons[label].firstMatch }
+    /// On Search the tabs are folded into one button, which brings them back first.
+    private func tab(_ label: String) -> XCUIElement {
+        let back = app.buttons["search.back"].firstMatch
+        if label != "Search", back.exists { back.tap(); _ = app.tabBars.buttons[label].firstMatch.waitForExistence(timeout: 10) }
+        return app.tabBars.buttons[label].firstMatch
+    }
 
     /// Home › avatar › Account (Recap and Settings live there since the overhaul).
     private func openAccount() {
@@ -281,7 +286,12 @@ final class SeemlessUITests: XCTestCase {
             let t = tab(name)
             XCTAssertTrue(t.isHittable, "\(name) tab can be tapped")
             t.tap()
-            XCTAssertTrue(t.isSelected, "\(name) tab opened")
+            if name == "Search" {
+                let field = el("search.field"), back = app.buttons["search.back"].firstMatch
+                XCTAssertTrue(field.waitForExistence(timeout: 15) && back.isHittable, "the search bar takes the place of the tabs")
+                XCTAssertFalse(miniPlayer.frame.intersects(field.frame) || miniPlayer.frame.intersects(back.frame), "the mini-player is above the search bar")
+                XCTAssertEqual(back.label, "Back to New"); sleep(1); shot("search-bar")
+            } else { XCTAssertTrue(t.isSelected, "\(name) tab opened") }
             if let nav { XCTAssertTrue(app.navigationBars[nav].waitForExistence(timeout: 15)) }
         }
     }
@@ -298,7 +308,7 @@ final class SeemlessUITests: XCTestCase {
         launch()
         startPlaying()
         tab("Search").tap()
-        let field = app.searchFields.firstMatch
+        let field = el("search.field")
         XCTAssertTrue(field.waitForExistence(timeout: 15))
         // the tab switch can still be animating: tap until the field has the keyboard focus
         let focused = NSPredicate(format: "hasKeyboardFocus == true")
@@ -311,8 +321,12 @@ final class SeemlessUITests: XCTestCase {
         shot("search-keyboard")
         if app.keyboards.firstMatch.exists {
             let mini = app.descendants(matching: .any)["miniPlayer"].firstMatch
+            XCTAssertLessThanOrEqual(field.frame.maxY, app.keyboards.firstMatch.frame.minY + 1, "the search bar stands on the keyboard")
             if mini.exists { XCTAssertFalse(mini.frame.intersects(app.keyboards.firstMatch.frame), "the mini-player is not under the keyboard") }
         }
+        el("search.clear").tap()
+        XCTAssertTrue(app.buttons["genre.test"].firstMatch.waitForExistence(timeout: 15), "the tiles are back")
+        XCTAssertTrue(el("search.identify").exists)
     }
 
     // MARK: search
@@ -527,8 +541,8 @@ final class SeemlessUITests: XCTestCase {
 
     // MARK: full-screen player
 
-    /// The player covers the whole screen, its artist name offers the artist and the album, loop controls are
-    /// in More only, and closing it (or going to a page) leaves the music playing.
+    /// The player covers the whole screen, its artist name offers the artist and the album, loop controls have
+    /// a button of their own, More has five entries, and closing it (or going to a page) leaves the music playing.
     func testFullScreenPlayer() {
         launch()
         startPlaying()
@@ -543,9 +557,12 @@ final class SeemlessUITests: XCTestCase {
         }
 
         pauseInNowPlaying()
-        app.descendants(matching: .any)["nowPlaying.more"].firstMatch.tap()
-        let loop = app.buttons["Loop"].firstMatch
-        XCTAssertTrue(loop.waitForExistence(timeout: 10), "More has the loop controls")
+        el("nowPlaying.more").tap()
+        checkMenu(["Add to Playlist", "Dislike", "Mark as Broken", "Fetch Metadata…", "Share Song…"], without: ["Edit Song Info…", "Add to Favourites", "Song Info", "Rate", "Loop Candidates…"])
+        shot("player-menu")
+        closeMenu(); shot("player-menu-closed")
+        let loop = el("nowPlaying.loop")
+        XCTAssertTrue(loop.waitForExistence(timeout: 10) && loop.isHittable, "Loop is beside the heart")
         loop.tap()
         XCTAssertTrue(app.buttons["Loop Candidates…"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Edit Loop…"].firstMatch.exists && app.buttons["Saved Loops…"].firstMatch.exists)
@@ -576,8 +593,43 @@ final class SeemlessUITests: XCTestCase {
         miniPlayer.tap()
         XCTAssertTrue(title.waitForExistence(timeout: 15))
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
-        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        shot("player-pull-before"); from.press(forDuration: 0.05, thenDragTo: to)
+        // on a slow machine a drag can be over before the app sees it
+        if !title.waitForNonExistence(timeout: 10) { shot("player-pull-again"); from.press(forDuration: 0.2, thenDragTo: to) }
         XCTAssertTrue(tab("Library").waitForExistence(timeout: 10) && title.waitForNonExistence(timeout: 10), "pulling down closes the player")
+    }
+
+    /// The entries of the open menu stand in this order, and the others are not there.
+    private func checkMenu(_ entries: [String], without others: [String]) {
+        XCTAssertTrue(app.buttons[entries[0]].firstMatch.waitForExistence(timeout: 15), "the menu has \(entries[0])")
+        var last: CGFloat = 0
+        for name in entries {
+            let entry = app.buttons[name].firstMatch
+            XCTAssertTrue(entry.exists, "the menu has \(name)")
+            XCTAssertGreaterThan(entry.frame.midY, last, "\(name) is under the one before")
+            last = entry.frame.midY
+        }
+        for name in others { XCTAssertFalse(app.buttons[name].firstMatch.exists, "\(name) is not in the menu") }
+    }
+
+    /// A tap beside the menu closes it: below the status bar, where taps belong to iOS.
+    private func closeMenu() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.1)).tap()
+        sleep(1)
+    }
+
+    /// Long names move along slowly in the player and in the mini player.
+    func testLongNamesAndThePlayersCover() {
+        launch(extra: ["-uiTestMarquee"])
+        openAlbums()
+        let album = app.staticTexts["Long Names"].firstMatch
+        scrollTo(album, "Long Names"); album.tap()
+        XCTAssertTrue(el("albumDetail.play").waitForExistence(timeout: 15)); el("albumDetail.play").tap()
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 20)); shot("mini-long-name")
+        miniPlayer.tap()
+        XCTAssertTrue(el("nowPlaying.title").waitForExistence(timeout: 20)); shot("player-long-name-start")
+        sleep(5); shot("player-long-name-later")
     }
 
     /// Pauses before a menu is opened: a Simulator without a graphics chip draws the menu's glass over the moving
@@ -668,6 +720,7 @@ final class SeemlessUITests: XCTestCase {
         let menu = app.buttons["playlist.menu"].firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 15))
         menu.tap()
+        XCTAssertTrue(app.buttons["playlist.edit"].firstMatch.waitForExistence(timeout: 10)); shot("playlist-menu")
         let add = app.buttons["playlist.addMusic"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 10))
         add.tap()
@@ -678,6 +731,18 @@ final class SeemlessUITests: XCTestCase {
     // MARK: refinement (Account, Replay, Milestones, Rotation, sharing, sync, export)
 
     private func el(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+    /// An entry of the three dots of a Library page.
+    private func option(_ page: String, _ entry: String) {
+        el("\(page).menu").tap()
+        let e = el("\(page).\(entry)")
+        XCTAssertTrue(e.waitForExistence(timeout: 10), "\(entry) is in the menu of \(page)"); shot("menu-\(page)"); e.tap()
+    }
+    /// An entry of a menu that may still be opening: until it stands still it has no point to tap.
+    private func tapEntry(_ e: XCUIElement) {
+        XCTAssertTrue(e.waitForExistence(timeout: 15))
+        _ = XCTWaiter.wait(for: [expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: e)], timeout: 15)
+        e.tap()
+    }
     private func scrollTo(_ e: XCUIElement, _ what: String) {
         _ = e.waitForExistence(timeout: 15)
         for _ in 0..<10 where !(e.exists && e.isHittable) { app.swipeUp(velocity: .slow) }
@@ -738,14 +803,17 @@ final class SeemlessUITests: XCTestCase {
         shot("milestone-detail")
     }
 
+    /// Home › For You: the mixes are there and nowhere in the Library.
+    private func openRotation() {
+        tab("Home").tap()
+        let card = el("home.mix.rotation")
+        XCTAssertTrue(card.waitForExistence(timeout: 30), "Rotation is made from the listening history")
+        scrollTo(card, "Rotation"); shot("home-rotation"); card.tap()
+    }
+
     func testRotationOpensAndPlays() {
         launch()
-        tab("Library").tap()
-        openFromHome("home.playlists", title: "Playlists")
-        let card = el("playlists.rotation")
-        XCTAssertTrue(card.waitForExistence(timeout: 30), "Rotation is made from the listening history")
-        shot("playlists-rotation")
-        card.tap()
+        openRotation()
         XCTAssertTrue(app.navigationBars["Rotation"].waitForExistence(timeout: 15))
         sleep(1)
         shot("rotation")
@@ -755,10 +823,7 @@ final class SeemlessUITests: XCTestCase {
 
     func testRotationHasSongsNotInTheLibrary() {
         launch(extra: ["-uiTestCatalogue"])
-        tab("Library").tap()
-        openFromHome("home.playlists", title: "Playlists")
-        let card = el("playlists.rotation")
-        XCTAssertTrue(card.waitForExistence(timeout: 30)); card.tap()
+        openRotation()
         XCTAssertTrue(app.navigationBars["Rotation"].waitForExistence(timeout: 15))
         XCTAssertTrue(el("rotation.missing").waitForExistence(timeout: 240), "songs from outside arrive while the page is open")
         sleep(2); shot("rotation-mixed")
@@ -774,18 +839,186 @@ final class SeemlessUITests: XCTestCase {
     func testMixesHaveCoversAndASavedMixStays() {
         launch()
         tab("Library").tap()
-        openFromHome("home.playlists", title: "Playlists")
-        let mix = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'playlists.' AND label ENDSWITH ' songs' AND NOT identifier BEGINSWITH 'playlists.rotation'")).firstMatch
-        XCTAssertTrue(el("playlists.rotation").waitForExistence(timeout: 30))
-        sleep(3); shot("mixes-row")
-        for _ in 0..<6 where !mix.isHittable { app.swipeLeft() }
+        openFromHome("home.playlists", title: "Playlists"); sleep(2)
+        XCTAssertFalse(app.staticTexts["Made for You"].exists, "the mixes are on Home only")
+        shot("playlists-without-mixes")
+        tab("Home").tap()
+        let first = el("home.mix.rotation")
+        XCTAssertTrue(first.waitForExistence(timeout: 30))
+        scrollTo(first, "the mixes"); sleep(3); shot("home-mixes")
+        XCTAssertGreaterThan(first.frame.width, 200, "a mix is larger than an album")
+        let mix = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home.mix.' AND label ENDSWITH ' songs' AND NOT identifier BEGINSWITH 'home.mix.rotation'")).firstMatch
+        for _ in 0..<6 where !mix.isHittable { first.exists && first.isHittable ? first.swipeLeft() : app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home.mix.'")).element(boundBy: 1).swipeLeft() }
         XCTAssertTrue(mix.waitForExistence(timeout: 10), "there are mixes beside Rotation"); mix.tap()
-        let save = el("mix.save")
-        XCTAssertTrue(save.waitForExistence(timeout: 15))
+        XCTAssertTrue(el("mix.title").waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["Add to Playlists"].exists, "the page has no button for it")
         sleep(2); shot("mix-page")
-        save.tap(); sleep(1); shot("mix-saved")
-        tab("Home").tap(); sleep(3); shot("home-mixes"); app.swipeUp(); sleep(1); shot("home-mixes-below")
+        el("mix.menu").tap()
+        XCTAssertTrue(app.buttons["Add to Playlists"].firstMatch.waitForExistence(timeout: 10), "it is in the three dots"); shot("mix-menu")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9)).tap(); sleep(1)
+        // holding a mix offers it too, and the playlist it becomes has the same large picture
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(mix.waitForExistence(timeout: 15))
+        mix.press(forDuration: 1.2)
+        let add = app.buttons["Add to Playlists"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 10)); add.tap()
         tab("Library").tap(); sleep(1); shot("playlists-with-saved-mix")
+    }
+
+    private func organizeLibrary() {
+        app.navigationBars["Library"].buttons["More"].firstMatch.tap()
+        let organize = el("library.organize")
+        tapEntry(organize)
+        XCTAssertTrue(app.buttons["library.done"].firstMatch.waitForExistence(timeout: 10))
+    }
+
+    /// Organize: sections are added, removed, resized, moved and given another picture and colour, right on the page.
+    func testLibraryTilesCanBeOrganized() {
+        launch()
+        tab("Library").tap()
+        let songs = app.buttons["home.songs"].firstMatch, albums = app.buttons["home.albums"].firstMatch
+        XCTAssertTrue(songs.waitForExistence(timeout: 15)); sleep(1); shot("library-tiles")
+        XCTAssertGreaterThan(songs.frame.width, albums.frame.width * 1.5, "Songs is wide, Albums small")
+        XCTAssertFalse(app.buttons["home.favorites"].exists)
+        organizeLibrary()
+        XCTAssertFalse(app.buttons["Add Listening Recap"].exists); XCTAssertFalse(app.buttons["Add Milestones"].exists)
+        for _ in 0..<2 {
+            let add = el("homeEditor.add.genres")
+            scrollTo(add, "the section to add"); add.tap()
+            let remove = el("homeEditor.remove.genres")
+            XCTAssertTrue(remove.waitForExistence(timeout: 10), "an added section has its remove button at once")
+            scrollTo(remove, "its remove button"); remove.tap()
+            XCTAssertTrue(add.waitForExistence(timeout: 10), "and goes back below")
+        }
+        for _ in 0..<3 where !el("tile.size.albums").isHittable { app.swipeDown() }
+        let small = el("tile.albums").frame.width
+        el("tile.size.albums").tap(); sleep(1)
+        XCTAssertGreaterThan(el("tile.albums").frame.width, small * 1.5, "the arrows make it wide")
+        el("tile.albums").tap()
+        XCTAssertTrue(el("tile.earlier").waitForExistence(timeout: 10)); sleep(1); shot("library-organize")
+        el("tile.earlier").tap(); sleep(1)
+        XCTAssertLessThan(el("tile.albums").frame.minY, el("tile.playlists").frame.minY, "Albums is first now")
+        el("tile.picture.record").tap(); el("tile.color.2f9a63").tap(); sleep(1); shot("library-organize-record")
+        el("tile.close").tap()
+        XCTAssertTrue(el("tile.close").waitForNonExistence(timeout: 10))
+        app.buttons["library.done"].firstMatch.tap()
+        XCTAssertTrue(albums.waitForExistence(timeout: 10)); sleep(1); shot("library-tiles-changed")
+        openFromHome("home.albums", title: "Albums")
+    }
+
+    /// The heart of an album makes the album a favourite, not its songs; Favourites shows both, as a list or a grid.
+    func testFavouriteAlbumsAreApartFromFavouriteSongs() {
+        launch()
+        tab("Library").tap()
+        openFromHome("home.albums", title: "Albums")
+        XCTAssertTrue(app.buttons["Shuffle"].firstMatch.waitForExistence(timeout: 10)); shot("albums-play")
+        app.buttons["Shuffle"].firstMatch.tap()
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 15), "all albums play")
+        let album = el("album.Alpha Album")
+        scrollTo(album, "an album"); album.tap()
+        el("albumDetail.menu").tap()
+        let make = app.buttons["Add Album to Favourites"].firstMatch
+        XCTAssertTrue(make.waitForExistence(timeout: 15)); shot("album-menu"); tapEntry(make); sleep(1)
+        app.navigationBars.buttons.firstMatch.tap()
+        goBack(from: "Albums", to: "Library")
+        organizeLibrary()
+        let favourites = el("homeEditor.add.favorites")
+        scrollTo(favourites, "Favourites among the sections to add"); favourites.tap()
+        app.buttons["library.done"].firstMatch.tap()
+        openFromHome("home.favorites", title: "Favourites")
+        XCTAssertTrue(app.staticTexts["No favourite songs yet. Hold a song and add it to your favourites."].waitForExistence(timeout: 10), "its songs are no favourites")
+        XCTAssertFalse(app.segmentedControls.firstMatch.exists, "songs only"); shot("favourites")
+        goBack(from: "Favourites", to: "Library")
+        openFromHome("home.albums", title: "Albums"); option("albums", "layout"); sleep(1); shot("albums-list")
+        XCTAssertTrue(app.buttons["Shuffle"].firstMatch.exists)
+        option("albums", "filter")
+        XCTAssertTrue(el("album.Alpha Album").waitForExistence(timeout: 10)); sleep(1); shot("albums-favourite")
+        XCTAssertEqual(albumCells.count, 1, "only the album chosen")
+        goBack(from: "Albums", to: "Library")
+        openFromHome("home.artists", title: "Artists"); option("artists", "layout")
+        XCTAssertTrue(el("artist.Ada Artist").waitForExistence(timeout: 10)); sleep(1); shot("artists-grid")
+        el("artist.Ada Artist").press(forDuration: 1.2)
+        let heart = app.buttons["Add Artist to Favourites"].firstMatch
+        XCTAssertTrue(heart.waitForExistence(timeout: 10)); heart.tap()
+        option("artists", "filter")
+        XCTAssertTrue(el("artist.Ada Artist").waitForExistence(timeout: 10)); sleep(1); shot("artists-favourite")
+        XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'artist.'")).count, 1, "only the artist chosen")
+    }
+
+    /// Several albums, then several songs, are ticked and handled together.
+    func testSelectingSeveralSongsAndAlbums() {
+        launch()
+        tab("Library").tap()
+        openFromHome("home.albums", title: "Albums"); option("albums", "select")
+        for a in ["select.Alpha Album", "select.Bravo Album"] { let c = el(a); scrollTo(c, a); c.tap() }
+        shot("select-albums"); el("selection.favourite").tap(); sleep(1); if el("selection.done").exists { el("selection.done").tap() }
+        goBack(from: "Albums", to: "Library")
+        openFromHome("home.songs", title: "Songs"); option("songs", "select")
+        let one = el("select.Alpha One"); scrollTo(one, "a song"); one.tap()
+        shot("select-songs"); el("selection.delete").tap()
+        app.buttons["Delete 1 Song"].firstMatch.tap()
+        XCTAssertTrue(one.waitForNonExistence(timeout: 10)); XCTAssertFalse(el("song.Alpha One").exists)
+    }
+
+    /// Picture, name, description and songs of a new playlist are on one page.
+    func testNewPlaylistPage() {
+        launch()
+        tab("Library").tap()
+        openFromHome("home.playlists", title: "Playlists")
+        el("playlists.menu").tap(); app.buttons["New Playlist"].firstMatch.tap()
+        let name = el("newPlaylist.name")
+        XCTAssertTrue(name.waitForExistence(timeout: 15)); sleep(1); shot("new-playlist-empty")
+        let add = el("newPlaylist.addSongs"); scrollTo(add, "Add Songs"); add.tap()
+        let song = app.staticTexts["Alpha One"].firstMatch
+        XCTAssertTrue(song.waitForExistence(timeout: 15)); song.tap(); app.buttons["Add"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Remove Alpha One"].firstMatch.waitForExistence(timeout: 10))
+        el("newPlaylist.choose").tap()
+        XCTAssertTrue(app.buttons["Photos"].firstMatch.waitForExistence(timeout: 10) && app.buttons["Files"].firstMatch.exists, "one button offers both"); shot("new-playlist-picture")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap(); sleep(1)
+        name.tap(); name.typeText("Evening Drive"); sleep(1); shot("new-playlist-filled")
+        el("newPlaylist.create").tap()
+        let made = el("playlist.Evening Drive")
+        XCTAssertTrue(made.waitForExistence(timeout: 10))
+    }
+
+    /// Every rule of a smart playlist is chosen, none is typed.
+    func testSmartPlaylistIsMadeByChoosing() {
+        launch()
+        tab("Library").tap()
+        openFromHome("home.playlists", title: "Playlists")
+        el("playlists.menu").tap()
+        app.buttons["New Smart Playlist"].firstMatch.tap()
+        XCTAssertTrue(el("smart.field.ARTIST").waitForExistence(timeout: 15)); sleep(1); shot("smart-start")
+        el("smart.field.ARTIST").tap()
+        let ada = el("smart.choice.Ada Artist")
+        XCTAssertTrue(ada.waitForExistence(timeout: 15), "the library's artists are listed"); ada.tap()
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'smart.choice.' AND identifier != 'smart.choice.Ada Artist'")).firstMatch.tap()
+        shot("smart-artists"); el("smart.choices.done").tap()
+        XCTAssertTrue(el("smart.count").waitForExistence(timeout: 15)); sleep(2); shot("smart-one-rule")
+        let add = el("smart.addRule"); scrollTo(add, "Add a Rule"); add.tap()
+        let plays = el("smart.field.PLAY_COUNT")
+        XCTAssertTrue(plays.waitForExistence(timeout: 15)); shot("smart-add-rule"); plays.tap()
+        let condition = el("smart.condition.PLAY_COUNT")
+        XCTAssertTrue(condition.waitForExistence(timeout: 15)); sleep(1); condition.tap()
+        app.buttons["at most"].firstMatch.tap()
+        sleep(2); shot("smart-two-rules")
+        scrollTo(add, "Add a Rule"); add.tap()
+        XCTAssertFalse(el("smart.field.RATING").exists, "there are no ratings")
+        let loops = el("smart.field.LOOP_STATUS"); scrollTo(loops, "Loop"); loops.tap()
+        let first = el("smart.pick.LOOP_STATUS.LOOPABLE"), third = el("smart.pick.LOOP_STATUS.AWAITING")
+        scrollTo(first, "loop choices"); if !first.isSelected { first.tap() }
+        // the choices are a row that moves sideways; drag by the row's height, since the first choice leaves the screen
+        let height = (first.frame.midY - app.frame.minY) / app.frame.height
+        for _ in 0..<6 where !third.isHittable {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: height)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: height)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        XCTAssertTrue(third.isHittable, "a choice further along can be reached"); if !third.isSelected { third.tap() }
+        XCTAssertTrue(first.isSelected && third.isSelected, "several choices in one rule")
+        sleep(1); shot("smart-several-choices"); app.swipeUp(); sleep(1); shot("smart-songs")
+        el("smart.save").tap()
+        app.segmentedControls.buttons["Smart Playlists"].firstMatch.tap()
+        let made = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'smartPlaylist.Ada Artist'")).firstMatch
+        XCTAssertTrue(made.waitForExistence(timeout: 10), "saved under the suggested name")
     }
 
     /// Account › Following: the wall of followed artists, and the table of songs that are not here.
@@ -809,6 +1042,57 @@ final class SeemlessUITests: XCTestCase {
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 30), "the table reaches the share sheet")
     }
 
+    /// With 11,000 songs the pages of the Library open with their lists, and nothing takes much longer than with the few
+    /// songs of the other tests. (The Simulator has no graphics chip, and looking for elements costs the app time as well:
+    /// only the comparison says something about the app.)
+    func testLargeLibraryDoesNotLag() {
+        let few = standstills("few", many: false), many = standstills("many", many: true)
+        var report: [String] = [], slow: [String] = []
+        for (f, m) in zip(few, many) {
+            let line = "\(m.what): \(f.ms.max() ?? 0) ms with 50 songs, \(m.ms.max() ?? 0) ms with 11,000 (\(f.ms) \(m.ms))"
+            report.append(line)
+            if (m.ms.max() ?? 0) > (f.ms.max() ?? 0) + 1_500 { slow.append(line) }
+        }
+        if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !dir.isEmpty {
+            try? report.joined(separator: "\n").write(toFile: dir + "/stalls.txt", atomically: true, encoding: .utf8)
+        }
+        XCTAssertTrue(slow.isEmpty, slow.joined(separator: " | "))
+    }
+
+    private func standstills(_ tag: String, many: Bool) -> [(what: String, ms: [Int])] {
+        app.launchArguments.removeAll { $0.hasPrefix("-uiTestMany") || $0 == "-uiTestStalls" }
+        launch(extra: many ? ["-uiTestMany"] : ["-uiTestStalls"])
+        tab("Library").tap()
+        let note = app.buttons["stalls"].firstMatch, songs = app.buttons["home.songs"].firstMatch
+        XCTAssertTrue(songs.waitForExistence(timeout: 60)); XCTAssertTrue(note.waitForExistence(timeout: 15))
+        sleep(20) // the lists are made in the background
+        var out: [(what: String, ms: [Int])] = []
+        func place(_ e: XCUIElement) -> XCUICoordinate {
+            let f = e.frame
+            return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY))
+        }
+        /// Nothing is looked for while it is measured: that would keep the app busy too.
+        func measure(_ what: String, _ act: () -> Void) {
+            place(note).tap(); sleep(2)
+            act(); sleep(5)
+            out.append((what, note.label.split(separator: " ").compactMap { Int($0) }))
+        }
+        func open(_ what: String, _ button: XCUIElement) { let p = place(button); measure(what) { p.tap() } }
+        open("open Songs", songs); shot("\(tag)-songs")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song.'")).firstMatch.exists, "Songs opens with its list")
+        measure("scroll Songs") { for _ in 0..<4 { app.swipeUp(velocity: .fast) } }
+        shot("\(tag)-songs-scrolled")
+        goBack(from: "Songs", to: "Library")
+        open("open Songs again", songs)
+        goBack(from: "Songs", to: "Library")
+        open("open Albums", app.buttons["home.albums"].firstMatch); shot("\(tag)-albums")
+        goBack(from: "Albums", to: "Library")
+        open("open Home", tab("Home")); shot("\(tag)-home")
+        open("open Search", tab("Search"))
+        app.terminate()
+        return out
+    }
+
     /// A song marked as broken is listed in Account and can be deleted there.
     func testBrokenSongIsListedAndDeleted() {
         launch()
@@ -816,13 +1100,21 @@ final class SeemlessUITests: XCTestCase {
         openFromHome("home.songs", title: "Songs")
         let song = app.buttons["song.Alpha One"].firstMatch
         XCTAssertTrue(song.waitForExistence(timeout: 15))
-        song.press(forDuration: 1.2)
+        song.tap()
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 20)); miniPlayer.tap()
+        XCTAssertTrue(el("nowPlaying.title").waitForExistence(timeout: 15))
+        pauseInNowPlaying()
+        // the test songs last 3 seconds, so another one may be playing by now
+        let marked = app.staticTexts["nowPlaying.title"].firstMatch.label
+        el("nowPlaying.more").tap()
         let mark = app.buttons["Mark as Broken"].firstMatch
-        XCTAssertTrue(mark.waitForExistence(timeout: 10)); shot("song-menu"); mark.tap()
+        XCTAssertTrue(mark.waitForExistence(timeout: 10)); mark.tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
+        XCTAssertTrue(el("nowPlaying.title").waitForNonExistence(timeout: 10), "the player closed")
         openAccount()
         scrollTo(el("account.broken"), "Broken Songs"); shot("account-broken"); el("account.broken").tap()
         XCTAssertTrue(app.navigationBars["Broken Songs"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["Alpha One"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts[marked].firstMatch.waitForExistence(timeout: 10), "\(marked) is listed")
         shot("broken-songs")
         el("broken.deleteAll").tap()
         let yes = app.buttons["Delete"].firstMatch
@@ -886,7 +1178,12 @@ final class SeemlessUITests: XCTestCase {
         let name = app.textFields["playlistEditor.name"].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 15))
         shot("playlist-editor")
-        name.tap(); name.typeText(" Edited")
+        name.tap(); name.typeText(" Edited"); app.swipeUp()
+        let songs = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'playlistEditor.song.'"))
+        scrollTo(songs.firstMatch, "the songs are on the same page"); shot("playlist-editor-songs")
+        scrollTo(el("playlistEditor.addSongs"), "Add Songs"); el("playlistEditor.addSongs").tap()
+        XCTAssertTrue(app.buttons["Add"].firstMatch.waitForExistence(timeout: 15), "songs can be added here"); app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(songs.firstMatch.waitForExistence(timeout: 10))
         el("playlistEditor.save").tap()
         XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS 'Edited'")).firstMatch.waitForExistence(timeout: 15), "the new name is shown")
     }
@@ -949,8 +1246,9 @@ final class SeemlessUITests: XCTestCase {
         let song = app.buttons["song.Alpha One"].firstMatch
         XCTAssertTrue(song.waitForExistence(timeout: 15))
         song.press(forDuration: 1.2)
-        let info = app.buttons["Song Info"].firstMatch
-        XCTAssertTrue(info.waitForExistence(timeout: 10)); info.tap()
+        checkMenu(["Add to Favourites", "Add to Playlist", "Dislike", "Edit Song Info…", "Share Song…", "Song Info"], without: ["Mark as Broken", "Fetch Metadata…", "Rate", "Remove from Seemless", "Play Next"])
+        shot("song-menu")
+        app.buttons["Song Info"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Song Info"].waitForExistence(timeout: 15))
         shot("song-info")
     }
@@ -995,5 +1293,71 @@ final class SeemlessUITests: XCTestCase {
         el("albumDetail.play").tap()
         let mini = el("miniPlayer"); XCTAssertTrue(mini.waitForExistence(timeout: 20)); mini.tap()
         sleep(2); shot("motion-player")
+    }
+
+    /// Apple's own playlists in New: large cards, the page with the songs that are here and those that are not.
+    func testApplePlaylists() {
+        launch(extra: ["-uiTestCatalogue"])
+        tab("New").tap()
+        let card = app.buttons["applePlaylist.Test Hits"].firstMatch
+        scrollTo(card, "a playlist by Apple Music"); sleep(2); shot("apple-playlists")
+        card.tap()
+        XCTAssertTrue(el("applePlaylist.count").waitForExistence(timeout: 30), "its songs are loaded")
+        sleep(3); shot("apple-playlist-page"); app.swipeUp(); sleep(1); shot("apple-playlist-songs")
+    }
+
+    /// Melting artwork on a page and the page without it, and the player: playing, paused, with the queue and the lyrics.
+    func testMeltingArtworkCanBeTurnedOff() {
+        launch()
+        func look(_ name: String) {
+            openAlbums(); let delta = app.staticTexts["Delta Album"].firstMatch   // its songs have covers and are long enough to be seen
+            scrollTo(delta, "Delta Album"); delta.tap()
+            XCTAssertTrue(el("albumDetail.play").waitForExistence(timeout: 15)); sleep(2); shot("album-\(name)")
+            el("albumDetail.play").tap()
+            let mini = el("miniPlayer"); XCTAssertTrue(mini.waitForExistence(timeout: 20)); mini.tap()
+            sleep(2); shot("player-\(name)")
+        }
+        look("melting")
+        pauseInNowPlaying(); sleep(1); shot("player-paused")
+        let title = el("nowPlaying.title"), pause = app.buttons["Play"].firstMatch.frame
+        el("nowPlaying.queue").tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 10)); sleep(1); shot("player-queue")
+        XCTAssertEqual(app.buttons["Play"].firstMatch.frame.midY, pause.midY, accuracy: 1, "the controls stay where they are")
+        el("nowPlaying.lyrics").tap(); sleep(1); shot("player-lyrics")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: 58, dy: app.descendants(matching: .any)["nowPlaying.close"].firstMatch.frame.maxY + 32)).tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "a tap on the small cover brings the large one back")
+        app.terminate()
+        launch(extra: ["-melt.pages", "NO"])
+        look("plain")
+    }
+
+    /// A tall picture and a video of the user's own on their playlists' pages.
+    func testOwnArtworkKeepsItsShape() {
+        launch(extra: ["-uiTestOwnArtwork"])
+        tab("Library").tap()
+        openFromHome("home.playlists", title: "Playlists")
+        for (name, tall) in [("Playlist 20", true), ("Playlist 19", false)] {
+            let cell = app.staticTexts[name].firstMatch
+            scrollTo(cell, name); cell.tap()
+            XCTAssertTrue(app.buttons["playlist.menu"].firstMatch.waitForExistence(timeout: 15)); sleep(2)
+            let art = el("playlist.artwork").frame
+            if tall { XCTAssertGreaterThan(art.height, art.width * 1.6, "the whole tall picture has room") }
+            shot(tall ? "own-tall" : "own-clip")
+            goBack(from: name, to: "Playlists")
+        }
+    }
+
+    /// Words brighten one after the other while the line is sung.
+    func testLyricsFollowTheWords() {
+        launch()
+        openAlbums(); let delta = app.staticTexts["Delta Album"].firstMatch
+        scrollTo(delta, "Delta Album"); delta.tap()
+        XCTAssertTrue(el("albumDetail.play").waitForExistence(timeout: 15))
+        XCTAssertEqual(el("albumDetail.play").frame.width, el("albumDetail.shuffle").frame.width, accuracy: 1); shot("album-page"); el("albumDetail.play").tap()
+        let mini = el("miniPlayer"); XCTAssertTrue(mini.waitForExistence(timeout: 20)); mini.tap()
+        let lyrics = app.buttons["nowPlaying.lyrics"].firstMatch
+        XCTAssertTrue(lyrics.waitForExistence(timeout: 15)); lyrics.tap()
+        for i in 1...6 { usleep(600_000); shot("lyrics-words-\(i)") }
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'word has its time' OR label CONTAINS 'brightens when sung'")).firstMatch.waitForExistence(timeout: 10))
     }
 }

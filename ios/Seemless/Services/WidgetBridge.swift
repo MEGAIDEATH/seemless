@@ -150,11 +150,13 @@ final class WidgetBridge {
     /// What the widgets were given last (used on `io` only, after init).
     private var last: WidgetSnapshot?
     private let container = WidgetStore.container
+    private let covers: WidgetCoverBridge
     private let io = DispatchQueue(label: "Seemless widgets", qos: .utility)
     private var liveActivityTrack: String?
 
     init(library: LibraryModel, player: PlayerController, mixes: MixService) {
         self.library = library; self.player = player; self.mixes = mixes
+        covers = WidgetCoverBridge(library: library)
         last = WidgetStore.load(from: container)
         // a new version can draw the same data differently: every widget is drawn again once
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -165,6 +167,12 @@ final class WidgetBridge {
             WidgetCenter.shared.reloadAllTimelines()
         }
         SeemlessIntentBridge.handler = { [weak self] c in self?.handle(c) ?? false }
+        if let asked = BatterySaverShare.takeAsked() { setBatterySaver(asked) }
+        library.$settings.map(\.batterySaver).removeDuplicates().sink { on in
+            guard BatterySaverShare.isOn() != on else { return }
+            BatterySaverShare.set(on)
+            if #available(iOS 18.0, *) { ControlCenter.shared.reloadControls(ofKind: BatterySaverShare.controlKind) }
+        }.store(in: &bag)
         let trigger = PassthroughSubject<Void, Never>()
         player.$current.map { _ in () }.merge(with: player.$isPlaying.map { _ in () }, player.$resolved.map { _ in () }).sink { trigger.send() }.store(in: &bag)
         library.$tracks.map { _ in () }.merge(with: library.$playlists.map { _ in () }, library.$loops.map { _ in () }, library.$historyVersion.map { _ in () },
@@ -234,15 +242,25 @@ final class WidgetBridge {
                 _ = WidgetStore.write(data, to: url)
             }
         }
-        let keep = Set(names.keys).union([WidgetStore.fileName, WidgetStore.readMarker])
+        let keep = Set(names.keys).union([WidgetStore.fileName, WidgetStore.readMarker, WidgetCovers.folderName])
         for f in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] where !keep.contains(f) {
             try? fm.removeItem(at: dir.appendingPathComponent(f))
         }
     }
 
+    private func setBatterySaver(_ on: Bool) {
+        guard library.settings.batterySaver != on else { return }
+        library.settings.batterySaver = on
+        player.applySoundSettings()
+        // the app may be asleep again in a moment
+        library.savePending()
+    }
+
     private func handle(_ c: SeemlessCommand) -> Bool {
         switch c {
-        case .playPause:
+        case .play where player.isPlaying: break
+        case .pause: if player.isPlaying { player.pause() }
+        case .playPause, .play:
             if player.current == nil, let t = library.recentlyPlayed.first { player.play([t], startAt: 0, shuffle: false) } else { player.togglePlayPause() }
         case .next: player.next()
         case .previous: player.previous()
@@ -258,6 +276,7 @@ final class WidgetBridge {
             let ts = m.trackIds.compactMap { library.track($0) }
             guard !ts.isEmpty else { return false }
             player.play(ts, startAt: 0, shuffle: false)
+        case .batterySaver(let on): setBatterySaver(on)
         case .openIdentify:
             NotificationCenter.default.post(name: .seemlessDeepLink, object: URL(string: "seemless://identify")!)
         }

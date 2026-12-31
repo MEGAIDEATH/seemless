@@ -22,7 +22,7 @@ struct ForYouView: View {
                     if let note = mixes.feed.note { Text(note).font(.subheadline).foregroundStyle(Theme.secondaryText).padding(16) }
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
                         ForEach(collections.shelf) { m in
-                            NavigationLink { MixPage(id: m.id) } label: { MixCard(mix: m) }
+                            ZoomLink { MixPage(id: m.id) } label: { MixCard(mix: m) }
                                 .buttonStyle(.plain).accessibilityIdentifier("mix.\(m.id)").contextMenu { MixMenu(mix: m) }
                         }
                     }
@@ -85,7 +85,7 @@ struct ForYouView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(f.recommendedAlbums.compactMap { library.index.albums[$0] }) { a in
-                        NavigationLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a).frame(width: 150) }.buttonStyle(.plain)
+                        ZoomLink { AlbumDetailView(albumId: a.id) } label: { AlbumCell(album: a).frame(width: 150) }.buttonStyle(.plain)
                     }
                 }.padding(.horizontal, 16)
             }
@@ -95,9 +95,9 @@ struct ForYouView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 14) {
                     ForEach(f.discoveredArtists.compactMap { library.index.artists[ArtistID($0)] }) { a in
-                        NavigationLink { ArtistPage(artistId: a.id) } label: {
+                        ZoomLink { ArtistPage(artistId: a.id) } label: {
                             VStack(spacing: 6) {
-                                ArtworkImage(trackId: a.artworkTrackId, size: 96, corner: 48)
+                                ArtworkImage(trackId: a.artworkTrackId, size: 96, corner: 48).zoomCover(48)
                                 Text(a.name).font(.caption).lineLimit(1).frame(width: 100)
                             }
                         }.buttonStyle(.plain)
@@ -168,40 +168,28 @@ struct MixDetailView: View {
             let ts = m.trackIds.compactMap { library.track($0) }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    VStack(spacing: 10) {
-                        MixCover(m, size: 230, corner: 18).background(CoverShadow(corner: 18)).padding(.top, 8)
-                        Text(m.title).font(.title2.weight(.bold)).multilineTextAlignment(.center)
-                        Text(m.about).font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
-                        PlayShuffleButtons(play: { player.play(ts, startAt: 0, shuffle: false) },
-                                           shuffle: { if !ts.isEmpty { player.play(ts, startAt: Int.random(in: 0..<ts.count), shuffle: true) } })
-                        SaveMixButton(id: m.id)
-                    }
-                    .frame(maxWidth: .infinity).padding(.horizontal, 16).padding(.bottom, 12)
+                    MixHeader(id: m.id, title: m.title, about: m.about, tracks: ts) { EmptyView() }
                     ForEach(ts) { t in
                         Button { player.play(ts, startAt: ts.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
                             .buttonStyle(.plain).padding(.horizontal, 16).padding(.vertical, 6)
-                            .contextMenu {
-                                TrackMenu(track: t)
-                                Button { mixes.exclude(track: t.id) } label: { Label("Not in My Mixes", systemImage: "hand.raised") }
-                                Button { mixes.exclude(artistKey: PrimaryArtist.key(PrimaryArtist(tracks: library.tracks).resolve(t.albumArtist ?? t.artist, explicit: t.primaryArtist) ?? "")) } label: {
-                                    Label("No Songs by \(t.displayArtist)", systemImage: "person.crop.circle.badge.xmark")
-                                }
-                            }
+                            .contextMenu { TrackMenu(track: t) }
                         Divider().padding(.leading, 76)
                     }
                 }.padding(.bottom, 24)
             }
-            .themedBackground()
+            .pictureOnTop(MixHeader<EmptyView>.page(m.id))
             .navigationTitle(m.title)
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { collections.opened(m.id) }
             .toolbar {
+                ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
                         Button { newName = m.title; renaming = true } label: { Label("Rename", systemImage: "pencil") }
+                        if collections.savedPlaylist(m.id) == nil { Button { collections.save(m.id) } label: { Label("Add to Playlists", systemImage: "plus") } }
                         Button { collections.renew(m.id) } label: { Label("Update Now", systemImage: "arrow.clockwise") }
                         Button(role: .destructive) { mixes.remove(m.id) } label: { Label("Remove Mix", systemImage: "trash") }
-                    } label: { Image(systemName: "ellipsis.circle") }
+                    } label: { BarCircle() }.accessibilityLabel("Mix actions").accessibilityIdentifier("mix.menu")
                 }
             }
             .alert("Rename Mix", isPresented: $renaming) {

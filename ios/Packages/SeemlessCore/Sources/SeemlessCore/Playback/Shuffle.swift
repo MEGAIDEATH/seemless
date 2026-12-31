@@ -107,17 +107,22 @@ public struct ShuffleEngine<R: ShuffleRandom> {
     }
 
     static func diversify(_ input: [ShuffleItem], _ strength: Float, _ head: ShuffleItem?) -> [ShuffleItem] {
-        var pool = input, out: [ShuffleItem] = []
+        // what is left begins at `start`: taking an item moves only the few before it, not the whole rest
+        var pool = input, out: [ShuffleItem] = [], start = 0
+        out.reserveCapacity(input.count)
         let window = 1 + Int(strength * 8)
         var prev = head
-        while !pool.isEmpty {
+        while start < pool.count {
             var pick = 0
             if let p = prev {
-                let limit = min(window, pool.count)
-                pick = (0..<limit).first { !sameArtist(pool[$0], p) && !sameAlbum(pool[$0], p) }
-                    ?? (0..<limit).first { !sameArtist(pool[$0], p) } ?? 0
+                let limit = min(window, pool.count - start)
+                pick = (0..<limit).first { !sameArtist(pool[start + $0], p) && !sameAlbum(pool[start + $0], p) }
+                    ?? (0..<limit).first { !sameArtist(pool[start + $0], p) } ?? 0
             }
-            let item = pool.remove(at: pick)
+            let item = pool[start + pick]
+            var i = start + pick
+            while i > start { pool[i] = pool[i - 1]; i -= 1 }
+            start += 1
             out.append(item); prev = item
         }
         return out

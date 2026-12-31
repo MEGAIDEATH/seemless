@@ -40,6 +40,25 @@ final class LiveSourceTests: XCTestCase {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["SEEMLESS_LIVE"] == "1", "asks real services")
     }
 
+    /// Apple's own playlists: the feed, the page of each, its songs and its moving cover.
+    func testEditorialPlaylists() async throws {
+        let s = EditorialPlaylistService(AppleMusicCatalogService(http: Web(), cache: nil, country: "US"))
+        let l: [EditorialPlaylist]
+        do { l = try await s.popular() } catch { say("playlists feed failed: \(error)"); return }
+        say("playlists: \(l.count): " + l.prefix(20).map { "\($0.name) [\($0.id)]" }.joined(separator: " | ")); if let a = l.first?.artwork(pixels: 1200) { let (d, r) = try await fetch(a); say("  artwork \(r.statusCode) \(d.count) bytes \(a)") }
+        for p in l.prefix(6) {
+            do {
+                let (d, r) = try await fetch("https://music.apple.com/us/playlist/\(p.id)"), html = String(decoding: d, as: UTF8.self)
+                say("\(p.name): page \(r.statusCode), \(d.count) bytes, ids \(EditorialPlaylistService.songIds(html).count), about \(EditorialPlaylistService.about(html)?.prefix(80) ?? "none")")
+                let keys = Set(html.components(separatedBy: "\"motion").dropFirst().map { "motion" + $0.prefix { $0 != "\"" } }); say("  motion keys \(keys.sorted())")
+                for mark in ["storeAdamID", "MusicPlaylist", "/song/"] { if let x = html.range(of: mark) { say("  \(mark): " + html[(html.index(x.lowerBound, offsetBy: -120, limitedBy: html.startIndex) ?? html.startIndex)...].prefix(420).replacingOccurrences(of: "\n", with: " ")) } }
+                let c = try await s.contents(p)
+                say("  songs \(c.songs.count), previews \(c.songs.filter { $0.previewURL != nil }.count), motion \(c.motion?.absoluteString ?? "none"): " + c.songs.prefix(4).map(\.name).joined(separator: " | "))
+                if let m = c.motion { let v = try await MotionArtwork(http: Web(), interval: 0).clip(m, pixels: 720); say("  clip \(v?.count ?? 0) bytes") }
+            } catch { say("\(p.name) failed: \(error)") }
+        }
+    }
+
     /// New artists by genre, and Apple's 30-second previews with the tempo measured from their first bytes.
     func testGenreArtistsAndPreviews() async throws {
         let apple = ITunesDiscoveryClient(http: Web(), cache: nil, country: "US")

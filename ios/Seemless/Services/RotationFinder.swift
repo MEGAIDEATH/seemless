@@ -31,7 +31,7 @@ final class RotationFinder {
         found = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder.seemless.decode(Found.self, from: $0) } ?? Found()
     }
 
-    @MainActor private var may: Bool { library.settings.onlineDiscovery && ResourceGovernor.shared.policy.allowsDeferrable }
+    @MainActor private var may: Bool { library.settings.onlineDiscovery && ResourceGovernor.shared.allowsUnseenWork }
 
     @MainActor func isDue(_ s: RotationState, today: LocalDate = .today()) -> Bool {
         may && !working && pages != nil && !library.tracks.isEmpty && found.asked?[s.direction ?? ""] != today.epochDay
@@ -70,7 +70,7 @@ final class RotationFinder {
             if !Set(items.map(\.id)).isSubset(of: before) { save(); step() }
         }
         // without an answer it is tried again next time
-        guard lists.contains(where: { !$0.isEmpty }) else { save(); return false }
+        guard may, lists.contains(where: { !$0.isEmpty }) else { save(); return false }
         found.asked = (found.asked ?? [:]).filter { $0.value >= LocalDate.today().epochDay - 7 }
         found.asked?[state.direction ?? ""] = LocalDate.today().epochDay
         let kept = Set(found.items.map(\.id)).union(state.missing.map(\.id))

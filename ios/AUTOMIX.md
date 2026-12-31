@@ -79,6 +79,9 @@ reasons and the measured checks. "Copy Details" gives a text to send when a mix 
 
 In Seemless it renders only the transition, ahead of time; the Lab renders the whole mix first.
 
+### The same song again
+When a song repeats, the end is not special: `LiveMixPlanner` looks over the second half of the song for the bar that sounds most like the place it goes back to (`alike`), so part of the song may be left out. At least half the song is always played. Only with AutoMix on.
+
 ## What was taken from automix-engine, and what was not
 
 automix-engine is a Python project under the **LGPL-2.1**. It uses Rubber Band (GPL or commercial

@@ -3,12 +3,12 @@ import SeemlessCore
 
 /// The sheets Now Playing can open.
 enum NowPlayingSheet: String, Identifiable {
-    case candidates, loopEditor, savedLoops, tags, info, fetcher
+    case candidates, loopEditor, savedLoops, fetcher
     var id: String { rawValue }
 }
 
 /// The playing song's loop: its state, which loop repeats, the automatic settings and the loop tools.
-/// Lives in Now Playing's More menu.
+/// A button of its own beside the heart, filled while the song is looping.
 struct LoopMenu: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var player: PlayerController
@@ -41,14 +41,15 @@ struct LoopMenu: View {
                 Button { open(.savedLoops) } label: { Label("Saved Loops…", systemImage: "list.bullet") }
             }
         } label: {
-            Label("Loop", systemImage: "infinity")
+            PlayerCircle(symbol: "infinity", on: player.isLooping)
         }
+        .accessibilityLabel("Loop").accessibilityValue(player.isLooping ? "On" : "Off")
         .accessibilityIdentifier("nowPlaying.loop")
     }
 
     /// One line: what repeats now, or why nothing does.
     private func status(_ t: Track) -> String {
-        if t.unloopable { return "Never Loop This Song: plays to its end" }
+        if t.unloopable { return "This song always plays to its end" }
         if let r = player.resolved {
             let what: String
             switch r.source {

@@ -136,11 +136,16 @@ public enum GenreTaxonomy {
 
     /// The normal form of a genre name; nil for empty names and placeholders ("Music", "Other", "Unknown").
     public static func genre(_ raw: String?) -> Genre? {
+        guard let raw else { return nil }
+        return known.value(raw) { find(raw) }
+    }
+    private static let known = Memo<String, Genre?>(limit: 5_000)
+    private static func find(_ raw: String) -> Genre? {
         guard let k = TextKey.genre(raw), k != "music", k != "misc", k != "general" else { return nil }
         if let r = byAlias[k] { return make(r) }
         // "Norwegian Black Metal" is black metal: the longest known name at its end, then at its start
         if let hit = endings.first(where: { k.hasSuffix(" " + $0.key) }) ?? endings.first(where: { k.hasPrefix($0.key + " ") }) { return make(hit.row) }
-        let name = raw!.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return Genre(id: k, name: name, family: .other, broad: false)
     }
     /// The genre with an identifier made by this table (kept in Rotation's state).
@@ -184,6 +189,9 @@ public struct GenreProfile: Equatable, Sendable {
         var seen: Set<String> = [p.id]
         secondary = (a + b).filter { seen.insert($0.id).inserted }
     }
+
+    /// Profiles with the same mark have the same relation to every direction.
+    var mark: String { primary.broad ? ([primary.id] + secondary.filter { !$0.broad }.map(\.id)).joined(separator: "\u{1}") : primary.id }
 
     /// How well the song fits a direction. The primary genre decides. Only a broad primary genre
     /// ("Electronic") lets a more exact secondary one speak for the song, a little weaker.

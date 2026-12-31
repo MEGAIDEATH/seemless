@@ -170,8 +170,8 @@ private struct FollowingOrbit: View {
 
     @ViewBuilder private var centre: some View {
         if let latest {
-            NavigationLink { ReleaseView(release: latest.item) } label: {
-                RemoteArtwork(url: latest.item.artwork(pixels: 600), size: 148, corner: 20)
+            ZoomLink { ReleaseView(release: latest.item) } label: {
+                RemoteArtwork(url: latest.item.artwork(pixels: 600), size: 148, corner: 20).zoomCover(20)
                     .shadow(color: .black.opacity(0.35), radius: 18, y: 10)
                     .scaleEffect(arrived ? 1 : 0.7)
                     .accessibilityLabel("Latest: \(latest.item.name), \(latest.item.artist ?? "")")
@@ -246,7 +246,7 @@ private struct ReleaseRiver: View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 0) {
                 ForEach(l) { r in
-                    NavigationLink { ReleaseView(release: r.item) } label: { stop(r) }
+                    ZoomLink { ReleaseView(release: r.item) } label: { stop(r) }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("release.\(r.item.name)")
                         .contextMenu { CatalogueMenu(item: r.item) }
@@ -259,7 +259,7 @@ private struct ReleaseRiver: View {
     private func stop(_ r: FollowingFeed.Release) -> some View {
         let size: CGFloat = r.format == "Single" ? 108 : r.format == "EP" ? 128 : 152
         return VStack(spacing: 8) {
-            RemoteArtwork(url: r.item.artwork(pixels: 600), size: size, corner: 12)
+            RemoteArtwork(url: r.item.artwork(pixels: 600), size: size, corner: 12).zoomCover(12)
                 .shadow(color: r.isNew ? Theme.accent.opacity(0.7) : .black.opacity(0.25), radius: r.isNew ? 12 : 7, y: 4)
                 .overlay(alignment: .topLeading) { if r.isNew { NewMark().padding(8) } }
                 .frame(height: 160, alignment: .bottom)

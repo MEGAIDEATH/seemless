@@ -42,6 +42,7 @@ struct ArtistAvatar: View {
             else { RemoteArtwork(url: nil, size: size, corner: corner, placeholder: "person.fill") }
         }
         .accessibilityHidden(true)
+        .zoomCover(corner ?? size / 2)
         .task(id: "\(key)\(library.settings.onlineDiscovery)") { await pages.picture(name: name, key: key, catalogueId: catalogueId) }
     }
 }
@@ -50,9 +51,14 @@ struct ArtistAvatar: View {
 struct ArtistLink<Content: View>: View {
     @EnvironmentObject var library: LibraryModel
     let artist: OnlineArtist
+    /// The page grows out of the artist's picture; not where there is only their name.
+    var zooms = true
     @ViewBuilder let label: () -> Content
     var body: some View {
-        NavigationLink { PageView(route: .catalogue(artist)) } label: { label() }.buttonStyle(.plain)
+        Group {
+            if zooms { ZoomLink { PageView(route: .catalogue(artist)) } label: { label() } } else { NavigationLink { PageView(route: .catalogue(artist)) } label: { label() } }
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -195,6 +201,7 @@ struct ReleaseCell: View {
         VStack(alignment: .leading, spacing: 3) {
             RemoteArtwork(url: item.artwork(pixels: 600), size: size, corner: 10)
                 .overlay(alignment: .bottomLeading) { if isNew { NewMark().padding(8) } }
+                .zoomCover(10)
             Text(item.name).font(.subheadline.weight(.medium)).lineLimit(1).padding(.top, 3)
             if artist { Text(item.artist ?? "").font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(1) }
             Text([item.releaseFormat, item.released].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
@@ -223,7 +230,7 @@ struct ReleaseShelf: View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 14) {
                 ForEach(items, id: \.item.id) { r in
-                    NavigationLink { ReleaseView(release: r.item) } label: { ReleaseCell(item: r.item, artist: artist, isNew: r.isNew, size: size) }
+                    ZoomLink { ReleaseView(release: r.item) } label: { ReleaseCell(item: r.item, artist: artist, isNew: r.isNew, size: size) }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("release.\(r.item.name)")
                         .contextMenu { CatalogueMenu(item: r.item) }

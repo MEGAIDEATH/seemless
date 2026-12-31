@@ -35,7 +35,6 @@ final class PlayerController: ObservableObject {
     }
     /// A region being auditioned in the candidates list or the editor (overrides `resolved`).
     @Published private(set) var preview: (label: String, region: LoopRegion)? = nil
-    @Published private(set) var decodedFormat = ""
     @Published private(set) var shuffleOn = false
     @Published private(set) var repeatMode: RepeatMode = .off
     /// The AutoMix transition offered into the next song (nil: gapless or none).
@@ -379,7 +378,6 @@ final class PlayerController: ObservableObject {
             engine.setLoop(resolved?.region, enabled: library.settings.loopPlayback && resolved != nil)
         }
         durationMs = engine.totalFrames > 0 ? engine.totalFrames * 1000 / Int64(engine.sampleRate) : track.durationMs
-        decodedFormat = engine.decodedFormat
         clock.show(positionMs)
         startPending = true
         // work for the previous song stops here

@@ -17,7 +17,7 @@ struct AlbumDetailView: View {
     @State private var albumTint: Color?
     @State private var details: AlbumInfo?
     @State private var showDescription = false
-    @Environment(\.horizontalSizeClass) private var hSize
+    @ObservedObject private var own = OwnArtwork.shared
 
     var body: some View {
         Group {
@@ -84,46 +84,44 @@ struct AlbumDetailView: View {
                 Menu { AlbumMenu(album: album, onEdit: { editingAlbum = true }) } label: {
                     Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 34, height: 34).background(Circle().fill(.ultraThinMaterial))
                 }
-                .accessibilityLabel("Album actions")
+                .accessibilityLabel("Album actions").accessibilityIdentifier("albumDetail.menu")
             }
         }
     }
 
     private func header(_ album: AlbumSummary, tracks: [Track]) -> some View {
-        VStack(spacing: 6) {
-            ZStack(alignment: .bottom) {
-                ArtworkBackdrop(trackId: album.artworkTrackId)
-                    .overlay { if library.track(album.artworkTrackId ?? UUID())?.artworkEdited != true { MotionVideo(url: motion.clip(album: album.id)) } }
-                    .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit).clipped()
-                    .accessibilityLabel(library.track(album.artworkTrackId ?? UUID())?.hasArtwork == true ? "Artwork for \(album.title)" : "No artwork for \(album.title)")
-                LinearGradient(colors: [.clear, Theme.background.opacity(0.6), Theme.background], startPoint: .center, endPoint: .bottom)
-                    .frame(height: 160).allowsHitTesting(false)
-            }
-            .frame(maxWidth: hSize == .regular ? 520 : .infinity)
+        let subject = OwnArtwork.Subject.album(album.id), art = library.track(album.artworkTrackId ?? UUID())
+        let picture: HeaderPicture
+        if let u = own.picture(subject) { picture = .file(u) } else { picture = .song(album.artworkTrackId) }
+        let clip: URL? = own.clip(subject) ?? (art?.artworkEdited == true ? nil : motion.clip(album: album.id))
+        return MeltHeader(picture: picture, clip: clip,
+                          aspect: own.aspect(subject), page: Theme.background) { VStack(spacing: 6) {
             Text(album.title).font(.title2.weight(.bold)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("albumDetail.title")
-                .padding(.horizontal, 20).padding(.top, -40)
+                .padding(.horizontal, 20)
             NavigationLink { ArtistPage(artistId: album.artistId) } label: { Text(album.artist).font(.title3).foregroundStyle(accent) }
                 .buttonStyle(.plain)
-            HStack(spacing: 16) {
-                Button { if !tracks.isEmpty { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } } label: {
-                    Image(systemName: "shuffle").font(.body.weight(.semibold)).frame(width: 48, height: 48).background(Circle().fill(Theme.surface))
-                }
-                .accessibilityLabel("Shuffle")
+            // the same size: neither is the lesser way to play
+            HStack(spacing: 12) {
                 Button { player.play(tracks, startAt: 0, shuffle: false) } label: {
                     Label("Play", systemImage: "play.fill").font(.headline).foregroundStyle(Theme.isDark ? Color.black : Color.white)
-                        .frame(minWidth: 150, minHeight: 48).padding(.horizontal, 12)
-                        .background(Capsule().fill(Theme.isDark ? Color.white : accent))
+                        .frame(maxWidth: .infinity, minHeight: 48).background(Capsule().fill(Theme.isDark ? Color.white : accent))
                 }
                 .accessibilityIdentifier("albumDetail.play")
-                AddToPlaylistMenu(title: "Add to Playlist", systemImage: "plus", newName: album.title) { album.trackIds }
-                    .labelStyle(.iconOnly).font(.body.weight(.semibold))
-                    .frame(width: 48, height: 48).background(Circle().fill(Theme.surface))
+                Button { if !tracks.isEmpty { player.play(tracks, startAt: Int.random(in: 0..<tracks.count), shuffle: true) } } label: {
+                    Label("Shuffle", systemImage: "shuffle").font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 48).background(Capsule().fill(Theme.surface))
+                }
+                .accessibilityIdentifier("albumDetail.shuffle")
             }
+            .frame(maxWidth: 420).padding(.horizontal, 20)
             .tint(accent)
             .padding(.top, 8).padding(.bottom, 14)
+        } }
+        .overlay(alignment: .top) {
+            Color.clear.frame(height: 200).allowsHitTesting(false).accessibilityElement()
+                .accessibilityLabel(art?.hasArtwork == true ? "Artwork for \(album.title)" : "No artwork for \(album.title)")
         }
-        .frame(maxWidth: .infinity)
     }
 
     private func footer(_ album: AlbumSummary, tracks: [Track]) -> some View {
@@ -135,8 +133,7 @@ struct AlbumDetailView: View {
             if let e = album.editionYear { Text("This edition \(String(e))") }
             else if original == nil, let d = SongDates.display(tracks.lazy.compactMap(\.dates.release).first) ?? album.year.map(String.init) { Text(d) }
             Text(AlbumFacts.length(count: album.trackCount, durationMs: album.durationMs))
-            if let tech = AlbumFacts.technical(tracks) { Text(tech) }
-            if album.favoriteCount > 0 { Text("\(album.favoriteCount) favourite\(album.favoriteCount == 1 ? "" : "s")") }
+            if album.favoriteCount > 0 { Text("\(album.favoriteCount) favourite song\(album.favoriteCount == 1 ? "" : "s")") }
         }
         .font(.footnote).foregroundStyle(Theme.secondaryText)
         .padding(.horizontal, 16).padding(.top, 18).padding(.bottom, 28)
@@ -210,7 +207,7 @@ struct AlbumTrackRow: View {
             Menu { TrackMenu(track: track, onEditTags: onEdit, onInfo: onInfo) } label: {
                 Image(systemName: "ellipsis").foregroundStyle(Theme.secondaryText).frame(width: 32, height: 32).contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
+            .menuOrder(.fixed).buttonStyle(.borderless)
             .accessibilityLabel("More for \(track.title)")
         }
         .contentShape(Rectangle())

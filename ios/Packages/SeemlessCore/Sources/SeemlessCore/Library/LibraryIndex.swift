@@ -218,7 +218,7 @@ public struct LibraryIndex: Sendable {
 // MARK: - Sorting
 
 public enum SortSection: String, CaseIterable, Codable, Sendable {
-    case songs, albums, artists, playlists, savedLoops
+    case songs, albums, artists, playlists, savedLoops, favoriteSongs, favoriteAlbums
     public var options: [SortKey] {
         switch self {
         case .songs: return [.title, .artist, .album, .albumArtist, .genre, .year, .trackNumber, .discNumber, .duration, .dateAdded, .lastPlayed,
@@ -227,6 +227,8 @@ public enum SortSection: String, CaseIterable, Codable, Sendable {
         case .artists: return [.name, .albumCount, .trackCount, .playCount, .leastPlayed, .lastPlayed, .favoriteTracks, .random]
         case .playlists: return [.name, .dateCreated, .dateModified, .trackCount, .random]
         case .savedLoops: return [.title, .loopName, .loopDuration, .dateCreated, .lastUsed, .repetitions, .random]
+        case .favoriteSongs: return [.dateFavorited, .title, .artist, .album, .year, .dateAdded, .lastPlayed, .playCount, .random]
+        case .favoriteAlbums: return [.dateFavorited, .albumTitle, .albumArtist, .year, .dateAdded, .lastPlayed, .playCount, .random]
         }
     }
     public var defaultPreference: SortPreference {
@@ -236,6 +238,7 @@ public enum SortSection: String, CaseIterable, Codable, Sendable {
         case .artists: return SortPreference(key: .name, ascending: true)
         case .playlists: return SortPreference(key: .dateModified, ascending: false)
         case .savedLoops: return SortPreference(key: .dateCreated, ascending: false)
+        case .favoriteSongs, .favoriteAlbums: return SortPreference(key: .dateFavorited, ascending: false)
         }
     }
 }
@@ -359,7 +362,7 @@ public enum LibrarySorter {
         }, tieBreak: { TextKey.fold($0.title) + "\u{1}" + $0.id.uuidString }, seed: seed)
     }
 
-    public static func albums(_ list: [AlbumSummary], _ p: SortPreference, seed: UInt64 = 0) -> [AlbumSummary] {
+    public static func albums(_ list: [AlbumSummary], _ p: SortPreference, seed: UInt64 = 0, favorited: [String: Date] = [:]) -> [AlbumSummary] {
         sort(list, p, value: { a in
             switch p.key {
             case .albumTitle, .album, .title: return a.isUnknownAlbum ? nil : t_(a.title)
@@ -370,6 +373,7 @@ public enum LibrarySorter {
             case .playCount, .leastPlayed: return n(a.playCount)
             case .trackCount: return n(a.trackCount)
             case .duration: return n(a.durationMs)
+            case .dateFavorited: return d(favorited[a.id.raw])
             case .favoriteTracks: return n(a.favoriteCount)
             case .genre: return t_(a.genre)
             default: return t_(a.title)

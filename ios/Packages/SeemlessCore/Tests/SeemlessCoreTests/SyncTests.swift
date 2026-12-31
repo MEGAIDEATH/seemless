@@ -65,6 +65,8 @@ final class SyncTests: XCTestCase {
         a.list = p
         a.s.snapshot.smartPlaylists = [SmartPlaylist(id: "s1", name: "Rock", matchAll: true, rules: [])]
         a.s.snapshot.followedArtists = [FollowedArtist(name: "Band", catalogueId: 7, followedAt: Date(timeIntervalSince1970: 3))]
+        a.s.snapshot.favoriteAlbums = [FavoriteAlbum(key: LibraryIdentity.albumId(a.s.snapshot.tracks[0]).raw, title: "LP", artist: "Band", favoritedAt: Date(timeIntervalSince1970: 3))]
+        a.s.snapshot.favoriteArtists = [FavoriteArtist(key: "band", name: "Band", favoritedAt: Date(timeIntervalSince1970: 3))]
         a.s.snapshot.rotation.excludedTrackIds = [a.id("Four")]
         a.s.snapshot.mixPreferences.excludedArtistKeys = ["x"]
         a.s.snapshot.milestones = ["songs-100": LocalDate(2026, 3, 1)]
@@ -78,6 +80,8 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(b.s.snapshot.tracks.first { $0.title == "Two" }?.selectedLoopId, loop.id)
         XCTAssertEqual(b.titles(b.list), ["Three", "One", "Three"]); XCTAssertEqual(b.list?.details, "Notes")
         XCTAssertEqual(b.s.snapshot.smartPlaylists, a.s.snapshot.smartPlaylists); XCTAssertEqual(b.s.snapshot.followedArtists, a.s.snapshot.followedArtists)
+        XCTAssertEqual(b.s.snapshot.favoriteAlbums.map(\.title), ["LP"], "a favourite album arrives too")
+        XCTAssertEqual(b.s.snapshot.favoriteArtists, a.s.snapshot.favoriteArtists)
         XCTAssertEqual(b.s.snapshot.rotation.excludedTrackIds, [b.id("Four")]); XCTAssertEqual(b.s.snapshot.mixPreferences.excludedArtistKeys, ["x"])
         XCTAssertEqual(b.s.snapshot.milestones, a.s.snapshot.milestones)
         XCTAssertEqual(b.s.snapshot.settings.profileName, "Me"); XCTAssertEqual(b.s.snapshot.settings.theme, .ocean)

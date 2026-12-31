@@ -36,6 +36,17 @@ enum UITestCatalogue {
             let q = Dictionary((URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
             let ids = Set((q["id"] ?? "").split(separator: ",").compactMap { Int($0) })
             let o: [String: Any]
+            if url.path.hasSuffix("/playlists.json") {
+                let l = ["Test Hits", "Test Calm"].enumerated().map { ["id": "pl.test\($0.offset)", "name": $0.element, "url": "https://music.apple.com/us/playlist/x/pl.test\($0.offset)"] }
+                return (try JSONSerialization.data(withJSONObject: ["feed": ["results": l]]), 200)
+            }
+            if url.path == "/lookup", ids.contains(11000), ids.contains(19001) {
+                let l = [(11000, "First Light"), (19001, "Alpha One"), (11002, "Harbour")].map { id, name -> [String: Any] in
+                    ["wrapperType": "track", "kind": "song", "trackId": id, "trackName": name, "artistId": 1, "artistName": artist, "collectionId": 102, "collectionName": "New Horizons", "trackTimeMillis": id == 19001 ? 3000 : 200_000,
+                     "previewUrl": "https://audio-ssl.itunes.apple.com/test.m4a"]
+                }
+                return (try JSONSerialization.data(withJSONObject: ["results": l]), 200)
+            }
             let person: [String: Any] = ["wrapperType": "artist", "artistId": 1, "artistName": artist]
             if s.contains("similar-artists") {
                 let l = neighbours.enumerated().map { ["name": $0.element, "artist_mbid": String(format: "11111111-1111-4111-8111-%012d", $0.offset), "score": 100 - $0.offset] as [String: Any] }
@@ -72,6 +83,10 @@ enum UITestCatalogue {
         private func motion(_ u: URL) -> (Data, Int)? {
             func text(_ s: String) -> (Data, Int) { (Data(s.utf8), 200) }
             if u.host == "music.apple.com" {
+                if u.path.contains("/playlist/pl.test") {
+                    let songs = [11000, 19001, 11002].map { #""https://music.apple.com/us/song/x/\#($0)""# }.joined(separator: ",")
+                    return text(#"<script>[\#(songs)]</script>{"motionDetailSquare":{"previewFrame":{},"video":"https://mvod.itunes.apple.com/test/clip_default.m3u8"}}"#)
+                }
                 let key = u.path.hasSuffix("/album/900") ? "motionDetailSquare" : u.path.hasSuffix("/artist/1") ? "motionArtistSquare1x1" : nil
                 return key.map { text(#"{"\#($0)":{"previewFrame":{},"video":"https://mvod.itunes.apple.com/test/clip_default.m3u8"}}"#) } ?? (Data(), 404)
             }

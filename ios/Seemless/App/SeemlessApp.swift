@@ -56,11 +56,14 @@ struct SeemlessApp: App {
                 if SharePackageType.isShare(url) { lib.pendingShareImport = url; return }
                 if url.pathExtension.lowercased() == ProtectedFile.fileExtension { lib.openBackup(url) } else { lib.importChosen([url]) }
             }
-            .onAppear { app.applyTheme(systemDark: Self.systemDark); ThemeState.shared.applyToWindows() }
+            .onAppear { Melt.prepare(); app.applyTheme(systemDark: Self.systemDark); ThemeState.shared.applyToWindows() }
         }
         .onChange(of: phase) { p in
             if p != .active {
-                app.player?.saveQueue(); app.library?.saveNow()
+                app.player?.saveQueue()
+                // written in the background: the library is one large file, and leaving the app must not wait for it
+                let saving = UIApplication.shared.beginBackgroundTask(withName: "Library")
+                if let l = app.library { l.saveOnLeaving { UIApplication.shared.endBackgroundTask(saving) } } else { UIApplication.shared.endBackgroundTask(saving) }
                 // the widgets' data is written in the background: ask iOS for the time to finish it
                 let task = UIApplication.shared.beginBackgroundTask(withName: "Widgets")
                 if let w = app.widgets { w.update { UIApplication.shared.endBackgroundTask(task) } } else { UIApplication.shared.endBackgroundTask(task) }
@@ -117,6 +120,7 @@ final class AppModel: ObservableObject {
             UITestSeed.prepareIfRequested(directory: dir)
             let lib = try LibraryModel(directory: dir, files: LibraryModel.filesDirectory())
             ProfileStore.shared.configure(directory: dir)
+            OwnArtwork.shared.configure(directory: dir)
             let an = AnalysisService(library: lib)
             let ls = ListeningService(library: lib)
             library = lib
@@ -159,13 +163,15 @@ final class AppModel: ObservableObject {
             // and everything New comes across is on the artist's profile too
             news.$news.receive(on: DispatchQueue.main).sink { [weak pages] n in Task { @MainActor in pages?.learned(n) } }.store(in: &bag)
             Diagnostics.shared.start { [weak pl] in pl?.diagnosticState ?? DiagnosticState(at: Date()) }
-            // For You follows the library soon after a change, and listening at most once a minute: it is
-            // computed (off the main thread) from every song and every listen
-            let listened = lib.$historyVersion.dropFirst().map { _ in () }.throttle(for: .seconds(60), scheduler: DispatchQueue.main, latest: true)
-            lib.contentChanged.merge(with: listened, Just(())).debounce(for: .seconds(2), scheduler: DispatchQueue.main)
+            // For You follows the library and the listening. It is computed (off the main thread) from every song and
+            // every listen, so many changes are one update (see `refreshWhenCool`)
+            lib.contentChanged.merge(with: lib.$historyVersion.dropFirst().map { _ in () }, Just(())).debounce(for: .seconds(2), scheduler: DispatchQueue.main)
                 .sink { _ in mx.refreshWhenCool() }.store(in: &bag)
             ResourceGovernor.shared.memoryWarning.sink { [weak lib] in lib?.artworkStore.releaseMemory(); PaletteCache.shared.clear(); RemoteImages.shared.releaseMemory() }.store(in: &bag)
             DispatchQueue.main.async { info.startAutomaticDownloads() }
+            // paused in the background: iOS may stop the app any moment, so nothing is left unsaved
+            pl.$isPlaying.removeDuplicates().filter { !$0 }.delay(for: .seconds(1), scheduler: DispatchQueue.main)
+                .sink { [weak lib] _ in if ResourceGovernor.shared.inBackground { lib?.savePending() } }.store(in: &bag)
             lib.$settings.removeDuplicates().sink { [weak self] s in self?.applyTheme(s) }.store(in: &bag)
             lib.$settings.map(\.batterySaver).removeDuplicates().sink { on in ResourceGovernor.shared.setBatterySaver(on) }.store(in: &bag)
             player?.$current.removeDuplicates { $0?.id == $1?.id }.sink { [weak self] t in

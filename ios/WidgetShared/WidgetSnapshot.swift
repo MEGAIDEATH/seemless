@@ -128,4 +128,5 @@ enum WidgetKinds {
     static let discovery = "SeemlessDiscovery"
     static let listening = "SeemlessListeningStatistics"
     static let identify = "SeemlessIdentify"
+    static let artwork = "SeemlessArtwork"
 }

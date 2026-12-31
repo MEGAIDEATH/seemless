@@ -7,6 +7,7 @@ struct MotionArtworkView: View {
     @EnvironmentObject var library: LibraryModel
     @EnvironmentObject var motion: MotionArtworkService
     @State private var confirmDelete = false
+    @AppStorage(Melt.pagesKey) private var meltsPages = true
 
     var body: some View {
         let albums = library.index.albums.values.filter { motion.index.clip(album: $0.id.raw) != nil }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
@@ -28,7 +29,7 @@ struct MotionArtworkView: View {
                     Button { motion.start() } label: { Label("Download Animated Artwork", systemImage: "arrow.down.circle") }.accessibilityIdentifier("motion.start")
                     if let r = motion.result { Text(r).font(.footnote).foregroundStyle(Theme.secondaryText).accessibilityIdentifier("motion.result") }
                 }
-            } footer: { Text("Only the album’s or artist’s name and number are sent. This takes a while for a large library and goes on where it stopped whenever Seemless is open.") }
+            } footer: { Text("Only the album’s or artist’s name and number are sent. Each is searched once, whether something is found or not. This takes a while for a large library and goes on where it stopped whenever Seemless is open.") }
             Section {
                 Toggle("Show Animated Artwork", isOn: $motion.isOn).accessibilityIdentifier("motion.on")
                 Toggle("Download on Wi-Fi Only", isOn: $motion.wifiOnly)
@@ -36,6 +37,9 @@ struct MotionArtworkView: View {
                     ForEach(MotionArtworkService.rooms, id: \.self) { Text($0 == 0 ? "No Limit" : $0 < 1_000 ? "\($0) MB" : "\($0 / 1_000) GB").tag($0) }
                 }
             } footer: { Text("They move in the player, on album pages and on artist pages. They stand still with Battery Saver, Low Power Mode and Reduce Motion.") }
+            Section {
+                Toggle("On Pages", isOn: $meltsPages).accessibilityIdentifier("melt.pages")
+            } header: { Text("Melting Artwork") } footer: { Text("The cover, moving or still, flows down behind the title and the buttons of a page. Off: it ends in a plain fade.") }
             if !albums.isEmpty {
                 Section {
                     ForEach(albums.prefix(200)) { a in

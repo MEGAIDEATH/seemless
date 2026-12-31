@@ -18,9 +18,9 @@ permissions:
   contents: read
 
 # A commit with "[compile only]" in its message is only compiled on the Mac (a stage of a larger change), beside
-# whatever full run is going on.
+# whatever full run is going on. So is one with "[no ui tests]", which only makes the app file.
 concurrency:
-  group: ios-${{ github.ref }}${{ inputs.ui_parts && format('-{0}-{1}', inputs.mac, inputs.ui_parts) || '' }}${{ contains(github.event.head_commit.message, '[compile only]') && '-compile' || '' }}
+  group: ios-${{ github.ref }}${{ inputs.ui_parts && format('-{0}-{1}', inputs.mac, inputs.ui_parts) || '' }}${{ contains(github.event.head_commit.message, '[compile only]') && '-compile' || '' }}${{ contains(github.event.head_commit.message, '[no ui tests]') && '-app' || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -57,19 +57,21 @@ jobs:
 
   compile:
     name: Compile the app and its tests (macOS, Xcode)
-    if: ${{ contains(github.event.head_commit.message, '[compile only]') }}
+    if: ${{ contains(github.event.head_commit.message, '[compile only]') && !contains(github.event.head_commit.message, '[app of ') }}
     runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v6
       - name: Build for testing
+        timeout-minutes: 30
         working-directory: ios
         run: |
           set -o pipefail
           brew install xcodegen
           xcodegen generate
-          xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGNING_ALLOWED=NO > "$GITHUB_WORKSPACE/compile.log" 2>&1 || { grep -E "error:" "$GITHUB_WORKSPACE/compile.log" | sort -u | head -80; exit 1; }
-          xcodebuild build -project Seemless.xcodeproj -scheme AutoMixLab -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
+          # an expression the compiler needs more than 40 seconds for is an error with its place, not a compile without an end
+          xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO -jobs 3 \
+            CODE_SIGNING_ALLOWED=NO OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -solver-expression-time-threshold=40' > "$GITHUB_WORKSPACE/compile.log" 2>&1 || { grep -E "error:" "$GITHUB_WORKSPACE/compile.log" | sort -u | head -80; exit 1; }
+          xcodebuild build -project Seemless.xcodeproj -scheme AutoMixLab -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO -jobs 3 \
             CODE_SIGNING_ALLOWED=NO > "$GITHUB_WORKSPACE/lab.log" 2>&1 || { grep -E "error:" "$GITHUB_WORKSPACE/lab.log" | sort -u | head -80; exit 1; }
           grep -E "warning:" "$GITHUB_WORKSPACE/compile.log" | grep /Seemless | sort -u | head -40; echo COMPILED
       # "[lab check]" in the message starts AutoMix Lab in the Simulator with two made-up songs
@@ -113,7 +115,7 @@ jobs:
   screens:
     name: Publish the screenshots of the named tests
     needs: compile
-    if: ${{ always() && contains(github.event.head_commit.message, '[compile only]') && (contains(github.event.head_commit.message, '[tests') || contains(github.event.head_commit.message, '[lab check]')) }}
+    if: ${{ !cancelled() && contains(github.event.head_commit.message, '[compile only]') && (contains(github.event.head_commit.message, '[tests') || contains(github.event.head_commit.message, '[lab check]')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -125,6 +127,34 @@ jobs:
           git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "Screenshots for $GITHUB_SHA"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "HEAD:refs/ci-results/ios-screens"
+
+  # The app file of a run whose UI tests are still going: "[compile only] [app of <run id>]" puts it in
+  # refs/ci-results/ios-app within a minute.
+  app-of:
+    name: Publish the app file of another run
+    if: ${{ contains(github.event.head_commit.message, '[compile only]') && contains(github.event.head_commit.message, '[app of ') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - id: run
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: echo "id=$(printf '%s' "$MESSAGE" | grep -oE '\[app of [0-9]+\]' | head -1 | grep -oE '[0-9]+')" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v7
+        with:
+          name: results-app
+          path: /tmp/app
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - env:
+          RUN: ${{ steps.run.outputs.id }}
+        run: |
+          cd /tmp/app && git init -q && git checkout -q -b app
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "App file of run $RUN"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "HEAD:refs/ci-results/ios-app"
 
   # The Mac work runs side by side; one after the other it took well over an hour.
   core-macos:
@@ -337,7 +367,7 @@ jobs:
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
+          xcodebuild build-for-testing -project Seemless.xcodeproj -scheme Seemless -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO -jobs 3 \
             CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40; exit 1; }
           for want in small large; do
             read -r UDID NAME <<< "$(scripts/simulator.sh pick $want)"

@@ -79,14 +79,17 @@ final class MotionArtworkTests: XCTestCase {
         let plain = try XCTUnwrap(wishes.first { if case .album("Plain", _) = $0.kind { return true }; return false })
         XCTAssertNil(plain.number)
 
-        let now = Date(timeIntervalSince1970: 1_800_000_000), later = now.addingTimeInterval(MotionIndex.patience + 1)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
         var i = MotionIndex()
-        XCTAssertTrue(i.isDue(first, now: now)); i.learn(first, number: 11, now: now); XCTAssertNil(i.clip(album: first.key))
+        XCTAssertTrue(i.isDue(first)); i.learn(first, number: 11, now: now); XCTAssertNil(i.clip(album: first.key))
         i.answers["album-11"] = .init(at: now, bytes: 300)
-        XCTAssertFalse(i.isDue(first, now: later), "saved once"); XCTAssertEqual(i.clip(album: first.key), "album-11"); XCTAssertEqual(i.bytes, 300)
+        XCTAssertFalse(i.isDue(first), "saved once"); XCTAssertEqual(i.clip(album: first.key), "album-11"); XCTAssertEqual(i.bytes, 300)
         i.answers["album-11"] = .init(at: now, bytes: nil)
-        XCTAssertFalse(i.isDue(first, now: now)); XCTAssertTrue(i.isDue(first, now: later), "one may have come since"); XCTAssertEqual(i.clips, 0)
-        i.learn(plain, number: nil, now: now); XCTAssertFalse(i.isDue(plain, now: now)); XCTAssertTrue(i.isDue(plain, now: later))
+        XCTAssertFalse(i.isDue(first), "searched once, also without a result"); XCTAssertEqual(i.clips, 0)
+        i.learn(plain, number: nil, now: now); XCTAssertFalse(i.isDue(plain), "not in the catalogue: not asked again")
+        XCTAssertFalse(i.isDue(.init(key: first.key, kind: first.kind, number: 99)), "another number does not start a new search")
+        i.answers["artist-5"] = .init(at: now, bytes: 10); i.forgetClips(); XCTAssertEqual(Set(i.answers.keys), ["album-11"], "deleting the clips keeps what has none")
+        XCTAssertTrue(MotionIndex.isFinal(OnlineError.unavailable("", 410))); XCTAssertFalse(MotionIndex.isFinal(OnlineError.unavailable("", 503))); XCTAssertFalse(MotionIndex.isFinal(URLError(.timedOut)))
         XCTAssertEqual(try JSONDecoder().decode(MotionIndex.self, from: JSONEncoder().encode(i)), i)
     }
 }

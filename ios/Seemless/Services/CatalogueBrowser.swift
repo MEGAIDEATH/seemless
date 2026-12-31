@@ -5,6 +5,8 @@ import SeemlessCore
 @MainActor final class CatalogueCharts: ObservableObject {
     @Published private(set) var songs: [CatalogueItem] = []
     @Published private(set) var albums: [CatalogueItem] = []
+    /// Playlists of Apple's editors, the same for everybody.
+    @Published private(set) var playlists: [EditorialPlaylist] = []
     /// The charts by genre, for the tiles of Search.
     @Published private(set) var genres: [CatalogueGenreTiles.Tile] = []
     @Published private(set) var problem: String?
@@ -17,6 +19,8 @@ import SeemlessCore
         loading = true; problem = nil
         defer { loading = false }
         do {
+            // New does without them when Apple has none for this country
+            if let l = try? await EditorialPlaylists.service.popular() { playlists = l }
             songs = try await service.mostPlayed(.track)
             albums = try await service.mostPlayed(.album)
             genres = CatalogueGenreTiles.tiles(songs: songs, albums: albums)

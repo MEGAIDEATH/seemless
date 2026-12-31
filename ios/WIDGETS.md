@@ -5,6 +5,7 @@
 | Widget | Sizes | Shows | Interaction |
 |---|---|---|---|
 | Now Playing | small, medium, large; Lock Screen rectangular, circular, inline | artwork, title, artist, loop state, progress | play/pause, next (and previous on medium/large); tap opens Now Playing |
+| Artwork | small, large | only the cover of the chosen album or playlist | hold › Edit Widget to choose; tap opens its page |
 | Recently Played | small, medium, large | latest songs | tap a song to play it |
 | Favourite Playlists | small, medium, large | hearted playlists with song counts | tap to play |
 | Favourite Songs | medium, large | latest favourites | Play button (all favourites) |
@@ -20,7 +21,7 @@ Also:
 - **Live Activity / Dynamic Island** for the playing song (Settings › Widgets › Live Activity, **off by
   default** because iOS already shows playback controls on the Lock Screen). Play/pause button.
 - **Control Center controls** (iOS 18+): Play or Pause, Identify Song (opens the screen only).
-- **App Shortcuts / Siri** (iOS 17+): Play or pause, Play my favourites, Play my daily mix, Toggle
+- **App Shortcuts / Siri** (iOS 17+): Play, Pause, Turn On Battery Saver, Turn Off Battery Saver, Play my favourites, Play my daily mix, Toggle
   loop, Identify a song (opens the screen only).
 
 Widgets need **iOS 17** (the extension's minimum); the app itself still runs on iOS 16, where no
@@ -32,6 +33,8 @@ widgets appear.
   **App Group** container `group.io.github.megaideath.seemless` (folder `Widgets/`). Widgets only read.
 - The snapshot is rebuilt 1 second after something widgets show changes (song, play/pause, loop,
   library, playlists, loops, history, settings, For You), and when the app goes to the background.
+- The **Artwork** widget has its own folder `Widgets/Covers/`: the list of albums and playlists (`covers.json`), a 360-pixel cover of each
+  (made while Seemless is open, at most 1,500), and a 1,080-pixel one for those on the Home Screen (`WidgetCoverBridge`).
 - Only the widget kinds whose content changed are asked to reload
   (`WidgetCenter.reloadTimelines(ofKind:)`); the snapshot comparison ignores the playback position
   moving on normally.

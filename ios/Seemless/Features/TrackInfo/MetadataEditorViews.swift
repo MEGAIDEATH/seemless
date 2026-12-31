@@ -1,6 +1,4 @@
 import SwiftUI
-import PhotosUI
-import UniformTypeIdentifiers
 import SeemlessCore
 
 /// Edit a song's information: title, artist, album, album artist, genre, year, track and disc number,
@@ -20,9 +18,9 @@ struct TagEditorView: View {
     @State private var listedUnder = ""
     @State private var lyrics = ""
     @State private var originalLyrics = ""
-    @State private var artwork: Data?
-    @State private var photo: PhotosPickerItem?
-    @State private var pickingFile = false
+    @State private var picked: PickedArtwork?
+    @State private var dropsOwn = false
+    private var artwork: Data? { picked?.square }
     @State private var message: String?
     @State private var dismissAfterMessage = false
     @State private var saving = false
@@ -35,13 +33,15 @@ struct TagEditorView: View {
                         HStack(spacing: 14) {
                             artworkPreview(t)
                             VStack(alignment: .leading, spacing: 8) {
-                                PhotosPicker(selection: $photo, matching: .images) { Label("Choose from Photos", systemImage: "photo") }
-                                Button { pickingFile = true } label: { Label("Choose from Files", systemImage: "folder") }
+                                ArtworkPickButtons(id: "tagEditor") { picked = $0; dropsOwn = false }
+                                if picked == nil, !dropsOwn, OwnArtwork.shared.has(.song(trackId)) {
+                                    Button("Remove Video or Full Picture", role: .destructive) { dropsOwn = true }
+                                }
                             }
                             .font(.subheadline)
                             .buttonStyle(.borderless) // two buttons in one form row: each must act alone
                         }
-                    } header: { Text("Artwork") }
+                    } header: { Text("Artwork") } footer: { Text("A picture, a GIF or a video of up to 30 seconds. A video plays without sound; its first picture becomes the cover in the file.") }
                     Section("Song") {
                         field("Title", Binding(get: { tags!.title }, set: { tags!.title = $0 }))
                         optional("Artist", \.artist)
@@ -91,16 +91,6 @@ struct TagEditorView: View {
                 }
             }
             .onAppear { if tags == nil { load() } }
-            .onChange(of: photo) { item in
-                guard let item else { return }
-                Task { if let d = try? await item.loadTransferable(type: Data.self) { setArtwork(d) } }
-            }
-            .fileImporter(isPresented: $pickingFile, allowedContentTypes: [.image]) { r in
-                guard case .success(let url) = r else { return }
-                let ok = url.startAccessingSecurityScopedResource()
-                defer { if ok { url.stopAccessingSecurityScopedResource() } }
-                if let d = try? Data(contentsOf: url) { setArtwork(d) } else { message = "The image could not be read." }
-            }
             .alert("Song Info", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil; if dismissAfterMessage { dismiss() } } })) {
                 Button("OK") {}
             } message: { Text(message ?? "") }
@@ -127,12 +117,6 @@ struct TagEditorView: View {
         }
     }
 
-    private func setArtwork(_ d: Data) {
-        guard let img = UIImage(data: d) else { message = "That file is not an image Seemless can use."; return }
-        // stored at up to 1400 px as JPEG (what tag readers expect), never larger than the original
-        artwork = ArtworkNormalizer.jpeg(img, maxPixel: 1400) ?? d
-    }
-
     private func field(_ label: String, _ b: Binding<String>) -> some View {
         LabeledContent(label) { TextField(label, text: b).multilineTextAlignment(.trailing) }
     }
@@ -150,7 +134,7 @@ struct TagEditorView: View {
         originalDate = t.dates.original ?? ""
         listedUnder = t.primaryArtist ?? ""
         lyrics = t.userLyrics ?? t.lyrics ?? ""; originalLyrics = lyrics
-        artwork = nil
+        picked = nil
     }
 
     private func save() {
@@ -166,6 +150,7 @@ struct TagEditorView: View {
             if dateChanged { library.update(trackId) { $0.setOriginalDate(date) } }
             let primary = listedUnder.trimmingCharacters(in: .whitespaces)
             if (library.track(trackId)?.primaryArtist ?? "") != primary { library.update(trackId) { $0.primaryArtist = primary.isEmpty ? nil : primary } }
+            if let picked { try OwnArtwork.shared.keep(.song(trackId), picked) } else if dropsOwn { OwnArtwork.shared.remove(.song(trackId)) }
             switch try library.editTags(trackId, to: new, artwork: artwork.map(LibraryModel.ArtworkEdit.init), lyrics: lyricsEdit) {
             case .writtenToFile: message = "Saved into the file."
             case .savedInLibraryOnly(let reason): message = "Saved in Seemless's library only. " + reason
@@ -192,9 +177,9 @@ struct AlbumEditorView: View {
     @State private var listedUnder = ""
     @State private var initialListed = ""
     @State private var initial: (String, String, String, String) = ("", "", "", "")
-    @State private var artwork: Data?
-    @State private var photo: PhotosPickerItem?
-    @State private var pickingFile = false
+    @State private var picked: PickedArtwork?
+    @State private var dropsOwn = false
+    private var artwork: Data? { picked?.square }
     @State private var message: String?
 
     var body: some View {
@@ -207,8 +192,10 @@ struct AlbumEditorView: View {
                                 Image(uiImage: img).resizable().scaledToFill().frame(width: 96, height: 96).clipShape(RoundedRectangle(cornerRadius: 8))
                             } else { ArtworkImage(trackId: a.artworkTrackId, size: 96, corner: 8) }
                             VStack(alignment: .leading, spacing: 8) {
-                                PhotosPicker(selection: $photo, matching: .images) { Label("Choose from Photos", systemImage: "photo") }
-                                Button { pickingFile = true } label: { Label("Choose from Files", systemImage: "folder") }
+                                ArtworkPickButtons(id: "albumEditor") { picked = $0; dropsOwn = false }
+                                if picked == nil, !dropsOwn, OwnArtwork.shared.has(.album(albumId)) {
+                                    Button("Remove Video or Full Picture", role: .destructive) { dropsOwn = true }
+                                }
                             }
                             .font(.subheadline)
                             .buttonStyle(.borderless) // two buttons in one form row: each must act alone
@@ -232,17 +219,6 @@ struct AlbumEditorView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save) }
             }
             .onAppear(perform: load)
-            .onChange(of: photo) { item in
-                guard let item else { return }
-                Task { if let d = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: d) { artwork = ArtworkNormalizer.jpeg(img, maxPixel: 1400) ?? d } }
-            }
-            .fileImporter(isPresented: $pickingFile, allowedContentTypes: [.image]) { r in
-                guard case .success(let url) = r else { return }
-                let ok = url.startAccessingSecurityScopedResource()
-                defer { if ok { url.stopAccessingSecurityScopedResource() } }
-                if let d = try? Data(contentsOf: url), let img = UIImage(data: d) { artwork = ArtworkNormalizer.jpeg(img, maxPixel: 1400) ?? d }
-                else { message = "That file is not an image Seemless can use." }
-            }
             .alert("Album Info", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil; dismiss() } })) { Button("OK") {} } message: { Text(message ?? "") }
         }
     }
@@ -269,9 +245,15 @@ struct AlbumEditorView: View {
         if listed != initialListed, let a = library.index.albums[albumId] {
             for id in a.trackIds { library.update(id) { $0.primaryArtist = listed.isEmpty ? nil : listed } }
         }
+        if dropsOwn, picked == nil { OwnArtwork.shared.remove(.album(albumId)) }
+        let first = library.index.albums[albumId]?.trackIds.first
         if c.isEmpty && artwork == nil { if listed != initialListed { message = "The album is now listed under \(listed.isEmpty ? "its credited artist" : listed) (kept in Seemless's library)." } else { dismiss() }; return }
         let r = library.editAlbum(albumId, changes: c, artwork: artwork.map(LibraryModel.ArtworkEdit.init))
         var parts: [String] = []
+        // another title or artist makes it another album: what was chosen for it goes along
+        let now = first.flatMap { library.index.albumOfTrack[$0] } ?? albumId
+        OwnArtwork.shared.move(.album(albumId), to: .album(now))
+        if let picked { do { try OwnArtwork.shared.keep(.album(now), picked) } catch { parts.append("The video or full picture could not be kept: \(error.localizedDescription)") } }
         if r.written > 0 { parts.append("\(r.written) song\(r.written == 1 ? "" : "s") saved into the file.") }
         if r.libraryOnly > 0 { parts.append("\(r.libraryOnly) song\(r.libraryOnly == 1 ? "" : "s") saved in Seemless's library only (their files cannot be rewritten).") }
         parts += r.failures

@@ -43,11 +43,7 @@ struct RotationView: View {
         let mix = collections.mix(id), title = mix?.title ?? Rotation.name
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                VStack(spacing: 10) {
-                    MixCover(id: id, bold: mix?.bold ?? Rotation.name, light: mix?.light ?? "Mix", size: 230, corner: 18).background(CoverShadow(corner: 18)).padding(.top, 8)
-                    Text(title).font(.title.weight(.bold)).multilineTextAlignment(.center)
-                    Text(first ? "Chosen by three things only: artists similar to those you listen to, the same genre and a matching tempo." : mix?.about ?? "")
-                        .font(.subheadline).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
+                MixHeader(id: id, title: title, about: first ? "Chosen by three things only: artists similar to those you listen to, the same genre and a matching tempo." : mix?.about ?? "", tracks: ts) {
                     Text(counts(entries.count, entries.count - ts.count)).multilineTextAlignment(.center)
                         .font(.caption).foregroundStyle(Theme.secondaryText).accessibilityIdentifier("rotation.count")
                     if first, !collections.rotationGenres.isEmpty { genreMenu }
@@ -55,12 +51,7 @@ struct RotationView: View {
                         Label(n, systemImage: "info.circle").font(.footnote).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.leading)
                             .accessibilityIdentifier("rotation.note")
                     }
-                    PlayShuffleButtons(play: { player.play(ts, startAt: 0, shuffle: false) },
-                                       shuffle: { if !ts.isEmpty { player.play(ts, startAt: Int.random(in: 0..<ts.count), shuffle: true) } })
-                        .disabled(ts.isEmpty)
-                    if mix != nil { SaveMixButton(id: id) }
                 }
-                .frame(maxWidth: .infinity).padding(.horizontal, 16).padding(.bottom, 12)
                 missingLink
                 if !library.settings.onlineDiscovery { DiscoveryPermission() }
                 if collections.searching {
@@ -79,7 +70,7 @@ struct RotationView: View {
             }
             .padding(.bottom, 24)
         }
-        .themedBackground()
+        .pictureOnTop(MixHeader<EmptyView>.page(id))
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { collections.opened(id) }
@@ -87,12 +78,14 @@ struct RotationView: View {
         .previewProblems()
         .onDisappear { preview.end(resume: true) }
         .toolbar {
+            ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
                     Button { player.addToQueue(ts.map(\.id)) } label: { Label("Add to Queue", systemImage: "text.append") }
                     Button { collections.refresh(updateRotation: true) } label: { Label("Update Now", systemImage: "arrow.clockwise") }
+                    if collections.savedPlaylist(id) == nil { Button { collections.save(id) } label: { Label("Add to Playlists", systemImage: "plus") } }
                     if collections.hasRotationExclusions { Button { collections.allowAllInRotation() } label: { Label("Allow All Songs Again", systemImage: "hand.raised.slash") } }
-                } label: { Image(systemName: "ellipsis.circle") }
+                } label: { BarCircle() }
                 .accessibilityLabel("Rotation actions").accessibilityIdentifier("rotation.menu")
             }
         }
@@ -101,10 +94,7 @@ struct RotationView: View {
     private func song(_ t: Track, _ ts: [Track]) -> some View {
         Button { player.play(ts, startAt: ts.firstIndex(of: t) ?? 0, shuffle: false) } label: { TrackRow(track: t) }
             .buttonStyle(.plain).padding(.horizontal, 16).padding(.vertical, 6)
-            .contextMenu {
-                TrackMenu(track: t)
-                Button { withAnimation { collections.removeFromRotation(t.id) } } label: { Label("Not in Rotation", systemImage: "hand.raised") }
-            }
+            .contextMenu { TrackMenu(track: t) }
     }
 
     @ViewBuilder private var missingLink: some View {

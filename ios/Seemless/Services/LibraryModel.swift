@@ -8,12 +8,16 @@ import SeemlessCore
 final class LibraryModel: ObservableObject {
     let store: LibraryStore
     let history: HistoryStore
-    @Published private(set) var tracks: [Track] = []
+    @Published private(set) var tracks: [Track] = [] { didSet { tracksVersion &+= 1 } }
+    /// Another number whenever a song changed (for `Kept`).
+    private(set) var tracksVersion = 0
     /// Albums and artists with stable identifiers, sorting and search (rebuilt off the main thread for large libraries).
     @Published private(set) var index = LibraryIndex.empty
     private var trackById: [UUID: Track] = [:]
     private var indexGeneration = 0
     private let indexQueue = DispatchQueue(label: "Seemless library index", qos: .userInitiated)
+    /// Songs, albums and artists in the order their pages show them, ready before a page opens.
+    let lists = SortedLists()
     let artworkStore: ArtworkStore
     private(set) var folders: MusicFolderService!
     lazy var backup = BackupService(library: self)
@@ -21,20 +25,26 @@ final class LibraryModel: ObservableObject {
     @Published private(set) var loops: [SavedLoop] = []
     @Published private(set) var playlists: [Playlist] = []
     @Published private(set) var smartPlaylists: [SmartPlaylist] = []
+    /// Favourite albums, newest first. They are apart from favourite songs.
+    @Published private(set) var favoriteAlbums: [FavoriteAlbum] = []
+    @Published private(set) var favoriteArtists: [FavoriteArtist] = []
     /// Bumped whenever listening history changes (statistics views observe it).
     @Published private(set) var historyVersion = 0
     /// Bumped when an artwork file changes (edited tags), so artwork views reload.
     @Published private(set) var artworkRevision = 0
-    @Published var settings: PlayerSettings { didSet { if settings != store.settings { store.settings = settings; scheduleSave() } } }
+    @Published var settings: PlayerSettings { didSet { if settings != store.settings { store.settings = settings; scheduleSave(); prepareLists() } } }
     @Published var importMessages: [String] = []
     /// Something to tell the user on whatever page they are.
     @Published var notice: String?
     /// Seed for "Random" sorting; changes only when the user asks to shuffle again.
-    @Published var shuffleSeed: UInt64 = UInt64.random(in: 1...UInt64.max / 2)
+    @Published var shuffleSeed: UInt64 = UInt64.random(in: 1...UInt64.max / 2) { didSet { prepareLists() } }
     /// An album whose editor a context menu asked to open (menus cannot present sheets themselves).
     @Published var pendingAlbumEdit: AlbumID?
     /// Asks the root view to open the Metadata Fetcher (menus cannot own a sheet).
     @Published var pendingFetch: FetchTarget?
+    /// A song whose information is to be edited, or shown.
+    @Published var pendingTags: Track?
+    @Published var pendingInfo: Track?
     /// Asks the root view for the Apple Music links of an artist or an album (menus cannot own a sheet).
     @Published var pendingLinks: LinkRequest?
     /// Asks the root view to open a page on the selected tab (Now Playing closes itself first).
@@ -71,7 +81,12 @@ final class LibraryModel: ObservableObject {
         artworkStore = ArtworkStore(directory: store.artworkDirectory)
         settings = store.settings
         refresh()
+        if tracks.isEmpty { prepareLists() }
         folders = MusicFolderService(library: self)
+        visible = ResourceGovernor.shared.$inBackground.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] hidden in
+            guard let self, !hidden, self.indexStale else { return }
+            self.rebuildIndex(self.tracks, inBackground: true)
+        }
     }
 
     /// On My iPhone › Seemless › Music
@@ -88,16 +103,37 @@ final class LibraryModel: ObservableObject {
     func refresh() {
         let list = store.tracks
         if list != tracks {
+            let fewer = list.count < tracks.count
             tracks = list
             trackById = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-            rebuildIndex(list)
+            // a large library is indexed once for several changes in a row
+            if list.count < 1500 || index.tracks.isEmpty { rebuildIndex(list) } else { scheduleIndexRebuild(after: 0.4) }
+            if index.tracks.isEmpty, list.count >= 1500 { lists.prepareSongs(list, settings, seed: shuffleSeed) }
+            if fewer { lists.songs.keep { trackById[$0] != nil } }
         }
+        refreshRest()
+    }
+
+    /// What is not a song.
+    private func refreshRest() {
         // each assignment redraws every screen that shows the library, so only real changes are published
         let newLoops = store.allLoops
         if newLoops != loops { loops = newLoops }
         if store.playlists != playlists { playlists = store.playlists }
         if store.smartPlaylists != smartPlaylists { smartPlaylists = store.smartPlaylists }
+        refreshFavoriteAlbums()
         contentChanged.send()
+    }
+
+    /// One song was changed: only this one is compared and replaced.
+    func refresh(only id: UUID) {
+        guard let new = store.track(id), store.tracks.count == tracks.count, let i = tracks.firstIndex(where: { $0.id == id }) else { refresh(); return }
+        if new != tracks[i] {
+            trackById[id] = new
+            tracks[i] = new
+            if tracks.count < 1500 { rebuildIndex(tracks) } else { scheduleIndexRebuild(after: 0.4) }
+        }
+        refreshRest()
     }
 
     /// Also remembered with its time, so the other iPhone's older listens do not come back with the next sync.
@@ -128,40 +164,85 @@ final class LibraryModel: ObservableObject {
     }
 
     private var indexWork: DispatchWorkItem?
-    private func scheduleIndexRebuild() {
-        guard indexWork == nil else { return }
+    private var visible: AnyCancellable?
+    private var indexDue = Date.distantFuture
+    private func scheduleIndexRebuild(after wait: TimeInterval = 3) {
+        let due = Date().addingTimeInterval(wait)
+        if indexWork != nil { if indexDue <= due { return }; indexWork?.cancel() }
+        indexDue = due
         let w = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.indexWork = nil
             self.rebuildIndex(self.tracks, inBackground: true)
         }
         indexWork = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: w)
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: w)
     }
 
     /// Small libraries are indexed at once (so the UI never shows a stale album); large ones in the background.
+    /// While nobody can see the app it waits until it is opened again, and never more than one is being built.
     private func rebuildIndex(_ list: [Track], inBackground: Bool = false) {
+        if ResourceGovernor.shared.inBackground, !index.tracks.isEmpty { indexStale = true; return }
+        indexStale = false
         indexGeneration += 1
         let gen = indexGeneration
-        if list.count < 1500 && !inBackground { index = LibraryIndex(tracks: list, generation: gen); return }
+        if list.count < 1500 && !inBackground { take(LibraryIndex(tracks: list, generation: gen)); return }
+        if indexBuilding { indexAgain = true; return }
+        indexBuilding = true
         indexQueue.async { [weak self] in
             let built = LibraryIndex(tracks: list, generation: gen)
-            DispatchQueue.main.async { if let self, self.indexGeneration == gen { self.index = built } }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.indexBuilding = false
+                if built.generation > self.index.generation { self.take(built) }
+                if self.indexAgain { self.indexAgain = false; self.rebuildIndex(self.tracks, inBackground: true) }
+            }
         }
     }
-
-    /// Saves shortly after the last change (several edits in a row are written once), off the main thread.
-    func scheduleSave() {
-        saveWork?.cancel()
-        let w = DispatchWorkItem { [weak self] in self?.saveInBackground() }
-        saveWork = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: w)
+    private var indexStale = false, indexBuilding = false, indexAgain = false
+    private func take(_ new: LibraryIndex) {
+        let old = index
+        index = new
+        // albums and artists whose songs were renamed stay favourites
+        if store.followRenames(from: old, to: new) { refreshFavoriteAlbums(); scheduleSave() }
+        prepareLists()
+    }
+    private func prepareLists() {
+        // at launch the albums and artists are still being found: that is not an empty library
+        guard !index.tracks.isEmpty || tracks.isEmpty else { return }
+        lists.prepare(index, settings, seed: shuffleSeed, favoriteAlbums: favoriteAlbums, favoriteArtists: favoriteArtists)
+    }
+    private func refreshFavoriteAlbums() {
+        let l = store.favoriteAlbums.sorted { $0.favoritedAt != $1.favoritedAt ? $0.favoritedAt > $1.favoritedAt : $0.key < $1.key }
+        let artists = store.favoriteArtists
+        guard l != favoriteAlbums || artists != favoriteArtists else { return }
+        if l != favoriteAlbums { favoriteAlbums = l }
+        if artists != favoriteArtists { favoriteArtists = artists }
+        prepareLists()
     }
 
-    private var lastPlaybackSave = Date.distantPast
+    /// Saves shortly after the last change (several edits in a row are written once), off the main thread. The library
+    /// is one file that is written as a whole, so while changes keep coming (tags being fixed) it is written less often.
+    /// Leaving the app saves at once.
+    func scheduleSave() {
+        saveWork?.cancel()
+        let hidden = ResourceGovernor.shared.inBackground, now = Date()
+        recentSaves.removeAll { abs(now.timeIntervalSince($0)) > 60 }
+        let gap: TimeInterval = hidden ? 60 : recentSaves.count < 6 ? 0 : 8, since = now.timeIntervalSince(lastLibrarySave)
+        let wait = since >= 0 && since < gap ? max(0.4, gap - since) : 0.4
+        let w = DispatchWorkItem { [weak self] in self?.saveInBackground() }
+        saveWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: w)
+    }
+
+    private var lastLibrarySave = Date.distantPast { didSet { recentSaves.append(lastLibrarySave) } }
+    private var recentSaves: [Date] = []
+    /// Writes now what is still waiting to be written.
+    func savePending() { if saveWork != nil || librarySavePending { saveInBackground() } }
     private var playbackSavePending = false
     /// Counts and positions change all the time while music plays: new listens are written at once (they
-    /// are small), the whole library at most every 20 seconds.
+    /// are small), the whole library every two minutes, in the background every five. The
+    /// listens are what counts: the library only repeats how often and when a song was played.
     private func schedulePlaybackSave() {
         guard !playbackSavePending else { return }
         playbackSavePending = true
@@ -170,13 +251,13 @@ final class LibraryModel: ObservableObject {
             self.playbackSavePending = false
             let write = self.history.saveJob(full: false)
             self.saveQueue.async { [weak self] in self?.perform(write) }
-            let wait = 20 - Date().timeIntervalSince(self.lastPlaybackSave)
-            if wait <= 0 { self.lastPlaybackSave = Date(); self.saveInBackground() }
+            let since = Date().timeIntervalSince(self.lastLibrarySave)
+            let wait = (ResourceGovernor.shared.inBackground ? 300 : 120) - max(0, since)
+            if wait <= 0 { self.saveInBackground() }
             else if !self.librarySavePending {
                 self.librarySavePending = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
                     guard let self, self.librarySavePending else { return }
-                    self.lastPlaybackSave = Date()
                     self.saveInBackground()
                 }
             }
@@ -186,6 +267,8 @@ final class LibraryModel: ObservableObject {
 
     private func saveInBackground() {
         librarySavePending = false
+        saveWork?.cancel(); saveWork = nil
+        lastLibrarySave = Date()
         let jobs = [store.saveJob(), history.saveJob(full: false)]
         saveQueue.async { [weak self] in for j in jobs { self?.perform(j) } }
     }
@@ -198,10 +281,23 @@ final class LibraryModel: ObservableObject {
         }
     }
 
-    /// Writes everything and returns when it is on disk (leaving the app, before a backup, after an import).
-    func saveNow() {
-        saveWork?.cancel()
+    /// Leaving the app: everything is written, but nobody waits for it. `done` when it is on disk.
+    func saveOnLeaving(_ done: @escaping () -> Void) {
+        saveWork?.cancel(); saveWork = nil
         librarySavePending = false
+        lastLibrarySave = Date()
+        let jobs = [store.saveJob(), history.saveJob(full: true)]
+        saveQueue.async { [weak self] in
+            for j in jobs { self?.perform(j) }
+            DispatchQueue.main.async(execute: done)
+        }
+    }
+
+    /// Writes everything and returns when it is on disk (before a backup, after an import).
+    func saveNow() {
+        saveWork?.cancel(); saveWork = nil
+        librarySavePending = false
+        lastLibrarySave = Date()
         let library = store.saveJob(), listens = history.saveJob(full: true)
         do { try saveQueue.sync { try library(); try listens() } } catch { importMessages.append("Could not save the library: \(error.localizedDescription)") }
     }
@@ -209,6 +305,17 @@ final class LibraryModel: ObservableObject {
     // MARK: queries
 
     func track(_ id: UUID) -> Track? { trackById[id] }
+    /// The same as `fileURL`, for use on another thread.
+    func locator() -> @Sendable (Track) -> URL {
+        let places = store.places
+        var roots: [UUID: URL] = [:]
+        for f in store.folders { if let u = folders?.resolve(f) { roots[f.id] = u } }
+        let bases = roots
+        return { t in
+            if t.isFromFolder, let id = t.folderId, let rel = t.relativePath, let base = bases[id] { return base.appendingPathComponent(rel) }
+            return places.url(t.fileName)
+        }
+    }
     /// Where a song's audio is: Seemless's own copy, or the file in one of the user's music folders.
     func fileURL(_ t: Track) -> URL {
         if t.isFromFolder, let u = folders?.fileURL(t) { return u }

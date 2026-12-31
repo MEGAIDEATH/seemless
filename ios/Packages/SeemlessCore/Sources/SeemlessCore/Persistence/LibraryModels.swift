@@ -33,6 +33,7 @@ public struct Track: Codable, Identifiable, Equatable, Sendable {
     public var favorite: Bool = false
     public var disliked: Bool = false
     /// 0 (none) to 5 stars.
+    /// No longer shown or set. Kept so that older libraries, backups and synced phones still read each other.
     public var rating: Int = 0
     public var skipCount: Int = 0
     /// Always play to the end (never loop), like Android's "unloopable".
@@ -274,6 +275,10 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var visualizerStyle: VisualizerStyle = .bars
     public var historyEnabled: Bool = true
     public var homeItems: [HomeItem] = HomeItem.defaults
+    /// How each section's tile looks (key: `HomeItem.rawValue`), where the user changed it.
+    public var libraryTiles: [String: LibraryTile] = [:]
+    /// The Library page was given its tiles. Once, and only where the sections were still the first ones of an older version.
+    public var libraryArranged: Bool = true
     /// Online lyrics lookups (LRCLIB) need this permission; nothing is sent without it.
     public var onlineLyrics: Bool = false
     /// Missing cover art from MusicBrainz / Cover Art Archive (off until the user allows it).
@@ -286,7 +291,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public var accentMode: AccentMode = .seemless
     /// Sort order per library section (key: `SortSection.rawValue`).
     public var sorts: [String: SortPreference] = [:]
-    /// Albums / Artists filter: all or only those with favourite songs.
+    /// Albums filter: all or only the favourite albums. Artists filter: all or only those with favourite songs.
     public var albumFilterFavorites: Bool = false
     public var artistFilterFavorites: Bool = false
     public var playlistFilterFavorites: Bool = false
@@ -307,6 +312,10 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     /// Playlists as a grid (default) or a list, and which kind is browsed.
     public var playlistLayout: PlaylistLayout = .grid
     public var playlistKind: PlaylistKind = .playlists
+    /// Library › Favourites (songs only; favourite albums are under Albums), as a grid or a list.
+    public var favoritesLayout: PlaylistLayout = .grid
+    public var albumLayout: PlaylistLayout = .grid
+    public var artistLayout: PlaylistLayout = .list
     /// The local profile's name on Account (no online account; the picture is a file beside the library).
     public var profileName: String? = nil
     /// New: look up catalogue releases and songs (sends only artist names). Off until the user allows it.
@@ -324,13 +333,21 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
     public func sort(_ s: SortSection) -> SortPreference { sorts[s.rawValue] ?? s.defaultPreference }
     public mutating func setSort(_ p: SortPreference, for s: SortSection) { sorts[s.rawValue] = p }
 
+    public func tile(_ i: HomeItem) -> LibraryTile { libraryTiles[i.rawValue] ?? i.firstTile }
+    public mutating func changeTile(_ i: HomeItem, _ change: (inout LibraryTile) -> Void) { var t = tile(i); change(&t); libraryTiles[i.rawValue] = t }
+    /// Puts a section where another one is; the ones between move up or down.
+    public mutating func moveSection(_ i: HomeItem, to other: HomeItem) {
+        guard i != other, let a = homeItems.firstIndex(of: i), let b = homeItems.firstIndex(of: other) else { return }
+        homeItems.remove(at: a); homeItems.insert(i, at: b)
+    }
+
     enum CodingKeys: String, CodingKey {
         case loopPlayback, useDetectedLoopByDefault, analyzeOnPlay, playIntroOnce, crossfadeOverrideMs
         case repeatMode, shuffle, shuffleSettings, gapless, normalizationEnabled, normalizationMode, normalizationTargetLufs, eqEnabled, eqProfile
         case eqCustomPresets, autoMix, theme, themeMode, accentColor, accentFromArtwork, customBackground, visualizer, visualizerStyle, historyEnabled
-        case homeItems, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
+        case homeItems, libraryTiles, libraryArranged, onlineLyrics, onlineArtwork, lastFmEnabled, listenBrainzEnabled, achievementNotices
         case accentMode, sorts, albumFilterFavorites, artistFilterFavorites, playlistFilterFavorites, loopFeaturesEnabled, onlineMetadata, artistInfoAutoDownload, artistInfoForNewArtists
-        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind, profileName, onlineDiscovery
+        case cosmicStarfield, artworkAnimation, nowPlayingBackground, liveActivity, playlistLayout, playlistKind, favoritesLayout, albumLayout, artistLayout, profileName, onlineDiscovery
         case monitorReleases, notifyReleases, autoAddToAppleMusic, batterySaver
     }
 
@@ -348,7 +365,10 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         autoMix = v(.autoMix, def.autoMix); theme = v(.theme, def.theme); themeMode = v(.themeMode, def.themeMode); accentColor = v(.accentColor, def.accentColor)
         accentFromArtwork = v(.accentFromArtwork, def.accentFromArtwork); customBackground = v(.customBackground, def.customBackground)
         visualizer = v(.visualizer, def.visualizer); visualizerStyle = v(.visualizerStyle, def.visualizerStyle); historyEnabled = v(.historyEnabled, def.historyEnabled)
-        homeItems = v(.homeItems, def.homeItems); onlineLyrics = v(.onlineLyrics, def.onlineLyrics); onlineArtwork = v(.onlineArtwork, def.onlineArtwork); lastFmEnabled = v(.lastFmEnabled, def.lastFmEnabled)
+        homeItems = HomeItem.known((try? c.decodeIfPresent([String].self, forKey: .homeItems)) ?? nil)
+        if !v(.libraryArranged, false), homeItems.filter({ $0 != .favorites }) == [.playlists, .artists, .albums, .songs] { homeItems = HomeItem.defaults }
+        libraryTiles = v(.libraryTiles, [:])
+        onlineLyrics = v(.onlineLyrics, def.onlineLyrics); onlineArtwork = v(.onlineArtwork, def.onlineArtwork); lastFmEnabled = v(.lastFmEnabled, def.lastFmEnabled)
         listenBrainzEnabled = v(.listenBrainzEnabled, def.listenBrainzEnabled); achievementNotices = v(.achievementNotices, def.achievementNotices)
         sorts = v(.sorts, def.sorts); albumFilterFavorites = v(.albumFilterFavorites, false); artistFilterFavorites = v(.artistFilterFavorites, false)
         playlistFilterFavorites = v(.playlistFilterFavorites, false)
@@ -358,6 +378,7 @@ public struct PlayerSettings: Codable, Equatable, Sendable {
         cosmicStarfield = v(.cosmicStarfield, true); artworkAnimation = v(.artworkAnimation, .subtle); nowPlayingBackground = v(.nowPlayingBackground, .artworkGradient)
         liveActivity = v(.liveActivity, false)
         playlistLayout = v(.playlistLayout, .grid); playlistKind = v(.playlistKind, .playlists)
+        favoritesLayout = v(.favoritesLayout, .grid); albumLayout = v(.albumLayout, .grid); artistLayout = v(.artistLayout, .list)
         profileName = (try? c.decodeIfPresent(String.self, forKey: .profileName)) ?? nil
         onlineDiscovery = v(.onlineDiscovery, false)
         monitorReleases = v(.monitorReleases, true); notifyReleases = v(.notifyReleases, false); autoAddToAppleMusic = v(.autoAddToAppleMusic, false)
@@ -437,9 +458,9 @@ public enum ArtworkAnimation: String, Codable, CaseIterable, Sendable {
     public var explanation: String {
         switch self {
         case .off: return "The artwork stays still."
-        case .subtle: return "The artwork grows slightly while playing and settles when paused."
+        case .subtle: return "The artwork beats softly with the music and is smaller while paused."
         case .cinematic: return "A slow pan and zoom across the artwork, like a film still."
-        case .audioReactive: return "The artwork kicks on each beat of the music and settles between beats."
+        case .audioReactive: return "The artwork beats strongly with the music and is smaller while paused."
         }
     }
     /// Modes that redraw continuously (paused when the screen is hidden, off with Reduce Motion / Low Power Mode).
@@ -472,6 +493,14 @@ public struct MotionPolicy: Equatable, Sendable {
     /// Continuous animation runs only when visible, with neither Reduce Motion nor Low Power Mode on,
     /// and never while the device is critically hot.
     public var allowsContinuous: Bool { visible && !reduceMotion && !lowPower && thermal < .critical }
+    /// Pictures per second for the cover that beats with the music (0 = still). One small movement, so Low Power Mode or a warm
+    /// iPhone halve it and only both together stop it; Seemless's own Battery Saver stops it.
+    public func beatRate(batterySaver: Bool) -> Double {
+        guard visible, !reduceMotion, !batterySaver, thermal < .critical else { return 0 }
+        let warm = thermal >= .serious
+        if lowPower && warm { return 0 }
+        return lowPower || warm ? 20 : 40
+    }
     /// Frames per second for a continuous effect (0 = draw once, still); halved while the device is hot.
     public func frameRate(preferred: Double = 30) -> Double { allowsContinuous ? (thermal >= .serious ? preferred / 2 : preferred) : 0 }
     /// Seconds between frames for a `TimelineView` (a long interval when nothing moves).
@@ -524,10 +553,49 @@ public enum VisualizerStyle: String, Codable, CaseIterable, Sendable {
         switch self { case .bars: return "Frequency bars"; case .spectrum: return "Spectrum"; case .waveform: return "Waveform"; case .circular: return "Circular"; case .ambient: return "Ambient" }
     }
 }
+/// A section's tile on the Library page.
+public struct LibraryTile: Codable, Equatable, Sendable {
+    public enum Picture: String, Codable, CaseIterable, Sendable {
+        /// a drawing made for the section, one cover, a record, many covers, or a planet as on the mixes
+        case own, cover, record, wall, planet
+        public var label: String {
+            switch self {
+            case .own: return "Its Own Drawing"; case .cover: return "One Large Cover"; case .record: return "A Record"
+            case .wall: return "A Wall of Covers"; case .planet: return "A Planet"
+            }
+        }
+    }
+    public var picture: Picture
+    /// 0xRRGGBB
+    public var color: Int
+    public var wide: Bool
+    public init(picture: Picture = .own, color: Int, wide: Bool = false) { self.picture = picture; self.color = color; self.wide = wide }
+    public static let colors = [0x8A5BD6, 0x1A7F93, 0xD95F1E, 0xD4358A, 0xE0304F, 0x3A6AD0, 0x2F9A63, 0xC9942A, 0x4A4F63]
+}
+
 public enum HomeItem: String, Codable, CaseIterable, Sendable {
-    case playlists, artists, albums, songs, genres, favorites, savedLoops, recap
-    case milestones = "achievements"
-    public static let defaults: [HomeItem] = [.playlists, .artists, .albums, .songs]
+    case playlists, artists, albums, songs, genres, favorites, savedLoops
+    /// The arrangement the user chose on 2026-12-30.
+    public static let defaults: [HomeItem] = [.playlists, .albums, .artists, .songs]
+    /// The tile before the user changes it.
+    public var firstTile: LibraryTile {
+        switch self {
+        case .playlists: return LibraryTile(color: 0x8A5BD6, wide: true)
+        case .albums: return LibraryTile(color: 0x1A7F93)
+        case .artists: return LibraryTile(color: 0xD95F1E)
+        case .songs: return LibraryTile(color: 0xD4358A, wide: true)
+        case .favorites: return LibraryTile(color: 0xE0304F, wide: true)
+        case .genres: return LibraryTile(color: 0x4E8A40)
+        case .savedLoops: return LibraryTile(color: 0x4A5BB5)
+        }
+    }
+    /// A saved list without what is no longer offered (Listening Recap and Milestones are in the profile only), each once.
+    static func known(_ saved: [String]?) -> [HomeItem] {
+        guard let saved else { return defaults }
+        var out: [HomeItem] = []
+        for i in saved.compactMap(HomeItem.init(rawValue:)) where !out.contains(i) { out.append(i) }
+        return out
+    }
 }
 
 extension MixPreferences {
@@ -559,6 +627,10 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
     public var mixPreferences = ForYouPreferences()
     /// Artists the user follows (New ranks them higher). Optional key: older libraries decode unchanged.
     public var followedArtists: [FollowedArtist] = []
+    /// Albums made favourites, apart from favourite songs. Optional key.
+    public var favoriteAlbums: [FavoriteAlbum] = []
+    /// The same for artists. Optional key.
+    public var favoriteArtists: [FavoriteArtist] = []
     /// The songs in Rotation and what the user took out of it.
     public var rotation = RotationState()
     /// The other mixes and which of them are on show. Made anew on every iPhone, so it is not synced.
@@ -569,7 +641,7 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
     public var historyClearedAt: Int64?
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, playback, folders, recognitions, mixPreferences, followedArtists, rotation, replays, historyClearedAt, mixShelf
+    enum CodingKeys: String, CodingKey { case schemaVersion, tracks, loops, analyses, settings, playlists, smartPlaylists, playback, folders, recognitions, mixPreferences, followedArtists, favoriteAlbums, favoriteArtists, rotation, replays, historyClearedAt, mixShelf
         case milestones = "achievements"
     }
     public init(from d: Decoder) throws {
@@ -587,6 +659,8 @@ public struct LibrarySnapshot: Codable, Equatable, Sendable {
         recognitions = (try? c.decodeIfPresent([RecognitionRecord].self, forKey: .recognitions)) ?? []
         mixPreferences = (try? c.decodeIfPresent(ForYouPreferences.self, forKey: .mixPreferences)) ?? ForYouPreferences()
         followedArtists = (try? c.decodeIfPresent([FollowedArtist].self, forKey: .followedArtists)) ?? []
+        favoriteAlbums = (try? c.decodeIfPresent([FavoriteAlbum].self, forKey: .favoriteAlbums)) ?? []
+        favoriteArtists = (try? c.decodeIfPresent([FavoriteArtist].self, forKey: .favoriteArtists)) ?? []
         rotation = (try? c.decodeIfPresent(RotationState.self, forKey: .rotation)) ?? RotationState()
         mixShelf = (try? c.decodeIfPresent(MixShelf.self, forKey: .mixShelf)) ?? MixShelf()
         replays = (try? c.decodeIfPresent([String: Replay].self, forKey: .replays)) ?? [:]

@@ -7,6 +7,8 @@ import Foundation
 /// the artwork visibly kicks on the beat and settles between beats. Paused: the pulse fades to rest.
 public struct BeatPulse: Sendable {
     public private(set) var value: Double = 0
+    /// `value` with a soft attack of about 0.07 s, for a cover that swells with the beat instead of jumping.
+    public private(set) var shown: Double = 0
     public private(set) var beats = 0
     private var previousLow: Double = 0
     private var flux: [Double] = []
@@ -23,6 +25,13 @@ public struct BeatPulse: Sendable {
     /// One frame: `levels` are the analyser's band levels (0…1), `dt` the seconds since the last frame.
     @discardableResult
     public mutating func step(levels: [Float], dt: Double, playing: Bool) -> Double {
+        let v = find(levels: levels, dt: dt, playing: playing)
+        let rise: Double = 1 - exp(-min(max(dt, 0.001), 0.25) / 0.025)
+        shown = v > shown ? shown + (v - shown) * rise : v
+        return v
+    }
+
+    private mutating func find(levels: [Float], dt: Double, playing: Bool) -> Double {
         let dt = min(max(dt, 0.001), 0.25)
         value *= exp(-dt / decay)
         sinceBeat += dt

@@ -18,22 +18,27 @@ final class TagRefreshService {
         DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.run() }
     }
 
+    /// Which songs are to be read is found out in the background too: it means looking at every song of the library.
     private func run() {
-        guard !running, ResourceGovernor.shared.policy.allowsDeferrable else { return }
-        let jobs = TagRefresh.pending(library.tracks).filter { !skipped.contains($0) }.prefix(40).compactMap { id in library.track(id).map { (id, library.fileURL($0)) } }
-        guard !jobs.isEmpty else { return }
+        guard !running, ResourceGovernor.shared.allowsUnseenWork else { return }
         running = true
+        let tracks = library.tracks, large = tracks.count >= 1500, skipped = self.skipped, locate = library.locator()
         DispatchQueue.global(qos: .utility).async { [weak self] in
+            let wanted = Set(TagRefresh.pending(tracks).filter { !skipped.contains($0) }.prefix(large ? 400 : 40))
             var read: [(UUID, TrackTags)] = [], missing: [UUID] = []
-            for (id, url) in jobs {
-                if FileManager.default.isReadableFile(atPath: url.path) { read.append((id, LibraryImporter.tags(of: url) ?? TrackTags())) } else { missing.append(id) }
+            for t in tracks where wanted.contains(t.id) {
+                let url = locate(t)
+                if FileManager.default.isReadableFile(atPath: url.path) { read.append((t.id, LibraryImporter.tags(of: url) ?? TrackTags())) } else { missing.append(t.id) }
             }
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.skipped.formUnion(missing)
-                self.library.updateAll { store in for (id, tags) in read { store.update(id) { $0.fill(from: tags) } } }
+                // nothing read: nothing changed, and nobody has to look at the library again
+                if !read.isEmpty { self.library.updateAll { store in for (id, tags) in read { store.update(id) { $0.fill(from: tags) } } } }
                 self.running = false
-                self.run()
+                if wanted.isEmpty { return }
+                // every change of the library is sorted and shown again: a large one gets time in between
+                if large { DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in self?.run() } } else { self.run() }
             }
         }
     }

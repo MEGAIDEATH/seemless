@@ -29,6 +29,32 @@ final class LyricsTests: XCTestCase {
         XCTAssertEqual(LrcParser.parse(LrcParser.format(d)).lines, d.lines)
     }
 
+    func testWordTimesAreReadAndKept() {
+        let d = LrcParser.parse("[offset:0]\n[00:10.00]<00:10.00>Hold <00:10.50>me <00:11.00>now<00:12.00>\n[00:14.00]Then <00:14.80>go\n[00:20.00]Plain line")
+        XCTAssertTrue(d.hasWordTimes)
+        XCTAssertEqual(d.lines[0].text, "Hold me now")
+        XCTAssertEqual(d.lines[0].words, [.init(startMs: 10_000, endMs: 10_500, text: "Hold "), .init(startMs: 10_500, endMs: 11_000, text: "me "), .init(startMs: 11_000, endMs: 12_000, text: "now")])
+        XCTAssertEqual(d.words(1).map(\.startMs), [14_000, 14_800]); XCTAssertNil(d.lines[2].words)
+        XCTAssertEqual(d.words(0)[0].sung(10_250), 0.5); XCTAssertEqual(d.words(0)[0].sung(0), 0); XCTAssertEqual(d.words(0)[0].sung(99_000), 1)
+        XCTAssertEqual(LrcParser.parse(LrcParser.format(d)).lines, d.lines, "word times survive an export")
+        // times that run backwards are not believed
+        XCTAssertNil(LrcParser.parse("[00:10.00]<00:12.00>a <00:11.00>b").lines[0].words)
+        XCTAssertEqual(LrcParser.parse("[offset:500]\n[00:10.00]<00:10.00>a <00:11.00>b").words(0).map(\.startMs), [9_500, 10_500])
+    }
+
+    func testWordTimesAreEstimated() {
+        let d = LrcParser.parse("[00:10.00]Beautiful day, it is\n[00:12.00]أحب هذه الأغنية\n[00:40.00]君の名は\n[00:41.00]\n[00:42.00]End")
+        let w = d.words(0)
+        XCTAssertEqual(w.map(\.text).joined(), "Beautiful day, it is"); XCTAssertEqual(w.count, 4)
+        XCTAssertEqual(w[0].startMs, 10_000); XCTAssertLessThanOrEqual(w[3].endMs, 12_000)
+        XCTAssertGreaterThan(w[0].endMs - w[0].startMs, w[1].endMs - w[1].startMs, "a longer word lasts longer")
+        for (a, b) in zip(w, w.dropFirst()) { XCTAssertLessThanOrEqual(a.endMs, b.startMs) }
+        XCTAssertEqual(d.words(1).count, 3); XCTAssertLessThan(d.words(1)[2].endMs, 20_000, "a long pause after the line is not sung")
+        XCTAssertEqual(d.words(2).count, 4); XCTAssertTrue(d.words(3).isEmpty)
+        XCTAssertEqual(d.words(4).first?.startMs, 42_000); XCTAssertTrue(d.words(9).isEmpty)
+        XCTAssertTrue(LrcParser.parse("no times").words(0).isEmpty)
+    }
+
     func testSylt() {
         var body: [UInt8] = [3, 0x65, 0x6E, 0x67, 2, 1, 0] // UTF-8, eng, ms, lyrics, empty descriptor
         body += Array("Hello".utf8) + [0, 0, 0, 0x07, 0xD0] // 2000 ms
@@ -112,21 +138,21 @@ final class ShuffleRepeatTests: XCTestCase {
 
 final class SmartPlaylistAndDuplicateTests: XCTestCase {
     private let now: Int64 = 1_800_000_000_000
-    private func fact(_ title: String, artist: String? = "Artist", format: String = "MP3", plays: Int = 0, skips: Int = 0, rating: Int = 0,
+    private func fact(_ title: String, artist: String? = "Artist", format: String = "MP3", plays: Int = 0, skips: Int = 0,
                       fav: Bool = false, addedDaysAgo: Int64 = 100, loop: LoopState = .awaiting, lyrics: Bool? = nil) -> TrackFacts {
         TrackFacts(id: UUID(), title: title, artist: artist, album: "Album", albumArtist: nil, genre: "Rock", format: format, sampleRate: 44_100, bitDepth: 16,
-                   rating: rating, favorite: fav, disliked: false, playCount: plays, skipCount: skips, dateAdded: now - addedDaysAgo * 86_400_000,
+                   favorite: fav, disliked: false, playCount: plays, skipCount: skips, dateAdded: now - addedDaysAgo * 86_400_000,
                    lastPlayedAt: nil, loopStatus: loop, hasLyrics: lyrics, hasArtwork: false)
     }
 
     func testBuiltInPlaylists() {
-        let t = [fact("b", plays: 3, fav: true, addedDaysAgo: 2, loop: .loopable), fact("a", format: "FLAC", plays: 9, rating: 5), fact("c", skips: 4, lyrics: false)]
+        let t = [fact("b", plays: 3, fav: true, addedDaysAgo: 2, loop: .loopable), fact("a", format: "FLAC", plays: 9), fact("c", skips: 4, lyrics: false)]
         func run(_ id: String) -> [String] { SmartPlaylists.evaluate(SmartPlaylists.builtIn.first { $0.id == id }!, t, now: now).map(\.title) }
         XCTAssertEqual(run("b:fav"), ["b"]); XCTAssertEqual(run("b:loopable"), ["b"]); XCTAssertEqual(run("b:never"), ["c"])
         XCTAssertEqual(run("b:recent"), ["b"]); XCTAssertEqual(run("b:most"), ["a", "b"]); XCTAssertEqual(run("b:least"), ["c", "b", "a"])
-        XCTAssertEqual(run("b:skipped"), ["c"]); XCTAssertEqual(run("b:rated"), ["a"]); XCTAssertEqual(run("b:flac"), ["a"])
+        XCTAssertEqual(run("b:skipped"), ["c"]); XCTAssertEqual(run("b:flac"), ["a"])
         XCTAssertEqual(run("b:nolyrics"), ["c"], "unknown lyrics status never matches")
-        XCTAssertEqual(SmartPlaylists.builtIn.count, 14)
+        XCTAssertEqual(SmartPlaylists.builtIn.count, 13)
     }
 
     func testTextRulesFoldAccentsAndOrMatching() {
@@ -142,6 +168,16 @@ final class SmartPlaylistAndDuplicateTests: XCTestCase {
         XCTAssertEqual(p.rules, [SmartRule(.genre, .contains, "rock")]); XCTAssertEqual(p.sort, .mostPlayed); XCTAssertEqual(p.limit, 5); XCTAssertFalse(p.matchAll)
         let back = try JSONDecoder().decode(SmartPlaylist.self, from: JSONEncoder().encode(p))
         XCTAssertEqual(back, p)
+    }
+
+    /// Playlists saved while songs had stars still open.
+    func testRulesOnRatingsAreDropped() throws {
+        func read(_ rules: String) throws -> SmartPlaylist { try JSONDecoder().decode(SmartPlaylist.self, from: Data(#"{"name":"Old","sort":"RATING","rules":[\#(rules)]}"#.utf8)) }
+        let stars = #"{"field":"RATING","op":"GTE","value":"4"}"#
+        let p = try read(stars + #",{"field":"ARTIST","op":"IS","value":"Air"}"#)
+        XCTAssertEqual(p.rules, [SmartRule(.artist, .is, "Air")]); XCTAssertEqual(p.sort, .title)
+        XCTAssertEqual(try read(stars).rules, [SmartRule(.favorite, .is, "true")], "not the whole library")
+        XCTAssertEqual(try read("").rules, [])
     }
 
     func testDuplicatesKeepBestQualityAndNeverMergeDifferentVersions() {

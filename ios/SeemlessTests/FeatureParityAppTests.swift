@@ -132,13 +132,65 @@ final class ListeningAppTests: XCTestCase {
         let ids = lib.tracks.map(\.id)
         let p = lib.createPlaylist("Road", trackIds: ids)
         lib.movePlaylistItems(p.id, from: IndexSet(integer: 1), to: 0)
+        // the Edit page: its order counts, and a song that came in while it was open stays
+        do {
+            let q = lib.createPlaylist("Arranged", trackIds: []), l = (0..<4).map { _ in UUID() }
+            lib.setPlaylistSongs(q.id, [l[0], l[1], l[2]], instead: [])
+            lib.setPlaylistSongs(q.id, [l[2], l[0]], instead: [l[0], l[1]])
+            XCTAssertEqual(lib.playlists.first { $0.id == q.id }?.trackIds, [l[2], l[0]])
+            lib.setPlaylistSongs(q.id, [l[2], l[0], l[3]], instead: [l[2], l[0]])
+            lib.setPlaylistSongs(q.id, [l[0], l[2]], instead: [l[2], l[0]])
+            XCTAssertEqual(lib.playlists.first { $0.id == q.id }?.trackIds, [l[0], l[2], l[3]])
+            lib.deletePlaylist(q.id)
+        }
         lib.toggleFavorite(ids[0])
         lib.saveSmartPlaylist(SmartPlaylist(id: "u1", name: "MP3s", matchAll: true, rules: [SmartRule(.format, .is, "MP3")]))
         lib.saveNow()
         let again = try LibraryModel(directory: dir)
         XCTAssertEqual(again.playlists.first?.trackIds, [ids[1], ids[0]])
-        XCTAssertEqual(again.evaluate(again.allSmartPlaylists.first { $0.id == "b:fav" }!).map(\.id), [ids[0]])
+        XCTAssertEqual(again.evaluate(SmartPlaylists.builtIn.first { $0.id == "b:fav" }!).map(\.id), [ids[0]])
         XCTAssertEqual(again.evaluate(again.smartPlaylists[0]).count, 1)
+    }
+
+    /// A favourite album says nothing about its songs, and stays one when the album is renamed.
+    /// Behind the music nothing is sorted or mixed again; it is done once when the app is open again.
+    func testNothingIsWorkedOutAgainInTheBackground() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let lib = try LibraryModel(directory: dir), governor = ResourceGovernor.shared
+        defer { governor.setInBackground(false) }
+        lib.updateAll { $0.add(Track(fileName: "a.mp3", title: "One", artist: "A", album: "X", durationMs: 1_000, format: "MP3", sampleRate: 44_100, channels: 2, fileSize: 1)) }
+        let id = try XCTUnwrap(lib.tracks.first?.id), before = lib.index.generation
+        var runs = 0
+        let paced = PacedWork(interval: { 0 }) { done in runs += 1; done() }
+        func pass(_ s: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+        pass(0.1)
+        governor.setInBackground(true)
+        pass(0.1)
+        for n in 1...5 { lib.updateFromPlayback(id) { $0.playCount = n }; lib.updateAll { $0.update(id) { $0.title = "Title \(n)" } }; paced.ask() }
+        pass(3.5)
+        XCTAssertEqual(lib.index.generation, before); XCTAssertEqual(runs, 0)
+        XCTAssertEqual(lib.track(id)?.title, "Title 5", "the change itself is there at once")
+        governor.setInBackground(false)
+        let end = Date().addingTimeInterval(10)
+        while lib.index.tracks[id]?.title != "Title 5" || runs == 0, Date() < end { pass(0.05) }
+        XCTAssertEqual(lib.index.tracks[id]?.title, "Title 5"); XCTAssertEqual(lib.index.tracks[id]?.playCount, 5)
+        XCTAssertEqual(runs, 1, "five changes are one update")
+    }
+
+    func testFavouriteAlbumPersistsAndFollowsARename() throws {
+        let lib = try LibraryModel(directory: dir)
+        let exp = expectation(description: "import")
+        lib.importFiles([fixture("groove.flac")]) { _ in exp.fulfill() }
+        wait(for: [exp], timeout: 30)
+        let id = try XCTUnwrap(lib.tracks.first?.id)
+        lib.update(id) { $0.artist = "Air"; $0.album = "Moon" }
+        let album = try XCTUnwrap(lib.index.album(of: id))
+        lib.toggleFavorite(album)
+        XCTAssertTrue(lib.isFavorite(album)); XCTAssertFalse(try XCTUnwrap(lib.track(id)).favorite)
+        lib.update(id) { $0.album = "Moon Safari" }
+        XCTAssertTrue(lib.isFavorite(try XCTUnwrap(lib.index.album(of: id))))
+        lib.saveNow()
+        XCTAssertEqual(try LibraryModel(directory: dir).favoriteAlbums.map(\.title), ["Moon Safari"])
     }
 
     func testAddingToAPlaylistSkipsSongsAlreadyInItAndCanBeTakenBack() throws {
