@@ -526,7 +526,7 @@ final class SeemlessUITests: XCTestCase {
             }
             usleep(300_000)
         }
-        XCTAssertGreaterThanOrEqual(seen.count, 3, "songs played on by themselves: \(seen)")
+        XCTAssertGreaterThanOrEqual(seen.count, 3, "songs played on by themselves: \(seen); mini player: \(miniPlayer.exists ? miniPlayer.debugDescription.replacingOccurrences(of: "\n", with: " | ") : "none")")
         // skipping quickly ends on the right artwork (start again: the queue may have played out)
         if !miniPlayer.buttons["Next song"].exists { start.tap() }
         XCTAssertTrue(miniPlayer.buttons["Next song"].waitForExistence(timeout: 10))
