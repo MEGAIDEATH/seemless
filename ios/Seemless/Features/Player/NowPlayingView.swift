@@ -92,7 +92,7 @@ struct NowPlayingView: View {
         Capsule().fill(secondary.opacity(0.7)).frame(width: 40, height: 5)
             .frame(maxWidth: .infinity, minHeight: 28)
             .contentShape(Rectangle())
-            .gesture(pullDown)
+            .modifier(PullsDown(before18: pullDown, close: { dismiss() }))
             .onTapGesture { dismiss() }
             .accessibilityElement()
             .accessibilityLabel("Close Now Playing")
@@ -101,18 +101,14 @@ struct NowPlayingView: View {
             .accessibilityIdentifier("nowPlaying.close")
     }
 
-    /// From iOS 18 the screen shrinks back into the mini player and follows the finger by itself.
-    private static var followsFinger: Bool { if #available(iOS 18, *) { return true } else { return false } }
-
-    /// Before that: follows the finger down and closes past a quarter of a screen or with a quick flick.
+    /// Follows the finger down and closes past a quarter of a screen or with a quick flick. Before iOS 18 only.
     private var pullDown: some Gesture {
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { v in
-                guard !Self.followsFinger, v.translation.height > abs(v.translation.width) || pull > 0 else { return }
+                guard v.translation.height > abs(v.translation.width) || pull > 0 else { return }
                 pull = max(0, v.translation.height)
             }
             .onEnded { v in
-                guard !Self.followsFinger else { return }
                 if pull > 0 && (v.translation.height > 180 || v.predictedEndTranslation.height > 420) { dismiss() }
                 else { withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85)) { pull = 0 } }
             }
@@ -262,7 +258,7 @@ struct NowPlayingView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Shows the artwork")
-            .simultaneousGesture(pullDown)
+            .modifier(PullsDown(before18: pullDown, close: { dismiss() }))
             Spacer(minLength: 4)
             if pane == .queue { favouriteButton(t) }
             moreMenu(t)
@@ -378,7 +374,7 @@ struct NowPlayingView: View {
         .frame(width: side * scale, height: side * scale)
         .contentShape(Rectangle())
         .animation(player.isPlaying ? .spring(response: 0.34, dampingFraction: 0.72) : .easeOut(duration: 0.38), value: player.isPlaying)
-        .gesture(pullDown)
+        .modifier(PullsDown(before18: pullDown, close: { dismiss() }))
         .onTapGesture { if !large { pane = .artwork } }
     }
 
