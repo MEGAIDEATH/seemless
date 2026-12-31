@@ -209,13 +209,15 @@ struct ArtworkImage: View {
 struct ArtworkPicture: View {
     let image: UIImage?
     let side: CGFloat
+    /// In the player the cover lies on black, whatever the theme.
+    var onBlack = false
     var body: some View {
         if let image {
             Image(uiImage: image).resizable().scaledToFill()
         } else {
             ZStack {
-                Rectangle().fill(Theme.surface.opacity(2))
-                Image(systemName: "music.note").font(.system(size: max(12, side * 0.3))).foregroundStyle(Theme.secondaryText)
+                Rectangle().fill(onBlack ? Color.white.opacity(0.16) : Theme.surface.opacity(2))
+                Image(systemName: "music.note").font(.system(size: max(12, side * 0.3))).foregroundStyle(onBlack ? Color.white.opacity(0.55) : Theme.secondaryText)
             }
         }
     }
@@ -228,10 +230,11 @@ struct CurrentArtwork: View {
     let track: Track
     let size: CGFloat
     var corner: CGFloat = 6
+    var onBlack = false
 
     var body: some View {
         let image = loader.shownTrackId == track.id ? loader.image : nil
-        ArtworkPicture(image: image, side: size)
+        ArtworkPicture(image: image, side: size, onBlack: onBlack)
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
             .modifier(ArtworkAccessibility(title: track.title, shown: image != nil))

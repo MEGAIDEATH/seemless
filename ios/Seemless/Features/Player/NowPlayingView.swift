@@ -363,7 +363,7 @@ struct NowPlayingView: View {
         let frame = RoundedRectangle(cornerRadius: large ? 10 : 6 / scale, style: .continuous)
         return AnimatedArtwork(mode: mode, beats: large) {
             ZStack {
-                CurrentArtwork(loader: player.artwork, track: t, size: max(w, h), corner: 0).frame(width: w, height: h)
+                CurrentArtwork(loader: player.artwork, track: t, size: max(w, h), corner: 0, onBlack: true).frame(width: w, height: h)
                 if let full { Image(uiImage: full).resizable().scaledToFill().frame(width: w, height: h).accessibilityHidden(true) }
                 if mode != .off {
                     if let a = animation, a.trackId == t.id { AnimatedFrames(animation: a.animation, playing: player.isPlaying, title: t.title).frame(width: w, height: h) }

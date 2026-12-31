@@ -30,6 +30,8 @@ struct MarqueeText: View {
                 // a little wider than its place on the left, where the letters fade out
                 if runs { MarqueeLine(text: text, font: font, color: UIColor(color), length: length).padding(.leading, -MarqueeLine.edge).allowsHitTesting(false).accessibilityHidden(true) }
             }
+            // one element with the name: the parts that only measure have no words, and VoiceOver could stop at them
+            .accessibilityElement(children: .ignore).accessibilityLabel(text).accessibilityAddTraits(.isStaticText)
     }
 
     private static func font(_ style: UIFont.TextStyle, _ weight: UIFont.Weight, _ size: DynamicTypeSize) -> UIFont {
